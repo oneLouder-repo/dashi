@@ -19,6 +19,7 @@
 import { HttpError, json, readJson } from './http.js';
 import { networkOf, sharedFor, shareKind, shareOf } from '../src/platform/network.js';
 import { ancestorsOf, downView, isHubDoc, unitForOrg } from '../src/platform/federation.js';
+import { kitAdoption } from '../src/platform/campaignKit.js';
 
 export const NETWORK_SCHEMA = [
   `CREATE TABLE org_links (
@@ -170,7 +171,8 @@ export function networkRoutes({ q, now, newId, orgById, orgBySlug, readDoc, writ
           const o = orgById(u.orgId);
           const theirs = o ? readDoc(o.id, 'hub') : null;
           const joined = !!o && o.status === 'active' && theirs?.memberOf?.hubOrgId === me;
-          return { unitId: u.id, orgId: u.orgId, slug: o?.slug ?? null, joined, plan: joined ? o.plan : null, adopted: joined ? theirs.adopted ?? {} : {} };
+          // A campaign kit counts as taken once its drafts are in the branch's own Social queue.
+          return { unitId: u.id, orgId: u.orgId, slug: o?.slug ?? null, joined, plan: joined ? o.plan : null, adopted: joined ? { ...(theirs.adopted ?? {}), ...kitAdoption(readDoc(o.id, 'social')) } : {} };
         });
         return json(res, 200, { role: 'hub', branches });
       }

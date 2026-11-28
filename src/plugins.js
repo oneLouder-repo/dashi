@@ -239,8 +239,8 @@ export const PLUGINS = [
     // The federation itself (alpha 0.6): it publishes what the other plugins declare in network.down, and gathers what they share up.
     network: { down: [], up: [] },
     owns: ['hub'],
-    // Reads the plan to line a branch's objectives up with the national framework; never changes it.
-    reads: ['strategy'],
+    // Reads the plan to line a branch's objectives up with the national framework, and Social for campaign kits; never changes them.
+    reads: ['strategy', 'social'],
     short: 'Hub',
     tone: '#3d5a80',
     name: 'Hub',

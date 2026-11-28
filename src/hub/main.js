@@ -6,7 +6,8 @@ import { PluginHeader } from '../ui/PluginHeader.js';
 import { EmptyState } from '../ui/EmptyState.js';
 import { setCrumbs } from '../ui/crumbs.js';
 import { saveDoc, canWriteDoc } from '../platform/storage.js';
-import { loadOrg, loadHub, loadStrategy } from '../platform/docs.js';
+import { loadOrg, loadHub, loadStrategy, loadSocial } from '../platform/docs.js';
+import { kitFromPosts, kitState, kitPostsOf } from '../platform/campaignKit.js';
 import { enabledPlugins, linkTo, PLUGINS } from '../plugins.js';
 import { DEFAULT_PLANS } from '../platform/plans.js';
 import {
@@ -40,6 +41,8 @@ app.replaceChildren(side, main);
 const canEdit = canWriteDoc('hub');
 const plugins = new Set(enabledPlugins(org).map((p) => p.id));
 const doc = loadHub();
+// Campaign kits live in Social: a branch adds them to its queue there, and a hub makes one from its own campaign posts.
+const social = plugins.has('social') ? loadSocial() : null;
 /** The server's answer: { role: 'hub', branches } | { role: 'branch', hub, federation } | { role: 'none' }, or null before it comes (or with no server). */
 let net = null;
 let asked = false;
@@ -143,7 +146,6 @@ function drawSide(view, r) {
   side = swapSide(side, SideNav({ label: 'Hub', sections: [
     { title: 'Hub · experimental', items },
     { title: 'Coming next', items: [
-      { label: 'Campaign kits in Social', sub: 'Timed posts, local edits', icon: 'flag' },
       { label: 'Roll-up', sub: 'Measures shared up', icon: 'chart' },
       { label: 'Convene', sub: 'Events across offices', icon: 'calendar' },
     ] },
@@ -189,7 +191,31 @@ function HubOverview() {
             h('span', { class: 'hb-bar' }, ['current', 'behind', 'new'].map((k) => (t[k] ? h('i', { class: `hb-${k}`, style: `flex:${t[k]}` }) : null))),
             h('small', {}, `${t.current} up to date · ${t.behind} behind · ${t.new} not yet`)) : h('small', { class: 'hb-note' }, 'No linked offices yet'),
           canEdit && h('button', { class: 'btn btn-xs btn-outline', onclick: () => { publishDown(doc, { id: item.id, kind: item.kind, title: item.title, payload: item.payload }); save(`Sent ${item.title} again as version ${item.version + 1}`); } }, 'Send again'));
-      })) : h('p', { class: 'hb-note' }, 'Nothing sent down yet.')));
+      })) : h('p', { class: 'hb-note' }, 'Nothing sent down yet.')),
+    KitMaker());
+}
+
+/** The hub's own Social campaigns, ready to send down as kits. */
+function KitMaker() {
+  if (!social) return null;
+  const byName = new Map();
+  for (const p of Object.values(social.posts)) if (p.campaign && !p.kit && p.status !== 'posted') byName.set(p.campaign, [...(byName.get(p.campaign) ?? []), p]);
+  const idOf = (name) => `campaign-${name.toLowerCase().normalize('NFKD').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').slice(0, 40)}`;
+  return h('section', { class: 'hb-panel' },
+    h('header', { class: 'hb-panel-head' }, h('h3', {}, 'Send a campaign kit'), h('a', { class: 'hb-note', href: linkTo('social', '#queue') }, 'Your campaigns in Social')),
+    h('p', { class: 'hb-note' }, 'Posts in Social that share a campaign name become a kit: the same days and times, for every office to add to its queue. Write {office}, {town} or {contact} where each office’s own details should go.'),
+    byName.size ? h('ul', { class: 'hb-items' }, [...byName].map(([name, posts]) => {
+      const payload = kitFromPosts(posts);
+      const sent = doc.published[idOf(name)];
+      const same = !!sent && JSON.stringify(sent.payload) === JSON.stringify(payload);
+      const gaps = !posts.some((p) => /\{(office|town|contact)\}/.test(p.text));
+      return h('li', { class: 'hb-item' },
+        h('span', { class: 'hb-item-ico', 'aria-hidden': 'true' }, icon('flag', 18)),
+        h('div', { class: 'hb-item-text' }, h('strong', {}, name), h('small', {}, [`${kitPostsOf(payload).length} posts`, payload.window && `${payload.window[0]} to ${payload.window[1]}`, sent && `sent as version ${sent.version}`, gaps && 'no local details yet'].filter(Boolean).join(' · '))),
+        h('span'),
+        same ? h('span', { class: 'hb-chip hb-current' }, 'Sent, no changes since')
+          : canEdit && h('button', { class: 'btn btn-xs btn-primary', onclick: () => { const it = publishDown(doc, { id: idOf(name), kind: 'campaign', title: name, payload }); save(`${name} sent down as version ${it.version}`); } }, sent ? 'Send the changes' : 'Send as a kit'));
+    })) : h('p', { class: 'hb-note' }, 'No campaigns in Social yet. Give a few posts the same campaign name there.'));
 }
 
 function HubBilling() {
@@ -221,7 +247,8 @@ function Inbox() {
   const f = fed();
   const me = f.units[f.unitId];
   const path = pathOf(f, f.unitId).slice(0, -1);
-  const list = inbox(f, doc.adopted);
+  // A campaign kit is taken in Social (its drafts in the queue), so its state comes from there.
+  const list = inbox(f, doc.adopted).map((x) => (x.item.kind === 'campaign' ? { ...x, state: social ? kitState(social, x.item) : x.state } : x));
   const STATE = { new: { label: 'New', cls: 'hb-new' }, behind: { label: 'Newer version', cls: 'hb-behind' }, current: { label: 'Up to date', cls: 'hb-current' } };
   return page('overview',
     h('p', { class: 'hb-where' }, icon('pin', 14), h('span', {}, h('strong', {}, me?.name ?? org.name), `, a ${(levelOf(f, me)?.name ?? 'branch').toLowerCase()} of ${f.name}`, path.length ? `, under ${path.map((u) => u.name).reverse().join(', ')}` : '', '.')),
@@ -231,7 +258,9 @@ function Inbox() {
         h('span', { class: 'hb-item-ico', 'aria-hidden': 'true' }, icon(KIND_ICON[item.kind] ?? 'link', 18)),
         h('div', { class: 'hb-item-text' }, h('strong', {}, item.title), h('small', {}, [KIND_LABEL[item.kind] ?? item.kind, `version ${item.version}`, `sent ${when(item.at)}`, state === 'behind' && `you have version ${doc.adopted[item.id].version}`].filter(Boolean).join(' · '))),
         chip(STATE[state].label, { cls: STATE[state].cls }),
-        state !== 'current' && canEdit && h('button', { class: 'btn btn-xs btn-primary', onclick: () => { doc.adopted = adopt(doc.adopted, item); save(`${item.title}: version ${item.version} adopted`); } }, state === 'new' ? 'Adopt' : `Take version ${item.version}`)))) : h('p', { class: 'hb-note' }, 'The hub hasn’t sent anything down yet.')));
+        item.kind === 'campaign'
+          ? (social && h('a', { class: `btn btn-xs ${state === 'current' ? 'btn-ghost' : 'btn-primary'}`, href: linkTo('social', '#kits') }, state === 'current' ? 'Open in Social' : 'Add in Social'))
+          : state !== 'current' && canEdit && h('button', { class: 'btn btn-xs btn-primary', onclick: () => { doc.adopted = adopt(doc.adopted, item); save(`${item.title}: version ${item.version} adopted`); } }, state === 'new' ? 'Adopt' : `Take version ${item.version}`)))) : h('p', { class: 'hb-note' }, 'The hub hasn’t sent anything down yet.')));
 }
 
 function BranchBilling() {

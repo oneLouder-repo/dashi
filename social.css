@@ -159,3 +159,21 @@
 .so-side { top: 12px; max-height: calc(100vh - 150px); overflow: auto; padding: 2px 6px 6px 2px; }
 .so-previews { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
 .so-preview p { font-size: 12.5px; }
+
+/* Campaign kits (alpha 0.6 Networks): what a federation's hub sent down. */
+.so-kits { display: grid; gap: 14px; }
+.so-kit-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.so-kit-head { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.so-kit-head > div { flex: 1; display: grid; gap: 2px; min-width: 200px; }
+.so-kit-head h3 { margin: 0; }
+.so-kit-state { font-size: 12px; font-weight: 600; padding: 2px 10px 2px 8px; border: 1px solid var(--line); border-radius: 3px; background: var(--panel, #fff); box-shadow: inset -3px 0 0 var(--bar); }
+.so-kit-new { --bar: var(--color-primary); color: var(--ink); }
+.so-kit-behind { --bar: #d99a1e; color: #8a5a09; }
+.so-kit-current { --bar: #2f9a55; color: #23733f; }
+.so-kit-posts { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 8px; counter-reset: kit; }
+.so-kit-posts li { display: grid; gap: 3px; padding: 8px 12px; border: 1px solid var(--line); border-left: 3px solid var(--color-primary); border-radius: 3px; background: var(--panel, #fff); }
+.so-kit-posts p { margin: 0; font-size: 14px; line-height: 1.45; }
+.so-kit-gap { color: #a8361f; display: inline-flex; gap: 4px; align-items: center; }
+.so-kit-current .so-kit-posts li { opacity: .8; }
+.so-panel { display: grid; gap: 10px; padding: 14px 16px; background: #fff; border: 1.5px solid var(--line, #e3e5ea); border-radius: 12px; }
+.so-panel h3 { margin: 0; font-size: 15px; }

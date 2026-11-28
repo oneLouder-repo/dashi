@@ -21,6 +21,8 @@ import { migrateOrg } from '../org.js';
 import { seedStrategy } from '../strategySeed.js';
 import { migrateStrategy } from '../strategy.js';
 import { blankHub, publishDown, adopt } from '../federation.js';
+import { addKit } from '../campaignKit.js';
+import { blankSocial } from '../social.js';
 
 /* ---------------------------------------------------------------- people */
 
@@ -83,7 +85,13 @@ export const FEDERATIONS = [
     local: (u) => [
       { title: `${u.name}: local priorities`, alignsTo: null, goal: 'A plan clinic every month' },
     ],
-    campaign: { title: 'Plan Ahead Week, 4 to 8 May 2027', window: ['2027-05-04', '2027-05-08'], posts: ['Plan Ahead Week starts today. Find your local office’s free plan clinic.', 'Thirty years is closer than it sounds. Five questions to start your community’s plan.', 'Thank you to the communities who joined Plan Ahead Week.'] },
+    campaign: { title: 'Plan Ahead Week, 4 to 8 May 2027', window: ['2027-05-04', '2027-05-08'], posts: [
+      { id: 'p1', day: 0, time: '09:00', text: 'Plan Ahead Week starts today. The {office} runs a free plan clinic in {town} all week: drop in, or write to {contact}.' },
+      { id: 'p2', day: 2, time: '12:00', text: 'Thirty years is closer than it sounds. Five questions to start {town}’s long-term plan, from the {office}.' },
+      { id: 'p3', day: 4, time: '16:00', text: 'Thank you to everyone in {town} who joined Plan Ahead Week.' },
+    ] },
+    // A campaign the hub is still drafting in Social, to send down as a kit from the Hub.
+    drafting: { title: 'Plain Language Month, October 2027', posts: [['2027-10-01T09:00', 'October is Plain Language Month. Every guide we publish this month is written for everyone.'], ['2027-10-15T09:00', 'Halfway through Plain Language Month: tell us which guide helped you most.']] },
   },
   {
     key: 'gn', hubSlug: 'neighbours-hq', name: 'Good Neighbours Service Clubs of Canada',
@@ -123,7 +131,12 @@ export const FEDERATIONS = [
     local: (u) => [
       { title: `${u.name}: our town`, alignsTo: null, goal: 'A summer festival booth and a winter coat drive' },
     ],
-    campaign: { title: 'Good Neighbour Day, 13 June 2027', window: ['2027-06-11', '2027-06-14'], posts: ['Saturday is Good Neighbour Day. Come say hello to your local club.', 'What does a good neighbour do? Tell us, and tag your town.', 'Thank you, neighbours: here is what clubs did on Good Neighbour Day.'] },
+    campaign: { title: 'Good Neighbour Day, 13 June 2027', window: ['2027-06-11', '2027-06-14'], posts: [
+      { id: 'p1', day: 0, time: '10:00', text: 'Saturday is Good Neighbour Day. Come say hello to the {office} at the {town} market.' },
+      { id: 'p2', day: 1, time: '18:00', text: 'What does a good neighbour do? Tell the {office}, and tag {town}.' },
+      { id: 'p3', day: 3, time: '11:00', text: 'Thank you, {town} neighbours: here is what your club did on Good Neighbour Day.' },
+    ] },
+    drafting: { title: 'Winter Coat Drive, December 2027', posts: [['2027-12-01T10:00', 'Our winter coat drive starts today. Every club takes clean, warm coats all month.'], ['2027-12-20T10:00', 'Last week of the coat drive: thank you for keeping your neighbours warm.']] },
   },
 ];
 
@@ -179,8 +192,27 @@ export function hubFederation(f) {
 function adoptedFor(hub, i) {
   let a = adopt({}, { ...hub.published.brand }, '2026-10-05T12:00:00Z');
   a = adopt(a, { ...hub.published.framework, version: i % 3 === 0 ? 1 : 2 }, '2026-11-01T12:00:00Z');
-  if (i % 4 === 1) a = adopt(a, hub.published.campaign, '2026-11-27T12:00:00Z');
   return a;
+}
+
+/**
+ * Each office's Social queue: a hub drafting its next campaign; one office in
+ * four has already added the hub's campaign kit to its queue.
+ */
+function socialFor(f, u, i, fed, local) {
+  const social = blankSocial();
+  social.channels = { bluesky: { network: 'bluesky', handle: `@${u.slug}.example`, connected: true, live: false, connectedAt: '2026-11-01T12:00:00Z', auto: false } };
+  let n = 0;
+  const uid = () => `post_${u.slug}_${++n}`;
+  if (!u.parentId) {
+    for (const [at, text] of f.drafting.posts) {
+      const id = uid();
+      social.posts[id] = { id, kind: 'note', title: f.drafting.title, text, source: null, media: null, networks: ['bluesky'], perNetwork: {}, status: 'scheduled', scheduledAt: new Date(at).toISOString(), postedAt: null, results: {}, createdBy: null, createdAt: '2026-11-20T12:00:00Z', campaign: f.drafting.title };
+    }
+  } else if (i % 4 === 1) {
+    Object.assign(social.posts, addKit(social, fed.published.campaign, local, { now: '2026-11-27T12:00:00Z', networks: ['bluesky'], uid }).posts);
+  }
+  return social;
 }
 
 function strategyFor(f, u) {
@@ -217,7 +249,7 @@ export function federationDocs(orgId) {
     id: orgId, name: isHub ? f.name : `${f.name}: ${u.name}`, description: f.about, mission: f.framework.mission,
     contact: { email: `hello@${u.slug}.example`, phone: '', website: `https://${u.slug}.example`, address: u.city ?? '' },
     theme: { palette: 'custom', base: 'light', shape: f.key === 'sf' ? 'square' : 'rounded', colors: f.colours },
-    plugins: { hub: true, place: true },
+    plugins: { hub: true, place: true, social: true },
     staff,
     teams: { [team]: { id: team, name: u.name, color: f.colours.primary } },
   });
@@ -225,7 +257,8 @@ export function federationDocs(orgId) {
   const fed = hubFederation(f);
   const above = orgAbove(units, u);
   const hub = isHub ? fed : { ...blankHub(f.name), memberOf: { hubOrgId: units[0].orgId, unitId: u.id, reportsTo: above?.orgId ?? null }, adopted: adoptedFor(fed, i), local: { name: u.name, contacts: org.contact, photos: [] } };
-  return { org, strategy: strategyFor(f, u), hub };
+  const local = { office: u.name, town: (u.city ?? '').split(',')[0], contact: org.contact.email };
+  return { org, strategy: strategyFor(f, u), hub, social: socialFor(f, u, i, fed, local) };
 }
 
 /** @type {{ id: string, slug: string, name: string, plan: string, docs: () => any, bundle?: () => any }[]} */
