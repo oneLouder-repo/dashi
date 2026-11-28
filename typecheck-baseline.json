@@ -1,5 +1,5 @@
 {
-  "total": 541,
+  "total": 537,
   "files": {
     "server/app.js": 17,
     "server/audit.js": 2,
@@ -50,7 +50,7 @@
     "src/palette/main.js": 4,
     "src/palette/ReportTrack.js": 2,
     "src/persistence/file.js": 3,
-    "src/place/main.js": 7,
+    "src/place/main.js": 3,
     "src/plandoc/main.js": 8,
     "src/plandoc/preview.js": 1,
     "src/plandoc/render.js": 5,

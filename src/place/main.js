@@ -224,7 +224,14 @@ const tools = h('div', { class: 'pl-tools' },
 /* A file brought in becomes a data layer (stage 2). */
 const fileIn = h('input', { type: 'file', class: 'sr-only', 'aria-label': 'Bring in a data file', accept: '.csv,.tsv,.txt,.geojson,.json,text/csv,application/geo+json,application/json', onchange: (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) bringIn(f); } });
 document.body.append(fileIn);
-const mapPage = h('div', { class: 'pl-page pl-page-map' }, tabs('map'), h('div', { class: 'pl-stage' }, mapEl, tools, hintEl, noteEl, trayEl));
+/* A small key for the data layers that are showing; click one to hide it (the side nav holds them all). */
+const legendEl = h('div', { class: 'pl-legend', hidden: true, role: 'group', 'aria-label': 'Data layers on the map' });
+function drawLegend() {
+  const shown = Object.values(doc.data ?? {}).filter((l) => l.on);
+  legendEl.hidden = !shown.length;
+  legendEl.replaceChildren(...shown.map((l) => h('button', { class: 'pl-legend-item', title: `Hide ${l.name}`, onclick: () => toggleData(l.id) }, h('i', { style: `--c:${hex(l.colour)}` }), h('span', {}, l.name))));
+}
+const mapPage = h('div', { class: 'pl-page pl-page-map' }, tabs('map'), h('div', { class: 'pl-stage' }, mapEl, tools, legendEl, hintEl, noteEl, trayEl));
 const dark = document.documentElement.dataset.mode === 'dark';
 let map = null;
 let baseFailed = false;
@@ -232,12 +239,17 @@ let baseFailed = false;
 function allPoints() {
   const pts = Object.values(doc.places).filter((p) => p.kind !== 'region').map((p) => p.geo);
   for (const pin of Object.values(doc.pins)) { const g = geoOfPin(doc, pin); if (onTheMap(g)) pts.push(g); }
+  // Data layers that are showing count too, so a line out at sea isn't left off the edge.
+  for (const l of Object.values(doc.data ?? {})) if (l.on) pts.push(...pointsOfFeatures(l.features));
   return pts;
 }
 function fitAll(animate = true) {
   if (!map) return;
   const b = boundsOf(allPoints());
-  if (b) map.fitBounds(b, { padding: trayPad(), maxZoom: 15, duration: animate ? 600 : 0 });
+  const pad = trayPad();
+  // Keep clear of the data key in the bottom-left corner.
+  if (!legendEl.hidden) { pad.bottom += legendEl.offsetHeight; pad.left += 20; }
+  if (b) map.fitBounds(b, { padding: pad, maxZoom: 15, duration: animate ? 600 : 0 });
 }
 
 function startMap() {
@@ -245,7 +257,8 @@ function startMap() {
     mapEl.replaceChildren(h('div', { class: 'pl-nomap' }, h('h3', {}, 'The map couldn’t start'), h('p', {}, 'This browser couldn’t load the map library. Places and pins are still listed under Places.')));
     return;
   }
-  const v = lastView() ?? doc.view;
+  const seen = lastView();
+  const v = seen ?? doc.view;
   map = new maplibregl.Map({
     container: mapEl,
     style: baseStyle(doc.basemap, { drawn: doc.drawn, dark }),
@@ -260,7 +273,8 @@ function startMap() {
   map.once('load', () => {
     streetNote();
     if (selected.place || selected.pin || selected.show.length) flyToSelection();
-    else if (!v) fitAll(false);
+    // First visit: fit everything showing, data layers included (the seeded view is only a starting frame).
+    else if (!seen) fitAll(false);
   });
   // Sites (a hall, a street) crowd their town's label when zoomed out: they show from street level in.
   // A country-wide map (doc.view.labelZoom) also hides community labels until you zoom in on a region.
@@ -423,6 +437,14 @@ function servesFeatures() {
   return [...out.values()];
 }
 
+/** Show or hide a data layer (the same as its tray's Show / Hide). */
+function toggleData(id) {
+  const l = doc.data?.[id];
+  if (!l) return;
+  doc.data = { ...doc.data, [id]: { ...l, on: !l.on } };
+  if (canEdit) save(); else { drawOverlays(); render(); }
+}
+
 function drawOverlays() {
   if (!map) { drawMarkers(); return; }
   let ready = null;
@@ -434,6 +456,7 @@ function drawOverlays() {
   set('pl-links', { type: 'FeatureCollection', features: on('links') ? linkFeatures() : [] });
   set('pl-serves', { type: 'FeatureCollection', features: on('serves') ? servesFeatures() : [] });
   set('pl-data', { type: 'FeatureCollection', features: dataFeatures() });
+  drawLegend();
   drawDraft();
   set('pl-show', { type: 'FeatureCollection', features: selected.show.map((k) => pointOf(k)).filter(Boolean).map((g) => ({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [g.lng, g.lat] } })) });
   drawMarkers();
@@ -924,24 +947,42 @@ function FeatureTray(l, i) {
 
 /* ------------------------------------------------------------ places */
 
+let placeFilter = '';
 function Places() {
   setCrumbs([]);
-  const byKind = PLACE_KINDS.map((k) => [k, Object.values(doc.places).filter((p) => p.kind === k.id).sort((a, b) => a.name.localeCompare(b.name))]).filter(([, list]) => list.length);
+  const count = (ks) => new Set(ks.filter((x) => facts.entities[x]).map(twinKey)).size;
+  const all = Object.values(doc.places);
   const pinned = Object.keys(doc.pins).filter((k) => facts.entities[k]);
-  return h('div', { class: 'pl-page' }, tabs('places'),
-    h('div', { class: 'pl-stats' },
-      Stat(Object.keys(doc.places).length, 'places'), Stat(new Set(pinned.map(twinKey)).size, 'things pinned'),
-      Stat(new Set(pinned.filter((k) => geoOfPin(doc, doc.pins[k])?.precision === 'exact').map(twinKey)).size, 'with their own spot'),
-      Stat(layerCounts().links, 'links on the map')),
-    byKind.length ? byKind.map(([k, list]) => h('section', { class: 'pl-panel' },
-      h('header', { class: 'pl-panel-head' }, KindChip(k.id), h('small', {}, k.why)),
+  // Counts only earn a column (and a tile) once something is pinned.
+  const anyPins = pinned.length > 0;
+  const links = layerCounts().links;
+  const results = h('div', { class: 'pl-results' });
+  const draw = () => {
+    const shown = byKindNow();
+    results.replaceChildren(...(shown.length ? shown.map(([k, list]) => h('section', { class: 'pl-panel' },
+      h('header', { class: 'pl-panel-head' }, KindChip(k.id), h('small', {}, `${list.length} · ${k.why}`)),
       h('table', { class: 'pl-table' },
-        h('thead', {}, h('tr', {}, h('th', {}, 'Place'), h('th', {}, 'Inside'), h('th', {}, 'Here'), h('th', {}, 'Served from elsewhere'))),
-        h('tbody', {}, list.map((p) => { const { here, serving } = pinsAt(doc, p.id); const c = (ks) => new Set(ks.filter((x) => facts.entities[x]).map(twinKey)).size; return h('tr', {},
+        h('thead', {}, h('tr', {}, h('th', {}, 'Place'), h('th', {}, 'Inside'), anyPins && h('th', {}, 'Here'), anyPins && h('th', {}, 'Served from elsewhere'))),
+        h('tbody', {}, list.map((p) => { const { here, serving } = pinsAt(doc, p.id); const a = count(here); const b = count(serving); return h('tr', {},
           h('td', {}, h('a', { href: `#map/${encodeURIComponent(p.id)}` }, p.name), p.description ? h('small', {}, p.description) : null),
           h('td', {}, p.within ? doc.places[p.within]?.name ?? '' : ''),
-          h('td', {}, String(c(here))), h('td', {}, String(c(serving)))); }))))) :
-      h('section', { class: 'pl-panel pl-empty' }, h('h3', {}, 'No places yet'), h('p', {}, 'Open the map and click Add place to name the first place you work in.'), h('a', { class: 'btn btn-sm btn-primary', href: '#map' }, 'Open the map')));
+          anyPins && h('td', { class: a ? '' : 'pl-zero' }, a ? String(a) : '–'), anyPins && h('td', { class: b ? '' : 'pl-zero' }, b ? String(b) : '–')); }))))) :
+      [all.length ? h('section', { class: 'pl-panel pl-empty' }, h('h3', {}, 'No places match'), h('p', {}, `Nothing called “${placeFilter}”.`)) :
+        h('section', { class: 'pl-panel pl-empty' }, h('h3', {}, 'No places yet'), h('p', {}, 'Open the map and click Add place to name the first place you work in.'), h('a', { class: 'btn btn-sm btn-primary', href: '#map' }, 'Open the map'))]));
+  };
+  /** @returns {[any, any[]][]} */
+  const byKindNow = () => { const qq = placeFilter.trim().toLowerCase(); return PLACE_KINDS.map((k) => /** @type {[any, any[]]} */ ([k, all.filter((p) => p.kind === k.id && (!qq || `${p.name} ${p.description ?? ''} ${doc.places[p.within]?.name ?? ''}`.toLowerCase().includes(qq))).sort((a, b) => a.name.localeCompare(b.name))])).filter(([, list]) => list.length); };
+  draw();
+  return h('div', { class: 'pl-page' }, tabs('places'),
+    h('div', { class: 'pl-stats' },
+      Stat(all.length, 'places'),
+      Stat(new Set(all.map((p) => p.within).filter(Boolean)).size, 'regions holding them'),
+      anyPins && Stat(new Set(pinned.map(twinKey)).size, 'things pinned'),
+      anyPins && Stat(new Set(pinned.filter((k) => geoOfPin(doc, doc.pins[k])?.precision === 'exact').map(twinKey)).size, 'with their own spot'),
+      links > 0 && Stat(links, 'links on the map'),
+      Stat(Object.values(doc.data ?? {}).reduce((sum, l) => sum + l.features.length, 0), 'features in data layers')),
+    all.length > 6 && h('label', { class: 'pl-search' }, icon('search', 14), h('input', { type: 'search', class: 'input input-sm', placeholder: 'Find a place', value: placeFilter, 'aria-label': 'Find a place', oninput: (e) => { placeFilter = e.target.value; draw(); } })),
+    results);
 }
 const Stat = (v, label) => h('div', { class: 'pl-stat' }, h('strong', {}, v.toLocaleString()), h('span', {}, label));
 
