@@ -24,6 +24,7 @@ import { coalitionDocs } from './coalition.js';
 import { HALCYON_CLIENTS, HALCYON_LINKS } from './halcyon.js';
 import { seedKestrelEco } from '../../eoviz/kestrel.js';
 import { actuaMobilize, addMobilizeGoals } from '../../mobilize/actua.js';
+import { addStage2 } from '../../mobilize/actua2.js';
 import { migrateStrategy } from '../strategy.js';
 
 /**
@@ -79,6 +80,12 @@ export const CLIENT_TOPUPS = [
     if (!Object.keys(read('mobilize')?.objects ?? {}).length) out.mobilize = actuaMobilize(out.strategy ?? strategy);
     if (org && org.plugins?.mobilize == null) out.org = { ...org, plugins: { ...(org.plugins ?? {}), mobilize: true } };
     return out;
+  } },
+  // Mobilize stage 2: the two-year strategy (window, deliverables, practice rhythm, reach) over an Actua seeded at stage 1.
+  { id: 'a05-mobilize-2', org: 'org-actua-ai', label: 'Mobilize two-year strategy', run: (read) => {
+    const mobilize = read('mobilize');
+    if (!mobilize || !Object.keys(mobilize.objects ?? {}).length) return {};
+    return { mobilize: addStage2(mobilize, read('strategy')) };
   } },
 ];
 

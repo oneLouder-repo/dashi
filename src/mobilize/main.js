@@ -18,6 +18,9 @@ import {
   migrateMobilize, blankObject, readiness, nextStages, moveTo, addReview, addUptake, dueReviews, signalOf, planProposals, tally, mid,
 } from './model.js';
 import { MOBILIZE_HELP, MOBILIZE_HELP_ID } from './help.js';
+import { loadMapIndex, loadMapContent } from '../platform/maps.js';
+import { stage2Tally } from './reports.js';
+import { PathwayPage, DeliverablesPage, ConnectionsPage, UptakePage, StoriesPage, RollupPage } from './stage2.js';
 
 /**
  * Mobilize (alpha 0.5, stage 1, experimental): knowledge mobilization.
@@ -25,6 +28,14 @@ import { MOBILIZE_HELP, MOBILIZE_HELP_ID } from './help.js';
  *   #objects[/<stream>]   the board: knowledge objects by where they are in the loop
  *   #object/<id>          one object: the five questions, readiness, plan links, evidence, consent, listening, reviews
  *   #loop                 the loop: reviews due, what is coming back, and proposals for the plan
+ *
+ * Stage 2, the planners and reports for a two-year strategy (stage2.js, reports.js):
+ *   #pathway              the pathway timeline over the strategy's span, and the practice rhythm
+ *   #deliverables         the deliverables portfolio: major and minor, the knowledge behind each, what it waits on
+ *   #connections          the knowledge constellation, the audience × output matrix and ecosystem reach
+ *   #uptake               the uptake dashboard (quarters, Kirkpatrick levels, audiences) and impact pathways
+ *   #stories[/<aud>/<level>/msc]   the stories wall
+ *   #rollup[/<quarter>]   the quarterly roll-up and funder pack
  *   #about[/<page>]       the quick reference, and the same pages as Help
  */
 const org = loadOrg();
@@ -59,6 +70,22 @@ const node = (id) => strategy?.nodes?.[id] ?? null;
 const source = (id) => library?.items?.[id] ?? null;
 const pluginName = (id) => (id === 'plandoc' ? 'the Plan designer' : PLUGINS.find((p) => p.id === id)?.name ?? id);
 
+/** The ecosystem map reach points at (settings.mapId), when the org has the Mapper. */
+let mapCache;
+function reachMap() {
+  if (mapCache !== undefined) return mapCache;
+  mapCache = null;
+  const id = doc.settings.mapId;
+  try { if (id && plugins.has('mapper') && loadMapIndex().maps?.[id]) mapCache = loadMapContent(id); } catch { mapCache = null; }
+  return mapCache;
+}
+
+/** What the stage 2 pages need (stage2.js). Each page writes to doc, then calls save. */
+const ctx = () => ({
+  doc, org, canEdit, today: today(), page, Panel, chip, n, when, staffName, form, text, area, pick, staffOptions, map: reachMap(),
+  planTitle: (id) => node(id)?.title ?? 'Plan item', sourceTitle: (id) => source(id)?.meta?.title ?? 'Source', save,
+});
+
 /* ------------------------------------------------------------ routes */
 
 const route = () => {
@@ -76,6 +103,12 @@ function render() {
   switch (view) {
     case 'object': body = ObjectPage(arg); break;
     case 'loop': body = LoopPage(); break;
+    case 'pathway': body = PathwayPage(ctx()); break;
+    case 'deliverables': body = DeliverablesPage(ctx()); break;
+    case 'connections': body = ConnectionsPage(ctx()); break;
+    case 'uptake': body = UptakePage(ctx()); break;
+    case 'stories': body = StoriesPage(ctx(), arg); break;
+    case 'rollup': body = RollupPage(ctx(), arg); break;
     case 'about': body = About(arg); break;
     default: body = Board(arg);
   }
@@ -86,8 +119,14 @@ addEventListener('hashchange', render);
 
 const TABS = [
   { id: 'objects', label: 'Objects', icon: 'lightbulb' },
+  { id: 'pathway', label: 'Pathway', icon: 'calendar' },
+  { id: 'deliverables', label: 'Deliverables', icon: 'fileText' },
+  { id: 'connections', label: 'Connections', icon: 'connect' },
+  { id: 'uptake', label: 'Uptake', icon: 'chart' },
+  { id: 'stories', label: 'Stories', icon: 'quotes' },
+  { id: 'rollup', label: 'Roll-up', icon: 'notePencil' },
   { id: 'loop', label: 'Loop', icon: 'refresh' },
-  { id: 'about', label: 'About', icon: 'help' },
+  { id: 'about', label: 'About', icon: 'help', more: true },
 ];
 const newButton = () => canEdit && h('button', { class: 'btn btn-sm btn-primary', onclick: () => editObject(null) }, icon('plus', 15), 'New knowledge object');
 const page = (current, ...children) => h('div', { class: 'mb-page' }, PluginHeader('mobilize', { tabs: TABS, current, actions: current === 'objects' ? newButton() : null }), ...children);
@@ -96,6 +135,7 @@ const page = (current, ...children) => h('div', { class: 'mb-page' }, PluginHead
 
 function drawSide(view, arg) {
   const t = tally(doc, today());
+  const s2 = stage2Tally(doc, today());
   const recent = Object.values(doc.objects).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt))).slice(0, 6);
   side = swapSide(side, SideNav({ label: 'Mobilize', sections: [
     { title: 'Mobilize · experimental', items: [
@@ -103,11 +143,19 @@ function drawSide(view, arg) {
       { label: 'Loop', sub: t.due ? `${n(t.due, 'review')} due` : 'Nothing due', icon: 'refresh', href: '#loop', on: view === 'loop' },
       { label: 'About', sub: 'Quick reference and guides', icon: 'help', href: '#about', on: view === 'about' },
     ] },
+    { title: 'Two-year strategy', items: [
+      { label: 'Pathway', sub: s2.practice ? `Timeline and ${n(s2.practice, 'rhythm')}` : 'Timeline and practice rhythm', icon: 'calendar', href: '#pathway', on: view === 'pathway' },
+      { label: 'Deliverables', sub: s2.deliverables ? `${n(s2.deliverables, 'deliverable')}${s2.flagged ? ` · ${s2.flagged} need a look` : ''}` : 'None yet', icon: 'fileText', href: '#deliverables', on: view === 'deliverables' },
+      { label: 'Connections', sub: 'Constellation, matrix, reach', icon: 'connect', href: '#connections', on: view === 'connections' },
+      { label: 'Uptake', sub: 'Quarters, levels, impact pathways', icon: 'chart', href: '#uptake', on: view === 'uptake' },
+      { label: 'Stories', sub: n(s2.stories, 'story', 'stories'), icon: 'quotes', href: '#stories', on: view === 'stories' },
+      { label: 'Roll-up', sub: 'Quarterly funder pack', icon: 'notePencil', href: '#rollup', on: view === 'rollup' },
+    ] },
     { title: 'Recently changed', items: recent.length ? recent.map((o) => ({ label: o.title || 'Untitled', sub: `${kindOf(o.kind).label} · ${stageById[o.stage].label}`, icon: kindOf(o.kind).icon, href: `#object/${o.id}`, on: view === 'object' && arg === o.id })) : [{ label: 'No objects yet', sub: 'Start with one finding', icon: 'info' }] },
     { title: 'Coming next', items: [
-      { label: 'Output starters', sub: 'Stage 2: drafts handed to each plugin', icon: 'fileText' },
-      { label: 'Signals on the plan', sub: 'Stage 3: heard back, quiet, needs a look', icon: 'chats' },
-      { label: 'Academic stream', sub: 'Stage 4: calls, abstracts, authorship', icon: 'graduation' },
+      { label: 'Output starters', sub: 'Drafts handed to each plugin', icon: 'fileText' },
+      { label: 'Signals on the plan', sub: 'Heard back, quiet, needs a look', icon: 'chats' },
+      { label: 'Academic stream', sub: 'Calls, abstracts, authorship', icon: 'graduation' },
     ] },
   ] }));
   side.classList.add('mb-side');

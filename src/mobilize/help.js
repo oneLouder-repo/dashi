@@ -67,6 +67,23 @@ On its review date, the owner looks back on what was heard and decides what chan
 An object that is out shows a signal: **Heard back** (something came in the last 90 days), **Quiet** (nothing back yet) or **Needs a look** (its review is overdue).`,
     },
     {
+      id: 'mobilize-strategy',
+      title: 'Planning and reporting a two-year strategy',
+      body: `Six tabs help a knowledge lead run a strategy over two years, not just one object at a time.
+
+# Planning
+- **Pathway**: every object on one timeline, a lane per stream. Outputs are dots, deliverables diamonds (large for major ones), reviews ticks. **Strategy dates** sets the span and the month the funder's year starts. Under it, the **practice rhythm** shows the community of practice: circles, reviews, Convene sessions and Teach runs. Record a session as held from its row.
+- **Deliverables**: what the strategy promises. Each is made from knowledge objects and can wait on other deliverables. Its state says whether it is on track: *at risk* means it is due within 60 days and the knowledge behind it isn't ready; *blocked* means it waits on something late or due after it.
+- **Connections**: the constellation shows who each object is for, who carries it and who it reached. Gaps list audiences no messenger carries to and key actors nothing has reached. The matrix shows which audiences get which outputs.
+
+# Reporting
+- **Uptake**: what came back each quarter, Kirkpatrick levels (a story of use is behaviour; a decision is results), and how far each object has travelled on its impact pathway.
+- **Stories**: the wall of stories of use. Star the ones the team picks as Most Significant Change.
+- **Roll-up**: one quarter as a funder pack. Copy it as Markdown into the Plan designer's funder report track or an email.
+
+Example stories stay marked “Example” until you replace them with what really came back.`,
+    },
+    {
       id: 'mobilize-consent',
       title: 'Consent, community knowledge and OCAP',
       body: `Every object says whose knowledge it is and how far it may go:

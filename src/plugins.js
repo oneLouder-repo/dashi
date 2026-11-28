@@ -225,8 +225,8 @@ export const PLUGINS = [
   {
     id: 'mobilize',
     owns: ['mobilize'],
-    // Links to plan items and library sources by id; reads them to name them, never changes them.
-    reads: ['strategy', 'library', 'assets'],
+    // Links to plan items, library sources and map actors (reach) by id; reads them to name them, never changes them.
+    reads: ['strategy', 'library', 'assets', 'maps', 'map/*'],
     short: 'Mobilize',
     tone: '#b5532a',
     name: 'Mobilize',

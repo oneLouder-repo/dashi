@@ -14,6 +14,7 @@
 import { applyCollectionOp } from '../core/collections.js';
 import { strategyOps } from '../platform/strategy.js';
 import { blankMobilize, migrateMobilize, migrateObject } from './model.js';
+import { addStage2 } from './actua2.js';
 
 const at = (d) => `${d}T15:00:00.000Z`;
 const aud = (id, group, who, use) => ({ id, group, who, use });
@@ -197,5 +198,6 @@ export function actuaMobilize(strategy) {
   const doc = blankMobilize();
   doc.settings = { reviewEvery: 90, lead: 'a-research', note: 'A starting set to react to: figures come from Actua’s public reports; anything marked “Example” shows how the loop works and should be replaced with what really comes back.' };
   for (const o of objects) doc.objects[o.id] = migrateObject({ createdAt: at('2026-11-21'), updatedAt: at('2026-11-28'), ...o });
-  return migrateMobilize(doc);
+  // Stage 2: the two-year strategy, deliverables and the practice rhythm (actua2.js).
+  return addStage2(migrateMobilize(doc), strategy);
 }

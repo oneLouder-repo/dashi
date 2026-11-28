@@ -13,20 +13,31 @@
  *   {
  *     id: 'mobilize',
  *     objects: { <id>: KnowledgeObject },
- *     settings: { reviewEvery: 90 },      days between reviews, by default
+ *     settings: { reviewEvery: 90, fiscalStart: 4, mapId },   review days; the month a funder's year starts; the ecosystem map reach points at
+ *     window: { start, end, title },      the strategy's span (stage 2: two years, by default from the first object)
+ *     deliverables: { <id>: Deliverable },
+ *     practice: { <id>: PracticeItem },   the community of practice's rhythm
  *   }
+ *
+ *   Deliverable  = { id, title, size: 'major'|'minor', kind (an OUTPUTS id), due, ownerId,
+ *                    objectIds, dependsOn: [deliverable ids], status: 'planned'|'underway'|'done',
+ *                    planIds: [strategy node ids], audiences: [AUDIENCES ids], note, doneAt? }
+ *   PracticeItem = { id, title, kind (a PRACTICE id), start, end, every (weeks), ownerId, objectIds, held: [dates], note }
  *
  *   KnowledgeObject = {
  *     id, title, kind, message, summary, strength, stage, stream,
  *     audiences:  [{ id, group, who, use }],          to whom, and what they would do with it
  *     messengers: [{ id, name, staffId?, for? }],     by whom (for: audience ids)
- *     outputs:    [{ id, kind, title, status, audienceIds, ref?, note }],   how
+ *     outputs:    [{ id, kind, title, status, audienceIds, ref?, note, due?, at? }],   how (due: planned; at: when it went out)
  *     effect:     { hoped, signs },                   with what effect, and how we'd know
- *     uptake:     [{ id, at, kind, text, n?, outputId?, by? }],   what came back
+ *     uptake:     [{ id, at, kind, text, n?, outputId?, by?, audience?, level?, msc? }],   what came back
+ *                 (audience: an AUDIENCES id; level: a Kirkpatrick LEVELS id; msc: picked as a most significant change story)
  *     reviews:    [{ id, at, by, heard, change, loop, next }],    each look back
  *     evidence:   { sources: [libraryItemId], from, notes },
  *     links:      { plan: [strategyNodeId], related: [objectId] },
  *     consent:    { share, holders, terms, ocap, signedOff },
+ *     reach:      { actors: [actor ids on settings.mapId], places: [place ids] },   who and where it reached
+ *     lane?, start?,                                  the pathway timeline's lane and start (stage 2)
  *     ownerId, nextReview, tags, createdAt, updatedAt,
  *   }
  *
@@ -132,7 +143,26 @@ export const SHARES = {
   held: { label: 'Held by its holders', icon: 'shield', about: 'Shared only as and when the holders decide' },
 };
 
-export const blankMobilize = () => ({ id: MOBILIZE_DOC, objects: {}, settings: { reviewEvery: 90 } });
+/** Kirkpatrick's four levels, read from what comes back (3 and 4 are what a strategy is judged on). */
+export const LEVELS = [
+  { id: 'reaction', n: 1, label: 'Reaction', about: 'They saw it and responded' },
+  { id: 'learning', n: 2, label: 'Learning', about: 'They know or can do something new' },
+  { id: 'behaviour', n: 3, label: 'Behaviour', about: 'They did something differently' },
+  { id: 'results', n: 4, label: 'Results', about: 'Something changed for the people they serve, or a decision was made' },
+];
+
+/** The rhythm of a community of practice: what keeps the practice alive between deliverables. */
+export const PRACTICE = [
+  { id: 'circle', label: 'Learning circle', icon: 'users' },
+  { id: 'review', label: 'Review cycle', icon: 'refresh' },
+  { id: 'convene', label: 'Convene session', icon: 'handshake' },
+  { id: 'teach', label: 'Teach run', icon: 'graduation' },
+  { id: 'clinic', label: 'Clinic or office hours', icon: 'chats' },
+];
+
+export const DELIVERABLE_STATUS = { planned: 'Planned', underway: 'Underway', done: 'Done' };
+
+export const blankMobilize = () => ({ id: MOBILIZE_DOC, objects: {}, settings: /** @type {Record<string, any>} */ ({ reviewEvery: 90, fiscalStart: 4 }), window: null, deliverables: {}, practice: {} });
 
 let seq = 0;
 export const mid = (prefix) => `${prefix}-${Date.now().toString(36)}${(seq++).toString(36)}${Math.random().toString(36).slice(2, 5)}`;
@@ -162,6 +192,9 @@ export function migrateObject(o) {
   ob.links.related = list(ob.links.related);
   ob.consent = { share: 'internal', holders: '', terms: '', ocap: false, signedOff: null, ...(ob.consent ?? {}) };
   if (!SHARES[ob.consent.share]) ob.consent.share = 'internal';
+  ob.reach = { ...(ob.reach ?? {}) };
+  ob.reach.actors = list(ob.reach.actors);
+  ob.reach.places = list(ob.reach.places);
   ob.ownerId ??= null;
   ob.nextReview ??= null;
   return ob;
@@ -170,9 +203,31 @@ export function migrateObject(o) {
 export function migrateMobilize(d) {
   const doc = { ...blankMobilize(), ...(d ?? {}) };
   if (!doc.objects || typeof doc.objects !== 'object') doc.objects = {};
-  doc.settings = { reviewEvery: 90, ...(doc.settings ?? {}) };
+  doc.settings = { reviewEvery: 90, fiscalStart: 4, ...(doc.settings ?? {}) };
   for (const [id, o] of Object.entries(doc.objects)) doc.objects[id] = migrateObject({ ...o, id });
+  for (const key of ['deliverables', 'practice']) if (!doc[key] || typeof doc[key] !== 'object' || Array.isArray(doc[key])) doc[key] = {};
+  for (const [id, d] of Object.entries(doc.deliverables)) doc.deliverables[id] = migrateDeliverable({ ...d, id });
+  for (const [id, p] of Object.entries(doc.practice)) doc.practice[id] = migratePractice({ ...p, id });
+  if (doc.window && !(doc.window.start && doc.window.end)) doc.window = null;
+  doc.window ??= null;
   return doc;
+}
+
+export function migrateDeliverable(d) {
+  const x = { title: '', size: 'minor', kind: 'brief', due: null, ownerId: null, status: 'planned', note: '', ...(d ?? {}) };
+  x.size = x.size === 'major' ? 'major' : 'minor';
+  if (!DELIVERABLE_STATUS[x.status]) x.status = 'planned';
+  for (const k of ['objectIds', 'dependsOn', 'planIds', 'audiences']) x[k] = list(x[k]);
+  return x;
+}
+
+export function migratePractice(p) {
+  const x = { title: '', kind: 'circle', start: null, end: null, every: 4, ownerId: null, note: '', ...(p ?? {}) };
+  if (!PRACTICE.some((k) => k.id === x.kind)) x.kind = 'circle';
+  x.every = Math.max(1, Math.round(Number(x.every) || 4));
+  x.objectIds = list(x.objectIds);
+  x.held = list(x.held);
+  return x;
 }
 
 /* ---------------------------------------------------------------- readiness */
