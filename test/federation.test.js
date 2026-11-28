@@ -1,0 +1,86 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { blankHub, checkLevels, checkUnits, unitsUnder, pathOf, levelCounts, programPct, splitFor, hubBill, networkCaps, publishDown, adoptState, adopt, inbox, brandFor, alignment } from '../src/platform/federation.js';
+
+const fed = () => {
+  const d = blankHub('Test federation');
+  d.units = {
+    hq: { id: 'hq', name: 'HQ', levelId: 'national', parentId: null, orgId: 'org-hq' },
+    atl: { id: 'atl', name: 'Atlantic', levelId: 'region', parentId: 'hq', orgId: 'org-atl' },
+    pac: { id: 'pac', name: 'Pacific', levelId: 'region', parentId: 'hq', orgId: null },
+    hfx: { id: 'hfx', name: 'Halifax', levelId: 'local', parentId: 'atl', orgId: 'org-hfx', programId: 'p1' },
+    sj: { id: 'sj', name: 'Saint John', levelId: 'local', parentId: 'atl', orgId: 'org-sj' },
+    van: { id: 'van', name: 'Vancouver', levelId: 'local', parentId: 'pac', orgId: 'org-van', programId: 'p1' },
+  };
+  d.billing.programs.p1 = { id: 'p1', name: 'Small branches', pct: 25, tiers: [{ upTo: 100000, pct: 50 }, { upTo: 500000, pct: 25 }, { pct: 10 }] };
+  return d;
+};
+
+test('levels and units: 2 to 4 named levels, each unit one level under its parent', () => {
+  assert.deepEqual(checkLevels(blankHub().levels), []);
+  assert.equal(checkLevels([{ id: 'a', name: 'A' }]).length, 1);
+  assert.equal(checkLevels(Array.from({ length: 5 }, (_, i) => ({ id: `l${i}`, name: `L${i}` }))).length, 1);
+  const d = fed();
+  assert.deepEqual(checkUnits(d), []);
+  d.units.bad = { id: 'bad', name: 'Bad', levelId: 'local', parentId: 'hq' };
+  assert.match(checkUnits(d)[0], /isn't one level up/);
+  delete d.units.bad;
+  assert.deepEqual(unitsUnder(d, 'atl').map((u) => u.name), ['Halifax', 'Saint John']);
+  assert.equal(unitsUnder(d, 'hq').length, 5);
+  assert.deepEqual(pathOf(d, 'hfx').map((u) => u.id), ['hq', 'atl', 'hfx']);
+  assert.deepEqual(levelCounts(d).map((x) => x.n), [1, 2, 3]);
+});
+
+test('billing: hub pays all, branch pays all, or a subsidy program by budget tier', () => {
+  const d = fed();
+  assert.equal(programPct(d.billing.programs.p1, 80000), 50);
+  assert.equal(programPct(d.billing.programs.p1, 300000), 25);
+  assert.equal(programPct(d.billing.programs.p1, 2e6), 10);
+  assert.equal(programPct(d.billing.programs.p1), 25);
+  d.billing.mode = 'shared';
+  assert.deepEqual(splitFor(d, d.units.hfx, 119, { budget: 80000 }), { hub: 5950, branch: 5950, pct: 50 });
+  assert.deepEqual(splitFor(d, d.units.sj, 119), { hub: 0, branch: 11900, pct: 0 }, 'no program: branch pays');
+  d.billing.mode = 'hub';
+  assert.equal(splitFor(d, d.units.sj, 119).hub, 11900);
+  d.billing.mode = 'branch';
+  assert.equal(splitFor(d, d.units.hfx, 119).hub, 0);
+  d.billing.mode = 'shared';
+  const bill = hubBill(d, () => 119);
+  assert.equal(bill.rows.length, 4, 'every unit with an org below the top: Atlantic and three branches');
+  assert.equal(bill.total, 2975 * 2);
+});
+
+test('publishing down: plugins declare what they can send; branches adopt linked copies', () => {
+  const { down, up } = networkCaps();
+  assert.equal(down.get('plan-framework'), 'strategy');
+  assert.equal(down.get('brand'), 'palette');
+  assert.equal(up.get('measures'), 'strategy');
+  const d = fed();
+  assert.throws(() => publishDown(d, { id: 'x', kind: 'nonsense' }), /Nothing publishes/);
+  const item = publishDown(d, { id: 'fw', kind: 'plan-framework', title: 'National framework 2027', payload: { objectives: [{ id: 'n1', title: 'Reach' }] } }, { now: '2026-12-01' });
+  assert.equal(item.version, 1);
+  let mine = {};
+  assert.equal(adoptState(item, mine), 'new');
+  mine = adopt(mine, item, '2026-12-02');
+  assert.equal(adoptState(d.published.fw, mine), 'current');
+  publishDown(d, { id: 'fw', kind: 'plan-framework' }, { now: '2027-01-10' });
+  assert.equal(d.published.fw.version, 2);
+  assert.equal(d.published.fw.payload.objectives[0].id, 'n1', 'a re-publish keeps the payload unless given a new one');
+  assert.equal(adoptState(d.published.fw, mine), 'behind');
+  publishDown(d, { id: 'kit', kind: 'brand', title: 'Brand kit' });
+  assert.deepEqual(inbox(d, mine).map((x) => x.state), ['behind', 'new']);
+});
+
+test('brand: locked parts always come from the hub; the rest can be local', () => {
+  const d = fed();
+  d.brand.kit = { logo: 'hub.svg', palette: 'federal', photos: ['hub.jpg'], name: 'National' };
+  assert.deepEqual(brandFor(d, { logo: 'mine.svg', photos: ['harbour.jpg'], name: 'Halifax office' }), { logo: 'hub.svg', palette: 'federal', photos: ['harbour.jpg'], name: 'Halifax office' });
+});
+
+test('plan alignment: branch objectives sit under the national ones they align to', () => {
+  const fw = { objectives: [{ id: 'n1', title: 'Reach' }, { id: 'n2', title: 'Trust' }] };
+  const s = { nodes: { a: { id: 'a', type: 'objective', title: 'Reach coastal towns', alignsTo: 'n1' }, b: { id: 'b', type: 'objective', title: 'Local harbour plan' }, t: { id: 't', type: 'task', alignsTo: 'n1' } } };
+  const r = alignment(fw, s);
+  assert.deepEqual(r.rows.map((x) => x.local.map((n) => n.id)), [['a'], []]);
+  assert.deepEqual(r.loose.map((n) => n.id), ['b']);
+});
