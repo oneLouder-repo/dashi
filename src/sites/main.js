@@ -10,7 +10,7 @@ import { autosaveDoc, loadDoc, saveDoc } from '../platform/storage.js';
 import { loadOrg, loadStrategy, loadData, loadDashboards, loadPodcasts, loadPages, loadPlanDocs, loadLibrary } from '../platform/docs.js';
 import { svg } from '../core/svg.js';
 import { criticalOn, onSiteFor, migrateCritical, DOC as CRITICAL_DOC } from '../platform/criticalMedia.js';
-import { siteDesign, TEMPLATES, templateById, MASTHEADS, MASTHEAD_HEIGHTS, SITE_FONTS, HEADERS } from '../platform/siteDesign.js';
+import { siteDesign, TEMPLATES, COLLECTIONS, templateById, templateLook, MASTHEADS, MASTHEAD_HEIGHTS, SITE_FONTS, HEADERS } from '../platform/siteDesign.js';
 import { mastheadSvg } from '../site/mastheads.js';
 import { DevicePreview, DeviceToggle, PhoneShell, deviceMode } from '../ui/DevicePreview.js';
 import { setCrumbs } from '../ui/crumbs.js';
@@ -494,6 +494,8 @@ function Look(siteId) {
   const commit = () => { saveDoc('org', org); tellPreviews(); drawControls(); renderSide(); };
   const setLook = (patch) => { org.sites[s.id].look = { ...(org.sites[s.id].look ?? {}), ...design(), ...patch }; commit(); };
   const setMast = (patch) => setLook({ masthead: { ...design().masthead, ...patch } });
+  // A new template brings its own header, type and banner (a picture of your own stays).
+  const pickTemplate = (id) => { org.sites[s.id].look = templateLook(org.sites[s.id].look, id); commit(); };
   const setTheme = (patch) => { org.theme = { ...org.theme, ...patch }; commit(); };
 
   const choice = (on, attrs, ...kids) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(on), class: `lk-choice${on ? ' on' : ''}`, ...attrs }, ...kids);
@@ -506,10 +508,12 @@ function Look(siteId) {
   const tplShots = Object.fromEntries(TEMPLATES.map((t) => [t.id, SitePreview(s, { width: 176, mode: 'desktop', tpl: t.id, aspect: 0.7 })]));
   tplBox.append(
     h('div', { class: 'lk-box-head' }, h('h2', {}, 'Template'), h('span', { class: 'muted small' }, 'How every page is laid out')),
-    h('div', { class: 'lk-tpls', role: 'radiogroup', 'aria-label': 'Template' }, TEMPLATES.map((t) =>
-      h('button', { type: 'button', role: 'radio', class: 'lk-choice lk-tpl', 'data-tpl': t.id, onclick: () => setLook({ template: t.id, header: undefined }) },
-        h('span', { class: 'lk-tpl-shot' }, tplShots[t.id]),
-        h('span', { class: 'lk-tpl-text' }, h('strong', {}, t.label), h('small', {}, t.blurb))))));
+    h('div', { class: 'lk-tpls', role: 'radiogroup', 'aria-label': 'Template' }, COLLECTIONS.map((c) => [
+      h('p', { class: 'lk-tpl-group' }, h('strong', {}, c.label), h('small', {}, c.blurb)),
+      TEMPLATES.filter((t) => t.collection === c.id).map((t) =>
+        h('button', { type: 'button', role: 'radio', class: 'lk-choice lk-tpl', 'data-tpl': t.id, onclick: () => pickTemplate(t.id) },
+          h('span', { class: 'lk-tpl-shot' }, tplShots[t.id]),
+          h('span', { class: 'lk-tpl-text' }, h('strong', {}, t.label, t.kind && h('em', { class: 'lk-tpl-kind' }, t.kind)), h('small', {}, t.blurb))))])));
   // The palette builder lives across redraws, so a slider keeps the pointer while the preview follows it.
   const builder = PaletteBuilder({
     theme: theme(),

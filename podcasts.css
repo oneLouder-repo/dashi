@@ -865,3 +865,14 @@ dialog.drawer-panel.pc-tray .drawer-body { padding-top: 16px; }
 .st.movie .st-head .btn { white-space: nowrap; }
 .st.movie .st-title { width: min(240px, 20vw); }
 @media (max-width: 1400px) { .st.movie .st-head .btn:not(.btn-primary):not(.btn-square) { font-size: 0; gap: 0; padding: 0 8px; } .st.movie .st-head .btn svg { font-size: 14px; } }
+
+/* Station template sketches (Listen → Public station → Template): the Nordic site templates, small. */
+.nd-sk { --sk-ink: color-mix(in oklab, var(--ink-1) 70%, transparent); --sk-soft: color-mix(in oklab, var(--ink-1) 14%, transparent); --sk-pic: color-mix(in oklab, var(--color-primary) 30%, #f1ede6); background: #f7f5f0; gap: 4px; padding: 7px; }
+.nd-sk > * { background: var(--sk-soft); }
+.nd-sk-site { grid-template-rows: 12px 1fr; } .nd-sk-site i { background: var(--color-primary); } .nd-sk-site u, .nd-sk-site s { display: none; }
+.nd-sk-fjord { grid-template-rows: 9px 4px 1fr; } .nd-sk-fjord i { width: 80%; background: var(--sk-ink); } .nd-sk-fjord b { width: 50%; } .nd-sk-fjord u { background: var(--sk-pic); } .nd-sk-fjord s { display: none; }
+.nd-sk-atelier { grid-template-columns: 1fr 1fr; grid-template-rows: 8px 1fr; } .nd-sk-atelier i { background: var(--sk-ink); width: 80%; } .nd-sk-atelier b { width: 70%; height: 4px; } .nd-sk-atelier u, .nd-sk-atelier s { background: var(--sk-pic); }
+.nd-sk-linen { width: 56%; justify-self: center; padding-inline: 0; background: none; grid-template-rows: 7px repeat(3, 3px); gap: 5px; } .nd-sk-linen i { background: var(--sk-ink); width: 85%; }
+.nd-sk-birch { justify-items: center; grid-template-rows: 18px 6px 3px 3px; } .nd-sk-birch i { width: 18px; border-radius: 50%; background: var(--sk-pic); } .nd-sk-birch b { width: 60%; background: var(--sk-ink); } .nd-sk-birch u { width: 50%; } .nd-sk-birch s { width: 40%; }
+.nd-sk-stream { width: 46%; justify-self: center; background: none; padding-inline: 0; grid-template-rows: 12px 7px 7px 7px; gap: 3px; } .nd-sk-stream i { background: var(--sk-pic); } .nd-sk-stream b { background: var(--sk-ink); } .nd-sk-stream u, .nd-sk-stream s { background: none; box-shadow: inset 0 0 0 1px var(--sk-ink); }
+.nd-sk-echo { grid-template-columns: 40px 1fr; grid-template-rows: 9px 4px 1fr; column-gap: 8px; } .nd-sk-echo i { grid-row: 1 / -1; background: var(--sk-pic); } .nd-sk-echo b { background: var(--sk-ink); } .nd-sk-echo u { width: 60%; } .nd-sk-echo s { background: none; border-top: 1px solid var(--sk-soft); border-radius: 0; }

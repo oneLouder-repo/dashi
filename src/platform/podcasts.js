@@ -6,7 +6,8 @@ import { linkTo } from '../plugins.js';
  *
  * {
  *   station:  { name, tagline, description, siteId, cover,      the public station page
- *               look: { player, art, hero, archive, masthead, theme? } },   how the station page is skinned
+ *               look: { player, art, hero, archive, masthead, theme?, template? } },   how the station page is skinned
+ *               look.template: a Nordic site template (siteDesign.js) for station pages; absent or 'site' = the site's
  *               look.theme: the station's own colours (a theme, see themes.js); absent = the site's
  *   podcasts: { [id]: Show },
  *   episodes: { [id]: Episode },

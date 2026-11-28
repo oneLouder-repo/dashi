@@ -11,7 +11,7 @@ import { migrateStrategy } from '../platform/strategy.js';
 import { migratePodcasts, published, stationTheme } from '../platform/podcasts.js';
 import { migratePages, siteContent } from '../platform/pages.js';
 import { pluginOn } from '../platform/org.js';
-import { siteDesign, templateById } from '../platform/siteDesign.js';
+import { siteDesign, templateById, stationTemplate, templateLook } from '../platform/siteDesign.js';
 import { Masthead } from '../site/mastheads.js';
 import { fitNav } from '../site/fitNav.js';
 import { measureIndex } from '../platform/strategy.js';
@@ -103,12 +103,16 @@ let liveEdit = params().edit === '1' || (() => { try { return sessionStorage.get
 const setLiveEdit = (on) => { liveEdit = on; try { sessionStorage.setItem('dashi.liveEdit', on ? '1' : ''); } catch { /* private window */ } render(); };
 player.setLink(link);
 
-/** The site's design; a staff preview of another template passes ?tpl= (Look and feel thumbnails). */
-function designOf(site) {
-  const d = siteDesign(site);
+/**
+ * The site's design; a staff preview of another template passes ?tpl= (Look and feel thumbnails).
+ * Station pages wear the station's own template when Listen → Public station picks one.
+ */
+function designOf(site, { station = null } = {}) {
   const p = params();
-  if (staffView && p.frame === '1' && templateById[p.tpl]) return siteDesign({ ...site, look: { ...(site?.look ?? {}), template: p.tpl, header: undefined, masthead: site?.look?.masthead } });
-  return d;
+  if (staffView && p.frame === '1' && templateById[p.tpl]) return siteDesign({ ...site, look: templateLook(site?.look, p.tpl) });
+  const own = station ? stationTemplate(station, site) : null;
+  if (own && own !== siteDesign(site).template) return siteDesign({ ...site, look: templateLook(site?.look, own) });
+  return siteDesign(site);
 }
 
 function dashboard(d) {
@@ -145,6 +149,8 @@ function render() {
   const stationHome = bare && homeKind === 'station' && hasStation && site?.visibility !== 'private';
   const onStation = hasStation && (p.view === 'station' || p.show || p.episode || stationHome);
   applyTheme(document.documentElement, onStation ? stationTheme(pod.station, org.theme) : org.theme);
+  // Atelier (a portfolio) shows every post as a picture: posts without one get a banner drawing.
+  artTiles = !!site && designOf(site, { station: onStation ? pod.station : null }).template === 'atelier';
   document.body.className = `site-page ${lookClasses(pod.station.look)}`;
 
   // Embeds in pages: only public content of this org.
@@ -224,9 +230,9 @@ function render() {
 
   document.title = `${title ?? 'Site'} · ${org.name}`;
   const navLink = (key, href, label) => h('a', { href, 'aria-current': current === key ? 'page' : null }, label);
-  const look = designOf(site);
+  const look = designOf(site, { station: onStation ? pod.station : null });
   const isHome = body?.classList?.contains('site-home') || body?.classList?.contains('portal-home');
-  document.body.classList.add(`tpl-${look.template}`, `look-hero-${look.hero}`, `look-type-${look.type}`, `head-${look.header}`, ...(isHome ? ['is-home'] : []), ...(portal ? ['site-portal'] : []), ...(params().frame === '1' ? ['site-framed'] : []));
+  document.body.classList.add(`tpl-${look.template}`, `col-${look.collection}`, `look-hero-${look.hero}`, `look-type-${look.type}`, `head-${look.header}`, ...(isHome ? ['is-home'] : []), ...(portal ? ['site-portal'] : []), ...(params().frame === '1' ? ['site-framed'] : []));
   // Inner pages wear a slim strip of the banner under the header.
   const strip = !isHome && !body?.classList?.contains('station-home') && site && !(portal && !staffView) ? Masthead({ ...look.masthead, height: 's' }, { cls: 'site-strip' }) : null;
   const board = portal && staffView ? boardDocs() : null;
@@ -288,6 +294,8 @@ function Home(site, content, hasStation, ctx) {
   return h('div', { class: 'site-home' },
     h('section', { class: `site-hero home${design.masthead.preset === 'none' ? ' no-media' : ''}` },
       h('div', { class: 'site-hero-text' },
+        // The org's mark as a profile picture: only the Nordic Stream template shows it.
+        h('span', { class: 'site-hero-avatar', 'aria-hidden': 'true' }, Logo(docs.org, 96)),
         h('p', { class: 'site-eyebrow' }, site.id === firstSite() ? site.name : docs.org.name),
         h('h1', {}, site.id === firstSite() ? docs.org.mission || site.name : site.name),
         h('p', {}, site.id === firstSite() ? docs.org.description || '' : docs.org.mission || '', site.shows ? ` This site shares ${site.shows.charAt(0).toLowerCase()}${site.shows.slice(1)}.` : ''),
@@ -342,11 +350,13 @@ function PlanView(pd) {
     make());
 }
 
+let artTiles = false;
+const TILE_ART = ['contours', 'hills', 'tide', 'canopy', 'river', 'prairie'];
 function NewsList(articles) {
   if (!articles.length) return h('p', { class: 'empty' }, 'No news yet.');
-  return h('div', { class: 'news-list' }, articles.map((a) =>
+  return h('div', { class: 'news-list' }, articles.map((a, i) =>
     h('a', { class: 'news-card', href: link({ page: a.slug }) },
-      a.cover && h('img', { src: a.cover, alt: '' }),
+      a.cover ? h('img', { src: a.cover, alt: '' }) : artTiles && Masthead({ preset: TILE_ART[i % TILE_ART.length], height: 'm' }, { cls: 'news-card-art' }),
       h('small', { class: 'muted' }, short(a.publishedAt)),
       h('strong', {}, a.title),
       a.summary && h('span', {}, a.summary))));
