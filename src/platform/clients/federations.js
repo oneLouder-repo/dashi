@@ -215,12 +215,39 @@ function socialFor(f, u, i, fed, local) {
   return social;
 }
 
+/** An office's share of a national target: a fortieth of a count; a percentage stays the same. */
+const localTarget = (o) => (o.measure[1] === '%' ? o.measure[2] : String(Math.max(1, Math.round(Number(o.measure[2]) / 40))));
+
+/**
+ * Each office's monthly values for its two aligned measures, June to
+ * November 2026, so the hub's roll-up has something to add up. One office
+ * in seven hasn't reported yet. Made-up numbers.
+ */
+function dataFor(f, u, i) {
+  const series = {};
+  if (!u.parentId || i % 7 === 3) return { id: `data-${u.slug}`, series };
+  const months = ['2026-06-01', '2026-07-01', '2026-08-01', '2026-09-01', '2026-10-01', '2026-11-01'];
+  const hash = [...u.id].reduce((s, c) => (s * 31 + c.charCodeAt(0)) % 9973, 7);
+  f.framework.objectives.slice(0, 2).forEach((o, j) => {
+    const target = Number(localTarget(o));
+    const pct = o.measure[1] === '%';
+    const reach = 0.45 + ((hash + j * 37) % 60) / 100; // 45% to 104% of target by November
+    const id = `m-${u.id}-${j}`;
+    series[id] = { id, points: months.map((date, k) => {
+      const t = (k + 1) / months.length;
+      const v = pct ? target * (reach - 0.1 + 0.1 * t) : target * reach * (0.55 + 0.45 * t);
+      return { date, value: pct ? Math.round(Math.min(100, v)) : Math.max(0, Math.round(v)) };
+    }) };
+  });
+  return { id: `data-${u.slug}`, series };
+}
+
 function strategyFor(f, u) {
   const isHub = !u.parentId;
   const objectives = isHub
     ? f.framework.objectives.map((o) => ({ type: 'objective', id: o.id, title: o.title, measures: [{ id: `m-${o.id}`, name: o.measure[0], unit: o.measure[1], target: o.measure[2] }], children: [] }))
     : [
-      ...f.framework.objectives.slice(0, 2).map((o, j) => ({ type: 'objective', title: `${o.title}, in ${u.city?.split(',')[0] ?? u.name}`, alignsTo: o.id, measures: [{ id: `m-${u.id}-${j}`, name: o.measure[0], unit: o.measure[1], target: String(Math.max(1, Math.round(Number(o.measure[2]) / 40))) }], children: [] })),
+      ...f.framework.objectives.slice(0, 2).map((o, j) => ({ type: 'objective', title: `${o.title}, in ${u.city?.split(',')[0] ?? u.name}`, alignsTo: o.id, measures: [{ id: `m-${u.id}-${j}`, name: o.measure[0], unit: o.measure[1], target: localTarget(o) }], children: [] })),
       ...f.local(u).map((l) => ({ type: 'objective', title: l.title, measures: [], children: [{ type: 'goal', title: l.goal, measures: [], children: [] }] })),
     ];
   return migrateStrategy(seedStrategy(/** @type {any} */ ({
@@ -231,7 +258,7 @@ function strategyFor(f, u) {
 
 const fedOf = (orgId) => FEDERATIONS.find((f) => unitsOf(f).some((u) => u.orgId === orgId));
 
-/** One org's documents: its people, plan and hub document. */
+/** One org's documents: its people, plan, measure values, hub document and Social queue. */
 export function federationDocs(orgId) {
   const f = fedOf(orgId);
   const units = unitsOf(f);
@@ -253,12 +280,13 @@ export function federationDocs(orgId) {
     staff,
     teams: { [team]: { id: team, name: u.name, color: f.colours.primary } },
   });
-  org.network = { share: { people: true, eco: false, mobilize: false, library: [] } };
+  // Most offices share their plan measures up for the roll-up; one in six hasn't switched it on.
+  org.network = { share: { people: true, eco: false, mobilize: false, measures: i % 6 !== 5, library: [] } };
   const fed = hubFederation(f);
   const above = orgAbove(units, u);
   const hub = isHub ? fed : { ...blankHub(f.name), memberOf: { hubOrgId: units[0].orgId, unitId: u.id, reportsTo: above?.orgId ?? null }, adopted: adoptedFor(fed, i), local: { name: u.name, contacts: org.contact, photos: [] } };
   const local = { office: u.name, town: (u.city ?? '').split(',')[0], contact: org.contact.email };
-  return { org, strategy: strategyFor(f, u), hub, social: socialFor(f, u, i, fed, local) };
+  return { org, strategy: strategyFor(f, u), data: dataFor(f, u, i), hub, social: socialFor(f, u, i, fed, local) };
 }
 
 /** @type {{ id: string, slug: string, name: string, plan: string, docs: () => any, bundle?: () => any }[]} */

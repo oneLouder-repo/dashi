@@ -7,7 +7,7 @@
  *   A link:     { id, hubId, memberId, status: 'pending' | 'active' | 'ended', invitedBy: 'hub' | 'member' }
  *   A network:  for an org, the orgs it is actively linked with: its hubs, its
  *               members, and its hubs' other members (siblings).
- *   Sharing:    org.network.share = { people, eco, library, mobilize } chosen
+ *   Sharing:    org.network.share = { people, eco, library, mobilize, measures } chosen
  *               by the org's admin (Organisation → Network). Each is off until
  *               switched on, and each is cut down by a filter below, so even a
  *               shared document only sends what is meant to travel.
@@ -21,6 +21,7 @@ export const SHARE_KINDS = [
   { id: 'eco', label: 'EoViz data', about: 'Sites, readings and files of partners that chose to share with the network or the public. Held-back sites never show where they are.', plugin: 'eoviz' },
   { id: 'library', label: 'Library folders', about: 'References and Dashi docs in the folders you pick (uploaded files stay here)', plugin: 'library' },
   { id: 'mobilize', label: 'Knowledge objects', about: 'Objects shared as Open or with Partners; held and internal ones never travel', plugin: 'mobilize' },
+  { id: 'measures', label: 'Plan measures', about: 'For a federation’s roll-up: the objectives that line up with your hub’s framework, their measures and monthly values. Local priorities stay home.', plugin: 'strategy' },
 ];
 export const shareKind = (id) => SHARE_KINDS.find((k) => k.id === id) ?? null;
 
@@ -31,6 +32,7 @@ export function shareOf(orgDoc) {
     people: s.people === true,
     eco: s.eco === true,
     mobilize: s.mobilize === true,
+    measures: s.measures === true,
     library: Array.isArray(s.library) ? s.library.filter((x) => typeof x === 'string') : [],
   };
 }
@@ -101,6 +103,22 @@ export function sharedMobilize(doc) {
   return { objects: Object.fromEntries(objects.map((o) => [o.id, o])) };
 }
 
+/**
+ * Measures: only objectives that line up with a hub framework (alignsTo),
+ * each measure with its last twelve monthly values. Local priorities,
+ * notes and everything else in the plan stay home.
+ */
+export function sharedMeasures(strategy, data) {
+  const out = [];
+  for (const n of Object.values(strategy?.nodes ?? {})) {
+    if (n.type !== 'objective' || !n.alignsTo) continue;
+    for (const m of n.measures ?? []) {
+      out.push({ alignsTo: n.alignsTo, objective: n.title, id: m.id, name: m.name ?? '', unit: m.unit ?? '', target: m.target ?? '', points: (data?.series?.[m.id]?.points ?? []).slice(-12).map(({ date, value }) => ({ date, value })) });
+    }
+  }
+  return out;
+}
+
 /** What one org sends its network for a kind, or null when it doesn't share that kind. */
 export function sharedFor(kind, docs) {
   const share = shareOf(docs.org);
@@ -109,6 +127,7 @@ export function sharedFor(kind, docs) {
     case 'eco': return share.eco ? sharedEco(docs.eco) : null;
     case 'library': return share.library.length ? sharedLibrary(docs.library, share.library) : null;
     case 'mobilize': return share.mobilize ? sharedMobilize(docs.mobilize) : null;
+    case 'measures': return share.measures ? sharedMeasures(docs.strategy, docs.data) : null;
     default: return null;
   }
 }

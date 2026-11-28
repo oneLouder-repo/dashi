@@ -277,3 +277,53 @@ export function adoptionOf(doc, branches) {
   }
   return out;
 }
+
+/* ------------------------------------------------------ roll-up */
+
+/** Units whose values make sense to average rather than add. */
+const AVERAGED = /^(%|percent|rate|score|ratio|\/10|out of \d+)$/i;
+
+/**
+ * The roll-up: each national objective with what the offices share up
+ * against it. Counts add up (members, hours, dollars); percentages and
+ * scores are averaged. Uses each office's latest month.
+ *
+ *   rollup(framework, branches) -> { rows: [{ national, mode: 'sum' | 'mean', total, target, ofTarget, aim, ofAim,
+ *     months: [{ date, value }], offices: [{ unitId, objective, value, date, target, ofTarget, points }] }],
+ *     sharing, notSharing, latest }
+ * @param {{ objectives?: { id: string, title: string, measure?: { name: string, unit: string, target: string | number } }[] }} framework
+ * @param {{ unitId: string, joined: boolean, measures?: { alignsTo: string, objective: string, name: string, unit: string, target: string | number, points: { date: string, value: number }[] }[] | null }[]} branches
+ */
+export function rollup(framework, branches) {
+  const joined = branches.filter((b) => b.joined);
+  const sharing = joined.filter((b) => Array.isArray(b.measures));
+  const num = (x) => { const v = Number(x); return Number.isFinite(v) && v > 0 ? v : null; };
+  let latest = null;
+  const rows = (framework?.objectives ?? []).map((national) => {
+    const mode = AVERAGED.test(String(national.measure?.unit ?? '').trim()) ? 'mean' : 'sum';
+    const offices = [];
+    for (const b of sharing) {
+      // One measure per office per objective: the first that lines up (an office rarely has two).
+      const m = b.measures.find((x) => x.alignsTo === national.id);
+      if (!m) continue;
+      const last = m.points.at(-1) ?? null;
+      const target = num(m.target);
+      if (last && (!latest || last.date > latest)) latest = last.date;
+      offices.push({ unitId: b.unitId, objective: m.objective, value: last?.value ?? null, date: last?.date ?? null, target, ofTarget: last && target ? Math.round((last.value / target) * 100) : null, points: m.points });
+    }
+    const reporting = offices.filter((o) => o.value != null);
+    const combine = (vals) => (!vals.length ? null : mode === 'sum' ? vals.reduce((s, v) => s + v, 0) : Math.round((vals.reduce((s, v) => s + v, 0) / vals.length) * 10) / 10);
+    const total = combine(reporting.map((o) => o.value));
+    // Month by month, carrying each office's last known value forward so a late report doesn't dip the line.
+    const dates = [...new Set(reporting.flatMap((o) => o.points.map((p) => p.date)))].sort();
+    const months = dates.map((date) => {
+      const vals = reporting.map((o) => o.points.filter((p) => p.date <= date).at(-1)?.value).filter((v) => v != null);
+      return { date, value: combine(vals) };
+    });
+    const target = num(national.measure?.target);
+    // What the reporting offices aim for between them: their own targets added up (or averaged), beside the national one.
+    const aim = combine(reporting.map((o) => o.target).filter((v) => v != null));
+    return { national, mode, total, target, ofTarget: total != null && target ? Math.round((total / target) * 100) : null, aim, ofAim: total != null && aim ? Math.round((total / aim) * 100) : null, months, offices };
+  });
+  return { rows, sharing: sharing.length, notSharing: joined.length - sharing.length, latest };
+}
