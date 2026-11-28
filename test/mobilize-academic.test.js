@@ -109,3 +109,43 @@ test('series matched to the station’s colours follow them', () => {
   setCoverTones({});
   assert.deepEqual(themeColours({ palette: 'custom', base: 'light', colors: { primary: ' #9b1d3a ', secondary: 'nope' } }), { primary: '#9b1d3a' });
 });
+
+import { rollup, fundersPack, packQuarters } from '../src/mobilize/reports.js';
+import { STARTERS, AREA_KINDS } from '../src/platform/plandocs.js';
+
+test('the funder pack leaves held and internal knowledge out, and only counts it', () => {
+  const doc = migrateMobilize(actua());
+  const today = '2026-11-28';
+  const qs = packQuarters(doc, today);
+  assert.deepEqual(qs.map((q) => q.key), [...qs].map((q) => q.key).sort().reverse(), 'newest first');
+  assert.ok(qs.length > 0);
+  const key = qs.find((q) => rollup(doc, q.key, today).shared.length)?.key;
+  assert.ok(key, 'some quarter shared something');
+  const open = fundersPack(doc, key, today);
+  const r = rollup(doc, key, today);
+  const hide = r.shared[0].object;
+  hide.consent = { ...(hide.consent ?? {}), share: 'held' };
+  const pack = fundersPack(doc, key, today);
+  assert.ok(pack.withheld >= 1);
+  assert.ok(!pack.shared.some((s) => s.from === hide.title));
+  assert.ok(!pack.heard.some((s) => s.from === hide.title));
+  assert.ok(pack.stats.shared < open.stats.shared || open.withheld > 0);
+  assert.equal(pack.quarter.key, key);
+});
+
+test('the roll-up counts calls sent or presented in the quarter', () => {
+  const doc = migrateMobilize(actua());
+  const today = '2026-11-28';
+  const keys = packQuarters(doc, today).map((q) => q.key);
+  const all = keys.flatMap((k) => rollup(doc, k, today).calls);
+  assert.ok(all.every((c) => c.submittedAt || ['accepted', 'presented'].includes(c.status)));
+});
+
+test('the Plan designer offers a Knowledge report starter', () => {
+  const starters = Array.isArray(STARTERS) ? STARTERS : Object.values(STARTERS);
+  const k = starters.find((s) => s.id === 'knowledge');
+  assert.ok(k, 'knowledge starter');
+  assert.equal(k.needs, 'mobilize');
+  const kinds = Array.isArray(AREA_KINDS) ? AREA_KINDS : Object.values(AREA_KINDS);
+  assert.ok(kinds.some((a) => a.id === 'knowledge'));
+});

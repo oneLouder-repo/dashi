@@ -247,6 +247,32 @@ export function PlanDocument(pd, snap, { editable = false, onText, onImage, onPa
         !list.length ? h('p', { class: 'pd-small' }, editable ? 'Pick story cards from Assets, or write a new one, in the Content tool.' : '')
           : h('div', { class: `pd-stories n${list.length} s-${a.style ?? 'cards'}` }, list.map((st, i) => Story(st, a, i))));
     },
+    // Mobilize's funder pack for a quarter (a copy kept on the page; held and internal knowledge left out).
+    knowledge: (a, k) => {
+      const p = a.pack;
+      const intro = (editable || textOf(pd, snap, `area:${a.id}:intro`)) && T(`area:${a.id}:intro`, 'p', 'pd-body', true);
+      if (!p) return h('div', { class: 'pd-inner', style: `--hue:var(--pd-c${k % 3})` }, T(`area:${a.id}:kicker`, 'p', 'pd-kicker'), T(`area:${a.id}:title`, 'h2', 'pd-h2'), intro,
+        h('p', { class: 'pd-small' }, editable ? 'Pick a quarter for this page in the Content tool. It fills itself from Mobilize.' : ''));
+      const stats = [[p.stats.shared, 'outputs shared'], [p.stats.audiences, 'audiences reached'], [p.stats.heard, 'things came back'], [p.stats.changed, 'signs of change']];
+      const list = (title, items, cls = '') => items.length > 0 && h('section', { class: `pd-kmb-sec ${cls}` }, h('h3', { class: 'pd-h3' }, title), h('ul', {}, items));
+      const full = a.style !== 'summary';
+      // Every page is one printed page: the longest lists are trimmed (the full list stays in Mobilize).
+      const cap = (xs, n) => xs.slice(0, full ? n + 2 : n);
+      return h('div', { class: 'pd-inner pd-kmb', style: `--hue:var(--pd-c${k % 3})` },
+        T(`area:${a.id}:kicker`, 'p', 'pd-kicker'),
+        T(`area:${a.id}:title`, 'h2', 'pd-h2'),
+        h('p', { class: 'pd-small pd-kmb-when' }, `${p.quarter.label} · ${p.quarter.span}`),
+        intro,
+        h('div', { class: 'pd-kmb-stats' }, stats.map(([v, l], i) => h('div', { class: 'pd-kmb-stat', style: `--hue:var(--pd-c${i % 3})` }, h('b', {}, String(v)), h('span', {}, l)))),
+        h('div', { class: `pd-kmb-cols${full ? '' : ' one'}` },
+          list('What we shared', cap(p.shared, 3).map((x) => h('li', {}, h('b', {}, x.title), ` (${x.kind.toLowerCase()})`, x.for.length ? `, for ${x.for.join(', ').toLowerCase()}` : ''))),
+          list('What came back', cap(p.heard.filter((x) => x.kind !== 'count' || full), 3).map((x) => h('li', {}, x.text, x.n ? ` (${Number(x.n).toLocaleString()})` : ''))),
+          list('What changed', cap(p.changed, 2).map((x) => h('li', {}, h('b', {}, `${x.level}: `), x.text))),
+          full && list('What the plan learned', cap(p.learned, 1).map((t) => h('li', {}, t))),
+          full && list('Academic stream', cap(p.academic, 1).map((c) => h('li', {}, h('b', {}, c.title), ` · ${c.status.toLowerCase()}${c.host ? `, ${c.host}` : ''}`))),
+          full && list('Deliverables', cap([...p.done.map((d) => h('li', {}, `Done: ${d.title}${d.major ? ' (major)' : ''}`)), ...p.upcoming.map((d) => h('li', {}, `Due ${d.due}: ${d.title}${d.major ? ' (major)' : ''}`))], 2))),
+        p.withheld > 0 && editable && h('p', { class: 'pd-small pd-kmb-note' }, `${p.withheld} knowledge ${p.withheld === 1 ? 'object is' : 'objects are'} left out: held by ${p.withheld === 1 ? 'its' : 'their'} holders, or for staff only. (Only you see this note.)`));
+    },
   };
   let areaCount = 0;
   for (const id of layoutOf(pd)) {

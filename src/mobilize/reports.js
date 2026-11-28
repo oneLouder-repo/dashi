@@ -10,6 +10,7 @@
  * Dates are YYYY-MM-DD strings (an ISO time is cut to its day).
  */
 import { AUDIENCES, OUTPUTS, LEVELS, PRACTICE, audienceLabel, outputById, readiness, signalOf } from './model.js';
+import { callKindById, callStatusById } from './academic.js';
 
 const day = (v) => (v ? String(v).slice(0, 10) : null);
 const addDays = (iso, n) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
@@ -373,7 +374,52 @@ export function rollup(doc, quarterKey, today = new Date().toISOString().slice(0
   const nextQ = quarterOf(addDays(q.end, 1), fiscal);
   const next = dels.filter((d) => d.status !== 'done' && d.due && d.due >= nextQ.start && d.due <= nextQ.end).sort((a, b) => a.due.localeCompare(b.due));
   const audiences = [...new Set(shared.flatMap((s) => s.audiences))];
-  return { quarter: q, next: nextQ, shared, audiences, heard, changed, reviews, proposals, done, upcoming: next, reach: heard.reduce((s, x) => s + (x.uptake.n ?? 0), 0) };
+  // The academic stream (stage 5): calls sent this quarter, and talks or papers that came out in it.
+  const calls = Object.values(doc.calls ?? {}).filter((c) => inQ(day(c.submittedAt)) || (['accepted', 'presented'].includes(c.status) && inQ(c.eventStart)))
+    .sort((a, b) => String(a.eventStart ?? a.submittedAt).localeCompare(String(b.eventStart ?? b.submittedAt)));
+  return { quarter: q, next: nextQ, shared, audiences, heard, changed, reviews, proposals, done, upcoming: next, calls, reach: heard.reduce((s, x) => s + (x.uptake.n ?? 0), 0) };
+}
+
+/** Knowledge that stays inside: held by its holders, under OCAP, or for our own staff only. */
+const staysIn = (o) => !o || o.consent?.share === 'held' || o.consent?.share === 'internal' || !!o.consent?.ocap;
+
+/**
+ * The funder pack: the quarter's roll-up as plain data, safe to print or
+ * publish. Plan designer pages keep a copy of it (they never write
+ * Mobilize's document). Held, OCAP and internal knowledge is left out,
+ * and only counted, so nothing leaves on anyone else's behalf.
+ *
+ *   { quarter: { key, label, span }, next, stats: { shared, audiences, heard, changed, proposals, reach },
+ *     shared: [{ title, kind, from, for }], heard: [{ text, n, from }], changed: [{ level, text }],
+ *     learned: [text], done: [{ title, major }], upcoming: [{ title, due, major }],
+ *     academic: [{ title, kind, status, host, when }], withheld, takenAt }
+ */
+export function fundersPack(doc, quarterKey, today = new Date().toISOString().slice(0, 10)) {
+  const r = rollup(doc, quarterKey, today);
+  const objectOf = (id) => doc.objects?.[id];
+  const keep = (x) => !staysIn(x.object);
+  const withheld = new Set([...r.shared, ...r.heard, ...r.reviews].filter((x) => !keep(x)).map((x) => x.object.id));
+  const shared = r.shared.filter(keep).map((x) => ({ title: x.output.title || outputById[x.output.kind]?.label || x.output.kind, kind: outputById[x.output.kind]?.label ?? x.output.kind, from: x.object.title, for: x.audiences.map(audienceLabel) }));
+  const heard = r.heard.filter(keep).map((x) => ({ text: x.uptake.text, n: x.uptake.n ?? null, from: x.object.title, kind: x.uptake.kind }));
+  const changed = r.changed.filter(keep).map((x) => ({ level: LEVELS.find((l) => l.id === x.level)?.label ?? x.level, text: x.uptake.text }));
+  const learned = [...r.proposals.filter(keep).map((p) => p.review.planChange), ...r.reviews.filter(keep).filter((x) => x.review.loop !== 'double' && x.review.change).map((p) => `${p.object.title}: ${p.review.change}`)];
+  // A deliverable or call made only from knowledge that stays inside stays inside too.
+  const outward = (ids) => !ids?.length || ids.some((id) => !staysIn(objectOf(id)));
+  const academic = r.calls.filter((c) => outward(c.objectIds)).map((c) => ({ title: c.title, kind: callKindById[c.kind]?.label ?? c.kind, status: callStatusById[c.status]?.label ?? c.status, host: c.host ?? '', when: c.eventStart ?? c.submittedAt ?? null }));
+  const audiences = [...new Set(r.shared.filter(keep).flatMap((x) => x.audiences))];
+  return {
+    quarter: { key: r.quarter.key, label: r.quarter.label, span: r.quarter.span }, next: { key: r.next.key, label: r.next.label },
+    stats: { shared: shared.length, audiences: audiences.length, heard: heard.length, changed: changed.length, proposals: r.proposals.filter(keep).length, reach: r.heard.filter(keep).reduce((n, x) => n + (x.uptake.n ?? 0), 0) },
+    shared, heard, changed, learned,
+    done: r.done.filter((d) => outward(d.objectIds)).map((d) => ({ title: d.title, major: d.size === 'major' })),
+    upcoming: r.upcoming.filter((d) => outward(d.objectIds)).map((d) => ({ title: d.title, due: d.due, major: d.size === 'major' })),
+    academic, withheld: withheld.size, takenAt: today,
+  };
+}
+
+/** The quarters a funder pack can cover: the strategy's quarters that have begun, newest first. */
+export function packQuarters(doc, today = new Date().toISOString().slice(0, 10)) {
+  return windowOf(doc, today).quarters.filter((q) => q.start <= today).reverse().map((q) => ({ key: q.key, label: q.label, span: q.span }));
 }
 
 /**
@@ -401,6 +447,10 @@ export function rollupMarkdown(r, { org = '', staffName = () => null } = {}) {
   for (const d of r.done) bullet(`Done: ${d.title}${d.size === 'major' ? ' (major)' : ''}`);
   for (const d of r.upcoming) bullet(`Due ${d.due}: ${d.title}${d.size === 'major' ? ' (major)' : ''}${staffName(d.ownerId) ? `, ${staffName(d.ownerId)}` : ''}`);
   if (!r.done.length && !r.upcoming.length) lines.push('None done this quarter or due next.');
+  if (r.calls?.length) {
+    lines.push('', '## Academic stream', '');
+    for (const c of r.calls) bullet(`${c.title}: ${callStatusById[c.status]?.label.toLowerCase() ?? c.status}${c.host ? ` (${c.host})` : ''}`);
+  }
   lines.push('', '_Anything marked “Example” is illustrative and should be replaced with what really came back._', '');
   return lines.join('\n');
 }
