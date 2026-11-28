@@ -18,6 +18,7 @@
  */
 export const LENS_FILES = [
   'micro-meso-macro',
+  'macro-meso-micro',
   'water-of-systems-change',
   'spheres-of-systems-change',
   'leverage-points',
@@ -66,14 +67,16 @@ const depthAt = (region, t) => region.depth[0] + clamp(t, 0, 1) * (region.depth[
  * Add a layout here and a matching renderer in display/LensView.js.
  */
 export const layouts = {
-  /** Concentric circles. Regions are listed inside out, each with an outer `radius`. */
+  /** Concentric circles. Regions are listed inside out, each with an outer `radius`; `outward: true` puts the shallow end at the centre. */
   rings: {
     bandsOf(lens) {
       return lens.regions.map((region, i) => ({ region, inner: i ? lens.regions[i - 1].radius : 0, outer: region.radius }));
     },
     project(lens, { depth, spread }) {
       const band = this.bandsOf(lens).find((b) => b.region === regionForDepth(lens, depth));
-      const r = band.outer - within(band.region, depth) * (band.outer - band.inner);
+      // Depth runs inwards (deep at the centre), or outwards when the lens says so (macro at the centre).
+      const t = lens.outward ? 1 - within(band.region, depth) : within(band.region, depth);
+      const r = band.outer - t * (band.outer - band.inner);
       const angle = clamp(spread, -1, 1) * Math.PI;
       return { x: lens.center.x + r * Math.sin(angle), y: lens.center.y - r * Math.cos(angle) };
     },
@@ -84,7 +87,7 @@ export const layouts = {
       const r = Math.min(Math.hypot(dx, dy), bands.at(-1).outer);
       const band = bands.find((b) => r <= b.outer);
       const t = (band.outer - r) / (band.outer - band.inner || 1);
-      return { depth: depthAt(band.region, t), spread: Math.atan2(dx, -dy) / Math.PI };
+      return { depth: depthAt(band.region, lens.outward ? 1 - t : t), spread: Math.atan2(dx, -dy) / Math.PI };
     },
     bounds(lens) {
       const r = lens.regions.at(-1).radius;
