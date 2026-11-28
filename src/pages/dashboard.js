@@ -1,7 +1,7 @@
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { Shell, Avatar } from '../ui/Shell.js';
-import { enabledPlugins, linkTo } from '../plugins.js';
+import { enabledPlugins, linkTo, reach } from '../plugins.js';
 import { loadAll } from '../platform/docs.js';
 import { currentUser } from '../platform/session.js';
 import { statusById } from '../platform/strategy.js';
@@ -10,6 +10,8 @@ import { libraryTags } from '../platform/library.js';
 import { MiniMap } from '../ui/MiniMap.js';
 import { SideNav } from '../ui/SideNav.js';
 import { PluginHeader } from '../ui/PluginHeader.js';
+import { CommandBox } from '../ui/CommandBox.js';
+import { orgIndex, helpIndex } from '../ui/SearchBox.js';
 
 /**
  * The organisation's home: what needs you, what's moving, where the
@@ -168,6 +170,18 @@ function HomeNav() {
   ].filter(Boolean) });
 }
 
+/* The command box: ask in plain words. What needs you is its empty state. */
+async function askContext() {
+  const D = await import('../platform/docs.js');
+  const safe = (fn) => { try { return fn(); } catch { return null; } };
+  const [index, help] = await Promise.all([orgIndex(org), helpIndex()]);
+  return {
+    docs: { ...docs, teach: has('teach') ? safe(D.loadTeach) : null, place: reach('place', org) ? safe(D.loadPlace) : null },
+    plugins, me, today: now, index, help,
+  };
+}
+const ask = CommandBox({ ctx: askContext, empty: () => MyWork(), orgId: org.id });
+
 const app = document.querySelector('#app');
 app.classList.add('frame', 'home-app');
 app.replaceChildren(
@@ -175,8 +189,9 @@ app.replaceChildren(
   h('section', { class: 'palette-main home-col' },
     PluginHeader('home', { title: org.name, blurb: org.mission || 'Your organisation today: what needs you, what’s moving, where the plan stands and who is around.' }),
     h('div', { class: 'page home' },
+      ask,
       h('div', { class: 'home-grid' },
-        h('div', { class: 'home-main' }, MyWork(), Moving(), Strategy()),
+        h('div', { class: 'home-main' }, Moving(), Strategy()),
         h('div', { class: 'home-side' }, Ecosystem(), Team(), Reading(), Sites())),
       h('h2', { class: 'home-plugins-title', id: 'plugins' }, 'Your plugins'),
       h('div', { class: 'home-plugins' },
