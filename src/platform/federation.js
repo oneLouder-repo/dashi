@@ -146,8 +146,13 @@ export function splitFor(doc, unit, monthly, { budget = null } = {}) {
   return { hub, branch: cents - hub, pct };
 }
 
-/** What the hub pays each month across every branch with an org, in cents: { total, rows }. */
-export function hubBill(doc, priceOf, budgetOf = () => null) {
+/**
+ * What the hub pays each month across every branch with an org, in cents: { total, rows }.
+ * @param {any} doc
+ * @param {(unit: any) => number} priceOf
+ * @param {(unit: any) => number | null} [budgetOf]
+ */
+export function hubBill(doc, priceOf, budgetOf = (_unit) => null) {
   const rows = Object.values(doc.units).filter((u) => u.orgId && levelIndex(doc, u.levelId) > 0).map((u) => ({ unit: u, ...splitFor(doc, u, priceOf(u), { budget: budgetOf(u) }) }));
   return { total: rows.reduce((s, r) => s + r.hub, 0), rows };
 }
