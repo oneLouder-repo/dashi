@@ -9,6 +9,10 @@
  *   coalition.<base> Shared Ground Canada (made up): the example Place project, a nation-wide coalition with a hub org
  *   halcyon.<base>   Halcyon Ocean Observatory (made up, alpha 0.5): a national ocean agency, the hub of nine linked
  *                    orgs (labsea-carbon, davis-moorings, …) and a member of a global commons; see halcyon.js
+ *   shared-futures.<base>  Office of Shared Futures Canada (made up, alpha 0.6): a formal federation, HQ, five regional
+ *                    offices and their local offices; see federations.js
+ *   neighbours-hq.<base>   Good Neighbours Service Clubs of Canada (made up, alpha 0.6): a service-club federation,
+ *                    national, districts, zones (groupings only) and clubs, with a shared-cost subsidy program
  *
  * Each builder is a pure function of public sources, so the server seeds
  * the same documents every time. See docs/INTAKE.md for turning this into
@@ -22,6 +26,7 @@ import { actuaDocs } from './actua.js';
 import { kestrelBundle } from './kestrel.js';
 import { coalitionDocs } from './coalition.js';
 import { HALCYON_CLIENTS, HALCYON_LINKS } from './halcyon.js';
+import { FEDERATION_CLIENTS, FEDERATION_LINKS } from './federations.js';
 import { seedKestrelEco } from '../../eoviz/kestrel.js';
 import { actuaMobilize, addMobilizeGoals } from '../../mobilize/actua.js';
 import { addStage2 } from '../../mobilize/actua2.js';
@@ -95,7 +100,8 @@ export const CLIENT_ORGS = [
   { id: 'org-kestrel', slug: 'kestrel', name: 'Kestrel Bay Community Foundation', plan: 'custom', docs: () => kestrelBundle().docs, bundle: kestrelBundle },
   { id: 'org-coalition', slug: 'coalition', name: 'Shared Ground Canada', plan: 'custom', docs: coalitionDocs },
   ...HALCYON_CLIENTS,
+  ...FEDERATION_CLIENTS,
 ];
 
 /** Linked organisations among the client orgs: [hub, member], made active when either org is first seeded. */
-export const CLIENT_LINKS = HALCYON_LINKS;
+export const CLIENT_LINKS = [...HALCYON_LINKS, ...FEDERATION_LINKS];

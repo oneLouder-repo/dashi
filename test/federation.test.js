@@ -84,3 +84,28 @@ test('plan alignment: branch objectives sit under the national ones they align t
   assert.deepEqual(r.rows.map((x) => x.local.map((n) => n.id)), [['a'], []]);
   assert.deepEqual(r.loose.map((n) => n.id), ['b']);
 });
+
+test('the two seeded federations are well formed', async () => {
+  const { FEDERATIONS, FEDERATION_CLIENTS, FEDERATION_LINKS, hubFederation } = await import('../src/platform/clients/federations.js');
+  const { CLIENT_ORGS, CLIENT_LINKS } = await import('../src/platform/clients/index.js');
+  const slugs = CLIENT_ORGS.map((o) => o.slug);
+  assert.equal(new Set(slugs).size, slugs.length, 'client slugs are unique');
+  assert.equal(FEDERATION_CLIENTS.length, 32);
+  for (const l of FEDERATION_LINKS) assert.ok(CLIENT_LINKS.includes(l));
+  for (const f of FEDERATIONS) {
+    const hub = hubFederation(f);
+    assert.deepEqual(checkLevels(hub.levels), []);
+    assert.deepEqual(checkUnits(hub), []);
+    const hubOrg = FEDERATION_CLIENTS.find((c) => c.slug === f.hubSlug);
+    const fw = Object.values(hubOrg.docs().hub.published).find((i) => i.kind === 'plan-framework');
+    assert.equal(fw.version, 2);
+    const branches = FEDERATION_CLIENTS.filter((c) => c !== hubOrg && c.slug.startsWith(f.hubSlug.split('-')[0]));
+    for (const b of branches) {
+      const d = b.docs();
+      assert.ok(d.hub.memberOf?.hubOrgId === hubOrg.id, `${b.slug} knows its hub`);
+      const a = alignment(fw.payload, d.strategy);
+      assert.ok(a.rows.some((r) => r.local.length), `${b.slug} aligns to the national plan`);
+    }
+    assert.ok(branches.some((b) => adoptState(fw, b.docs().hub.adopted) === 'behind'), 'some branches are behind');
+  }
+});
