@@ -183,3 +183,30 @@ test('roll-up: the seeded federations share measures up with values', async () =
   assert.ok(shared.some((m) => m.some((x) => x.points.length === 6)), 'with six months of values');
   for (const m of shared.flat()) assert.ok(m.unit !== '%' || Number(m.target) > 10, 'a percentage target stays a percentage');
 });
+
+test('setting one up: an indented outline becomes offices, orgs and links', async () => {
+  const { parseOffices, buildFederation, federationSummary, checkUnits } = await import('../src/platform/federation.js');
+  const levels = [{ id: 'national', name: 'National office', plural: 'National office' }, { id: 'region', name: 'Region', plural: 'Regions' }, { id: 'local', name: 'Branch', plural: 'Branches' }];
+  const text = 'Atlantic Region\n  Halifax\n  Moncton\nPacific (grouping)\n  Vancouver\n  Victoria\n\nPrairies\n';
+  const { offices, problems } = parseOffices(text, levels);
+  assert.deepEqual(problems, []);
+  assert.equal(offices.length, 7);
+  assert.equal(offices.find((o) => o.name === 'Pacific').grouping, true);
+  assert.equal(offices.find((o) => o.name === 'Victoria').parentKey, offices.find((o) => o.name === 'Pacific').key);
+  assert.match(parseOffices('A\n  B\n    C', levels).problems[0], /deeper than your 3 levels/);
+
+  const f = buildFederation({ name: 'Test Clubs', hubSlug: 'testclubs', levels, offices, mode: 'hub', plans: { local: 'free' } });
+  assert.deepEqual(checkUnits(f.doc), []);
+  assert.equal(f.orgs.length, 1 + 6, 'the grouping has no org');
+  assert.ok(f.orgs.every((o) => o.slug.length <= 40));
+  assert.equal(new Set(f.orgs.map((o) => o.slug)).size, f.orgs.length);
+  assert.equal(f.orgs.find((o) => o.name.endsWith('Halifax')).plan, 'free');
+  // Vancouver skips the Pacific grouping and links straight to the hub.
+  assert.deepEqual(f.links.find(([, m]) => m === 'testclubs-vancouver'), ['testclubs', 'testclubs-vancouver']);
+  assert.deepEqual(f.links.find(([, m]) => m === 'testclubs-halifax'), ['testclubs-atlantic-region', 'testclubs-halifax']);
+  const s = federationSummary(f.doc);
+  assert.equal(s.offices, 8);
+  assert.equal(s.withOrg, 7);
+  assert.equal(s.mode, 'hub');
+  assert.deepEqual(s.levels.map((l) => l.n), [1, 3, 4]);
+});

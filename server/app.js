@@ -38,7 +38,8 @@ import { backupNow, listBackups } from './backup.js';
 import { PROVIDERS, authorizeUrl, finish } from './oauth.js';
 import { supportRoutes } from './support.js';
 import { socialRoutes } from './social.js';
-import { networkRoutes, liveLinks } from './network.js';
+import { networkRoutes, liveLinks, linkOrgs } from './network.js';
+import { blankHub, buildFederation, checkLevels, federationSummary, isHubDoc, parseOffices } from '../src/platform/federation.js';
 import { networksOf } from '../src/platform/orgGroups.js';
 import { textFor as socialText } from '../src/platform/social.js';
 import { sendMail, letter } from './mail.js';
@@ -1141,6 +1142,59 @@ export function createApp(db, options = {}) {
         if (!body?.name?.trim()) throw new HttpError(400, 'Give the organisation a name');
         const org = createOrg({ slug: body.slug, name: body.name.trim(), plan: body.plan || 'free', admin: body.adminEmail ? { email: body.adminEmail, name: body.adminName } : null });
         return json(res, 201, { ...org, url: urlFor(hostOf(org), '/') });
+      }
+      if (path === '/api/admin/federations' && method === 'GET') {
+        // Federations at a glance: every org whose Hub doc puts it at the top of its own tree.
+        const all = q('SELECT * FROM orgs ORDER BY name').all();
+        const out = [];
+        for (const o of all) {
+          const doc = readDoc(o.id, 'hub');
+          if (!doc || !isHubDoc(doc, o.id)) continue;
+          const units = Object.values(doc.units).filter((u) => u.orgId && u.orgId !== o.id);
+          const joined = units.filter((u) => readDoc(u.orgId, 'hub')?.memberOf?.hubOrgId === o.id).length;
+          out.push({ hub: { id: o.id, name: o.name, slug: o.slug, plan: o.plan, status: o.status, url: urlFor(hostOf(o), '/') }, ...federationSummary(doc), branchOrgs: units.length, joined });
+        }
+        return json(res, 200, out);
+      }
+      if (path === '/api/admin/federations' && method === 'POST') {
+        // A federation in one go: the hub org, an org for each office (groupings excepted), their Hub docs and links.
+        const body = await readJson(req, 200_000);
+        const name = String(body?.name ?? '').trim().slice(0, 120);
+        const hubSlug = String(body?.slug ?? '').toLowerCase();
+        if (!name) throw new HttpError(400, 'Give the federation a name');
+        const levels = (Array.isArray(body?.levels) ? body.levels : []).map((l, i) => ({ id: /^[a-z][\w-]{0,30}$/.test(l?.id ?? '') ? l.id : `level${i + 1}`, name: String(l?.name ?? '').trim().slice(0, 40), plural: String(l?.plural ?? l?.name ?? '').trim().slice(0, 40) }));
+        const lp = checkLevels(levels);
+        if (lp.length) throw new HttpError(400, lp[0]);
+        const { offices, problems } = parseOffices(body?.outline, levels);
+        if (problems.length) throw new HttpError(400, problems[0]);
+        if (!offices.length) throw new HttpError(400, 'List at least one office under the hub');
+        const plan = (x, d) => (PLAN_IDS.includes(x) ? x : d);
+        const plans = Object.fromEntries(levels.map((l) => [l.id, plan(body?.plans?.[l.id], 'basic')]));
+        const f = buildFederation({ name, hubSlug, levels, offices, mode: body?.mode, plans, hubPlan: plan(body?.hubPlan, 'network') });
+        // Check every address before making anything, so a clash never leaves half a federation.
+        for (const o of f.orgs) {
+          if (!SLUG.test(o.slug) || RESERVED.has(o.slug)) throw new HttpError(400, `“${o.slug}” can’t be an address: 1 to 40 letters, numbers or dashes.`);
+          if (q('SELECT 1 FROM orgs WHERE slug = ?').get(o.slug)) throw new HttpError(409, `The address ${o.slug} is taken. Change the hub’s address or that office’s name.`);
+        }
+        const ids = new Map();
+        for (const o of f.orgs) {
+          const made = createOrg({ slug: o.slug, name: o.name, plan: o.plan, docs: null, admin: o.key === 'hub' && body?.adminEmail ? { email: String(body.adminEmail), name: String(body.adminName ?? '') } : null });
+          ids.set(o.slug, made.id);
+          const orgDoc = readDoc(made.id, 'org');
+          writeDoc(made.id, 'org', { ...orgDoc, plugins: { ...(orgDoc.plugins ?? {}), hub: true } }, a.user.id);
+        }
+        const doc = structuredClone(f.doc);
+        for (const u of Object.values(doc.units)) if (u.orgId) u.orgId = ids.get(u.orgId);
+        const hubId = ids.get(hubSlug);
+        writeDoc(hubId, 'hub', doc, a.user.id);
+        const upOf = new Map(f.links.map(([up, m]) => [m, up]));
+        for (const o of f.orgs.filter((x) => x.key !== 'hub')) {
+          const up = ids.get(upOf.get(o.slug) ?? hubSlug);
+          writeDoc(ids.get(o.slug), 'hub', { ...blankHub(name), memberOf: { hubOrgId: hubId, unitId: o.key, reportsTo: up }, adopted: {}, local: { name: o.name.slice(name.length + 2), contacts: {}, photos: [] } }, a.user.id);
+          linkOrgs(q, now, newId, up, ids.get(o.slug));
+        }
+        audit(a, 'federation.create', hubSlug, { offices: offices.length, orgs: f.orgs.length }, req);
+        return json(res, 201, { hub: { id: hubId, slug: hubSlug, url: urlFor(hostOf(orgById(hubId)), '/') }, orgs: f.orgs.length, offices: offices.length });
       }
       if ((m = path.match(/^\/api\/admin\/orgs\/([\w-]+)\/plugins$/)) && method === 'POST') {
         // Switch a plugin on for an org (and in its own settings), or pause it.
