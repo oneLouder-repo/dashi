@@ -175,12 +175,20 @@ async function askContext() {
   const D = await import('../platform/docs.js');
   const safe = (fn) => { try { return fn(); } catch { return null; } };
   const [index, help] = await Promise.all([orgIndex(org), helpIndex()]);
-  return {
-    docs: { ...docs, teach: has('teach') ? safe(D.loadTeach) : null, place: reach('place', org) ? safe(D.loadPlace) : null },
-    plugins, me, today: now, index, help,
-  };
+  const place = reach('place', org) ? safe(D.loadPlace) : null;
+  const all = { ...docs, teach: has('teach') ? safe(D.loadTeach) : null, place };
+  // The network, for the graph answers: Rhizome's fact layer over what this person can see.
+  let facts = null;
+  if (graph) {
+    await import('../rhizome/adapters.js');
+    const { buildFacts } = await import('../rhizome/facts.js');
+    facts = safe(() => buildFacts({ ...all, place }, { plugins: new Set(plugins.map((p) => p.id)) }));
+  }
+  return { docs: all, plugins, me, today: now, index, help, facts };
 }
-const ask = CommandBox({ ctx: askContext, empty: () => MyWork(), orgId: org.id });
+const graph = has('rhizome');
+const { GRAPH_INTENTS, GRAPH_EXAMPLES } = graph ? await import('../rhizome/ask.js') : { GRAPH_INTENTS: [], GRAPH_EXAMPLES: [] };
+const ask = CommandBox({ ctx: askContext, empty: () => MyWork(), orgId: org.id, extra: GRAPH_INTENTS, examples: GRAPH_EXAMPLES });
 
 const app = document.querySelector('#app');
 app.classList.add('frame', 'home-app');

@@ -23,6 +23,28 @@ function Row(it) {
       h('span', { class: 'cb-text' }, h('strong', {}, it.label), it.sub ? h('small', {}, it.sub) : null)));
 }
 
+/** A thing and its ties, drawn as a ring around it. Each dot is a link. */
+function Ego(card) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const W = 600, H = 270, cx = W / 2, cy = H / 2, r = 100;
+  const el = (tag, attrs, ...kids) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v)); n.append(...kids); return n; };
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, class: 'cb-ego', role: 'group', 'aria-label': `${card.center.label} and ${card.ring.length} ties` });
+  const n = card.ring.length;
+  card.ring.forEach((it, i) => {
+    const a = -Math.PI / 2 + (i / n) * Math.PI * 2;
+    const x = cx + Math.cos(a) * r * 1.55, y = cy + Math.sin(a) * r;
+    svg.append(el('line', { x1: cx, y1: cy, x2: x, y2: y, class: 'cb-ego-tie' }));
+    const right = Math.cos(a) >= -0.01;
+    const label = it.label.length > 18 ? `${it.label.slice(0, 17)}…` : it.label;
+    const t = el('text', { x: x + (right ? 8 : -8), y: y + 4, 'text-anchor': Math.abs(Math.cos(a)) < 0.2 ? 'middle' : right ? 'start' : 'end', class: 'cb-ego-label' }, label);
+    if (Math.abs(Math.cos(a)) < 0.2) t.setAttribute('y', String(y + (Math.sin(a) < 0 ? -9 : 16)));
+    const link = el('a', { href: it.href }, el('title', {}, `${it.label} · ${it.sub}`), el('circle', { cx: x, cy: y, r: 5, class: 'cb-ego-dot' }), t);
+    svg.append(link);
+  });
+  svg.append(el('a', { href: card.center.href }, el('circle', { cx, cy, r: 9, class: 'cb-ego-hub' }), el('text', { x: cx, y: cy + 26, 'text-anchor': 'middle', class: 'cb-ego-name' }, card.center.label)));
+  return svg;
+}
+
 /** One answer card, drawn from plain data (see src/platform/intents.js). */
 export function AnswerCard(card) {
   const head = h('div', { class: 'cb-card-head' }, h('h3', {}, card.title), card.more ? h('a', { href: card.more.href }, card.more.label) : card.href ? h('a', { href: card.href }, 'Open →') : null);
@@ -36,6 +58,10 @@ export function AnswerCard(card) {
           m.ofTarget != null ? h('span', { class: 'cb-meter', role: 'img', 'aria-label': `${m.ofTarget}% of target` }, h('span', { style: `width:${Math.min(100, m.ofTarget)}%` })) : null,
           h('small', {}, [m.ofTarget != null ? `${m.ofTarget}% of target` : null, m.change != null ? `${m.change > 0 ? '+' : ''}${m.change}% on a year ago` : null].filter(Boolean).join(' · ')))))));
       break;
+    case 'path': body = h('ol', { class: 'cb-path' }, card.steps.map((st, i) => h('li', {},
+      i ? h('span', { class: 'cb-path-rel', 'aria-hidden': st.rel ? null : 'true' }, st.rel || '·') : null,
+      h('a', { class: 'cb-path-step', href: st.href }, icon(st.icon ?? 'link', 14), h('span', {}, h('strong', {}, st.label), h('small', {}, st.sub)))))); break;
+    case 'ego': body = Ego(card); break;
     case 'node': body = card.node; break;
     default: body = h('p', { class: 'cb-say' }, card.text);
   }
