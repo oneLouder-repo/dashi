@@ -30,6 +30,7 @@ import { FEDERATION_CLIENTS, FEDERATION_LINKS, CONVENE_SEED } from './federation
 import { seedKestrelEco } from '../../eoviz/kestrel.js';
 import { actuaMobilize, addMobilizeGoals } from '../../mobilize/actua.js';
 import { addStage2 } from '../../mobilize/actua2.js';
+import { addAcademic } from '../../mobilize/actua3.js';
 import { migrateStrategy } from '../strategy.js';
 
 /**
@@ -91,6 +92,11 @@ export const CLIENT_TOPUPS = [
     const mobilize = read('mobilize');
     if (!mobilize || !Object.keys(mobilize.objects ?? {}).length) return {};
     return { mobilize: addStage2(mobilize, read('strategy')) };
+  } },
+  { id: 'a06-mobilize-academic', org: 'org-actua-ai', label: 'Mobilize academic stream (example calls)', run: (read) => {
+    const mobilize = read('mobilize');
+    if (!mobilize || !Object.keys(mobilize.objects ?? {}).length) return {};
+    return { mobilize: addAcademic(mobilize) };
   } },
 ];
 

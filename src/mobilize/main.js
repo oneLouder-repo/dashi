@@ -22,6 +22,8 @@ import { loadMapIndex, loadMapContent } from '../platform/maps.js';
 import { stage2Tally } from './reports.js';
 import { starterFor } from './starters.js';
 import { PathwayPage, DeliverablesPage, ConnectionsPage, UptakePage, StoriesPage, RollupPage } from './stage2.js';
+import { AcademicPage, CallPage } from './academicPage.js';
+import { academicTally } from './academic.js';
 
 /**
  * Mobilize (alpha 0.5, stage 1, experimental): knowledge mobilization.
@@ -37,6 +39,10 @@ import { PathwayPage, DeliverablesPage, ConnectionsPage, UptakePage, StoriesPage
  *   #uptake               the uptake dashboard (quarters, Kirkpatrick levels, audiences) and impact pathways
  *   #stories[/<aud>/<level>/msc]   the stories wall
  *   #rollup[/<quarter>]   the quarterly roll-up and funder pack
+ *
+ * Stage 5, the academic stream (academicPage.js, academic.js):
+ *   #academic             calls by deadline: conferences, journals, books, symposia, grants
+ *   #call/<id>            one call: dates, the abstract and its word limit, CRediT authorship, ready to send?
  *   #about[/<page>]       the quick reference, and the same pages as Help
  */
 const org = loadOrg();
@@ -110,6 +116,8 @@ function render() {
     case 'uptake': body = UptakePage(ctx()); break;
     case 'stories': body = StoriesPage(ctx(), arg); break;
     case 'rollup': body = RollupPage(ctx(), arg); break;
+    case 'academic': body = AcademicPage(ctx()); break;
+    case 'call': body = CallPage(ctx(), arg); break;
     case 'about': body = About(arg); break;
     default: body = Board(arg);
   }
@@ -126,6 +134,7 @@ const TABS = [
   { id: 'uptake', label: 'Uptake', icon: 'chart' },
   { id: 'stories', label: 'Stories', icon: 'quotes' },
   { id: 'rollup', label: 'Roll-up', icon: 'notePencil' },
+  { id: 'academic', label: 'Academic', icon: 'graduation' },
   { id: 'loop', label: 'Loop', icon: 'refresh' },
   { id: 'about', label: 'About', icon: 'help', more: true },
 ];
@@ -137,6 +146,7 @@ const page = (current, ...children) => h('div', { class: 'mb-page' }, PluginHead
 function drawSide(view, arg) {
   const t = tally(doc, today());
   const s2 = stage2Tally(doc, today());
+  const ac = academicTally(doc, today());
   const recent = Object.values(doc.objects).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt))).slice(0, 6);
   side = swapSide(side, SideNav({ label: 'Mobilize', sections: [
     { title: 'Mobilize · experimental', items: [
@@ -152,10 +162,10 @@ function drawSide(view, arg) {
       { label: 'Stories', sub: n(s2.stories, 'story', 'stories'), icon: 'quotes', href: '#stories', on: view === 'stories' },
       { label: 'Roll-up', sub: 'Quarterly funder pack', icon: 'notePencil', href: '#rollup', on: view === 'rollup' },
     ] },
-    { title: 'Recently changed', items: recent.length ? recent.map((o) => ({ label: o.title || 'Untitled', sub: `${kindOf(o.kind).label} · ${stageById[o.stage].label}`, icon: kindOf(o.kind).icon, href: `#object/${o.id}`, on: view === 'object' && arg === o.id })) : [{ label: 'No objects yet', sub: 'Start with one finding', icon: 'info' }] },
-    { title: 'Coming next', items: [
-      { label: 'Academic stream', sub: 'Calls, abstracts, authorship', icon: 'graduation' },
+    { title: 'Academic stream', items: [
+      { label: 'Calls', sub: ac.open ? `${n(ac.open, 'open call')}${ac.next ? ` · next ${ac.next.when.label.toLowerCase()}` : ''}` : 'Conferences, journals, books', icon: 'graduation', href: '#academic', on: view === 'academic' || view === 'call' },
     ] },
+    { title: 'Recently changed', items: recent.length ? recent.map((o) => ({ label: o.title || 'Untitled', sub: `${kindOf(o.kind).label} · ${stageById[o.stage].label}`, icon: kindOf(o.kind).icon, href: `#object/${o.id}`, on: view === 'object' && arg === o.id })) : [{ label: 'No objects yet', sub: 'Start with one finding', icon: 'info' }] },
   ] }));
   side.classList.add('mb-side');
 }

@@ -62,3 +62,34 @@ export function themeLabel(theme = {}) {
   const from = paletteById[theme.from]?.label;
   return from ? `${from}, adjusted` : 'Your own';
 }
+
+/** The colour roles a cover or chip can follow ('theme:primary' and so on). */
+export const TONE_ROLES = ['primary', 'secondary', 'accent', 'neutral'];
+/**
+ * A theme's main colours as CSS colours: a custom palette's own, or a named
+ * palette's, read from a hidden element wearing it. { primary, secondary, accent, neutral }
+ */
+const toneCache = new Map();
+export function themeColours(theme = {}) {
+  if (isCustomTheme(theme)) return Object.fromEntries(TONE_ROLES.filter((k) => isColour(theme.colors[k])).map((k) => [k, theme.colors[k].trim()]));
+  const key = theme.palette ?? 'corporate';
+  if (toneCache.has(key)) return toneCache.get(key);
+  if (typeof document === 'undefined' || !document.body) return {};
+  const probe = document.createElement('div');
+  probe.hidden = true;
+  applyTheme(probe, theme);
+  document.body.append(probe);
+  const cs = getComputedStyle(probe);
+  // Named palettes are written in oklch; the cover art mixes hex, so paint each one and read it back.
+  const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  const hex = (c) => {
+    if (!c || !ctx) return c;
+    ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = '#000'; ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1);
+    const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+    return `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+  };
+  const out = Object.fromEntries(TONE_ROLES.map((k) => [k, hex(cs.getPropertyValue(`--color-${k}`).trim())]).filter(([, v]) => v));
+  probe.remove();
+  if (Object.keys(out).length) toneCache.set(key, out);
+  return out;
+}

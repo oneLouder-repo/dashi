@@ -1944,6 +1944,74 @@ dialog.dui.wide .dui-body > :not(.half) { grid-column: 1 / -1; }
 .lg-sign { display: inline-block; width: 18px; height: 11px; border-radius: 3px; background: #fff; border: 1px solid #c3c8d1; box-shadow: inset 3px 0 0 #2c4fa3; }
 .lg-now { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #d0621b; box-shadow: 0 0 0 3px rgb(208 98 27 / 0.25); }
 .lg-finish { display: inline-block; width: 12px; height: 12px; background: conic-gradient(#1d2230 0 25%, #fff 0 50%, #1d2230 0 75%, #fff 0); background-size: 6px 6px; border: 1px solid #1d2230; }
+/* Mobilize's key dates: yellow road signs, black rim, black type (d, 2026-11-28). */
+.road-ks { cursor: pointer; }
+.road-ks-post { stroke: #1d2230; stroke-width: 2; stroke-opacity: 0.55; }
+.road-ks-board { fill: #ffd21f; filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.16)); }
+.road-ks-rim { fill: none; stroke: #111; stroke-width: 1.6; }
+.road-ks-glyph { fill: #111; }
+.road-ks-glyph-line { fill: none; stroke: #111; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+.road-ks-title { font-size: 11.5px; font-weight: 800; fill: #111; }
+.road-ks-sub { font-size: 9.5px; font-weight: 700; fill: #111; fill-opacity: 0.78; }
+.road-ks-tick { fill: none; stroke: #111; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.road-ks:not(.major) .road-ks-board { fill: #ffe57a; }
+.road-ks.done .road-ks-board { fill: #f5e7a8; }
+.road-ks.done .road-ks-title, .road-ks.done .road-ks-sub { fill-opacity: 0.6; }
+.road-ks:hover .road-ks-rim, .road-ks:focus-visible .road-ks-rim { stroke-width: 2.6; }
+.road-ks-mini path { fill: #ffe57a; stroke: #111; stroke-width: 1.2; }
+.road-ks-mini.major path { fill: #ffd21f; stroke-width: 1.5; }
+.road.compact .road-tick-label { font-size: 9px; }
+.road-now-text.small { font-size: 9.5px; }
+/* A sign found from the road book flashes. */
+.road-flash { animation: road-flash 0.7s ease-in-out 3; }
+@keyframes road-flash { 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .road-flash { animation: none; outline: 2px solid #d0621b; } }
+.lg-ks { display: inline-block; width: 18px; height: 12px; border-radius: 2px; background: #ffd21f; box-shadow: inset 0 0 0 1.5px #111; flex: none; }
+.lg-ks.minor { background: #ffe57a; height: 10px; width: 15px; }
+.lg-ks.done { background: #f5e7a8; position: relative; }
+.lg-obj { display: inline-block; width: 18px; height: 11px; border-radius: 2px; background: #1f6b45; box-shadow: inset 0 0 0 1.5px #1f6b45, inset 0 0 0 2.5px #fff; flex: none; }
+.lg-label { display: inline-block; width: 18px; height: 10px; border-radius: 5px; background: #fff; border: 1px solid #c3c8d1; flex: none; }
+.road-scrub-ks { position: absolute; top: 7px; width: 10px; height: 10px; margin-left: -5px; background: #ffd21f; transform: rotate(45deg); box-shadow: inset 0 0 0 1.5px #111; }
+.road-scrub-ks.minor { width: 7px; height: 7px; margin-left: -3.5px; top: 9px; background: #ffe57a; }
+/* The sign key and the road book. */
+.road-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
+.road-body.with-book { grid-template-columns: minmax(0, 1fr) 300px; }
+.road-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; }
+.road-panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-bottom: 8px; }
+.road-panel-head h3 { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 14px; font-weight: 700; text-transform: none; letter-spacing: 0; }
+.road-key, .road-book { background: var(--color-base-100, #fff); border: 1px solid var(--line-soft, var(--line)); border-radius: 12px; padding: 12px 14px; min-width: 0; }
+.road-key-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 4px 18px; }
+.road-key-row label { display: grid; grid-template-columns: auto 20px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 5px 2px; cursor: pointer; }
+.road-key-row label > i { justify-self: center; }
+.road-key-row span { display: grid; min-width: 0; }
+.road-key-row strong { font-size: 13px; font-weight: 650; }
+.road-key-row small { font-size: 11.5px; line-height: 1.3; }
+.road-key-row.under label { padding-left: 18px; }
+.road-key-row.off { opacity: 0.5; }
+.road-key-n { font-size: 11.5px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.road-key-also { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); font-size: 12px; color: var(--muted); }
+.road-key-also span { display: inline-flex; align-items: center; gap: 6px; }
+.road-book { position: sticky; top: 8px; max-height: calc(100vh - 140px); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.rb-list { list-style: none; margin: 0 -6px; padding: 0; overflow-y: auto; display: grid; align-content: start; counter-reset: rb; }
+.rb-entry { position: relative; border-left: 2px solid var(--line); margin-left: 17px; }
+.rb-entry.on { border-left-color: #d0621b; background: color-mix(in oklab, #d0621b 7%, transparent); border-radius: 0 6px 6px 0; }
+.rb-hit { all: unset; box-sizing: border-box; width: 100%; display: grid; grid-template-columns: 22px 62px 18px minmax(0, 1fr); gap: 6px; align-items: start; padding: 6px 6px 6px 0; cursor: pointer; margin-left: -12px; }
+.rb-hit:focus-visible { outline: 2px solid var(--color-primary, #2c4fa3); outline-offset: -2px; border-radius: 6px; }
+.rb-n { width: 20px; height: 20px; border-radius: 50%; background: var(--color-base-100, #fff); border: 1.5px solid #3b4150; font-size: 10.5px; font-weight: 800; display: grid; place-items: center; }
+.rb-when { display: grid; line-height: 1.2; }
+.rb-when strong { font-size: 12px; }
+.rb-when small { font-size: 10.5px; color: var(--muted); }
+.rb-hit > i { margin-top: 3px; justify-self: center; }
+.rb-text { display: grid; min-width: 0; line-height: 1.25; }
+.rb-kind { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.rb-title { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.rb-open { display: block; margin: -2px 0 6px 102px; font-size: 12px; }
+.rb-foot { margin: 8px 0 0; }
+@media (max-width: 1360px) {
+  .road-body.with-book { grid-template-columns: minmax(0, 1fr); }
+  .road-book { position: static; max-height: none; }
+  .rb-list { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); column-gap: 18px; max-height: 420px; }
+}
 .road-list ol { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 4px; }
 .road-list li { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
 .road-list summary { cursor: pointer; font-size: 13px; color: var(--muted); }

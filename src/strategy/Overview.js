@@ -7,7 +7,8 @@ import { NODE_TYPES, statusById } from '../platform/strategy.js';
 import { Sunburst, tint } from '../ui/Sunburst.js';
 import { inkOn } from '../ui/wheel.js';
 import { LevelBadge, ProgressRing, AvatarStack, objectiveOrder, peopleOf, objectiveHue } from '../ui/strategyLook.js';
-import { RoadSvg, currentPlan } from './Road.js';
+import { RoadSvg, currentPlan, fitWindow } from './Road.js';
+import { keyDates } from '../mobilize/academic.js';
 import { range, short, today, daysBetween } from './dates.js';
 
 /**
@@ -32,14 +33,17 @@ export function Overview(ctx) {
   const onTrack = states.filter((s) => s === 'complete' || s === 'on-track').length;
   const behind = states.filter((s) => s === 'behind').length;
 
-  const road = topPlan ? RoadSvg(doc, topPlan.id, { compact: true }) : null;
+  // Framed on the plan we are in, a little either side, with Mobilize's key dates as yellow diamonds.
+  const nextKey = ctx.docs?.mobilize ? keyDates(ctx.docs.mobilize, { from: now })[0] : null;
+  const road = topPlan ? RoadSvg(doc, topPlan.id, { compact: true, crop: fitWindow(doc, topPlan.id, now) ?? undefined, knowledge: ctx.docs?.mobilize ? keyDates(ctx.docs.mobilize) : [] }) : null;
 
   return h('div', { class: 'sw-landing' },
     h('div', { class: 'sw-now' },
       h('a', { class: 'sw-card sw-road-card', href: '#roadmap', title: topPlan ? `The road for ${topPlan.title}` : null },
         h('div', { class: 'sw-card-head' }, h('h3', {}, icon('mapTrifold', 16), 'The road so far'), h('span', { class: 'small sw-more' }, 'Open the roadmap →')),
         road ? road.el : h('p', { class: 'muted' }, 'Give workplans dates to draw the road.'),
-        h('p', { class: 'muted small' }, `${onTrack} of ${workplans.length} workplans on track${behind ? `, ${behind} behind` : ''}. Today is ${short(now)}.`)),
+        h('p', { class: 'muted small' }, `${onTrack} of ${workplans.length} workplans on track${behind ? `, ${behind} behind` : ''}. Today is ${short(now)}.`,
+          nextKey && ` Next yellow sign: ${nextKey.title}, ${short(nextKey.date)}.`)),
       h('div', { class: 'sw-card sw-progress-card' },
         h('div', { class: 'sw-card-head' }, h('h3', {}, icon('gauge', 16), 'Work done')),
         h('div', { class: 'sw-progress' },

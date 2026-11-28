@@ -4,7 +4,7 @@ import { PluginHeader } from '../ui/PluginHeader.js';
 import { measureIndex } from '../platform/strategy.js';
 import { dataMonths } from '../platform/data.js';
 import { monthLabel } from '../strategy/dates.js';
-import { RoadSvg, currentPlan } from '../strategy/Road.js';
+import { RoadSvg, currentPlan, fitWindow } from '../strategy/Road.js';
 import { loadDoc } from '../platform/storage.js';
 import { migrateFeedback } from '../platform/feedback.js';
 import { linkTo } from '../plugins.js';
@@ -18,7 +18,7 @@ export function HomeTool(ctx) {
   const reports = Object.values(ctx.dashboards.doc.reports ?? {});
   const plan = currentPlan(ctx.strategy);
   const master = plan;
-  const road = master ? RoadSvg(ctx.strategy, master.id, { compact: true, links: false }) : null;
+  const road = master ? RoadSvg(ctx.strategy, master.id, { compact: true, links: false, crop: fitWindow(ctx.strategy, master.id) ?? undefined }) : null;
   const usesStrategy = Object.values(ctx.dashboards.doc.dashboards).filter((d) => d.widgets.some((w) => ['road', 'lights', 'milestones', 'progress'].includes(w.type)));
   const stat = (label, value, hint) => h('div', { class: 'stat-tile' }, h('span', {}, label), h('strong', {}, value), hint && h('small', {}, hint));
 

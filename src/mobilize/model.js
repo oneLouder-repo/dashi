@@ -17,6 +17,7 @@
  *     window: { start, end, title },      the strategy's span (stage 2: two years, by default from the first object)
  *     deliverables: { <id>: Deliverable },
  *     practice: { <id>: PracticeItem },   the community of practice's rhythm
+ *     calls: { <id>: Call },              the academic stream (stage 5, academic.js)
  *   }
  *
  *   Deliverable  = { id, title, size: 'major'|'minor', kind (an OUTPUTS id), due, ownerId,
@@ -45,6 +46,8 @@
  * (question the plan itself: it carries a proposed workplan change).
  * Everything here is pure: the page and the tests call the same functions.
  */
+
+import { migrateCall } from './academic.js';
 
 export const MOBILIZE_DOC = 'mobilize';
 
@@ -162,7 +165,7 @@ export const PRACTICE = [
 
 export const DELIVERABLE_STATUS = { planned: 'Planned', underway: 'Underway', done: 'Done' };
 
-export const blankMobilize = () => ({ id: MOBILIZE_DOC, objects: {}, settings: /** @type {Record<string, any>} */ ({ reviewEvery: 90, fiscalStart: 4 }), window: null, deliverables: {}, practice: {} });
+export const blankMobilize = () => ({ id: MOBILIZE_DOC, objects: {}, settings: /** @type {Record<string, any>} */ ({ reviewEvery: 90, fiscalStart: 4 }), window: null, deliverables: {}, practice: {}, calls: {} });
 
 let seq = 0;
 export const mid = (prefix) => `${prefix}-${Date.now().toString(36)}${(seq++).toString(36)}${Math.random().toString(36).slice(2, 5)}`;
@@ -205,9 +208,10 @@ export function migrateMobilize(d) {
   if (!doc.objects || typeof doc.objects !== 'object') doc.objects = {};
   doc.settings = { reviewEvery: 90, fiscalStart: 4, ...(doc.settings ?? {}) };
   for (const [id, o] of Object.entries(doc.objects)) doc.objects[id] = migrateObject({ ...o, id });
-  for (const key of ['deliverables', 'practice']) if (!doc[key] || typeof doc[key] !== 'object' || Array.isArray(doc[key])) doc[key] = {};
+  for (const key of ['deliverables', 'practice', 'calls']) if (!doc[key] || typeof doc[key] !== 'object' || Array.isArray(doc[key])) doc[key] = {};
   for (const [id, d] of Object.entries(doc.deliverables)) doc.deliverables[id] = migrateDeliverable({ ...d, id });
   for (const [id, p] of Object.entries(doc.practice)) doc.practice[id] = migratePractice({ ...p, id });
+  for (const [id, c] of Object.entries(doc.calls)) doc.calls[id] = migrateCall({ ...c, id });
   if (doc.window && !(doc.window.start && doc.window.end)) doc.window = null;
   doc.window ??= null;
   return doc;

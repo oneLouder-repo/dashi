@@ -198,6 +198,8 @@ a.pc-rel:hover { border-color: var(--color-primary); }
 .pc-swatches { display: flex; flex-wrap: wrap; gap: 6px; }
 .pc-swatch { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--panel); background: var(--c); box-shadow: 0 0 0 1px var(--line); cursor: pointer; }
 .pc-swatch.on { box-shadow: 0 0 0 2px var(--c); }
+.pc-swatch-theme { border-radius: 6px; }
+.pc-swatch-gap { width: 1px; align-self: stretch; background: var(--line); margin: 2px 4px; }
 .pc-season-edit { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line-soft, var(--line)); }
 .pc-season-fields { display: grid; gap: 4px; }
 .pc-danger { grid-column: 1 / -1; padding: 0; }
