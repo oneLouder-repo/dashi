@@ -56,6 +56,8 @@ export const PLUGINS = [
   },
   {
     id: 'strategy',
+    // In a federation (alpha 0.6): what this plugin can publish down from a hub and share up from a branch.
+    network: { down: ['plan-framework'], up: ['measures'] },
     owns: ['strategy', 'plandocs'],
     reads: ['maps', 'map/*', 'data', 'dashboards', 'library', 'assets', 'mobilize'],
     short: 'Plan',
@@ -85,6 +87,8 @@ export const PLUGINS = [
   },
   {
     id: 'palette',
+    // In a federation (alpha 0.6): what this plugin can publish down from a hub and share up from a branch.
+    network: { down: [], up: [] },
     parent: 'pages',
     owns: ['dashboards', 'data', 'feedback'],
     reads: ['strategy', 'plandocs', 'library'],
@@ -116,6 +120,8 @@ export const PLUGINS = [
   },
   {
     id: 'library',
+    // In a federation (alpha 0.6): what this plugin can publish down from a hub and share up from a branch.
+    network: { down: ['folders'], up: ['folders'] },
     parent: 'assets',
     owns: ['library'],
     reads: ['maps', 'map/*', 'strategy', 'plandocs', 'data'],
@@ -163,6 +169,8 @@ export const PLUGINS = [
   },
   {
     id: 'teach',
+    // In a federation (alpha 0.6): what this plugin can publish down from a hub and share up from a branch.
+    network: { down: ['course'], up: ['course-results'] },
     owns: ['teach'],
     // Slideshow podcasts, assets and documents go into cartridges by reference; Teach never changes them.
     reads: ['podcasts', 'assets', 'library', 'strategy'],
@@ -193,6 +201,8 @@ export const PLUGINS = [
   },
   {
     id: 'place',
+    // In a federation (alpha 0.6): what this plugin can publish down from a hub and share up from a branch.
+    network: { down: [], up: ['places'] },
     owns: ['place'],
     // Pins point at other plugins' things by id; it reads them to name and place them, and never changes them.
     reads: ['maps', 'map/*', 'assets', 'library', 'strategy', 'studio', 'podcasts', 'rhizome'],
@@ -209,6 +219,8 @@ export const PLUGINS = [
   },
   {
     id: 'eoviz',
+    // In a federation (alpha 0.6): what this plugin can publish down from a hub and share up from a branch.
+    network: { down: [], up: ['eco'] },
     owns: ['eco'],
     // Reads nothing of anyone else's: its sites, readings and files are its own.
     reads: [],
@@ -223,7 +235,26 @@ export const PLUGINS = [
     stats: ({ eco }) => (eco?.sites ? `${count(eco.sites)} sites · ${count(eco.files)} files · experimental` : 'No data yet · experimental'),
   },
   {
+    id: 'hub',
+    // The federation itself (alpha 0.6): it publishes what the other plugins declare in network.down, and gathers what they share up.
+    network: { down: [], up: [] },
+    owns: ['hub'],
+    // Reads the plan to line a branch's objectives up with the national framework; never changes it.
+    reads: ['strategy'],
+    short: 'Hub',
+    tone: '#3d5a80',
+    name: 'Hub',
+    href: 'hub.html',
+    icon: 'sec-hub',
+    experimental: true,
+    defaultOff: true,
+    blurb: 'Experimental: federations. A national office and its regions and branches, each its own organisation: one brand with room for local touches, a shared plan framework, campaigns sent down, and who pays for what.',
+    stats: ({ hub }) => (hub?.units && Object.keys(hub.units).length ? `${count(hub.units)} offices · ${count(hub.published)} sent down · experimental` : hub?.memberOf ? 'Part of a federation · experimental' : 'Not in a federation yet · experimental'),
+  },
+  {
     id: 'mobilize',
+    // In a federation (alpha 0.6): what this plugin can publish down from a hub and share up from a branch.
+    network: { down: [], up: ['knowledge', 'stories'] },
     owns: ['mobilize'],
     // Links to plan items, library sources and map actors (reach) by id; reads them to name them, never changes them.
     reads: ['strategy', 'library', 'assets', 'maps', 'map/*'],
@@ -239,6 +270,8 @@ export const PLUGINS = [
   },
   {
     id: 'pages',
+    // In a federation (alpha 0.6): what this plugin can publish down from a hub and share up from a branch.
+    network: { down: ['brand', 'site-template'], up: [] },
     owns: ['pages'],
     reads: ['dashboards', 'data', 'plandocs', 'strategy', 'library'],
     short: 'Web',
@@ -254,6 +287,8 @@ export const PLUGINS = [
   },
   {
     id: 'social',
+    // In a federation (alpha 0.6): what this plugin can publish down from a hub and share up from a branch.
+    network: { down: ['campaign'], up: ['campaign-status'] },
     parent: 'pages',
     owns: ['social'],
     reads: ['pages', 'data', 'strategy', 'dashboards'],
@@ -282,6 +317,8 @@ export const PLUGINS = [
   },
   {
     id: 'org',
+    // In a federation (alpha 0.6): what this plugin can publish down from a hub and share up from a branch.
+    network: { down: [], up: ['people'] },
     owns: ['org'],
     reads: [],
     tone: '#56657f',
