@@ -53,7 +53,8 @@ export function Shell(el, { current, org }) {
       SearchBox(org),
       h('a', { class: `shell-icon${current === 'help' ? ' active' : ''}`, href: 'help.html', 'aria-label': 'Help', 'data-tip': 'Help' }, icon('question', 19)),
       h('details', { class: 'dropdown dropdown-end shell-user' },
-        h('summary', { title: 'Your profile', 'aria-label': 'Your profile and organisations' }, Avatar(me, 30)),
+        // Named by hidden text, not aria-label, so the name and what shows never disagree (the initials are aria-hidden).
+        h('summary', { title: 'Your profile' }, Avatar(me, 30), h('span', { class: 'sr-only' }, 'Your profile and organisations')),
         h('ul', { class: 'menu dropdown-content shell-menu' },
           h('li', { class: 'shell-me' }, h('div', {}, Avatar(me, 36), h('span', {}, h('strong', {}, me?.name ?? 'Not signed in'), h('small', {}, [role?.label, account?.email].filter(Boolean).join(' · '))))),
           h('li', {}, h('a', { href: 'me.html' }, icon('person', 16), 'My profile and work')),
@@ -210,15 +211,6 @@ function LegalPrompt(due) {
   document.body.append(bar);
 }
 
-/** A new account hasn't confirmed its email yet: a quiet note with a resend link. */
-function VerifyNote() {
-  const note = h('div', { class: 'verify-note', role: 'note' }, 'Please confirm your email address: we sent you a link. ',
-    h('button', { class: 'link-button', onclick: async () => {
-      await fetch('/api/auth/verify', { method: 'POST', headers: { 'content-type': 'application/json', 'x-toolbox': '1' }, body: '{}' });
-      note.replaceChildren('Sent. Check your inbox (and spam).');
-    } }, 'Send it again'));
-  document.body.prepend(note);
-}
 
 /** Someone else saved the same document: say so until the page is reloaded. */
 function conflictBanner({ why }) {

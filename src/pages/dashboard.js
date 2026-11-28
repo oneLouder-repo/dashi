@@ -1,7 +1,7 @@
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { Shell, Avatar } from '../ui/Shell.js';
-import { enabledPlugins, linkTo } from '../plugins.js';
+import { enabledPlugins, linkTo, reach } from '../plugins.js';
 import { loadAll } from '../platform/docs.js';
 import { currentUser } from '../platform/session.js';
 import { statusById } from '../platform/strategy.js';
@@ -10,6 +10,8 @@ import { libraryTags } from '../platform/library.js';
 import { MiniMap } from '../ui/MiniMap.js';
 import { SideNav } from '../ui/SideNav.js';
 import { PluginHeader } from '../ui/PluginHeader.js';
+import { CommandBox } from '../ui/CommandBox.js';
+import { orgIndex, helpIndex } from '../ui/SearchBox.js';
 
 /**
  * The organisation's home: what needs you, what's moving, where the
@@ -168,6 +170,27 @@ function HomeNav() {
   ].filter(Boolean) });
 }
 
+/* The command box: ask in plain words. What needs you is its empty state. */
+async function askContext() {
+  const D = await import('../platform/docs.js');
+  const safe = (fn) => { try { return fn(); } catch { return null; } };
+  const [index, help] = await Promise.all([orgIndex(org), helpIndex()]);
+  const place = reach('place', org) ? safe(D.loadPlace) : null;
+  const all = { ...docs, teach: has('teach') ? safe(D.loadTeach) : null, place };
+  // The network, for the graph answers: Rhizome's fact layer over what this person can see.
+  let facts = null;
+  if (graph) {
+    await import('../rhizome/adapters.js');
+    const { buildFacts } = await import('../rhizome/facts.js');
+    facts = safe(() => buildFacts({ ...all, place }, { plugins: new Set(plugins.map((p) => p.id)) }));
+  }
+  return { docs: all, plugins, me, today: now, index, help, facts, rhizome: graph ? safe(D.loadRhizome) : null };
+}
+const graph = has('rhizome');
+const { GRAPH_INTENTS, LAB_INTENTS, GRAPH_EXAMPLES } = graph ? await import('../rhizome/ask.js') : { GRAPH_INTENTS: [], LAB_INTENTS: [], GRAPH_EXAMPLES: [] };
+// Lab commands (">") first, then the network questions, then the plain ones.
+const ask = CommandBox({ ctx: askContext, empty: () => MyWork(), orgId: org.id, extra: [...LAB_INTENTS, ...GRAPH_INTENTS], examples: GRAPH_EXAMPLES });
+
 const app = document.querySelector('#app');
 app.classList.add('frame', 'home-app');
 app.replaceChildren(
@@ -175,8 +198,9 @@ app.replaceChildren(
   h('section', { class: 'palette-main home-col' },
     PluginHeader('home', { title: org.name, blurb: org.mission || 'Your organisation today: what needs you, what’s moving, where the plan stands and who is around.' }),
     h('div', { class: 'page home' },
+      ask,
       h('div', { class: 'home-grid' },
-        h('div', { class: 'home-main' }, MyWork(), Moving(), Strategy()),
+        h('div', { class: 'home-main' }, Moving(), Strategy()),
         h('div', { class: 'home-side' }, Ecosystem(), Team(), Reading(), Sites())),
       h('h2', { class: 'home-plugins-title', id: 'plugins' }, 'Your plugins'),
       h('div', { class: 'home-plugins' },

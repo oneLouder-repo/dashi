@@ -16,6 +16,7 @@ import { uiConfirm } from '../ui/dialog.js';
 import { col } from '../core/collections.js';
 import { draftsOf, acceptDraftOps } from '../platform/studio.js';
 import { linkTo, reach } from '../plugins.js';
+import { planSignals, SIGNALS, stageById } from '../mobilize/model.js';
 
 /** The views each level offers, the first is where it opens. */
 export const VIEWS = {
@@ -111,7 +112,32 @@ function DetailsView(ctx, n, update) {
       } }, icon('trash', 16), 'Delete')),
     showsGantt && h('section', { class: 'panel' }, h('h2', {}, n.type === 'workplan' ? 'Schedule' : 'Workplans under this'), Gantt(ctx, n.id, { compact: true, fullHref: `#${n.id}/gantt` })),
     (n.type === 'objective' || n.type === 'goal') && reach('palette') && DashboardsPanel(ctx, n),
+    ['objective', 'goal', 'workplan'].includes(n.type) && KnowledgePanel(ctx, n),
     n.type !== 'framework' && AssetsPanel(ctx, n));
+}
+
+/**
+ * Signals from Mobilize on this plan item: the knowledge objects linked to it
+ * or anything under it (heard back, quiet, needs a look), and double-loop
+ * reviews proposing a change to the plan. Read only; changes happen in Mobilize.
+ */
+function KnowledgePanel(ctx, n) {
+  const mb = ctx.docs?.mobilize;
+  if (!mb || !Object.keys(mb.objects ?? {}).length) return null;
+  const sig = planSignals(mb, n.id, descendants(ctx.store.doc, n.id).map((d) => d.id));
+  if (!sig.rows.length) return null;
+  const href = (hash) => linkTo('mobilize', hash);
+  const chip = (s) => (s ? h('span', { class: `sw-sig sw-sig-${s}` }, icon(SIGNALS[s].icon, 12), SIGNALS[s].label) : h('span', { class: 'sw-sig' }, 'Not out yet'));
+  return h('section', { class: 'panel sw-knowledge' },
+    h('div', { class: 'panel-head' }, h('h2', {}, 'Knowledge from this work'),
+      h('div', { class: 'panel-tools' }, Object.entries(SIGNALS).map(([k, v]) => sig.counts[k] > 0 && h('span', { class: `sw-sig sw-sig-${k}` }, `${v.label} · ${sig.counts[k]}`)))),
+    h('p', { class: 'muted' }, 'Knowledge objects in Mobilize linked here or to anything under this. Their signals show what is coming back.'),
+    h('ul', { class: 'sw-know-list' }, sig.rows.map(({ object: o, signal, held }) => h('li', {},
+      chip(signal),
+      h('div', {}, href(`#object/${o.id}`) ? h('a', { href: href(`#object/${o.id}`) }, o.title) : h('strong', {}, o.title),
+        h('span', { class: 'muted' }, ` · ${stageById[o.stage]?.label ?? o.stage}${held ? ' · held by its holders' : ''}${o.uptake.length ? ` · ${o.uptake.length} back` : ''}`))))),
+    sig.proposals.length > 0 && h('div', { class: 'sw-proposals' }, h('h3', {}, icon('strategy', 14), 'Proposed changes to the plan'),
+      sig.proposals.map(({ object: o, review }) => h('blockquote', {}, review.planChange, h('footer', { class: 'muted' }, `From the review of “${o.title}”`)))));
 }
 
 /** A task, laid out for the person doing it: status first, then dates and people, the toolbox, and its lifetime. */
