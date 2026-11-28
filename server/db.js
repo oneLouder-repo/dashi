@@ -19,6 +19,7 @@
 import { SUPPORT_SCHEMA } from './support.js';
 import { SOCIAL_SCHEMA } from './social.js';
 import { NETWORK_SCHEMA } from './network.js';
+import { CONVENE_SCHEMA } from './convene.js';
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync, chmodSync } from 'node:fs';
 import { join } from 'node:path';
@@ -119,6 +120,8 @@ const SCHEMA = [
   ...SOCIAL_SCHEMA,
   // 0.5: linked organisations (server/network.js): a hub org and its members.
   ...NETWORK_SCHEMA,
+  // 0.6: Convene (server/convene.js): sign-ups and board posts from people outside the host org.
+  ...CONVENE_SCHEMA,
 ];
 
 export function openDb(dataDir) {

@@ -150,8 +150,8 @@ function drawSide(view, r) {
   items.push({ label: 'About', sub: 'How a federation works', icon: 'help', href: '#about', on: view === 'about' });
   side = swapSide(side, SideNav({ label: 'Hub', sections: [
     { title: 'Hub · experimental', items },
-    { title: 'Coming next', items: [
-      { label: 'Convene', sub: 'Events across offices', icon: 'calendar' },
+    plugins.has('convene') && { title: 'Gatherings', items: [
+      { label: 'Convene', sub: 'Events across offices', icon: 'calendar', href: linkTo('convene') },
     ] },
   ] }));
   side.classList.add('hb-side');

@@ -39,6 +39,7 @@ import { PROVIDERS, authorizeUrl, finish } from './oauth.js';
 import { supportRoutes } from './support.js';
 import { socialRoutes } from './social.js';
 import { networkRoutes, liveLinks, linkOrgs } from './network.js';
+import { conveneRoutes } from './convene.js';
 import { blankHub, buildFederation, checkLevels, federationSummary, isHubDoc, parseOffices } from '../src/platform/federation.js';
 import { networksOf } from '../src/platform/orgGroups.js';
 import { textFor as socialText } from '../src/platform/social.js';
@@ -424,6 +425,11 @@ export function createApp(db, options = {}) {
     mayLink: (org) => !!orgPlan(org).features.linkedOrgs, audit, announce,
     mayUse: (a, pluginId) => { const orgDoc = readDoc(a.org.id, 'org'); return canUse(accessPlugins(), orgDoc, pluginId, whoOf(a, orgDoc)); },
   });
+  // Convene (server/convene.js): events many orgs see, sign-ups from other orgs and guests, each event's board.
+  const convene = conveneRoutes({
+    q, now, newId, orgById, readDoc, liveLinks: () => liveLinks(q), planOf: (org) => org.plan, bump: (key, max) => bump(key, max), audit,
+    mayUse: (a, pluginId) => { const orgDoc = readDoc(a.org.id, 'org'); return canUse(accessPlugins(), orgDoc, pluginId, whoOf(a, orgDoc)); },
+  });
   let sweeping = false;
   setInterval(async () => {
     if (sweeping) return;
@@ -576,6 +582,7 @@ export function createApp(db, options = {}) {
     if (path.startsWith('/api/tickets') && (await support.handle(req, res, a, path)) !== false) return;
     if (path.startsWith('/api/social/') && (await social.handle(req, res, a, path)) !== false) return;
     if (path.startsWith('/api/network') && (await network.handle(req, res, a, path)) !== false) return;
+    if (path.startsWith('/api/convene') && (await convene.handle(req, res, a, path)) !== false) return;
 
     // Forgot your password: email a link. The answer is the same whether or not the email has an account.
     if (path === '/api/auth/reset/request' && method === 'POST') {

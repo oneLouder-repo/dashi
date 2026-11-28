@@ -33,6 +33,7 @@ import { blankPlace, migratePlace } from '../place/model.js';
 import { blankEco, migrateEco } from '../eoviz/model.js';
 import { blankMobilize, migrateMobilize } from '../mobilize/model.js';
 import { blankHub, migrateHub } from './federation.js';
+import { blankConvene, migrateConvene } from './convene.js';
 
 const seedFor = (doc) => SEEDS[activeOrg()]?.[doc];
 
@@ -81,6 +82,9 @@ export const loadLearn = () => { const d = { ...blankLearn(), ...loadOrSeed('lea
 export const loadPlace = () => migratePlace(loadOrSeed('place', blankPlace));
 /** EoViz's sites, readings and files (EoViz stage 1). */
 export const loadEco = () => migrateEco(loadOrSeed('eco', blankEco));
+/** Convene's events (alpha 0.6): what this org hosts. Sign-ups and boards live on the server. */
+export const loadConvene = () => migrateConvene(loadOrSeed('convene', () => blankConvene()));
+
 /** The Hub's federation document (alpha 0.6): the whole federation on a hub, memberOf and adopted on a branch. */
 export const loadHub = () => migrateHub(loadOrSeed('hub', () => blankHub()));
 export const loadMobilize = () => migrateMobilize(loadOrSeed('mobilize', blankMobilize));

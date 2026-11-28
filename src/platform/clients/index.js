@@ -26,7 +26,7 @@ import { actuaDocs } from './actua.js';
 import { kestrelBundle } from './kestrel.js';
 import { coalitionDocs } from './coalition.js';
 import { HALCYON_CLIENTS, HALCYON_LINKS } from './halcyon.js';
-import { FEDERATION_CLIENTS, FEDERATION_LINKS } from './federations.js';
+import { FEDERATION_CLIENTS, FEDERATION_LINKS, CONVENE_SEED } from './federations.js';
 import { seedKestrelEco } from '../../eoviz/kestrel.js';
 import { actuaMobilize, addMobilizeGoals } from '../../mobilize/actua.js';
 import { addStage2 } from '../../mobilize/actua2.js';
@@ -105,3 +105,5 @@ export const CLIENT_ORGS = [
 
 /** Linked organisations among the client orgs: [hub, member], made active when either org is first seeded. */
 export const CLIENT_LINKS = [...HALCYON_LINKS, ...FEDERATION_LINKS];
+/** Convene sign-ups and board posts for the seeded events (they live on the server, not in a document). */
+export const CLIENT_CONVENE = CONVENE_SEED;

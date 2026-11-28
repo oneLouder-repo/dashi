@@ -140,6 +140,11 @@ const ACTIONS = {
     { label: 'Finder', icon: 'chart', href: own('eoviz', '#finder'), here: '#finder' },
     { label: 'Formats', icon: 'fileText', href: own('eoviz', '#formats'), here: '#formats' },
   ],
+  convene: () => [
+    { label: 'Upcoming', icon: 'calendar', href: own('convene', '#upcoming'), here: '#upcoming' },
+    { label: 'Hosting', icon: 'users', href: own('convene', '#hosting'), here: '#hosting' },
+    { label: 'About', icon: 'help', href: own('convene', '#about'), here: '#about' },
+  ],
   hub: () => [
     { label: 'Overview', icon: 'gauge', href: own('hub', '#overview'), here: '#overview' },
     { label: 'Offices', icon: 'users', href: own('hub', '#offices'), here: '#offices' },
