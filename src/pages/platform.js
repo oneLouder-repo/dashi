@@ -12,6 +12,8 @@ import { PLAN_IDS, PLAN_PLUGINS, LIMITS, FEATURES, amount } from '../platform/pl
 import { statusBadge, when, KIND_LABEL, TicketThread } from '../help/support.js';
 import { uiAlert, uiConfirm, uiPrompt } from '../ui/dialog.js';
 import { Health, Data, Email, Payments, TwoStep, Sessions, Activity, Legal } from './controlCentre.js';
+import { OrgPicker, recentIds } from './orgPicker.js';
+import { orgMatches } from '../platform/orgGroups.js';
 
 /**
  * The platform's own site (the root domain): the organisations you can
@@ -57,7 +59,8 @@ async function render() {
   // Not signed in: Dashi's own public site (sales.js).
   if (!user) return salesPage(app, 'home');
 
-  const yours = h('section', {},
+  // A handful of orgs as cards; more than that as the searchable picker (orgPicker.js).
+  const yours = session.orgs.length > 8 ? OrgPicker({ orgs: session.orgs, open, title: user.isSuper ? 'All organisations' : 'Your organisations' }) : h('section', {},
     h('h2', {}, user.isSuper ? 'All organisations' : 'Your organisations'),
     session.orgs.length
       ? h('div', { class: 'cards' }, session.orgs.map((o) => h('a', { class: 'card org-card', href: open(o) },
@@ -120,6 +123,9 @@ async function render() {
     : ['orgs', 'add', 'people', 'plans', 'requests', 'site', 'security', 'data', 'email', 'payments', 'activity'].includes(hash) ? hash : 'orgs';
   const active = orgs.filter((o) => o.status === 'active').length;
   const stat = (label, value, hint) => h('div', { class: 'stat' }, h('div', { class: 'stat-title' }, label), h('div', { class: 'stat-value' }, value), hint && h('div', { class: 'stat-desc' }, hint));
+  const byIdAll = new Map(session.orgs.map((o) => [o.id, o]));
+  const lately = recentIds().map((id) => byIdAll.get(id)).filter(Boolean);
+  const sideOrgs = (lately.length ? lately : session.orgs).slice(0, 6);
   const side = SideNav({ label: 'Platform admin', sections: [
     { title: 'Platform admin', items: [
       { label: 'Organisations', sub: `${orgs.length} on the platform`, icon: 'org', href: '#orgs', on: route === 'orgs' },
@@ -140,7 +146,11 @@ async function render() {
       { label: 'Activity', sub: 'Who changed what', icon: 'history', href: '#activity', on: route === 'activity' },
       { label: 'Legal', sub: 'Terms, privacy, versions', icon: 'scales', href: '#legal', on: route === 'legal' },
     ] },
-    { title: 'Open an organisation', items: session.orgs.map((o) => ({ label: o.name, sub: o.url.replace(/^https?:\/\//, ''), lead: h('span', { class: 'logo-initials', style: 'width:20px;height:20px;font-size:9px' }, initials(o.name)), href: open(o) })) },
+    // The ones opened lately (or the first few), not all of them: the home page finds the rest.
+    { title: 'Open an organisation', items: [
+      ...sideOrgs.map((o) => ({ label: o.name, sub: o.url.replace(/^https?:\/\//, ''), lead: h('span', { class: 'logo-initials', style: 'width:20px;height:20px;font-size:9px' }, initials(o.name)), href: open(o) })),
+      session.orgs.length > sideOrgs.length && { label: `All ${session.orgs.length} organisations`, sub: 'Search and networks', icon: 'search', href: '#orgs' },
+    ].filter(Boolean) },
   ] });
   const sections = {};
   sections.orgs = () => h('div', {},
@@ -148,7 +158,7 @@ async function render() {
       stat('Organisations', orgs.length, `${active} active`),
       stat('People', users.length, `${users.filter((x) => x.is_super).length} platform admins`),
       stat('Members', orgs.reduce((n, o) => n + (o.members ?? 0), 0), 'across every organisation')),
-    yours,
+    OrgPicker({ orgs, open }),
     allOrgs);
   sections.add = () => addOrg;
   sections.people = () => people;
@@ -179,13 +189,33 @@ async function render() {
         f.name, h('span', { class: 'slug-field' }, f.slug, h('span', { class: 'muted' }, `.${suffix}`)), f.plan, f.adminEmail, f.adminName,
         h('button', { class: 'btn btn-sm btn-primary', type: 'submit' }, icon('plus', 14), 'Add')),
       h('p', { class: 'muted small' }, 'Their admin can then sign in with that email (with Google, or a password you set below) and add their own staff.')));
+  // Narrow the manage table by name, address or plan, and by network.
+  const nets = [...new Map(orgs.filter((o) => o.network).map((o) => [o.network.rootId, orgs.find((x) => x.id === o.network.rootId)?.name ?? o.network.rootId])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
+  const mq = h('input', { type: 'search', class: 'input input-sm', placeholder: 'Filter by name, address or plan', 'aria-label': 'Filter the organisations below' });
+  const mnet = h('select', { class: 'select select-sm', 'aria-label': 'Network' }, options([{ id: '', label: 'Every network' }, { id: '-', label: 'Not in a network' }, ...nets.map(([id, name]) => ({ id, label: name }))], ''));
+  const mcount = h('span', { class: 'muted small' });
+  const filterRows = () => {
+    let shown = 0;
+    for (const tr of manageRows()) {
+      const o = orgs.find((x) => x.id === tr.dataset.org);
+      const ok = o && orgMatches(o, mq.value) && (!mnet.value || (mnet.value === '-' ? !o.network : o.network?.rootId === mnet.value));
+      tr.hidden = !ok;
+      if (ok) shown++;
+    }
+    mcount.textContent = `${shown} of ${orgs.length}`;
+  };
+  mq.addEventListener('input', filterRows);
+  mnet.addEventListener('change', filterRows);
+  const manageFilter = h('div', { class: 'op-tools manage-filter' }, mq, mnet, mcount);
+  const manageRows = () => [...(allOrgs?.querySelectorAll('tbody tr[data-org]') ?? [])];
   const allOrgs = h('section', {},
       h('h2', {}, 'Manage organisations'),
       h('p', { class: 'muted small' }, 'Each icon is one of the organisation’s plugins. Coloured: on. Grey: paused by you or switched off by the organisation. Dashed: not in its plan. Click one to switch it on or pause it; a paused plugin keeps its content. Change what plugins exist under Plugins.'),
       h('div', { class: 'org-plugin-legend' }, OPTIONAL.map((p) => h('span', { style: `--tone:${p.tone}` }, icon(p.icon, 14), p.short ?? p.name))),
+      manageFilter,
       h('div', { class: 'table-scroll' }, h('table', { class: 'table table-sm orgs-table' },
         h('thead', {}, h('tr', {}, ['Name', 'Address', 'Plan', 'Plugins', 'Use', 'Status', ''].map((t) => h('th', {}, t)))),
-        h('tbody', {}, orgs.map((o) => h('tr', {},
+        h('tbody', {}, orgs.map((o) => h('tr', { 'data-org': o.id },
           h('td', {}, h('strong', {}, o.name)),
           h('td', {}, h('a', { href: open(o) }, o.url.replace(/^https?:\/\//, '')),
             (o.domains ?? []).filter((d) => d.status !== 'active').map((d) => h('div', { class: 'small muted' }, `${d.host} (${d.status}) `,
@@ -200,12 +230,10 @@ async function render() {
           h('td', {}, h('button', { class: 'btn btn-xs btn-ghost btn-error', onclick: async () => {
             if (await uiPrompt(`Type its address, ${o.slug}, to confirm`, '', { title: `Delete ${o.name} for good?`, ok: 'Delete', help: 'This deletes the organisation and everything in it. It can’t be undone.' }) === o.slug) act(() => call('DELETE', `/api/admin/orgs/${o.id}`));
           } }, 'Delete'))))))));
-  const people = h('section', {},
-      h('h2', {}, 'People who can sign in'),
-      h('p', { class: 'muted small' }, 'People join an organisation when its admin lists their email in its staff list. Here you can give someone a password (for those without Google) or add another platform admin.'),
-      h('div', { class: 'table-scroll' }, h('table', { class: 'table table-sm' },
-        h('thead', {}, h('tr', {}, ['Name', 'Email', 'Organisations', 'Sign-in', ''].map((t) => h('th', {}, t)))),
-        h('tbody', {}, users.map((x) => h('tr', {},
+  filterRows();
+
+  /* People: hundreds of them now, so a search, a few filters, an organisation picker and pages of 50. */
+  const personRow = (x) => h('tr', {},
           h('td', {}, h('strong', {}, x.name), x.is_super ? h('span', { class: 'badge badge-sm badge-primary', style: 'margin-left:6px' }, 'platform admin') : null),
           h('td', {}, x.email, x.email_verified ? null : h('div', { class: 'muted small' }, 'email not confirmed yet')),
           h('td', {}, x.memberships.map((m) => `${m.name} (${m.role})`).join(', ') || '—'),
@@ -216,7 +244,46 @@ async function render() {
           } }, 'Set password'),
           x.totp_on && x.id !== user.id ? h('button', { class: 'btn btn-xs btn-ghost', title: 'For a lost phone: they set it up again at their next sign-in', onclick: async () => {
             if (await uiConfirm(`Switch off two-step sign-in for ${x.email}? They’ll be signed out, and set it up again next time.`, { ok: 'Reset two-step' })) act(() => call('DELETE', `/api/admin/users/${x.id}/two-step`));
-          } }, 'Reset two-step') : null))))))),
+          } }, 'Reset two-step') : null)));
+  const PEOPLE_FILTERS = [
+    { id: 'all', label: 'Everyone', test: () => true },
+    { id: 'super', label: 'Platform admins', test: (x) => !!x.is_super },
+    { id: 'admins', label: 'Org admins', test: (x) => x.memberships.some((m) => m.role === 'admin') },
+    { id: 'never', label: 'No sign-in yet', test: (x) => !x.has_password && !(x.providers ?? []).length && !x.google },
+    { id: 'none', label: 'In no organisation', test: (x) => !x.memberships.length },
+  ];
+  const pState = { q: '', filter: 'all', org: '', limit: 50 };
+  const pq = h('input', { type: 'search', class: 'input input-sm', placeholder: 'Find someone by name, email or organisation', 'aria-label': 'Find someone' });
+  const orgOpts = [{ id: '', label: 'Every organisation' }, ...nets.map(([id, name]) => ({ id: `net:${id}`, label: `${name} (whole network)` })), ...orgs.map((o) => ({ id: o.id, label: o.name }))];
+  const porg = h('select', { class: 'select select-sm', 'aria-label': 'Organisation' }, options(orgOpts, ''));
+  const pchips = h('div', { class: 'op-filters', role: 'group', 'aria-label': 'Show' });
+  const pbody = h('tbody');
+  const pcount = h('p', { class: 'muted small' });
+  const pmore = h('div', { class: 'people-more' });
+  const fold = (t) => String(t ?? '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+  const inNet = (orgId, rootId) => { const o = orgs.find((x) => x.id === orgId); return !!o && (o.id === rootId || o.network?.rootId === rootId); };
+  const drawPeople = () => {
+    const t = fold(pState.q).trim();
+    const f = PEOPLE_FILTERS.find((x) => x.id === pState.filter);
+    const list = users.filter((x) => f.test(x)
+      && (!t || [x.name, x.email, ...x.memberships.map((m) => m.name)].some((v) => fold(v).includes(t)))
+      && (!pState.org || x.memberships.some((m) => (pState.org.startsWith('net:') ? inNet(m.id, pState.org.slice(4)) : m.id === pState.org))));
+    pchips.replaceChildren(...PEOPLE_FILTERS.map((x) => h('button', { type: 'button', class: `btn btn-xs ${pState.filter === x.id ? 'btn-primary' : 'btn-ghost'}`, 'aria-pressed': String(pState.filter === x.id), onclick: () => { pState.filter = x.id; pState.limit = 50; drawPeople(); } }, x.label, h('span', { class: 'op-n' }, String(users.filter(x.test).length)))));
+    pbody.replaceChildren(...list.slice(0, pState.limit).map(personRow));
+    pcount.textContent = list.length === users.length ? `${users.length} people` : `${list.length} of ${users.length} people`;
+    pmore.replaceChildren(list.length > pState.limit ? h('button', { type: 'button', class: 'btn btn-sm', onclick: () => { pState.limit += 50; drawPeople(); } }, `Show ${Math.min(50, list.length - pState.limit)} more (${list.length - pState.limit} left)`) : '');
+  };
+  pq.addEventListener('input', () => { pState.q = pq.value; pState.limit = 50; drawPeople(); });
+  porg.addEventListener('change', () => { pState.org = porg.value; pState.limit = 50; drawPeople(); });
+  drawPeople();
+  const people = h('section', {},
+      h('h2', {}, 'People who can sign in'),
+      h('p', { class: 'muted small' }, 'People join an organisation when its admin lists their email in its staff list. Here you can give someone a password (for those without Google) or add another platform admin.'),
+      h('div', { class: 'op-tools' }, pq, porg), pchips, pcount,
+      h('div', { class: 'table-scroll' }, h('table', { class: 'table table-sm' },
+        h('thead', {}, h('tr', {}, ['Name', 'Email', 'Organisations', 'Sign-in', ''].map((t) => h('th', {}, t)))),
+        pbody)),
+      pmore,
       h('form', { class: 'inline-form', onsubmit: (e) => { e.preventDefault(); act(() => call('POST', '/api/admin/users', { email: u.email.value, name: u.name.value, isSuper: true })); } },
         u.email, u.name, h('button', { class: 'btn btn-sm', type: 'submit' }, 'Add a platform admin')));
 

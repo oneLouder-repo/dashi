@@ -38,7 +38,8 @@ import { backupNow, listBackups } from './backup.js';
 import { PROVIDERS, authorizeUrl, finish } from './oauth.js';
 import { supportRoutes } from './support.js';
 import { socialRoutes } from './social.js';
-import { networkRoutes } from './network.js';
+import { networkRoutes, liveLinks } from './network.js';
+import { networksOf } from '../src/platform/orgGroups.js';
 import { textFor as socialText } from '../src/platform/social.js';
 import { sendMail, letter } from './mail.js';
 import { zipStream, zipSize } from '../src/core/zip.js';
@@ -1124,11 +1125,14 @@ export function createApp(db, options = {}) {
       // On a live server, platform admins switch on two-step sign-in before anything else.
       if (config.adminTwoStep && !a.user.totp_on && !['/api/admin/health'].includes(path)) throw new HttpError(403, 'Switch on two-step sign-in first: Platform admin → Security.');
       if (path === '/api/admin/orgs' && method === 'GET') {
-        return json(res, 200, q('SELECT o.*, (SELECT COUNT(*) FROM memberships m WHERE m.org_id = o.id) AS members FROM orgs o ORDER BY o.name').all()
+        const all = q('SELECT o.*, (SELECT COUNT(*) FROM memberships m WHERE m.org_id = o.id) AS members FROM orgs o ORDER BY o.name').all();
+        // Which network each org sits in, so the home page can fold linked orgs into one group.
+        const nets = networksOf(all, liveLinks(q));
+        return json(res, 200, all
           .map((o) => {
             const paused = JSON.parse(o.paused_plugins || '{}');
             const chosen = readDoc(o.id, 'org')?.plugins ?? {};
-            return { ...o, paused_plugins: undefined, limits: JSON.parse(o.limits || '{}'), included: orgPlan(o).plugins, paused, chosen, url: urlFor(hostOf(o), '/'),
+            return { ...o, paused_plugins: undefined, network: nets.get(o.id), limits: JSON.parse(o.limits || '{}'), included: orgPlan(o).plugins, paused, chosen, url: urlFor(hostOf(o), '/'),
               usage: { ...usageOf(readDocs(o.id)), storageMb: Math.round(storageUsed(o.id) / 1048576) }, domains: q('SELECT host, status FROM domains WHERE org_id = ?').all(o.id) };
           }));
       }
