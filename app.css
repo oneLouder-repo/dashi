@@ -28,7 +28,7 @@
 .shell-menu { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius-box); width: 270px; margin-top: 6px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.14); max-height: 70vh; overflow: auto; flex-wrap: nowrap; }
 .shell-menu .menu-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
 .shell-menu button, .shell-menu a { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; }
-.avatar-initials, .logo-initials { display: inline-grid; place-items: center; flex: none; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+.avatar-initials, .logo-initials { display: inline-grid; place-items: center; flex: none; border-radius: 50%; background: var(--accent-soft); color: color-mix(in oklab, var(--accent) 78%, #000); font-weight: 700; }
 .logo-initials { border-radius: var(--radius-field); background: var(--color-base-100); color: var(--ink); }
 .avatar-img { flex: none; border-radius: 50%; object-fit: cover; }
 .logo-img { flex: none; object-fit: contain; background: #fff; border-radius: var(--radius-field); }

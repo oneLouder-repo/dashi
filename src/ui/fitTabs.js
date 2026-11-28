@@ -14,7 +14,7 @@ export function fitTabs(nav) {
   const label = h('span', {}, 'More');
   const count = h('span', { class: 'pt-more-count' });
   const more = h('details', { class: 'pt-more' },
-    h('summary', { 'aria-label': 'More tabs' }, icon('dots', 15), label, count, icon('chevronDown', 12)),
+    h('summary', {}, icon('dots', 15), label, h('span', { class: 'sr-only' }, ' tabs'), count, icon('chevronDown', 12)),
     h('div', { class: 'pt-more-menu', role: 'menu' }));
   const menu = more.lastChild;
   nav.append(more);
