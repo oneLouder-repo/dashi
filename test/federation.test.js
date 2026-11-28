@@ -12,7 +12,7 @@ const fed = () => {
     sj: { id: 'sj', name: 'Saint John', levelId: 'local', parentId: 'atl', orgId: 'org-sj' },
     van: { id: 'van', name: 'Vancouver', levelId: 'local', parentId: 'pac', orgId: 'org-van', programId: 'p1' },
   };
-  d.billing.programs.p1 = { id: 'p1', name: 'Small branches', pct: 25, tiers: [{ upTo: 100000, pct: 50 }, { upTo: 500000, pct: 25 }, { pct: 10 }] };
+  d.costShare.programs.p1 = { id: 'p1', name: 'Small branches', pct: 25, tiers: [{ upTo: 100000, pct: 50 }, { upTo: 500000, pct: 25 }, { pct: 10 }] };
   return d;
 };
 
@@ -33,18 +33,18 @@ test('levels and units: 2 to 4 named levels, each unit one level under its paren
 
 test('billing: hub pays all, branch pays all, or a subsidy program by budget tier', () => {
   const d = fed();
-  assert.equal(programPct(d.billing.programs.p1, 80000), 50);
-  assert.equal(programPct(d.billing.programs.p1, 300000), 25);
-  assert.equal(programPct(d.billing.programs.p1, 2e6), 10);
-  assert.equal(programPct(d.billing.programs.p1), 25);
-  d.billing.mode = 'shared';
+  assert.equal(programPct(d.costShare.programs.p1, 80000), 50);
+  assert.equal(programPct(d.costShare.programs.p1, 300000), 25);
+  assert.equal(programPct(d.costShare.programs.p1, 2e6), 10);
+  assert.equal(programPct(d.costShare.programs.p1), 25);
+  d.costShare.mode = 'shared';
   assert.deepEqual(splitFor(d, d.units.hfx, 119, { budget: 80000 }), { hub: 5950, branch: 5950, pct: 50 });
   assert.deepEqual(splitFor(d, d.units.sj, 119), { hub: 0, branch: 11900, pct: 0 }, 'no program: branch pays');
-  d.billing.mode = 'hub';
+  d.costShare.mode = 'hub';
   assert.equal(splitFor(d, d.units.sj, 119).hub, 11900);
-  d.billing.mode = 'branch';
+  d.costShare.mode = 'branch';
   assert.equal(splitFor(d, d.units.hfx, 119).hub, 0);
-  d.billing.mode = 'shared';
+  d.costShare.mode = 'shared';
   const bill = hubBill(d, () => 119);
   assert.equal(bill.rows.length, 4, 'every unit with an org below the top: Atlantic and three branches');
   assert.equal(bill.total, 2975 * 2);
@@ -122,8 +122,8 @@ test('what travels: the link walk up, the down view, and adoption across branche
   assert.ok(!isHubDoc(gn, club.orgId));
   assert.equal(unitForOrg(gn, club.orgId).id, club.id);
   const view = downView(gn, club.id);
-  assert.equal(view.billing.mode, 'shared');
-  assert.ok([50, 25].includes(view.billing.program.pct), 'the club sees its own tier');
+  assert.equal(view.costShare.mode, 'shared');
+  assert.ok([50, 25].includes(view.costShare.program.pct), 'the club sees its own tier');
   assert.ok(Object.values(view.units).every((u) => !('budget' in u) && !('programId' in u)), 'no one else’s budget travels');
   const fw = gn.published.framework;
   const t = adoptionOf(gn, [{ joined: true, adopted: { framework: { version: 2 } } }, { joined: true, adopted: { framework: { version: 1 } } }, { joined: true, adopted: {} }, { joined: false, adopted: {} }]);

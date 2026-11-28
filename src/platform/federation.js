@@ -12,7 +12,7 @@
  *     name,                                   the federation's name
  *     levels: [{ id, name, plural }],         top down, 2 to 4 of them
  *     units: { id: Unit },                    every office or branch
- *     billing: { mode, programs: { id: Program } },
+ *     costShare: { mode, programs: { id: Program } },
  *     brand: { locked: [part], kit: { palette, logo, fonts, tone } },
  *     published: { id: Item },                what the hub has sent down
  *   }
@@ -26,7 +26,7 @@
 import { PLUGINS } from '../plugins.js';
 
 export const HUB_VERSION = 1;
-export const BILLING_MODES = [
+export const COST_SHARE_MODES = [
   { id: 'hub', label: 'The hub pays for every branch' },
   { id: 'branch', label: 'Each branch pays its own plan' },
   { id: 'shared', label: 'The hub pays a share through a subsidy program; the branch pays the rest' },
@@ -52,14 +52,15 @@ export const blankHub = (name = 'Our federation') => ({
     { id: 'local', name: 'Branch', plural: 'Branches' },
   ],
   units: {},
-  billing: { mode: 'branch', programs: {} },
+  costShare: { mode: 'branch', programs: {} },
   brand: { locked: [...DEFAULT_LOCKED], kit: {} },
   published: {},
 });
 
 export function migrateHub(doc) {
   const d = { ...blankHub(), ...(doc ?? {}) };
-  d.billing = { mode: 'branch', programs: {}, ...(d.billing ?? {}) };
+  // Who pays for which plan: a mode and subsidy percentages, never payment details.
+  d.costShare = { mode: 'branch', programs: {}, ...(d.costShare ?? {}) };
   d.brand = { locked: [...DEFAULT_LOCKED], kit: {}, ...(d.brand ?? {}) };
   d.version = HUB_VERSION;
   return d;
@@ -119,7 +120,7 @@ export function pathOf(doc, id) {
 /** How many units sit at each level, for a header: [{ level, n }]. */
 export const levelCounts = (doc) => doc.levels.map((level) => ({ level, n: Object.values(doc.units).filter((u) => u.levelId === level.id).length }));
 
-/* ---------------------------------------------------------------- billing */
+/* ------------------------------------------------------------- cost share */
 
 /** The share a program pays, as a percent, for a branch with this annual budget. */
 export function programPct(program, budget = null) {
@@ -140,8 +141,8 @@ const clampPct = (p) => Math.max(0, Math.min(100, Number(p) || 0));
  */
 export function splitFor(doc, unit, monthly, { budget = null } = {}) {
   const cents = Math.round((Number(monthly) || 0) * 100);
-  const mode = doc.billing?.mode ?? 'branch';
-  const pct = mode === 'hub' ? 100 : mode === 'shared' ? programPct(doc.billing.programs?.[unit?.programId], budget) : 0;
+  const mode = doc.costShare?.mode ?? 'branch';
+  const pct = mode === 'hub' ? 100 : mode === 'shared' ? programPct(doc.costShare.programs?.[unit?.programId], budget) : 0;
   const hub = Math.round((cents * pct) / 100);
   return { hub, branch: cents - hub, pct };
 }
@@ -259,10 +260,10 @@ export function ancestorsOf(orgId, links, max = 4) {
 export function downView(doc, unitId) {
   const units = Object.fromEntries(Object.values(doc.units).map(({ budget: _b, programId: _p, ...u }) => [u.id, u]));
   const mine = doc.units[unitId] ?? null;
-  const program = doc.billing?.programs?.[mine?.programId] ?? null;
+  const program = doc.costShare?.programs?.[mine?.programId] ?? null;
   return {
     name: doc.name, levels: doc.levels, units, unitId, brand: doc.brand, published: doc.published,
-    billing: { mode: doc.billing?.mode ?? 'branch', program: program ? { name: program.name, pct: programPct(program, mine?.budget ?? null) } : null },
+    costShare: { mode: doc.costShare?.mode ?? 'branch', program: program ? { name: program.name, pct: programPct(program, mine?.budget ?? null) } : null },
   };
 }
 

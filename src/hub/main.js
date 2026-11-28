@@ -10,7 +10,7 @@ import { loadOrg, loadHub, loadStrategy } from '../platform/docs.js';
 import { enabledPlugins, linkTo, PLUGINS } from '../plugins.js';
 import { DEFAULT_PLANS } from '../platform/plans.js';
 import {
-  BILLING_MODES, BRAND_PARTS, levelOf, levelIndex, levelCounts, childrenOf, pathOf, checkUnits, hubBill, networkCaps,
+  COST_SHARE_MODES, BRAND_PARTS, levelOf, levelIndex, levelCounts, childrenOf, pathOf, checkUnits, hubBill, networkCaps,
   publishDown, inbox, adopt, brandFor, alignment, isHubDoc, adoptionOf,
 } from '../platform/federation.js';
 
@@ -126,7 +126,7 @@ function drawSide(view, r) {
     items.push(
       { label: 'Overview', sub: `${n(sent, 'item')} sent down`, icon: 'gauge', href: '#overview', on: on('overview') },
       { label: 'Offices', sub: levelCounts(doc).map((c) => `${c.n} ${(c.n === 1 ? c.level.name : c.level.plural).toLowerCase()}`).join(' · '), icon: 'users', href: '#offices', on: on('offices') },
-      { label: 'Billing', sub: BILLING_MODES.find((m) => m.id === doc.billing.mode)?.label ?? '', icon: 'chart', href: '#billing', on: on('billing') },
+      { label: 'Billing', sub: COST_SHARE_MODES.find((m) => m.id === doc.costShare.mode)?.label ?? '', icon: 'chart', href: '#billing', on: on('billing') },
       { label: 'Brand', sub: `${doc.brand.locked.length} parts locked`, icon: 'palette', href: '#brand', on: on('brand') },
     );
   } else if (r === 'branch') {
@@ -197,12 +197,12 @@ function HubBilling() {
   const planOf = (u) => branches.get(u.id)?.plan ?? null;
   const price = (u) => DEFAULT_PLANS[planOf(u)]?.price?.monthly ?? 0;
   const bill = hubBill(doc, price, (u) => u.budget ?? null);
-  const progs = Object.values(doc.billing.programs ?? {});
+  const progs = Object.values(doc.costShare.programs ?? {});
   return page('billing',
     h('section', { class: 'hb-panel' },
       h('h3', {}, 'Who pays'),
-      h('div', { class: 'hb-modes', role: 'radiogroup', 'aria-label': 'Who pays' }, BILLING_MODES.map((m) => h('label', { class: `hb-mode${doc.billing.mode === m.id ? ' on' : ''}` },
-        h('input', { type: 'radio', name: 'mode', value: m.id, checked: doc.billing.mode === m.id, disabled: !canEdit, onchange: () => { doc.billing.mode = m.id; save('Billing changed'); } }), m.label))),
+      h('div', { class: 'hb-modes', role: 'radiogroup', 'aria-label': 'Who pays' }, COST_SHARE_MODES.map((m) => h('label', { class: `hb-mode${doc.costShare.mode === m.id ? ' on' : ''}` },
+        h('input', { type: 'radio', name: 'mode', value: m.id, checked: doc.costShare.mode === m.id, disabled: !canEdit, onchange: () => { doc.costShare.mode = m.id; save('Billing changed'); } }), m.label))),
       progs.length > 0 && h('div', { class: 'hb-progs' }, progs.map((p) => h('div', { class: 'hb-prog' }, h('strong', {}, p.name),
         h('small', {}, p.tiers?.length ? p.tiers.map((t) => `${t.pct}% ${t.upTo == null ? 'above that' : `up to ${money(t.upTo * 100)} a year`}`).join(' · ') : `${p.pct}% of the plan`))))),
     h('section', { class: 'hb-panel' },
@@ -236,9 +236,9 @@ function Inbox() {
 
 function BranchBilling() {
   const f = fed();
-  const mode = BILLING_MODES.find((m) => m.id === f.billing.mode);
-  const p = f.billing.program;
-  const share = f.billing.mode === 'hub' ? 'The hub pays for your plan.' : f.billing.mode === 'shared' && p ? `${p.name}: the hub pays ${p.pct}% of your plan; you pay the rest.` : 'You pay your own plan.';
+  const mode = COST_SHARE_MODES.find((m) => m.id === f.costShare.mode);
+  const p = f.costShare.program;
+  const share = f.costShare.mode === 'hub' ? 'The hub pays for your plan.' : f.costShare.mode === 'shared' && p ? `${p.name}: the hub pays ${p.pct}% of your plan; you pay the rest.` : 'You pay your own plan.';
   return page('billing', h('section', { class: 'hb-panel' }, h('h3', {}, 'Your share'), h('p', {}, share), h('p', { class: 'hb-note' }, `Across ${f.name}: ${mode?.label.toLowerCase() ?? ''}.`)));
 }
 
@@ -312,7 +312,7 @@ function About() {
       ['Shared up', 'Each office chooses what its network sees: its people directory, knowledge, data, measures.'],
       ['Groupings', 'A level can be a grouping only, like a zone, with no organisation of its own.'],
     ]),
-    ref('Who pays', BILLING_MODES.map((m) => [m.id === 'hub' ? 'The hub' : m.id === 'branch' ? 'Each office' : 'Shared', m.label])),
+    ref('Who pays', COST_SHARE_MODES.map((m) => [m.id === 'hub' ? 'The hub' : m.id === 'branch' ? 'Each office' : 'Shared', m.label])),
     ref('Brand', BRAND_PARTS.map((p) => [p.label, ['logo', 'palette', 'fonts'].includes(p.id) ? 'Locked by default' : 'Local by default']))));
 }
 

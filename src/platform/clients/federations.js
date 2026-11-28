@@ -64,7 +64,7 @@ export const FEDERATIONS = [
       ['pn', 'Pacific and North Regional Office', 'Vancouver, BC', [['kel', 'Kelowna Office', 'Kelowna, BC'], ['whi', 'Whitehorse Office', 'Whitehorse, YT']]],
     ]],
     orgLevels: ['national', 'region', 'local'],
-    billing: { mode: 'hub', programs: {} },
+    costShare: { mode: 'hub', programs: {} },
     plans: { national: 'custom', region: 'standard', local: 'standard' },
     colours: SF_COLOURS, fonts: 'serif headings, sans body', tone: 'formal, plain language, bilingual labels',
     people: {
@@ -104,7 +104,7 @@ export const FEDERATIONS = [
       ]],
     ]],
     orgLevels: ['national', 'district', 'club'],
-    billing: { mode: 'shared', programs: { 'p-small': { id: 'p-small', name: 'Small club support', pct: 25, tiers: [{ upTo: 25000, pct: 50 }, { upTo: 100000, pct: 25 }, { pct: 10 }] } } },
+    costShare: { mode: 'shared', programs: { 'p-small': { id: 'p-small', name: 'Small club support', pct: 25, tiers: [{ upTo: 25000, pct: 50 }, { upTo: 100000, pct: 25 }, { pct: 10 }] } } },
     plans: { national: 'network', district: 'basic', club: 'basic' },
     colours: GN_COLOURS, fonts: 'friendly rounded sans', tone: 'warm, volunteer voice',
     people: {
@@ -161,10 +161,10 @@ const budgetOf = (u) => (u.levelId === 'club' ? [18000, 40000, 22000, 75000, 300
 export function hubFederation(f) {
   const doc = blankHub(f.name);
   doc.levels = f.levels.map((l) => ({ ...l }));
-  doc.billing = structuredClone(f.billing);
+  doc.costShare = structuredClone(f.costShare);
   doc.brand = { locked: ['logo', 'palette', 'fonts'], kit: { palette: 'custom', colours: f.colours, fonts: f.fonts, tone: f.tone, logo: `${f.hubSlug}-logo` } };
   for (const u of unitsOf(f)) {
-    doc.units[u.id] = { id: u.id, name: u.name, levelId: u.levelId, parentId: u.parentId, orgId: u.orgId, city: u.city, programId: f.billing.mode === 'shared' && u.levelId === 'club' && budgetOf(u) <= 100000 ? 'p-small' : null, budget: budgetOf(u) };
+    doc.units[u.id] = { id: u.id, name: u.name, levelId: u.levelId, parentId: u.parentId, orgId: u.orgId, city: u.city, programId: f.costShare.mode === 'shared' && u.levelId === 'club' && budgetOf(u) <= 100000 ? 'p-small' : null, budget: budgetOf(u) };
   }
   const fw = { objectives: f.framework.objectives.map(({ id, title, measure }) => ({ id, title, measure: { name: measure[0], unit: measure[1], target: measure[2] } })), mission: f.framework.mission, vision: f.framework.vision, values: f.framework.values, title: f.framework.title };
   publishDown(doc, { id: 'brand', kind: 'brand', title: `${f.name} brand kit`, payload: doc.brand.kit }, { now: '2026-10-01T14:00:00Z' });
