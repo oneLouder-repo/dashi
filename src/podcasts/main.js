@@ -15,7 +15,7 @@ import {
   CATEGORIES, EPISODE_TYPES, LOOKS, isAudioFile, slugify, published, episodesOf, seasonsOf, showsInOrder, nextNumber, podcastRss,
   toClock, fromClock, episodeCode, DEFAULT_LOOK, DEFAULT_MASTHEAD, podcastRoute, stationTheme,
 } from '../platform/podcasts.js';
-import { MASTHEADS, MASTHEAD_HEIGHTS, siteDesign } from '../platform/siteDesign.js';
+import { MASTHEADS, MASTHEAD_HEIGHTS, siteDesign, TEMPLATES, templateById } from '../platform/siteDesign.js';
 import { mastheadSvg } from '../site/mastheads.js';
 import { applyTheme, themeLabel } from '../platform/themes.js';
 import { PaletteBuilder } from '../ui/PaletteBuilder.js';
@@ -425,6 +425,13 @@ function StationDesign() {
           h('select', { id: 'pd-site', class: 'select select-sm', onchange: (e) => update({ siteId: e.target.value || null }) },
             h('option', { value: '' }, 'Not on a site'), options(Object.values(org.sites).map((x) => ({ id: x.id, label: `${x.name}${x.visibility === 'private' ? ' (members only)' : ''}` })), st().siteId))),
         site?.visibility === 'private' && h('p', { class: 'pd-note' }, icon('lock', 13), `${site.name} is members only, so listeners outside need to sign in. Pick a public site to reach everyone.`)),
+      h('section', { class: 'lk-box' },
+        h('div', { class: 'lk-box-head' }, h('h2', {}, 'Template'), h('span', { class: 'muted small' }, 'The Nordic templates: modern, minimal, lots of white space')),
+        cards('Template', [
+          { id: 'site', label: 'Same as the site', blurb: site ? `${templateById[siteDesign(site).template].label}, from Web → Look and feel` : 'Whatever the site wears' },
+          ...TEMPLATES.filter((t) => t.collection === 'nordic').map((t) => ({ id: t.id, label: `${t.label} · ${t.kind}`, blurb: t.blurb })),
+        ], L.template ?? 'site', (template) => setLook({ template }),
+        (id) => h('span', { class: `pd-sketch nd-sk nd-sk-${id}`, 'aria-hidden': 'true' }, h('i'), h('b'), h('u'), h('s')))),
       h('section', { class: 'lk-box' },
         h('div', { class: 'lk-box-head' }, h('h2', {}, 'Colours'), h('span', { class: 'muted small' }, st().look?.theme ? `The station’s own: ${themeLabel(st().look.theme)}` : `The site’s: ${themeLabel(org.theme)}`)),
         colours),
