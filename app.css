@@ -3402,3 +3402,36 @@ body.site-page.tpl-field { background: color-mix(in oklab, var(--color-primary) 
 .sw-proposals h3 { display: flex; gap: 6px; align-items: center; font-size: 13.5px; margin: 0; }
 .sw-proposals blockquote { margin: 0; padding: 8px 10px; border-left: 3px solid #b5532a; background: color-mix(in oklab, #b5532a 7%, #fff); font-size: 13.5px; }
 .sw-proposals footer { font-size: 12px; margin-top: 4px; }
+
+/* Org picker (src/pages/orgPicker.js): many organisations, findable. Networks fold into one group. */
+.op { display: grid; gap: 12px; margin: 18px 0 26px; }
+.op-head { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+.op-head h2 { margin: 0; display: inline-flex; gap: 8px; align-items: baseline; }
+.op-count { font-size: 13px; font-weight: 600; color: var(--muted); }
+.op-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.op-search { flex: 1 1 280px; max-width: 460px; }
+.op-filters { display: flex; gap: 4px; flex-wrap: wrap; }
+.op-filters .btn { min-height: 0; }
+.op-n { margin-left: 4px; opacity: .7; font-weight: 500; }
+.op-body { display: grid; gap: 10px; }
+.op-group { display: grid; gap: 8px; }
+.op-group h3 { margin: 4px 0 0; font-size: 12.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+.op-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
+.op-tile { display: flex; gap: 10px; align-items: center; padding: 7px 10px; border: 1px solid var(--line, #d9dce1); border-radius: 6px; background: var(--card, #fff); color: var(--ink); text-decoration: none; min-width: 0; }
+.op-tile:hover, .op-tile:focus-visible { border-color: var(--accent); }
+.op-tile.off { opacity: .7; }
+.op-mark { width: 28px; height: 28px; font-size: 11px; flex: none; }
+.op-text { display: grid; min-width: 0; }
+.op-text strong { font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.op-text small { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.op-net { border: 1px solid var(--line, #d9dce1); border-radius: 8px; background: var(--card, #fff); }
+.op-net > summary { display: flex; gap: 10px; align-items: center; padding: 9px 12px; cursor: pointer; list-style: none; }
+.op-net > summary::-webkit-details-marker { display: none; }
+.op-net > summary::before { content: '▸'; color: var(--muted); font-size: 12px; width: 10px; transition: transform .15s; }
+.op-net[open] > summary::before { transform: rotate(90deg); }
+.op-net > summary .op-text { flex: 1; }
+.op-net > summary .op-text strong { font-size: 14.5px; }
+.op-net > .op-grid { padding: 0 12px 12px 32px; }
+.op-note { font-size: 12px; color: var(--muted); }
+.manage-filter { margin: 8px 0; }
+.people-more { margin: 10px 0; }

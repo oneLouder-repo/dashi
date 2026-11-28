@@ -876,3 +876,26 @@ dialog.drawer-panel.pc-tray .drawer-body { padding-top: 16px; }
 .nd-sk-birch { justify-items: center; grid-template-rows: 18px 6px 3px 3px; } .nd-sk-birch i { width: 18px; border-radius: 50%; background: var(--sk-pic); } .nd-sk-birch b { width: 60%; background: var(--sk-ink); } .nd-sk-birch u { width: 50%; } .nd-sk-birch s { width: 40%; }
 .nd-sk-stream { width: 46%; justify-self: center; background: none; padding-inline: 0; grid-template-rows: 12px 7px 7px 7px; gap: 3px; } .nd-sk-stream i { background: var(--sk-pic); } .nd-sk-stream b { background: var(--sk-ink); } .nd-sk-stream u, .nd-sk-stream s { background: none; box-shadow: inset 0 0 0 1px var(--sk-ink); }
 .nd-sk-echo { grid-template-columns: 40px 1fr; grid-template-rows: 9px 4px 1fr; column-gap: 8px; } .nd-sk-echo i { grid-row: 1 / -1; background: var(--sk-pic); } .nd-sk-echo b { background: var(--sk-ink); } .nd-sk-echo u { width: 60%; } .nd-sk-echo s { background: none; border-top: 1px solid var(--sk-soft); border-radius: 0; }
+
+/* Chips, not pills (d, 2026-11-28): Dashi's tight rounded rectangle, white, a soft grey outline,
+   and the colour as a bar on the right. Status, filters, series and tags all share it. */
+.pc-pill, .pc-chip, .pc-tag, .pc-schip, .pc-season-now {
+  border-radius: 3px; border: 1px solid var(--rule, var(--line)); background: var(--sheet, #fff); color: var(--ink-2, var(--ink));
+  box-shadow: inset -3px 0 0 var(--bar, var(--rule, var(--line))); padding-right: 10px;
+}
+.pc-pill { --bar: var(--ink-3, #9aa0a8); font-weight: 600; }
+.pc-pill.live { --bar: #2f9a55; background: var(--sheet, #fff); color: #23733f; }
+.pc-pill.coming { --bar: #d99a1e; background: var(--sheet, #fff); color: #8a5a09; }
+.pc-pill.draft { --bar: var(--ink-3, #9aa0a8); background: var(--sheet, #fff); color: var(--muted); }
+.pc-chip { --bar: transparent; padding: 2px 10px; }
+.pc-chip.on, .pc-schip.on { --bar: var(--tone, #b23a5b); background: color-mix(in oklab, var(--tone, #b23a5b) 7%, var(--sheet, #fff)); border-color: color-mix(in oklab, var(--tone, #b23a5b) 40%, var(--rule, var(--line))); color: var(--ink-1, var(--ink)); font-weight: 600; }
+.pc-schip { --bar: transparent; padding: 3px 12px 3px 3px; }
+.pc-schip .cover { border-radius: 2px !important; }
+.pc-schip-all { border-radius: 2px; }
+.pc-schip.on small { color: var(--ink-3); }
+.pc-schip.on .pc-schip-all { background: var(--well); color: var(--ink-2); }
+.pc-tag { --bar: var(--tone, #b23a5b); padding: 1px 10px 1px 7px; }
+.pc-tag:hover { background: color-mix(in oklab, var(--tone, #b23a5b) 8%, var(--sheet, #fff)); }
+.pc-season-now { --bar: var(--color-primary); background: var(--sheet, #fff); }
+.pc-season-no { border-radius: 3px; }
+.pc-folds { display: grid; }
