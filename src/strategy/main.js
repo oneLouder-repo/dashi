@@ -3,13 +3,14 @@ import { Shell } from '../ui/Shell.js';
 import { Store } from '../core/Store.js';
 import { applyCollectionOp } from '../core/collections.js';
 import { autosaveDoc, saveDoc, onDocChange, loadDoc } from '../platform/storage.js';
-import { loadOrg, loadStrategy, loadMaps, loadData, loadLibrary, loadDashboards, loadStudio } from '../platform/docs.js';
+import { loadOrg, loadStrategy, loadMaps, loadData, loadLibrary, loadDashboards, loadStudio, loadMobilize } from '../platform/docs.js';
 import { savePlanFile, openPlanFile, addPlansOp, addStudioItems } from './planFileUi.js';
 import { loadAllMaps } from '../platform/maps.js';
 import { seedStrategy } from '../platform/strategySeed.js';
 import { childrenOf, rootOf, migrateStrategy, strategyOps } from '../platform/strategy.js';
 import { Tree } from './Tree.js';
 import { Detail } from './Detail.js';
+import { reach } from '../plugins.js';
 import { Overview } from './Overview.js';
 import { StrategicData, Completion } from './Reports.js';
 import { RoadmapRoad } from './Road.js';
@@ -60,7 +61,8 @@ const ctx = {
   /** The view of the selected item: lanes, board, details or gantt (Detail.js VIEWS). */
   get view() { return decodeURIComponent(location.hash.slice(1)).split('/')[1] ?? null; },
   // Other tools' documents, for assets that point into them.
-  docs: (() => { const maps = loadMaps(); return { org, maps, mapContents: loadAllMaps(maps), library: loadLibrary() }; })(),
+  // Mobilize's knowledge objects too, when this person can open Mobilize, for signals on plan items (read only).
+  docs: (() => { const maps = loadMaps(); return { org, maps, mapContents: loadAllMaps(maps), library: loadLibrary(), mobilize: reach('mobilize', org) ? loadMobilize() : null }; })(),
   collapsed: new Set(),
   get selectedId() {
     const id = decodeURIComponent(location.hash.slice(1)).split('/')[0];

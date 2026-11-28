@@ -57,7 +57,7 @@ export const PLUGINS = [
   {
     id: 'strategy',
     owns: ['strategy', 'plandocs'],
-    reads: ['maps', 'map/*', 'data', 'dashboards', 'library', 'assets'],
+    reads: ['maps', 'map/*', 'data', 'dashboards', 'library', 'assets', 'mobilize'],
     short: 'Plan',
     tone: '#7b2fe8',
     name: 'Plan',

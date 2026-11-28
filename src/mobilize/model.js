@@ -331,6 +331,24 @@ export function objectsForPlan(doc, nodeId, under = []) {
   return Object.values(doc.objects).filter((o) => o.links.plan.some((p) => ids.has(p)));
 }
 
+/**
+ * What Plan shows on a plan item (stage 3, signals on the plan): the knowledge
+ * objects linked to it or anything under it, each with its signal, the counts
+ * by signal, and any double-loop proposals that name it. Held knowledge shows
+ * only its title and stage, never its message.
+ */
+export function planSignals(doc, nodeId, under = [], today = new Date().toISOString().slice(0, 10)) {
+  const objs = objectsForPlan(doc, nodeId, under).filter((o) => o.stage !== 'retired');
+  const rows = objs.map((o) => ({ object: o, signal: signalOf(o, today), held: o.consent.share === 'held' || !!o.consent.ocap }))
+    .sort((a, b) => (SIGNAL_ORDER[a.signal ?? 'none'] - SIGNAL_ORDER[b.signal ?? 'none']) || a.object.title.localeCompare(b.object.title));
+  const counts = { heard: 0, quiet: 0, look: 0, notOut: 0 };
+  for (const r of rows) counts[r.signal ?? 'notOut'] += 1;
+  const ids = new Set(objs.map((o) => o.id));
+  const proposals = planProposals(doc).filter((p) => ids.has(p.object.id));
+  return { rows, counts, proposals };
+}
+const SIGNAL_ORDER = { look: 0, heard: 1, quiet: 2, none: 3 };
+
 /** Counts for the side nav and the dashboard card. */
 export function tally(doc, today) {
   const all = Object.values(doc.objects);

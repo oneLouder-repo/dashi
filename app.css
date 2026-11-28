@@ -3390,3 +3390,15 @@ body.site-page.tpl-field { background: color-mix(in oklab, var(--color-primary) 
 .net-people-org ul { list-style: none; margin: 6px 0 4px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
 .net-people-org li { border: 1px solid var(--line, #d5d8de); border-radius: 4px; padding: 8px 10px; font-size: 13.5px; display: grid; gap: 4px; }
 .net-tags { display: flex; gap: 4px; flex-wrap: wrap; }
+
+/* Plan: signals from Mobilize on a plan item (read only) */
+.sw-sig { display: inline-flex; gap: 4px; align-items: center; font-size: 11.5px; font-weight: 600; padding: 2px 8px; border: 1px solid var(--line); border-radius: 99px; color: var(--muted); background: #fff; white-space: nowrap; }
+.sw-sig-heard { color: #2f7d4f; border-color: #9cc9ad; }
+.sw-sig-look { color: #a8361f; border-color: #e3a898; }
+.sw-know-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.sw-know-list li { display: flex; gap: 10px; align-items: baseline; font-size: 13.5px; }
+.sw-know-list li > .sw-sig { min-width: 104px; justify-content: center; }
+.sw-proposals { margin-top: 12px; display: grid; gap: 8px; }
+.sw-proposals h3 { display: flex; gap: 6px; align-items: center; font-size: 13.5px; margin: 0; }
+.sw-proposals blockquote { margin: 0; padding: 8px 10px; border-left: 3px solid #b5532a; background: color-mix(in oklab, #b5532a 7%, #fff); font-size: 13.5px; }
+.sw-proposals footer { font-size: 12px; margin-top: 4px; }

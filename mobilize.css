@@ -88,6 +88,10 @@
 .mb-guides a { display: inline-flex; gap: 6px; align-items: center; }
 .mb-help { max-width: 860px; }
 
+/* Output starters */
+.mb-draft-btn { margin-top: 2px; padding-inline: 4px; min-height: 0; height: auto; color: var(--mb); }
+.mb-draft { font-family: ui-monospace, monospace; font-size: 12.5px; line-height: 1.5; }
+
 /* Stage 2: planners and reports */
 .mb-scroll { overflow-x: auto; }
 .mb-sub { font-size: 12.5px; margin: 6px 0 0; color: var(--mb-ink); }

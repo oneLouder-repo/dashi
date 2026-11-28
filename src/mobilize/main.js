@@ -20,6 +20,7 @@ import {
 import { MOBILIZE_HELP, MOBILIZE_HELP_ID } from './help.js';
 import { loadMapIndex, loadMapContent } from '../platform/maps.js';
 import { stage2Tally } from './reports.js';
+import { starterFor } from './starters.js';
 import { PathwayPage, DeliverablesPage, ConnectionsPage, UptakePage, StoriesPage, RollupPage } from './stage2.js';
 
 /**
@@ -153,8 +154,6 @@ function drawSide(view, arg) {
     ] },
     { title: 'Recently changed', items: recent.length ? recent.map((o) => ({ label: o.title || 'Untitled', sub: `${kindOf(o.kind).label} · ${stageById[o.stage].label}`, icon: kindOf(o.kind).icon, href: `#object/${o.id}`, on: view === 'object' && arg === o.id })) : [{ label: 'No objects yet', sub: 'Start with one finding', icon: 'info' }] },
     { title: 'Coming next', items: [
-      { label: 'Output starters', sub: 'Drafts handed to each plugin', icon: 'fileText' },
-      { label: 'Signals on the plan', sub: 'Heard back, quiet, needs a look', icon: 'chats' },
       { label: 'Academic stream', sub: 'Calls, abstracts, authorship', icon: 'graduation' },
     ] },
   ] }));
@@ -277,7 +276,9 @@ function OutputRow(o, x) {
     h('div', {},
       h('strong', {}, x.title || kind?.label),
       h('p', { class: 'mb-note' }, kind?.label, kind?.plugin ? ' · made in ' : '', kind?.plugin ? (href ? h('a', { href }, pluginName(kind.plugin)) : h('span', { title: 'Someone with this plugin can make it' }, pluginName(kind.plugin))) : '',
-        x.audienceIds?.length ? ` · for ${x.audienceIds.map((a) => o.audiences.find((y) => y.id === a)?.who).filter(Boolean).join(', ')}` : '')),
+        x.audienceIds?.length ? ` · for ${x.audienceIds.map((a) => o.audiences.find((y) => y.id === a)?.who).filter(Boolean).join(', ')}` : '',
+        x.at ? ` · out ${when(x.at)}` : x.due ? ` · planned ${when(x.due)}` : ''),
+      h('button', { class: 'btn btn-ghost btn-xs mb-draft-btn', onclick: () => draftOutput(o, x) }, icon('notePencil', 12), x.draft ? 'Draft' : 'Start a draft')),
     canEdit ? h('select', { class: 'select select-xs', 'aria-label': 'Output status', onchange: (e) => put({ ...o, outputs: o.outputs.map((y) => (y.id === x.id ? { ...y, status: e.target.value } : y)) }) },
       Object.entries(OUTPUT_STATUS).map(([id, label]) => h('option', { value: id, selected: x.status === id }, label))) : chip(OUTPUT_STATUS[x.status] ?? x.status),
     remove(o, 'outputs', x.id));
@@ -427,8 +428,25 @@ function addOutput(o) {
     ['kind', 'Output', pick(OUTPUTS.map((x) => ({ id: x.id, label: `${x.label}${x.plugin ? ` · ${pluginName(x.plugin)}` : ''}` })), 'brief')],
     ['title', 'Working title', text('')],
     ['for', 'For which audience', pick([{ id: '', label: 'Every audience' }, ...o.audiences.map((a) => ({ id: a.id, label: a.who }))], '')],
-  ], (v) => put({ ...o, outputs: [...o.outputs, { id: mid('o'), kind: v('kind'), title: v('title') || outputById[v('kind')].label, status: 'idea', audienceIds: v('for') ? [v('for')] : [], note: '' }] }, 'Output planned'),
+    ['due', 'Planned for', text('', { type: 'date' }), 'Puts it on the pathway timeline.'],
+  ], (v) => put({ ...o, outputs: [...o.outputs, { id: mid('o'), kind: v('kind'), title: v('title') || outputById[v('kind')].label, status: 'idea', audienceIds: v('for') ? [v('for')] : [], note: '', due: v('due') || null }] }, 'Output planned'),
   { title: 'Plan an output', sub: 'How? Each output is made in the plugin that does that job.' });
+}
+
+/** The output starter: a first draft from the object, kept on the output, finished in its plugin. */
+function draftOutput(o, x) {
+  const kind = outputById[x.kind];
+  const fresh = () => starterFor(o, x, { sourceTitle: (id) => source(id)?.meta?.title ?? null, staffName, org: org.name });
+  const box = area(x.draft ?? fresh(), 18, { class: 'textarea textarea-sm w-full mb-draft', readOnly: !canEdit, 'aria-label': 'Draft' });
+  const href = kind?.plugin ? linkTo(kind.plugin) : null;
+  const d = Drawer({ title: x.title || kind?.label, sub: `${kind?.label ?? ''} starter${kind?.plugin ? `, to finish in ${pluginName(kind.plugin)}` : ''}`, wide: true,
+    body: h('div', { class: 'mb-form' }, h('p', { class: 'mb-note' }, 'Built from the object’s own words. Cut it down, then copy it into the plugin that makes it. Mobilize keeps this draft with the output.'), box),
+    actions: [
+      canEdit && h('button', { class: 'btn btn-sm btn-ghost', onclick: () => { box.value = fresh(); } }, icon('refresh', 13), 'Start over'),
+      h('button', { class: 'btn btn-sm', onclick: () => navigator.clipboard?.writeText(box.value).then(() => toast('Copied'), () => toast('Couldn’t copy')) }, icon('copy', 13), 'Copy'),
+      href && h('a', { class: 'btn btn-sm', href, target: '_blank', rel: 'noopener' }, icon('link', 13), `Open ${pluginName(kind.plugin)}`),
+      canEdit && h('button', { class: 'btn btn-sm btn-primary', onclick: () => { d.close(); put({ ...o, outputs: o.outputs.map((y) => (y.id === x.id ? { ...y, draft: box.value, status: y.status === 'idea' ? 'drafting' : y.status } : y)) }, 'Draft saved'); } }, 'Save draft'),
+    ] });
 }
 
 function logUptake(o) {

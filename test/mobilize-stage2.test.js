@@ -128,3 +128,29 @@ test('stage 2 is idempotent and the top-up lays it over a stage 1 Actua', () => 
   assert.equal(out.mobilize.window.start, '2026-08-01');
   assert.deepEqual(top.run(() => null), {});
 });
+
+test('output starters build a first draft from the object, and held knowledge carries a warning', async () => {
+  const { starterFor } = await import('../src/mobilize/starters.js');
+  const { doc } = actua();
+  const o = doc.objects['ko-confidence-gap'];
+  for (const x of o.outputs) {
+    const md = starterFor(o, x, { sourceTitle: () => 'Ready for AI? Report' });
+    assert.ok(md.length > 80, x.kind);
+    assert.ok(!/undefined|null/.test(md), `${x.kind} has no stray undefined`);
+  }
+  assert.match(starterFor(o, o.outputs[0]), /71%/);
+  const kinds = ['brief', 'posts', 'episode', 'talk', 'poster', 'paper', 'module', 'story', 'report', 'session'];
+  const held = doc.objects['ko-land-based'];
+  for (const kind of kinds) assert.match(starterFor(held, { id: 'x', kind, title: 'T', audienceIds: [] }), /Held knowledge/, kind);
+});
+
+test('signals on the plan: objects under a plan item, with counts and proposals', async () => {
+  const { planSignals } = await import('../src/mobilize/model.js');
+  const { doc, docs } = actua();
+  const families = Object.values(docs.strategy.nodes).find((n) => n.title.startsWith('Families as a community of AI literacy'));
+  const sig = planSignals(doc, families.id, [], TODAY);
+  assert.ok(sig.rows.some((r) => r.object.id === 'ko-family-literacy'));
+  assert.equal(sig.proposals.length, 1);
+  const kmb = planSignals(doc, 'goal-kmb', ['wp-kmb'], TODAY);
+  assert.equal(kmb.rows.length, 0);
+});
