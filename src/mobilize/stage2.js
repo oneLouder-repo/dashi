@@ -70,7 +70,7 @@ function TimelineChart(ctx) {
   const top = 40;
   const height = tl.lanes.reduce((sum, l) => sum + HEAD + l.rows.length * ROW, 0) + 6;
   const { g, x } = axis(w, top, height);
-  const svg = s('svg', { viewBox: `0 0 ${W} ${top + height + 8}`, class: 'mb-timeline', role: 'img', 'aria-label': `Pathway timeline, ${w.start} to ${w.end}` }, g);
+  const svg = s('svg', { viewBox: `0 0 ${W} ${top + height + 8}`, class: 'mb-timeline', role: 'group', 'aria-label': `Pathway timeline, ${w.start} to ${w.end}` }, g);
   let y = top;
   for (const lane of tl.lanes) {
     svg.append(s('text', { x: 4, y: y + 17, class: 'mb-lane' }, lane.label), s('line', { x1: 0, x2: W, y1: y + HEAD - 2, y2: y + HEAD - 2, class: 'mb-lane-rule' }));
@@ -106,7 +106,7 @@ function RhythmChart(ctx) {
   const rows = [...r.rows, { review: true }];
   const height = rows.length * ROW + 6;
   const { g, x } = axis(w, top, height);
-  const svg = s('svg', { viewBox: `0 0 ${W} ${top + height + 8}`, class: 'mb-timeline mb-rhythm', role: 'img', 'aria-label': 'Practice rhythm' }, g);
+  const svg = s('svg', { viewBox: `0 0 ${W} ${top + height + 8}`, class: 'mb-timeline mb-rhythm', role: 'group', 'aria-label': 'Practice rhythm' }, g);
   rows.forEach((row, i) => {
     const cy = top + i * ROW + ROW / 2;
     if (row.review) {
@@ -280,7 +280,7 @@ function actorsOf(map) {
 }
 
 function Constellation(ctx, c) {
-  const holder = h('div', { class: 'mb-constellation', role: 'img', 'aria-label': `Knowledge constellation: ${c.nodes.length} nodes, ${c.links.length} links` }, h('p', { class: 'mb-note' }, 'Drawing…'));
+  const holder = h('div', { class: 'mb-constellation', role: 'group', 'aria-label': `Knowledge constellation: ${c.nodes.length} nodes, ${c.links.length} links` }, h('p', { class: 'mb-note' }, 'Drawing…'));
   const silent = new Set(c.gaps.silentAudiences.map((g) => `a:${g}`));
   loadD3().then((d3) => {
     const width = 760;
@@ -320,7 +320,7 @@ function Matrix(ctx, m) {
       m.cols.map((c) => {
         const cell = m.cell(a.id, c.id);
         const t = cell.n / m.max;
-        return h('td', { class: cell.n ? 'on' : '', style: cell.n ? `--t:${Math.round(18 + t * 70)}%` : null, title: cell.n ? `${a.label} × ${c.label}: ${ctx.n(cell.n, 'output')}, ${cell.out} out` : `${a.label} × ${c.label}: none` }, cell.n ? `${cell.out}/${cell.n}` : '');
+        return h('td', { class: cell.n ? 'on' : '', style: cell.n ? `--t:${Math.round(16 + t * 44)}%` : null, title: cell.n ? `${a.label} × ${c.label}: ${ctx.n(cell.n, 'output')}, ${cell.out} out` : `${a.label} × ${c.label}: none` }, cell.n ? `${cell.out}/${cell.n}` : '');
       }),
       h('td', { class: 'mb-total' }, String(m.totals[a.id].out)))))));
 }
