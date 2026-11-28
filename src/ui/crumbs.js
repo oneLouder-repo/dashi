@@ -140,6 +140,11 @@ const ACTIONS = {
     { label: 'Finder', icon: 'chart', href: own('eoviz', '#finder'), here: '#finder' },
     { label: 'Formats', icon: 'fileText', href: own('eoviz', '#formats'), here: '#formats' },
   ],
+  hub: () => [
+    { label: 'Overview', icon: 'gauge', href: own('hub', '#overview'), here: '#overview' },
+    { label: 'Offices', icon: 'users', href: own('hub', '#offices'), here: '#offices' },
+    { label: 'About', icon: 'help', href: own('hub', '#about'), here: '#about' },
+  ],
   mobilize: () => [
     { label: 'Objects', icon: 'lightbulb', href: own('mobilize', '#objects'), here: '#objects' },
     { label: 'Loop', icon: 'refresh', href: own('mobilize', '#loop'), here: '#loop' },

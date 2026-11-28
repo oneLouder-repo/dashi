@@ -88,7 +88,7 @@ export const PLUGINS = [
   {
     id: 'palette',
     // In a federation (alpha 0.6): what this plugin can publish down from a hub and share up from a branch.
-    network: { down: ['brand'], up: [] },
+    network: { down: [], up: [] },
     parent: 'pages',
     owns: ['dashboards', 'data', 'feedback'],
     reads: ['strategy', 'plandocs', 'library'],
@@ -235,6 +235,23 @@ export const PLUGINS = [
     stats: ({ eco }) => (eco?.sites ? `${count(eco.sites)} sites · ${count(eco.files)} files · experimental` : 'No data yet · experimental'),
   },
   {
+    id: 'hub',
+    // The federation itself (alpha 0.6): it publishes what the other plugins declare in network.down, and gathers what they share up.
+    network: { down: [], up: [] },
+    owns: ['hub'],
+    // Reads the plan to line a branch's objectives up with the national framework; never changes it.
+    reads: ['strategy'],
+    short: 'Hub',
+    tone: '#3d5a80',
+    name: 'Hub',
+    href: 'hub.html',
+    icon: 'sec-hub',
+    experimental: true,
+    defaultOff: true,
+    blurb: 'Experimental: federations. A national office and its regions and branches, each its own organisation: one brand with room for local touches, a shared plan framework, campaigns sent down, and who pays for what.',
+    stats: ({ hub }) => (hub?.units && Object.keys(hub.units).length ? `${count(hub.units)} offices · ${count(hub.published)} sent down · experimental` : hub?.memberOf ? 'Part of a federation · experimental' : 'Not in a federation yet · experimental'),
+  },
+  {
     id: 'mobilize',
     // In a federation (alpha 0.6): what this plugin can publish down from a hub and share up from a branch.
     network: { down: [], up: ['knowledge', 'stories'] },
@@ -254,7 +271,7 @@ export const PLUGINS = [
   {
     id: 'pages',
     // In a federation (alpha 0.6): what this plugin can publish down from a hub and share up from a branch.
-    network: { down: ['site-template'], up: [] },
+    network: { down: ['brand', 'site-template'], up: [] },
     owns: ['pages'],
     reads: ['dashboards', 'data', 'plandocs', 'strategy', 'library'],
     short: 'Web',

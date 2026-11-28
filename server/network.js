@@ -9,6 +9,8 @@
  *   DELETE /api/network/links/<id>         admin of either org: decline, cancel or end
  *   POST   /api/network/share              { people, eco, mobilize, library: [folderIds] }  admin
  *   GET    /api/network/shared?kind=…      what my network shares of one kind (people, eco, library, mobilize)
+ *   GET    /api/network/federation         alpha 0.6: my federation. A hub sees its branches' plans and what
+ *                                           they adopted; a branch sees what its hub published down (downView)
  *
  * Nothing crosses between orgs unless the org that holds it has switched
  * that kind on, and a member only sees a kind whose plugin they can use at
@@ -16,6 +18,7 @@
  */
 import { HttpError, json, readJson } from './http.js';
 import { networkOf, sharedFor, shareKind, shareOf } from '../src/platform/network.js';
+import { ancestorsOf, downView, isHubDoc, unitForOrg } from '../src/platform/federation.js';
 
 export const NETWORK_SCHEMA = [
   `CREATE TABLE org_links (
@@ -156,6 +159,31 @@ export function networkRoutes({ q, now, newId, orgById, orgBySlug, readDoc, writ
         if (data) out.push({ org: { id: o.id, name: o.name, slug: o.slug, role }, data });
       }
       return json(res, 200, { kind, orgs: out });
+    }
+
+    if (path === '/api/network/federation' && method === 'GET') {
+      if (!mayUse(a, 'hub')) throw new HttpError(403, 'Your organisation doesn’t use the Hub');
+      const mine = readDoc(me, 'hub');
+      // The hub: every unit with an org, and, for the ones that name this hub back, their plan and what they adopted.
+      if (isHubDoc(mine, me)) {
+        const branches = Object.values(mine.units).filter((u) => u.orgId && u.orgId !== me).map((u) => {
+          const o = orgById(u.orgId);
+          const theirs = o ? readDoc(o.id, 'hub') : null;
+          const joined = !!o && o.status === 'active' && theirs?.memberOf?.hubOrgId === me;
+          return { unitId: u.id, orgId: u.orgId, slug: o?.slug ?? null, joined, plan: joined ? o.plan : null, adopted: joined ? theirs.adopted ?? {} : {} };
+        });
+        return json(res, 200, { role: 'hub', branches });
+      }
+      // A branch: walk up the active links to the org whose federation lists this one.
+      const up = ancestorsOf(me, liveLinks(q));
+      for (const id of up) {
+        const o = orgById(id);
+        if (!o || o.status !== 'active') continue;
+        const doc = readDoc(id, 'hub');
+        const u = unitForOrg(doc, me);
+        if (u && isHubDoc(doc, id)) return json(res, 200, { role: 'branch', hub: { id: o.id, name: o.name, slug: o.slug }, federation: downView(doc, u.id) });
+      }
+      return json(res, 200, { role: 'none' });
     }
 
     return false;

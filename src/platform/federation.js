@@ -225,3 +225,54 @@ export function alignment(framework, branchStrategy) {
   const ids = new Set(national.map((o) => o.id));
   return { rows, loose: mine.filter((n) => !n.alignsTo || !ids.has(n.alignsTo)) };
 }
+
+/* ------------------------------------------------------ what travels */
+
+/** The unit an org holds in a federation, or null. */
+export const unitForOrg = (doc, orgId) => Object.values(doc?.units ?? {}).find((u) => u.orgId === orgId) ?? null;
+
+/** Is this org the top unit of its own federation (a hub)? */
+export const isHubDoc = (doc, orgId) => { const u = unitForOrg(doc, orgId); return !!u && levelIndex(doc, u.levelId) === 0; };
+
+/**
+ * The orgs above an org, nearest first, following active member → hub
+ * links up (a local office → its region → the national office).
+ * @param {string} orgId
+ * @param {{ hubId: string, memberId: string, status: string }[]} links
+ */
+export function ancestorsOf(orgId, links, max = 4) {
+  const out = [];
+  let at = [orgId];
+  for (let depth = 0; depth < max && at.length; depth++) {
+    const up = links.filter((l) => l.status === 'active' && at.includes(l.memberId)).map((l) => l.hubId).filter((id) => id !== orgId && !out.includes(id));
+    out.push(...new Set(up));
+    at = [...new Set(up)];
+  }
+  return out;
+}
+
+/**
+ * What a branch sees of its hub's federation: the tree (without anyone's
+ * budget or program), the brand, everything published down, and only its
+ * own share of the bill.
+ */
+export function downView(doc, unitId) {
+  const units = Object.fromEntries(Object.values(doc.units).map(({ budget: _b, programId: _p, ...u }) => [u.id, u]));
+  const mine = doc.units[unitId] ?? null;
+  const program = doc.billing?.programs?.[mine?.programId] ?? null;
+  return {
+    name: doc.name, levels: doc.levels, units, unitId, brand: doc.brand, published: doc.published,
+    billing: { mode: doc.billing?.mode ?? 'branch', program: program ? { name: program.name, pct: programPct(program, mine?.budget ?? null) } : null },
+  };
+}
+
+/** How far each published item has travelled: { [itemId]: { new, current, behind } } over the branches that joined. */
+export function adoptionOf(doc, branches) {
+  const out = {};
+  for (const item of Object.values(doc.published)) {
+    const t = { new: 0, current: 0, behind: 0 };
+    for (const b of branches) if (b.joined) t[adoptState(item, b.adopted)]++;
+    out[item.id] = t;
+  }
+  return out;
+}

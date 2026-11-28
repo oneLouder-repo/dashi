@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { blankHub, checkLevels, checkUnits, unitsUnder, pathOf, levelCounts, programPct, splitFor, hubBill, networkCaps, publishDown, adoptState, adopt, inbox, brandFor, alignment } from '../src/platform/federation.js';
+import { blankHub, checkLevels, checkUnits, unitsUnder, pathOf, levelCounts, programPct, splitFor, hubBill, networkCaps, publishDown, adoptState, adopt, inbox, brandFor, alignment, ancestorsOf, downView, adoptionOf, isHubDoc, unitForOrg } from '../src/platform/federation.js';
 
 const fed = () => {
   const d = blankHub('Test federation');
@@ -53,7 +53,7 @@ test('billing: hub pays all, branch pays all, or a subsidy program by budget tie
 test('publishing down: plugins declare what they can send; branches adopt linked copies', () => {
   const { down, up } = networkCaps();
   assert.equal(down.get('plan-framework'), 'strategy');
-  assert.equal(down.get('brand'), 'palette');
+  assert.equal(down.get('brand'), 'pages');
   assert.equal(up.get('measures'), 'strategy');
   const d = fed();
   assert.throws(() => publishDown(d, { id: 'x', kind: 'nonsense' }), /Nothing publishes/);
@@ -108,4 +108,24 @@ test('the two seeded federations are well formed', async () => {
     }
     assert.ok(branches.some((b) => adoptState(fw, b.docs().hub.adopted) === 'behind'), 'some branches are behind');
   }
+});
+
+test('what travels: the link walk up, the down view, and adoption across branches', async () => {
+  const links = [{ hubId: 'nat', memberId: 'reg', status: 'active' }, { hubId: 'reg', memberId: 'loc', status: 'active' }, { hubId: 'nat', memberId: 'old', status: 'ended' }];
+  assert.deepEqual(ancestorsOf('loc', links), ['reg', 'nat']);
+  assert.deepEqual(ancestorsOf('old', links), [], 'an ended link reaches nothing');
+  const { FEDERATIONS, hubFederation } = await import('../src/platform/clients/federations.js');
+  const gn = hubFederation(FEDERATIONS.find((f) => f.key === 'gn'));
+  const hubOrg = Object.values(gn.units).find((u) => !u.parentId).orgId;
+  assert.ok(isHubDoc(gn, hubOrg));
+  const club = Object.values(gn.units).find((u) => u.programId);
+  assert.ok(!isHubDoc(gn, club.orgId));
+  assert.equal(unitForOrg(gn, club.orgId).id, club.id);
+  const view = downView(gn, club.id);
+  assert.equal(view.billing.mode, 'shared');
+  assert.ok([50, 25].includes(view.billing.program.pct), 'the club sees its own tier');
+  assert.ok(Object.values(view.units).every((u) => !('budget' in u) && !('programId' in u)), 'no one else’s budget travels');
+  const fw = gn.published.framework;
+  const t = adoptionOf(gn, [{ joined: true, adopted: { framework: { version: 2 } } }, { joined: true, adopted: { framework: { version: 1 } } }, { joined: true, adopted: {} }, { joined: false, adopted: {} }]);
+  assert.deepEqual(t[fw.id], { current: 1, behind: 1, new: 1 });
 });
