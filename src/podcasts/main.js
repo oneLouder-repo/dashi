@@ -558,18 +558,22 @@ function EpisodesHome(r) {
   if (filter.show !== 'all' && !doc().podcasts[filter.show]) filter.show = 'all';
   const eps = allEpisodes();
   const inSeries = filter.show === 'all' ? eps : eps.filter((e) => e.podcastId === filter.show);
-  const shown = inSeries.filter(matches);
+  // One series picked: its seasons can narrow the list too.
+  const seasons = filter.show !== 'all' ? seasonsOf(doc(), filter.show) : null;
+  if (!seasons || (filter.season !== 'all' && !seasons.some((x) => x.number === filter.season))) filter.season = 'all';
+  const shown = inSeries.filter(matches).filter((e) => filter.season === 'all' || e.season === filter.season);
   const upcoming = shown.filter((e) => stateOf(e) !== 'live').sort((a, b) => a.publishedAt.localeCompare(b.publishedAt));
   const live = shown.filter((e) => stateOf(e) === 'live').sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
   const picked = r.tray?.id;
   const rows = (list) => h('div', { class: 'pc-rows' }, list.map((e) => EpisodeRow(e, { showShow: true, on: e.id === picked })));
-  const group = (title, list, empty) => h('section', { class: 'pc-group' },
+  const group = (title, list, empty, { bySeason = false } = {}) => h('section', { class: 'pc-group' },
     h('div', { class: 'pc-section-head' }, h('h2', {}, title), h('span', { class: 'muted small' }, String(list.length))),
-    list.length ? rows(list) : h('p', { class: 'pc-empty' }, empty));
+    !list.length ? h('p', { class: 'pc-empty' }, empty) : bySeason && list.length > 12 ? SeasonFolds(list, { picked, allSeries: filter.show === 'all' }) : rows(list));
   const picked1 = filter.show !== 'all' ? doc().podcasts[filter.show] : null;
 
   return h('div', { class: 'pc-main pc-home' },
     PluginHeader('podcasts', { title: 'Episodes', blurb: 'Everything your station puts out. Add an episode to any series from here.', actions: [
+      h('button', { type: 'button', class: 'btn btn-sm', onclick: newSeries }, icon('plus', 14), 'New series'),
       h('a', { class: 'btn btn-sm btn-primary', href: `#${r.base}/new` }, icon('upload', 14), 'Add episode'),
     ] }),
     h('div', { class: 'pc-body' },
@@ -577,16 +581,50 @@ function EpisodesHome(r) {
       h('div', { class: 'pc-series-chips', role: 'group', 'aria-label': 'Series' },
         h('button', { class: `pc-schip${filter.show === 'all' ? ' on' : ''}`, onclick: () => { filter.show = 'all'; render(); } }, h('span', { class: 'pc-schip-all' }, icon('music', 14)), 'All series', h('small', {}, String(eps.length))),
         shows.map((s) => h('button', { class: `pc-schip${filter.show === s.id ? ' on' : ''}`, onclick: () => { filter.show = filter.show === s.id ? 'all' : s.id; render(); } }, Cover(s, 22), s.title, h('small', {}, String(countsOf(s.id).all)))),
-        h('button', { class: 'pc-schip pc-schip-new', onclick: newSeries }, icon('plus', 13), 'New series'),
         picked1 && h('a', { class: 'pc-schip-open', href: `#series/${picked1.id}` }, `Open ${picked1.title}`, icon('chevronRight', 13))),
-      Filters(inSeries),
+      Filters(inSeries, { seasons }),
       eps.length === 0
         ? h('div', { class: 'pc-empty big' }, icon('mic', 30), h('strong', {}, 'No episodes yet'), h('span', {}, 'Upload an .mp3 or .wav to make the first one. You can name its series as you go.'), h('a', { class: 'btn btn-sm btn-primary', href: `#${r.base}/new` }, 'Add the first episode'))
         : filter.state === 'all'
           ? h('div', { class: 'pc-groups' },
             group('Coming up and drafts', upcoming, filter.q ? 'Nothing coming up matches.' : 'Nothing scheduled. Drafts and future dates show here.'),
-            group('Published', live, filter.q ? 'Nothing published matches.' : 'Nothing published yet.'))
-          : shown.length ? rows(filter.state === 'live' ? live : upcoming) : h('p', { class: 'pc-empty' }, 'No episodes match.')));
+            group('Published', live, filter.q ? 'Nothing published matches.' : 'Nothing published yet.', { bySeason: true }))
+          : shown.length ? (filter.state === 'live' && live.length > 12 ? SeasonFolds(live, { picked, allSeries: filter.show === 'all' }) : rows(filter.state === 'live' ? live : upcoming)) : h('p', { class: 'pc-empty' }, 'No episodes match.')));
+}
+
+/**
+ * A long run of published episodes, folded by season (d, 2026-11-28: SJR has
+ * 180 episodes over 13 seasons). Newest season first and open; earlier ones
+ * fold under it, and open again when a search or filter is narrowing things.
+ */
+function SeasonFolds(list, { picked = null, allSeries = true } = {}) {
+  const groups = new Map();
+  for (const e of list) {
+    const key = `${e.podcastId}:${e.season ?? 1}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(e);
+  }
+  const month = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) : '');
+  const sections = [...groups.values()].map((eps) => {
+    const sorted = [...eps].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+    return { eps: sorted, show: doc().podcasts[sorted[0].podcastId], season: sorted[0].season ?? 1, newest: sorted[0].publishedAt, oldest: sorted.at(-1).publishedAt };
+  }).sort((a, b) => b.newest.localeCompare(a.newest));
+  const narrowed = !!filter.q.trim() || filter.season !== 'all';
+  return h('div', { class: 'pc-folds' }, sections.flatMap((x, k) => {
+    const info = x.show?.seasons?.[x.season];
+    const range = month(x.oldest) === month(x.newest) ? month(x.newest) : `${month(x.oldest)} – ${month(x.newest)}`;
+    const playable = [...x.eps].sort((a, b) => a.number - b.number);
+    const sec = h('details', { class: 'pc-season', open: k === 0 || narrowed || x.eps.some((e) => e.id === picked) || null },
+      h('summary', {}, h('header', {},
+        h('span', { class: 'pc-season-no' }, `S${x.season}`),
+        h('div', {}, h('strong', {}, [allSeries && x.show?.title, info?.title || `Season ${x.season}`].filter(Boolean).join(' · ')), h('small', { class: 'muted' }, range)),
+        h('span', { class: 'spacer' }),
+        h('span', { class: 'muted small' }, n(x.eps.length, 'episode')),
+        h('button', { class: 'btn btn-xs btn-ghost', onclick: (ev) => { ev.preventDefault(); player.play(playable); } }, icon('play', 12), 'Play season'),
+        h('span', { class: 'pc-fold' }, icon('chevronDown', 14)))),
+      h('div', { class: 'pc-rows' }, x.eps.map((e) => EpisodeRow(e, { showShow: allSeries, on: e.id === picked }))));
+    return k === 1 && !narrowed ? [h('p', { class: 'pc-archive-label' }, `Earlier seasons · ${sections.length - 1}`), sec] : [sec];
+  }));
 }
 
 /* ------------------------------------------------------------------ the plugin's home */
