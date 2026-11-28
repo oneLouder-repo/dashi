@@ -60,7 +60,7 @@ const REL = { self: 'Ours', federation: 'Federation', network: 'Network' };
 // Inside a federation, "Federation: Office" reads as just "Office"; the hub keeps its full name.
 const family = org.name.split(': ')[0];
 const short = (name) => (name && name.startsWith(`${family}: `) ? name.slice(family.length + 2) : name ?? '');
-const uid = () => `ev_${crypto.randomUUID().slice(0, 8)}`;
+const uid = () => `ev_${crypto.getRandomValues(new Uint32Array(1))[0].toString(36)}`;
 
 function loadList(force = false) {
   if (!isHosted() || (listAsked && !force)) return;

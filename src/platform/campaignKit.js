@@ -66,7 +66,7 @@ const mine = (social, itemId) => new Map(Object.values(social?.posts ?? {}).filt
  * @param {{ office?: string, town?: string, contact?: string }} local
  * @param {{ now?: string, networks?: string[], by?: string | null, uid?: (p: string) => string }} [opts]
  */
-export function addKit(social, item, local, { now = new Date().toISOString(), networks = [], by = null, uid = (p) => `${p}_${globalThis.crypto.randomUUID().slice(0, 8)}` } = {}) {
+export function addKit(social, item, local, { now = new Date().toISOString(), networks = [], by = null, uid = (p) => `${p}_${globalThis.crypto.getRandomValues(new Uint32Array(1))[0].toString(36)}` } = {}) {
   const have = mine(social, item.id);
   const out = {};
   let added = 0, updated = 0, kept = 0;
