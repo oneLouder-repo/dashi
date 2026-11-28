@@ -239,6 +239,21 @@ const BUILT_IN = {
       { id: 'files', label: 'Files', fields: [f('name', 'Name', 'text'), f('format', 'Format', 'text'), f('rows', 'Rows', 'number')] }] }] },
     changelog: [{ version: '0.1.0', date: '2026-11-27', notes: 'Stage 1: file types and mocks, sites and readings, the viz finder, the dashboard and the sketchbook, with Kestrel Bay’s watershed as the demo.', by: 'Dashi' }],
   },
+  hub: {
+    category: 'Platform',
+    version: '0.1.0',
+    features: [
+      feat('levels', 'Named levels', 'Two to four levels, named your way: a national office, regions or districts, local offices or clubs. A level can be a grouping only.'),
+      feat('down', 'Sent down, adopted locally', 'The hub sends down a brand kit, a plan framework, a campaign or a course. Each branch adopts it as a linked copy and sees when a newer version arrives.'),
+      feat('brand', 'One brand, local touches', 'Logo, colours and type come from the hub; photos, the local name, contacts and page order stay with each branch.'),
+      feat('billing', 'Who pays', 'The hub pays for every branch, each branch pays its own, or the hub shares the cost through subsidy programs, tiered by budget.'),
+      feat('alignment', 'Plans that line up', 'Branch objectives align to the national framework, with room for local priorities.'),
+    ],
+    dataModel: { docs: [{ name: 'hub', label: 'Federation', collections: [
+      { id: 'units', label: 'Offices', fields: [f('name', 'Name', 'text', { required: true }), f('levelId', 'Level', 'text'), f('parentId', 'Under', 'reference'), f('orgId', 'Organisation', 'reference'), f('city', 'City', 'text'), f('programId', 'Subsidy program', 'reference')] },
+      { id: 'published', label: 'Sent down', fields: [f('kind', 'Kind', 'text'), f('title', 'Title', 'text'), f('version', 'Version', 'number'), f('at', 'Sent', 'text')] }] }] },
+    changelog: [{ version: '0.1.0', date: '2026-11-28', notes: 'First slice: the federation model, offices by level, what is sent down and who adopted it, the billing split and brand locks; two made-up federations on the client platform.', by: 'Dashi' }],
+  },
   mobilize: {
     category: 'Knowledge',
     version: '0.1.0',
