@@ -56,3 +56,34 @@ test('without Rhizome, graph questions are not answered', () => {
   const a = ask('who bridges groups', [{ id: 'mapper' }]);
   assert.equal(a.cards[0].title, 'Not on for you');
 });
+
+import { LAB_INTENTS, patchList } from '../src/rhizome/ask.js';
+
+test('">" runs a Lab console command; ">" alone lists patches; run <name> runs one', () => {
+  const extra = [...LAB_INTENTS, ...GRAPH_INTENTS];
+  const rhizome = { labPatches: { p1: { id: 'p1', name: 'Loose ends', cmd: 'actors where ties < 2 | say' } }, patches: {} };
+  const go = (q) => answer(q, { docs, plugins, facts, rhizome, today: '2026-11-28', index: [], help: [] }, { extra });
+  assert.equal(readIntent('> communities', { extra })?.intent.id, 'lab');
+  const t = go('> actors | weigh ties | top 3 | say');
+  assert.equal(t.cards[0].title, 'In a sentence');
+  assert.equal(t.cards[1].type, 'table');
+  assert.equal(t.cards[1].rows[0].cells[0], 'Food bank');
+  assert.match(t.cards[1].more.href, /#lab\/console\?run=actors%20/);
+  const list = go('>');
+  assert.equal(list.cards[0].items[0].label, 'Loose ends');
+  assert.equal(list.cards[0].items[0].run, '> actors where ties < 2 | say');
+  assert.ok(patchList(rhizome).lab.length > 1, 'starter packs are offered too');
+  assert.equal(go('run loose ends').cards[0].code, 'actors where ties < 2 | say');
+  assert.equal(go('> frobnicate').cards[0].title, 'The Lab didn’t understand');
+});
+
+import { starterPatch } from '../src/rhizome/rack.js';
+
+test('run <rack patch> runs the patch live and lists what it says', () => {
+  const p = starterPatch();
+  const rhizome = { labPatches: {}, patches: { [p.id]: p } };
+  const a = answer(`run ${p.name}`, { docs, plugins, facts, rhizome, today: '2026-11-28', index: [], help: [] }, { extra: LAB_INTENTS });
+  assert.equal(a.intent.id, 'lab');
+  assert.match(a.cards[0].title, new RegExp(`^${p.name}: \\d+ finding`));
+  assert.match(a.cards[0].more.href, /#rack\//);
+});

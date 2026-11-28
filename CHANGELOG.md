@@ -6,6 +6,12 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 Stage 1 of the alpha 0.5 feature, built on the same branch as 0.4.1 and merged with it.
 
+- **Home command box** (sideways work before the merge): ask Home in plain words, or type a name to find it. No AI and no server: a short list of intents over the documents you can already see, each checked against your plugin access.
+  - Plain questions: what needs me (your tasks, overdue first, then the team's due soon), how do I… (help guides, courses, Library), who funds us (resource-flow links on your maps), our ecosystem, how are we doing on… (measures against target and a year ago), near… (Place), who is…, and new episode / add a task / write a page (quick starts). Anything else is a search.
+  - Network questions, answered from Rhizome's fact layer and the Lab's methods: how is A connected to B (the shortest chain of ties, drawn step by step), who knows A (a ring of ties), who bridges groups (brokers), how does our network split (communities), who should A meet (introductions) and what's missing (shape checks). Maps are kept out of chains, and the same actor on two maps counts once.
+  - The Lab from the box: start with `>` to run a Lab console command (`> people | weigh broker | top 5 | say`) with the result as a table and a sentence; `>` alone lists your Lab patches, the starter packs and rack patches; `run <name>` runs a Lab or rack patch live. Every run is read-only, with a link to open it in the Lab or the rack.
+  - What needs you is the box's empty state. Example questions and your last few (kept in this browser only) show as chips. Keys: `/` to focus, Enter to answer and again to open the first result, arrows through results, Esc to clear.
+
 - **Mobilize** (experimental, off until an org switches it on; Organization plan and up): a new plugin for moving what an organization learns to the people who can use it, and learning from what they do with it.
   - **Knowledge objects:** one finding, practice, lesson, resource or open question, held with Lavis's five questions: what, to whom, by whom, how, and with what effect. Each has evidence (library sources and where it came from, and how strong it is), links to the plan's objectives, goals and workplans, an owner and a review date.
   - **Readiness check:** an object moves from Draft to Ready to share only when the five questions, evidence, consent and review date are in place. Each failing check says what is missing.

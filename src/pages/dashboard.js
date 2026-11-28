@@ -184,11 +184,12 @@ async function askContext() {
     const { buildFacts } = await import('../rhizome/facts.js');
     facts = safe(() => buildFacts({ ...all, place }, { plugins: new Set(plugins.map((p) => p.id)) }));
   }
-  return { docs: all, plugins, me, today: now, index, help, facts };
+  return { docs: all, plugins, me, today: now, index, help, facts, rhizome: graph ? safe(D.loadRhizome) : null };
 }
 const graph = has('rhizome');
-const { GRAPH_INTENTS, GRAPH_EXAMPLES } = graph ? await import('../rhizome/ask.js') : { GRAPH_INTENTS: [], GRAPH_EXAMPLES: [] };
-const ask = CommandBox({ ctx: askContext, empty: () => MyWork(), orgId: org.id, extra: GRAPH_INTENTS, examples: GRAPH_EXAMPLES });
+const { GRAPH_INTENTS, LAB_INTENTS, GRAPH_EXAMPLES } = graph ? await import('../rhizome/ask.js') : { GRAPH_INTENTS: [], LAB_INTENTS: [], GRAPH_EXAMPLES: [] };
+// Lab commands (">") first, then the network questions, then the plain ones.
+const ask = CommandBox({ ctx: askContext, empty: () => MyWork(), orgId: org.id, extra: [...LAB_INTENTS, ...GRAPH_INTENTS], examples: GRAPH_EXAMPLES });
 
 const app = document.querySelector('#app');
 app.classList.add('frame', 'home-app');

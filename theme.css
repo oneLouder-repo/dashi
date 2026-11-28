@@ -658,7 +658,7 @@ body.mapper-page { grid-template: 'shell' auto 'top' 52px 'board' 1fr / minmax(0
 .cb-row:focus-visible { box-shadow: inset 0 0 0 2px var(--ink); }
 .cb-ico { flex: none; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; background: var(--color-base-200); color: var(--ink); }
 .cb-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
-.cb-text strong { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cb-text strong { font-size: 14px; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .cb-text small { font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cb-list li.late small { color: var(--color-error); font-weight: 650; }
 .cb-actions { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px; }
@@ -695,3 +695,14 @@ body.mapper-page { grid-template: 'shell' auto 'top' 52px 'board' 1fr / minmax(0
 .cb-ego a:hover .cb-ego-dot, .cb-ego a:focus-visible .cb-ego-dot { fill: var(--ink); }
 .cb-ego a:focus-visible { outline: none; }
 .cb-ego a:focus-visible .cb-ego-label { text-decoration: underline; }
+.cb-table-wrap { overflow-x: auto; }
+.cb-table { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.cb-table th { text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700; padding: 6px 10px; border-bottom: 1.5px solid var(--ink); }
+.cb-table td { padding: 6px 10px; border-bottom: 1px solid var(--line-soft); white-space: nowrap; }
+.cb-table td.num, .cb-table th:not(:first-child) { text-align: right; }
+.cb-table td:first-child, .cb-table th:first-child { text-align: left; }
+.cb-table td:nth-child(2):not(.num) { text-align: left; }
+.cb-table tr:hover td { background: var(--color-base-200); }
+.cb-code { display: block; margin-top: 8px; padding: 7px 10px; border-radius: 8px; background: var(--color-base-200); font: 12.5px/1.4 ui-monospace, monospace; white-space: pre-wrap; }
+.cb-error { color: var(--color-error); }
+.cb-input.is-cmd { font-family: ui-monospace, monospace; font-size: 15.5px; }

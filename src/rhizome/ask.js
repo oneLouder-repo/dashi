@@ -17,6 +17,9 @@
 import { searchEntities, typeLabel } from './facts.js';
 import { graphOf } from './rackGraph.js';
 import { labMeasures, predictTies, checkShapes } from './labAlgo.js';
+import { runCommand, PATCH_PACKS } from './labConsole.js';
+import { runPatch, starterPatch } from './rack.js';
+import { measureFacts } from './measures.js';
 import { linkTo } from '../plugins.js';
 
 const clean = (s) => String(s ?? '').replace(/[?!.]+$/, '').replace(/^(the|our|a|an)\s+/i, '').trim();
@@ -176,6 +179,78 @@ export const GRAPH_INTENTS = [
 ];
 
 export const GRAPH_EXAMPLES = [
+  { q: '> people | weigh broker | top 5 | say', plugin: 'rhizome' },
   { q: 'Who bridges groups?', plugin: 'rhizome' },
   { q: 'How does our network split?', plugin: 'rhizome' },
+];
+
+/* ------------------------------------------------- the Lab, from the box */
+
+/**
+ * Lab commands from the command box. A question that starts with ">" is a
+ * Lab console command (src/rhizome/labConsole.js), run read-only on the same
+ * facts; ">" alone lists the org's saved patches and the rack's patches.
+ * "run <name>" runs a saved Lab patch or a rack patch by name.
+ */
+export function labResultCards(res, facts, cmd) {
+  const open = { href: linkTo('rhizome', `#lab/console?run=${encodeURIComponent(cmd)}`), label: 'Open in the Lab →' };
+  if (res.error) return [{ type: 'text', title: 'The Lab didn’t understand', text: res.error, more: { href: linkTo('rhizome', '#lab/console'), label: 'Console help →' }, tone: 'error' }];
+  const said = res.said ? [{ type: 'text', title: 'In a sentence', text: res.said }] : [];
+  if (res.kind === 'rows') {
+    const cols = res.cols ?? ['name', 'type', 'ties'];
+    return [...said, { type: 'table', wide: true, title: `${plural(res.rows.length, 'row')}${res.sorted ? `, by ${res.sorted}` : ''}`, cols,
+      rows: res.rows.slice(0, 15).map((r) => ({ href: factHref(r.id), cells: cols.map((c) => (c === 'type' ? typeLabel(r[c]) : r[c] ?? '')) })), more: open, note: res.rows.length > 15 ? `The first 15 of ${res.rows.length}.` : null }];
+  }
+  if (res.kind === 'pairs') return [...said, { type: 'list', title: plural(res.pairs.length, 'likely missing tie'), items: res.pairs.map((p) => ({ label: `${facts.entities[p.a]?.name} and ${facts.entities[p.b]?.name}`, sub: `Share ${plural(p.via.length, 'contact')}`, href: factHref(p.a), icon: 'connect' })), more: open }];
+  if (res.kind === 'groups') return [...said, { type: 'list', title: plural(res.groups.length, 'community', 'communities'), items: res.groups.map((c) => ({ label: facts.entities[c.ids[0]]?.name ?? c.label, sub: `${plural(c.ids.length, 'member')}`, href: factHref(c.ids[0]), icon: 'collection' })), more: open }];
+  if (res.kind === 'shapes') return [...said, { type: 'list', title: 'Shape checks', items: res.results.map((r) => ({ label: r.shape.label, sub: r.failing.length ? `${r.failing.length} of ${r.checked} don’t` : `All ${r.checked} do`, icon: r.failing.length ? 'alert' : 'check', late: r.failing.length > 0, href: linkTo('rhizome', '#lab/shapes') })), more: open }];
+  return [{ type: 'text', title: 'Result', text: res.text ?? '', more: open }];
+}
+
+/** The org's patches, the starter packs it hasn't installed, and the rack's patches. */
+export function patchList(doc) {
+  const own = Object.values(doc?.labPatches ?? {});
+  const have = new Set(own.map((p) => p.cmd));
+  const packs = PATCH_PACKS.flatMap((pk) => pk.patches.filter((p) => !have.has(p.cmd)).map((p) => ({ ...p, pack: pk.name })));
+  return {
+    lab: [...own.map((p) => ({ ...p, pack: null })), ...packs],
+    // No patches yet: the rack's own first patch, as the rack would open it.
+    rack: (() => { const own = Object.values(doc?.patches ?? {}).filter((p) => p.modules?.some((m) => m.type === 'say')); return own.length ? own : [{ ...starterPatch(), builtIn: true }]; })(),
+  };
+}
+
+const rackHref = (p) => linkTo('rhizome', p.builtIn ? '#rack' : `#rack/${p.id}`);
+function rackFindings(ctx, patch) {
+  ctx.measures ??= measureFacts(ctx.facts, { today: ctx.today });
+  const rctx = { facts: ctx.facts, measures: ctx.measures, calibration: ctx.rhizome?.calibration ?? ctx.measures.calibration, profile: ctx.rhizome?.profile, plugins: new Set((ctx.plugins ?? []).map((p) => p.id ?? p)), customRules: ctx.rhizome?.ownRules ?? {}, custom: {} };
+  const { signals } = runPatch(patch, rctx);
+  const findings = patch.modules.filter((m) => m.type === 'say').flatMap((m) => Object.values(signals[m.id] ?? {}).flatMap((s) => (s?.kind === 'findings' ? s.findings : [])));
+  return [{ type: 'list', title: `${patch.name}: ${plural(findings.length, 'finding')}`, items: findings.slice(0, 10).map((f) => ({ label: f.text, sub: (f.rows ?? []).slice(0, 3).map((r) => r.name).join(', '), href: f.rows?.[0] ? factHref(f.rows[0].id) : rackHref(patch), icon: 'connect' })),
+    more: { href: rackHref(patch), label: 'Open in the rack →' }, note: findings.length ? 'Run live from the rack patch, on the facts you can see.' : 'This patch says nothing on today’s facts.' }];
+}
+
+function lab(ctx, { cmd, name }) {
+  const { lab: labP, rack } = patchList(ctx.rhizome);
+  const fold2 = (s) => String(s ?? '').toLowerCase().trim();
+  if (name != null) {
+    const want = fold2(name);
+    const lp = labP.find((p) => fold2(p.name) === want) ?? labP.find((p) => fold2(p.name).includes(want));
+    const rp = rack.find((p) => fold2(p.name) === want) ?? rack.find((p) => fold2(p.name).includes(want));
+    if (rp && (!lp || fold2(rp.name) === want)) return rackFindings(ctx, rp);
+    if (lp) return [{ type: 'text', title: lp.name, text: lp.note || lp.cmd, code: lp.cmd }, ...labResultCards(runCommand(lp.cmd, { facts: ctx.facts, g: graphOf(ctx.facts) }), ctx.facts, lp.cmd)];
+    return [{ type: 'text', title: 'No patch by that name', text: `No Lab or rack patch is called “${name}”. Type > to see them.` }];
+  }
+  if (!cmd) {
+    return [
+      { type: 'list', title: 'Lab patches', items: labP.slice(0, 10).map((p) => ({ label: p.name, sub: p.cmd, icon: 'code', run: `> ${p.cmd}`, href: linkTo('rhizome', `#lab/console?run=${encodeURIComponent(p.cmd)}`) })), note: 'Pick one to run it here. Saved patches first, then the starter packs.' },
+      rack.length ? { type: 'list', title: 'Rack patches', items: rack.slice(0, 8).map((p) => ({ label: p.name, sub: `${plural(p.modules.length, 'module')}${p.builtIn ? ' · the rack’s starter patch' : ''}`, icon: 'connect', run: `run ${p.name}`, href: rackHref(p) })) } : null,
+      { type: 'text', title: 'Write your own', text: 'Start from all, people, actors or communities, then add stages with |: where ties < 2, weigh broker, top 5, predict 10, say.', more: { href: linkTo('rhizome', '#lab/console'), label: 'The console →' } },
+    ].filter(Boolean);
+  }
+  return labResultCards(runCommand(cmd, { facts: ctx.facts, g: graphOf(ctx.facts) }), ctx.facts, cmd);
+}
+
+export const LAB_INTENTS = [
+  { id: 'lab', label: 'Lab console', plugin: 'rhizome', icon: 'code', run: lab,
+    test: (f, raw = f) => { const t = String(raw).trim(); if (t.startsWith('>')) return { cmd: t.slice(1).trim() }; const m = t.match(/^run\s+(?:patch\s+)?(.+)$/i); return m ? { name: m[1].replace(/^["“]|["”]$/g, '') } : null; } },
 ];

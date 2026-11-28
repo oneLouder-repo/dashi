@@ -62,8 +62,12 @@ export function AnswerCard(card) {
       i ? h('span', { class: 'cb-path-rel', 'aria-hidden': st.rel ? null : 'true' }, st.rel || '·') : null,
       h('a', { class: 'cb-path-step', href: st.href }, icon(st.icon ?? 'link', 14), h('span', {}, h('strong', {}, st.label), h('small', {}, st.sub)))))); break;
     case 'ego': body = Ego(card); break;
+    case 'table': body = h('div', { class: 'cb-table-wrap' }, h('table', { class: 'cb-table' },
+      h('thead', {}, h('tr', {}, card.cols.map((c) => h('th', { scope: 'col' }, c)))),
+      h('tbody', {}, card.rows.map((r) => h('tr', {}, r.cells.map((v, i) => h('td', { class: typeof v === 'number' ? 'num' : '' }, i === 0 && r.href ? h('a', { href: r.href }, String(v)) : String(v))))))));
+      break;
     case 'node': body = card.node; break;
-    default: body = h('p', { class: 'cb-say' }, card.text);
+    default: body = [h('p', { class: `cb-say${card.tone === 'error' ? ' cb-error' : ''}` }, card.text), card.code ? h('code', { class: 'cb-code' }, card.code) : null];
   }
   return h('section', { class: `cb-card cb-is-${card.type}${card.wide ? ' cb-wide' : ''}` }, head, body, card.note ? h('p', { class: 'cb-note' }, card.note) : null);
 }
@@ -97,6 +101,7 @@ export function CommandBox({ ctx, empty = () => null, orgId = 'org', extra = [],
   async function show(commit = false) {
     const q = input.value.trim();
     clear.hidden = !q;
+    input.classList.toggle('is-cmd', q.startsWith('>'));
     if (!q) { last = ''; status.textContent = ''; out.replaceChildren(...[empty()].flat().filter(Boolean)); wrap.classList.remove('answering'); drawChips(); return; }
     c ??= await ctx();
     const a = answer(q, c, { extra });
@@ -127,7 +132,13 @@ export function CommandBox({ ctx, empty = () => null, orgId = 'org', extra = [],
     else if (e.key === 'ArrowUp') { e.preventDefault(); (i === 0 ? input : l[i - 1]).focus(); }
     else if (e.key === 'Escape') { input.focus(); }
   });
-  out.addEventListener('click', (e) => { if (last && /** @type {any} */ (e.target).closest?.('a[href]')) remember(last); });
+  out.addEventListener('click', (e) => {
+    const a = /** @type {any} */ (e.target).closest?.('a[href]');
+    if (!a) return;
+    // A row that is a command (a Lab patch) runs here instead of leaving the page; Ctrl/⌘-click still opens it.
+    if (a.dataset.run && !e.metaKey && !e.ctrlKey) { e.preventDefault(); input.value = a.dataset.run; show(true); input.focus(); return; }
+    if (last) remember(last);
+  });
   document.addEventListener('keydown', (e) => {
     const t = /** @type {any} */ (e.target);
     if (e.key === '/' && !e.metaKey && !e.ctrlKey && !t.closest?.('input, textarea, select, [contenteditable="true"]')) { e.preventDefault(); input.focus(); }
