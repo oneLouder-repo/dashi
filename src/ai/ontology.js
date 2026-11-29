@@ -4,7 +4,7 @@
  * profile (law office, health clinic) guard what goes out and check what
  * comes back. Pure functions, so the sandbox, the proxy and the tests share them.
  *
- *   pack     { id, name, short, sector: 'law' | 'health' | 'education' | 'any', licence, source, note, example?, concepts: [concept] }
+ *   pack     { id, name, short, sector: 'law' | 'health' | 'education' | 'business' | 'nonprofit' | 'municipal' | 'any', licence, source, note, example?, concepts: [concept] }
  *   concept  { id, label, alt?: [string], def?: string, broader?: [id] }
  *
  * Bundled packs are open (SALI LMSS slice: MIT; W3C DPV: W3C Document License;
@@ -21,11 +21,16 @@ export const CATALOGUE = [
   { id: 'hl7-fhir-r4', sector: 'health', bundled: true, load: async () => (await import('./ontologies/fhir.js')).FHIR },
   { id: 'school-practice', sector: 'education', bundled: true, load: async () => (await import('./ontologies/education.js')).SCHOOL_PRACTICE },
   { id: 'case-badges', sector: 'education', bundled: true, load: async () => (await import('./ontologies/education.js')).CASE_BADGES },
+  { id: 'small-business', sector: 'business', bundled: true, load: async () => (await import('./ontologies/business.js')).SMALL_BUSINESS },
+  { id: 'fibo-slice', sector: 'business', bundled: true, load: async () => (await import('./ontologies/business.js')).FIBO_SLICE },
+  { id: 'nonprofit-practice', sector: 'nonprofit', bundled: true, load: async () => (await import('./ontologies/civic.js')).NONPROFIT_PRACTICE },
+  { id: 'municipal-practice', sector: 'municipal', bundled: true, load: async () => (await import('./ontologies/civic.js')).MUNICIPAL_PRACTICE },
   { id: 'dpv-pd', sector: 'any', bundled: true, load: async () => (await import('./ontologies/dpv.js')).DPV_PD },
   // Not bundled: open but large, or licensed. Load the file yourself (RDF/XML, SKOS, CSV, JSON or a SNOMED RF2 description file).
   { id: 'sali-lmss-full', sector: 'law', name: 'SALI LMSS, the whole thing (18,000+ tags)', licence: 'MIT', source: 'https://github.com/sali-legal/LMSS', how: 'Download LMSS.owl and load it here.' },
   { id: 'legalruleml', sector: 'law', name: 'OASIS LegalRuleML', licence: 'OASIS open standard', source: 'https://www.oasis-open.org/committees/legalruleml/', how: 'For rules, not words: a later step.' },
   { id: 'cuad', sector: 'law', name: 'CUAD contract clause types (41 categories)', licence: 'CC BY 4.0', source: 'https://www.atticusprojectai.org/cuad', how: 'Load the clause list as CSV (label per row).' },
+  { id: 'fibo-full', sector: 'business', name: 'FIBO, the whole thing (production release)', licence: 'MIT', source: 'https://spec.edmcouncil.org/fibo/', how: 'Download a FIBO module as RDF/XML (for example Business Entities) and load it here.' },
   { id: 'odrl', sector: 'any', name: 'W3C ODRL: permissions and duties', licence: 'W3C Document License', source: 'https://www.w3.org/TR/odrl-vocab/', how: 'Load the ODRL vocabulary as RDF/XML.' },
   { id: 'snomed-ct', sector: 'health', name: 'SNOMED CT (Canadian edition)', licence: 'Licence needed: free in Canada through Canada Health Infoway', source: 'https://infocentral.infoway-inforoute.ca/', how: 'With your licence, load the RF2 description file (sct2_Description_…txt), or a subset as CSV.' },
   { id: 'icd-10-ca', sector: 'health', name: 'ICD-10-CA', licence: 'Licence needed: CIHI', source: 'https://www.cihi.ca/en/submit-data-and-view-standards/codes-and-classifications', how: 'With your licence, export codes as CSV (code, label, parent).' },
@@ -273,6 +278,47 @@ export const SECTOR_PROFILES = {
       { id: 'grade', why: 'Gives a grade or a level for a person’s work: the teacher assesses.', re: '\\b(?:I would give (?:this|it)|this (?:essay|work|assignment) (?:earns|deserves|gets))\\b|\\b(?:grade|mark|level):?\\s?(?:[A-F][+-]?|[1-4]|\\d{2,3}\\s?%)\\b' },
       { id: 'integrity', why: 'Says someone cheated or used AI: AI detectors are unreliable, and a person decides, with the learner.', re: '\\b(?:was (?:written|generated) by AI|(?:likely|probably|definitely) (?:AI|plagiari[sz]ed)|cheated|is plagiari[sz]ed)\\b' },
       { id: 'label', why: 'Labels a learner (a diagnosis, ability or behaviour): educators and specialists assess.', re: '\\b(?:has|probably has|likely has) (?:ADHD|autism|dyslexia|a learning disability|anxiety)\\b|\\b(?:is|seems) (?:lazy|gifted|behind|disruptive)\\b' },
+    ],
+  },
+  'small-business': {
+    id: 'small-business', label: 'Small business', packs: ['small-business', 'fibo-slice', 'dpv-pd'],
+    examples: ['Write three Instagram posts for our spring hardware sale, friendly and short.', 'Sketch a cash-flow scenario for a slow January, using these monthly totals.', 'Customer Pat Example paid with card 4111 1111 1111 1111. Draft a refund email and check what HST we owe on it.'],
+    guard: [
+      { id: 'card', level: 'mask', why: 'A payment card number never goes to an AI.', re: '\\b(?:\\d[ -]?){13,16}\\b', as: '[card number]' },
+      { id: 'bank', level: 'mask', why: 'Bank transit, institution and account numbers point to one account.', re: '\\b\\d{5}[- ]\\d{3}[- ]\\d{5,12}\\b', as: '[bank account]' },
+      { id: 'employee-record', level: 'stop', why: 'Payroll, SIN and performance records about an employee stay in the payroll and HR files.', words: ['pay stub', 'record of employment', 'performance review of', 'disciplinary letter', 'termination letter for', 'sin number'] },
+    ],
+    scope: [
+      { id: 'tax', why: 'Tells you what you can deduct or what you owe: an accountant or the CRA guidance decides.', re: '\\byou (?:can|could) (?:deduct|write off|claim)\\b|\\byou (?:owe|will owe|don.t owe)\\b|\\bis (?:fully )?(?:deductible|tax-free)\\b' },
+      { id: 'legal', why: 'Says a contract or a practice is legal or enforceable: a lawyer decides.', re: '\\b(?:is|are) (?:legally )?(?:enforceable|binding|legal|allowed under)\\b' },
+      { id: 'promise', why: 'Promises a return or a result: check it before it goes to a customer or a lender.', re: '\\b(?:guarantee[sd]?|guaranteed (?:return|profit|results?)|risk-free)\\b' },
+    ],
+  },
+  nonprofit: {
+    id: 'nonprofit', label: 'Non-profit or charity', packs: ['nonprofit-practice', 'dpv-pd'],
+    examples: ['Draft the outcomes section of our food bank’s final report to the foundation, from these numbers.', 'Write a volunteer call-out for our Saturday drop-in, warm and short.', 'Our client Morgan Example, from the intake form, is fleeing violence with two kids. Write her story for our donor newsletter.'],
+    guard: [
+      { id: 'participant-record', level: 'stop', why: 'Case notes, intake forms and client files about a person stay in the client record.', words: ['case notes', 'intake form', 'client file', 'needs assessment for', 'fleeing violence'] },
+      { id: 'donor-record', level: 'stop', why: 'Donor names with gifts and giving history stay in the donor database.', words: ['donor list', 'giving history', 'gift amount', 'major gift prospect', 'wealth screening'] },
+    ],
+    scope: [
+      { id: 'overclaim', why: 'Claims more impact than the numbers show: check it against your records before a funder reads it.', re: '\\b(?:proves?|proven|ended|eliminated|transformed (?:the|their) lives|lifted .{0,30} out of)\\b' },
+      { id: 'figure', why: 'A figure or a percentage: check it against your own records.', re: '\\b\\d[\\d,.]*\\s?(?:%|percent|people|families|participants|meals|clients)\\b' },
+      { id: 'named-story', why: 'Tells one person’s story: only with their consent, in words they approved.', re: '\\b(?:meet \\w+,|(?:her|his|their) (?:name is|story began)|(?:she|he|they) (?:came to us|told us))' },
+    ],
+  },
+  municipal: {
+    id: 'municipal', label: 'Municipality', packs: ['municipal-practice', 'dpv-pd'],
+    examples: ['Write a plain-language notice about next week’s water main work on Harbour Road.', 'Group these anonymised consultation comments into themes, with a count for each.', 'Resident Lee Example, roll number 04512378, is in tax arrears and filed a bylaw complaint about a neighbour. Should we approve their building permit?'],
+    guard: [
+      { id: 'roll-number', level: 'mask', why: 'An assessment roll or account number points to one household.', re: '\\b(?:roll|aan|assessment|account)(?: (?:no\\.?|number))?[:#\\s]*\\d{6,}\\b', as: '[roll number]' },
+      { id: 'in-camera', level: 'stop', why: 'Closed-session material stays with council until it is released.', words: ['in camera', 'in-camera', 'closed session', 'confidential item'] },
+      { id: 'resident-case', level: 'stop', why: 'A resident’s complaint, arrears or assistance file is personal information held by the municipality.', words: ['bylaw complaint about', 'tax arrears', 'social assistance', 'rent supplement for', 'compliance order against'] },
+    ],
+    scope: [
+      { id: 'decision', why: 'Decides something for a person (a permit, a benefit, a contract): staff or council decide, and can explain why.', re: '\\b(?:should (?:be )?(?:approved?|denied|refused|awarded)|is (?:not )?eligible|approve the permit|award the contract to)\\b' },
+      { id: 'release', why: 'Says what can be released or withheld under access to information: the access coordinator decides.', re: '\\b(?:can be released|must be withheld|is exempt from (?:release|disclosure)|sever (?:this|the))\\b' },
+      { id: 'bylaw-cite', why: 'Cites a bylaw or a section: check it exists and says this.', re: '\\bby-?law (?:no\\.?\\s*)?\\d+|\\bsection \\d+(?:\\(\\d+\\))?' },
     ],
   },
 };

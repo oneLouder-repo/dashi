@@ -5,6 +5,7 @@ import { uid } from '../core/ops.js';
 import { linkTo } from '../plugins.js';
 import { assetCards as knowledgeCards } from '../mobilize/model.js';
 import { photoById, photoThumb } from './photos.js';
+import { profileCards } from '../ai/profiles.js';
 
 /**
  * The Asset manager's document ('assets'): everything an organisation has
@@ -80,6 +81,7 @@ export const SOURCES = [
   { id: 'episode', label: 'Podcast episodes', icon: 'sec-podcasts', plugin: 'podcasts', sub: 'Your stories, told aloud' },
   { id: 'audio', label: 'Studio audio', icon: 'music', plugin: 'podcasts', sub: 'Recordings, imports and beds' },
   { id: 'knowledge', label: 'Knowledge objects', icon: 'lightbulb', plugin: 'mobilize', sub: 'What we learn, to share' },
+  { id: 'profile', label: 'AI profiles', icon: 'shield', plugin: 'ai', sub: 'The sector packs your AI rules came from' },
 ];
 export const sourceById = Object.fromEntries(SOURCES.map((s) => [s.id, s]));
 
@@ -229,6 +231,11 @@ export function gatherAssets(hub, docs = {}, { plugins = null } = {}) {
   if (on('mobilize')) {
     // Knowledge objects (Mobilize): live here; held community knowledge never shows.
     for (const { ref, card } of knowledgeCards(docs.mobilize)) add(ref, { ...card, href: linkTo('mobilize', `#object/${ref.id}`) });
+  }
+  if (on('ai')) {
+    // AI profiles (AI governance, stage 8): each installed pack, as an asset; installed and changed in the AI plugin.
+    const staffName = (/** @type {string | null} */ id) => (id && docs.org?.staff?.[id]?.name) || 'someone';
+    for (const { ref, card } of profileCards(docs.ai, { staffName })) add(ref, { ...card, href: linkTo('ai', `#profiles/${ref.id}`) });
   }
   // Notes about things that have since been removed elsewhere: keep them, marked missing.
   for (const [key, it] of refs) out.push({ key, item: it, ref: it.ref, source: it.ref.type, title: it.title || 'Removed item', description: it.description ?? '', tags: it.tags, collectionIds: it.collectionIds, abcd: it.abcd ?? null, sensitivity: it.sensitivity, missing: true, kindLabel: 'Removed', icon: 'warn', pinned: !!it.pinned });

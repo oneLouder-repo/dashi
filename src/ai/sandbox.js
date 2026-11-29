@@ -13,7 +13,7 @@ import { verify, SEATS } from '../rhizome/neuro.js';
  * the plugins. Claude's answer comes back through the Verifier, so a name
  * that isn't in the facts is flagged.
  *
- *   NsLab({ ctx: () => Promise<ctx>, profile?: 'law' | 'health' | 'education', orgId })  →  { el, setQuestion(text), show() }
+ *   NsLab({ ctx: () => Promise<ctx>, profile?: 'law' | 'health' | 'education' | 'small-business' | 'nonprofit' | 'municipal', orgId })  →  { el, setQuestion(text), show() }
  *
  * Three sub-tabs: the NS AI tools (the rack's chain), the ontology bench
  * (src/ai/bench.js), where ontologies plug in and a sector profile guards

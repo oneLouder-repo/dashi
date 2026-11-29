@@ -10,7 +10,7 @@ import { CATALOGUE, SECTOR_PROFILES, indexPack, parseOntology, tagAll, sectorGua
  * A sector profile (law office, health clinic) adds its guard before the
  * prompt goes and its scope check when the answer comes back.
  *
- *   OntologyBench({ question: () => string, setQuestion(text), profile?: 'law' | 'health' | 'education' | '' })  →  element
+ *   OntologyBench({ question: () => string, setQuestion(text), profile?: 'law' | 'health' | 'education' | 'small-business' | 'nonprofit' | 'municipal' | '' })  →  element
  *
  * Your own files stay in this browser. Nothing here is legal or medical advice.
  */
