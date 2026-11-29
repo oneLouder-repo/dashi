@@ -67,8 +67,10 @@ body.site-page.col-nordic .site-main .btn-circle { padding: 0; min-height: 0; }
 /* Home: the hero enters once, then plain sections divided by hairlines and air. */
 .col-nordic .site-hero::before, .col-nordic .site-hero.home::after { display: none !important; }
 .col-nordic .site-hero.home { color: var(--nd-ink); }
-.col-nordic .site-hero.home > * { animation: nd-rise 900ms var(--nd-ease) both; }
-.col-nordic .site-hero.home > :nth-child(2) { animation-delay: 140ms; }
+/* Only on a visitor's first view of the page (body.nd-enter, set once by site.js), never in the
+   designers' previews and thumbnails (site-framed), which redraw on every change. */
+.col-nordic.nd-enter:not(.site-framed) .site-hero.home > * { animation: nd-rise 900ms var(--nd-ease) both; }
+.col-nordic.nd-enter:not(.site-framed) .site-hero.home > :nth-child(2) { animation-delay: 140ms; }
 @keyframes nd-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 .col-nordic .site-hero-media { border-radius: var(--nd-r); box-shadow: none !important; }
 .col-nordic .site-hero .live-dot { color: var(--nd-soft); }
@@ -242,6 +244,6 @@ body.site-page.tpl-echo .episode-card { padding: 18px 0; border-top-color: var(-
   body.site-page.col-nordic .site-head nav a { margin: 0 6px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .col-nordic .site-hero.home > * { animation: none; }
+  .col-nordic.nd-enter .site-hero.home > * { animation: none; }
   body.site-page.col-nordic :is(.news-card, .btn, .site-head nav a) { transition: none; }
 }
