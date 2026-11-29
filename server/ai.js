@@ -1,6 +1,6 @@
 import { HttpError, json, readJson } from './http.js';
 import { allowanceOf, costOf } from '../src/ai/proxy.js';
-import { scanPrompt, decide, heldOf, engineFor, resolveKey, keyLooksRight, hintOf, mayHaveOwnKey, keyModeLabel, KEY_MODES, REVIEW_DEFAULT, KEEP_DAYS_DEFAULT, MAX_PROMPT } from '../src/ai/proxy.js';
+import { scanPrompt, policyRules, decide, heldOf, engineFor, resolveKey, keyLooksRight, hintOf, mayHaveOwnKey, keyModeLabel, KEY_MODES, REVIEW_DEFAULT, KEEP_DAYS_DEFAULT, MAX_PROMPT } from '../src/ai/proxy.js';
 
 /**
  * The Claude proxy on the server (alpha 0.7): every prompt sent to an AI
@@ -138,7 +138,7 @@ export function aiRoutes({ q, now, newId, readDoc, mayAsk, mayReview, bump, audi
       if (before.level === 'stop') throw new HttpError(429, before.why);
       const settings = settingsOf(orgId);
       prune(orgId, settings.keepDays);
-      const scan = scanPrompt(prompt, { staffNames: staffNames(orgId), held: heldOf(readDoc(orgId, 'mobilize')) });
+      const scan = scanPrompt(prompt, { staffNames: staffNames(orgId), held: heldOf(readDoc(orgId, 'mobilize')), policy: policyRules(readDoc(orgId, 'plugin/ai-policy')), purpose: String(body?.purpose ?? '').slice(0, 200) });
       const step = decide(scan, settings.review);
       const id = newId('air');
       q(`INSERT INTO ai_requests (id, org_id, user_id, by_name, at, plugin, task, purpose, text, level, findings, status, key_source)
@@ -169,7 +169,7 @@ export function aiRoutes({ q, now, newId, readDoc, mayAsk, mayReview, bump, audi
       if (!reviewer(a)) throw new HttpError(403, 'Only people who look after AI here can review prompts');
       const row = get(orgId, m[1]);
       if (!row) throw new HttpError(404, 'No such request');
-      if (row.status !== 'held') throw new HttpError(409, row.status === 'blocked' ? 'Held knowledge can’t be cleared here: only its holders can say yes.' : 'This prompt isn’t waiting for review');
+      if (row.status !== 'held') throw new HttpError(409, row.status === 'blocked' ? (String(row.findings).includes('"held"') ? 'Held knowledge can’t be cleared here: only its holders can say yes.' : 'Your AI policy says this use is not for AI here. Change the policy in AI Policy Studio first if that’s what your organisation wants.') : 'This prompt isn’t waiting for review');
       const body = await readJson(req, 10_000);
       if (body?.decision === 'send') {
         const k = orgAi(a.org).key;
