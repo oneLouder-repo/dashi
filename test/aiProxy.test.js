@@ -4,7 +4,7 @@ import { request } from 'node:http';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { scanPrompt, decide, heldOf, ENGINES, tokensOf, resolveKey, keyLooksRight, hintOf } from '../src/ai/proxy.js';
+import { scanPrompt, decide, heldOf, ENGINES, tokensOf, resolveKey, keyLooksRight, hintOf, allowanceOf, costOf } from '../src/ai/proxy.js';
 
 /* ------------------------------------------------------------ the pure parts */
 
@@ -63,6 +63,16 @@ test('which key a prompt uses, or why none', () => {
   assert.ok(keyLooksRight('sk-ant-api03-abcdefghijklmnopqrstuvwxyz'));
   assert.ok(!keyLooksRight('sk-abc') && !keyLooksRight('hello'));
   assert.equal(hintOf('sk-ant-api03-abcdefghijklmnopqrstuvwxyz'), 'wxyz');
+});
+
+test('the AI allowance: platform key only, warn at 80%, stop at 100%', () => {
+  assert.equal(allowanceOf({ used: 0, allowanceK: 0, source: 'platform' }).level, 'stop', 'no allowance on the plan');
+  assert.equal(allowanceOf({ used: 700, allowanceK: 1, source: 'platform' }).level, 'ok');
+  assert.equal(allowanceOf({ used: 800, allowanceK: 1, source: 'platform' }).level, 'warn');
+  assert.equal(allowanceOf({ used: 1000, allowanceK: 1, source: 'platform' }).level, 'stop');
+  assert.equal(allowanceOf({ used: 1e9, allowanceK: null, source: 'platform' }).capped, false, 'no limit');
+  assert.equal(allowanceOf({ used: 1e9, allowanceK: 0, source: 'turnkey' }).level, 'ok', 'a turnkey key has its own spend limit');
+  assert.equal(costOf(1e6, 1e6), 24, 'Opus 5.5: $4 in + $20 out per million');
 });
 
 /* ------------------------------------------------------------- the server */
@@ -205,4 +215,29 @@ test('the platform admin manages keys; keys never come back; off means off', asy
   const off = await call(H, 'POST', '/api/ai/ask', { cookie: lead, body: { prompt: 'Draft three bullet points for our members about the spring gathering.' } });
   assert.equal(off.status, 403);
   assert.match(off.json.error, /switched off/);
+});
+
+test('a plan with no AI allowance stops at the proxy; usage counts what was answered', async () => {
+  const admin = await signIn('admin@localhost', 'localhost');
+  const r = await call('localhost', 'POST', '/api/admin/orgs', { cookie: admin, body: { name: 'AI Cap', slug: 'aicap', plan: 'standard', adminEmail: 'lead@aicap.example' } });
+  assert.ok(r.status < 300, r.json?.error);
+  const orgId = r.json.id ?? r.json.org?.id;
+  const H = 'aicap.localhost';
+  const lead = await signIn('lead@aicap.example', H);
+  const org = (await call(H, 'GET', '/api/docs/org', { cookie: lead })).json ?? {};
+  await call(H, 'PUT', '/api/docs/org', { cookie: lead, body: { ...org, plugins: { ...org.plugins, ai: true } } });
+  const prompt = 'Draft three bullet points for our members about the spring gathering and what to bring.';
+  const first = await call(H, 'POST', '/api/ai/ask', { cookie: lead, body: { prompt } });
+  assert.equal(first.status, 200, first.json?.error);
+  assert.equal(first.json.usage.prompts, 1);
+  assert.equal(first.json.usage.allowance, 1_800_000);
+  assert.ok(first.json.usage.used > 0 && first.json.usage.cost > 0);
+
+  const p = await call('localhost', 'PATCH', `/api/admin/orgs/${orgId}`, { cookie: admin, body: { limits: { limits: { aiTokensK: 0 } } } });
+  assert.ok(p.status < 300, p.json?.error);
+  const stopped = await call(H, 'POST', '/api/ai/ask', { cookie: lead, body: { prompt } });
+  assert.equal(stopped.status, 429);
+  assert.match(stopped.json.error, /doesn’t include AI/);
+  const mine = (await call(H, 'GET', '/api/ai/settings', { cookie: lead })).json;
+  assert.equal(mine.usage.level, 'stop');
 });

@@ -1,4 +1,5 @@
 import { tokens } from '../platform/tagSuggest.js';
+import { PRICES, CLAUDE_MODEL } from '../ai/proxy.js';
 import { FIELDS } from './rack.js';
 
 /**
@@ -24,8 +25,8 @@ import { FIELDS } from './rack.js';
  */
 
 export const MOCK_MODEL = 'Claude (mocked)';
-/** A rough estimate only: four characters a token, and placeholder prices per million tokens. */
-export const PRICE = { in: 3, out: 15 };
+/** A rough estimate only: four characters a token, at the proxy's Claude prices per million tokens (src/ai/proxy.js). */
+export const PRICE = { in: PRICES[CLAUDE_MODEL].in, out: PRICES[CLAUDE_MODEL].out };
 export function usageOf(prompt, reply) {
   const inTok = Math.ceil(String(prompt).length / 4), outTok = Math.ceil(String(reply).length / 4);
   return { inTok, outTok, cost: (inTok * PRICE.in + outTok * PRICE.out) / 1e6 };

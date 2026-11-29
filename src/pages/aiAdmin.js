@@ -49,6 +49,7 @@ export function ClientAi({ orgId, call, plan, onChange = () => {} }) {
         about,
         keyBox,
         h('label', { class: 'cr-check' }, allow, h('span', {}, eligible ? 'Let their admin add or remove their own key' : 'Turnkey and own keys are for Network and Custom plans')),
+        s.usage && h('p', { class: 'small' }, `This month: ${s.usage.prompts} prompts, ${k(s.usage.used)} tokens`, s.usage.capped ? (s.usage.allowance ? ` of ${k(s.usage.allowance)} (${s.usage.pct}%)` : ', and the plan has no AI allowance') : ', no Dashi cap', ` · about US$${s.usage.cost.toFixed(2)} at Claude prices.`),
         h('p', { class: 'muted small' }, 'Their admin sees which key mode they use and their usage, never a key. Every change goes in the billing log. In alpha 0.7 a mock still answers every prompt; the key is used once the Claude engine is switched on.'),
         h('div', { class: 'cr-form-actions' },
           s.hasKey && h('button', { type: 'button', class: 'btn btn-sm btn-ghost btn-error', onclick: async () => {
@@ -69,7 +70,7 @@ export function PlatformAi({ call, openClient = () => {} }) {
   };
   function View({ platform: p, orgs }) {
     const key = keyInput('The platform Claude key');
-    const totals = orgs.reduce((t, o) => ({ n: t.n + o.month.n, tok: t.tok + o.month.tok }), { n: 0, tok: 0 });
+    const totals = orgs.reduce((t, o) => ({ n: t.n + o.month.n, tok: t.tok + o.month.tok, cost: t.cost + o.usage.cost }), { n: 0, tok: 0, cost: 0 });
     return [
       h('h2', {}, 'AI and keys'),
       h('p', { class: 'muted small cc-lede' }, 'Every organisation uses Dashi’s platform key unless you give it a turnkey or its own key in its client record. Prompts go through the Claude proxy, which checks and records them first. You see counts here, never what people wrote.'),
@@ -87,15 +88,16 @@ export function PlatformAi({ call, openClient = () => {} }) {
             h('button', { type: 'submit', class: 'btn btn-sm btn-primary' }, icon('check', 14), 'Save'))),
         h('div', { class: 'card' }, h('h3', {}, 'This month'),
           h('p', { class: 'ai-big' }, h('strong', {}, String(totals.n)), ' prompts · ', h('strong', {}, k(totals.tok)), ' tokens'),
-          h('p', { class: 'muted small' }, 'Counted by the proxy, all key modes. Caps against each plan’s AI allowance come in the next stage.'))),
+          h('p', { class: 'muted small' }, `About US$${totals.cost.toFixed(2)} at Claude Opus 5.5 prices, all key modes. On the platform key, each plan’s AI allowance warns its admin at 80% and stops at 100%; turnkey and own keys rely on their Anthropic spend limits.`))),
       h('table', { class: 'table table-sm cc-table' },
-        h('thead', {}, h('tr', {}, h('th', {}, 'Organisation'), h('th', {}, 'Plan'), h('th', {}, 'Key'), h('th', { class: 'num' }, 'Prompts'), h('th', { class: 'num' }, 'Tokens'))),
+        h('thead', {}, h('tr', {}, h('th', {}, 'Organisation'), h('th', {}, 'Plan'), h('th', {}, 'Key'), h('th', { class: 'num' }, 'Prompts'), h('th', { class: 'num' }, 'Tokens'), h('th', { class: 'num' }, 'Allowance'))),
         h('tbody', {}, orgs.map((o) => h('tr', {},
           h('td', {}, h('button', { type: 'button', class: 'link', onclick: () => openClient(o.id) }, o.name)),
           h('td', {}, o.plan),
           h('td', {}, chip(o.label, MODE_BAR[o.mode]), o.hasKey ? ` …${o.hint}` : ''),
           h('td', { class: 'num' }, String(o.month.n)),
-          h('td', { class: 'num' }, k(o.month.tok)))))),
+          h('td', { class: 'num' }, k(o.month.tok)),
+          h('td', { class: 'num' }, !o.usage.capped ? '—' : o.usage.allowance ? chip(`${o.usage.pct}%`, o.usage.level === 'stop' ? '#b5483b' : o.usage.level === 'warn' ? '#c7902a' : '#2f7d4f') : 'none'))))),
     ];
   }
   show();

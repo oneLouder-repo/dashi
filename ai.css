@@ -80,3 +80,8 @@
 .ai-h2 { margin-top: 18px; }
 .ai-entry .textarea { width: 100%; }
 .ai-notice { display: flex; gap: 6px; align-items: flex-start; }
+
+.ai-warn { color: #8a5a00; display: flex; gap: 6px; align-items: center; }
+.ai-usage h3 { margin: 0 0 4px; }
+.ai-meter { height: 8px; border-radius: 4px; background: color-mix(in oklab, var(--color-base-content) 8%, transparent); overflow: hidden; margin: 6px 0; }
+.ai-meter > span { display: block; height: 100%; background: var(--lv); }

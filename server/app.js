@@ -451,7 +451,7 @@ export function createApp(db, options = {}) {
   // The Claude proxy (server/ai.js): prompts checked, recorded and held for a person before any engine sees them.
   const ai = aiRoutes({
     q, now, newId, readDoc, bump: (key, max) => bump(key, max), audit, orgById, box: social.sealer, envKey: config.ai.key,
-    billingLog: (entry) => billingLog(entry),
+    billingLog: (entry) => billingLog(entry), orgPlan,
     mayAsk: (a) => { const orgDoc = readDoc(a.org.id, 'org'); return canUse(accessPlugins(), orgDoc, 'ai', whoOf(a, orgDoc)); },
     mayReview: (a) => modeOf(a, 'ai') === 'write',
   });
