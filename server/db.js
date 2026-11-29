@@ -21,6 +21,7 @@ import { SOCIAL_SCHEMA } from './social.js';
 import { NETWORK_SCHEMA } from './network.js';
 import { CONVENE_SCHEMA } from './convene.js';
 import { LYCEUM_SCHEMA } from './lyceum.js';
+import { CLIENTS_SCHEMA } from './clients.js';
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync, chmodSync } from 'node:fs';
 import { join } from 'node:path';
@@ -125,6 +126,8 @@ const SCHEMA = [
   ...CONVENE_SCHEMA,
   // 0.5: the Lyceum (server/lyceum.js): open carts shared across the platform.
   ...LYCEUM_SCHEMA,
+  // 0.6: the platform admin's client records and billing log (server/clients.js).
+  ...CLIENTS_SCHEMA,
 ];
 
 export function openDb(dataDir) {
