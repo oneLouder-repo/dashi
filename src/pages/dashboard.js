@@ -203,28 +203,22 @@ const { GRAPH_INTENTS, LAB_INTENTS, GRAPH_EXAMPLES } = graph ? await import('../
 const ask = CommandBox({ ctx: askContext, empty: () => MyWork(), orgId: org.id, extra: [...LAB_INTENTS, ...GRAPH_INTENTS], examples: GRAPH_EXAMPLES });
 
 /*
- * The NS AI sandbox (testing and dev): a switch under the command box, for
- * people who can ask Claude here. When it's on, "Try in the sandbox" takes
- * what's typed in the box into a draggable window with the rack's tools.
- * The switch is remembered in this browser only.
+ * The NS AI Lab (testing and dev): a Home tab, for people who can ask Claude
+ * here, with the NS AI tools, the ontology bench and Pipes. It loads the
+ * first time someone opens it. What's typed in the command box comes along.
  */
-function SandboxBar() {
-  if (!aiOn(org)) return null;
-  const KEY = `dashi.ns-sandbox.on.${org.id}`;
-  const isOn = () => { try { return localStorage.getItem(KEY) === '1'; } catch { return false; } };
-  let box = null;
-  const openIt = async () => {
-    if (!box) { const { Sandbox } = await import('../ai/sandbox.js'); box = Sandbox({ ctx: askContext, profile: org.aiProfile ?? '' }); }
-    box.open(/** @type {HTMLInputElement | null} */ (ask.querySelector('.cb-input'))?.value.trim() ?? '');
-  };
-  const tryBtn = h('button', { type: 'button', class: 'btn btn-xs', hidden: !isOn(), onclick: openIt }, icon('sparkle', 12), 'Try in the sandbox');
-  const sw = h('input', { type: 'checkbox', class: 'toggle toggle-xs', checked: isOn(), onchange: (e) => {
-    const on = e.target.checked;
-    try { localStorage.setItem(KEY, on ? '1' : '0'); } catch { /* private window */ }
-    tryBtn.hidden = !on;
-    if (!on) box?.close();
-  } });
-  return h('div', { class: 'nsx-bar' }, h('label', {}, sw, 'NS AI sandbox', h('small', {}, 'testing and dev')), tryBtn);
+const labOn = aiOn(org);
+const labView = h('div', { class: 'page home-lab', hidden: true });
+let lab = null;
+async function showLab() {
+  if (!lab) {
+    const { NsLab } = await import('../ai/sandbox.js');
+    lab = NsLab({ ctx: askContext, profile: org.aiProfile ?? '', orgId: org.id });
+    labView.append(lab.el);
+    lab.show();
+  }
+  const typed = /** @type {HTMLInputElement | null} */ (ask.querySelector('.cb-input'))?.value.trim();
+  if (typed) lab.setQuestion(typed);
 }
 
 const app = document.querySelector('#app');
@@ -232,10 +226,10 @@ app.classList.add('frame', 'home-app');
 app.replaceChildren(
   HomeNav(),
   h('section', { class: 'palette-main home-col' },
-    PluginHeader('home', { title: org.name, blurb: org.mission || 'Your organisation today: what needs you, what’s moving, where the plan stands and who is around.' }),
+    PluginHeader('home', { title: org.name, tabs: labOn ? [{ id: 'overview', label: 'Overview', href: '#overview' }, { id: 'lab', label: 'NS AI Lab', href: '#lab' }] : undefined, current: 'overview' }),
+    labView,
     h('div', { class: 'page home' },
       ask,
-      SandboxBar(),
       h('div', { class: 'home-grid' },
         h('div', { class: 'home-main' }, Moving(), Strategy()),
         h('div', { class: 'home-side' }, Ecosystem(), Team(), Reading(), Sites())),
@@ -252,3 +246,20 @@ app.replaceChildren(
         })),
       h('p', { class: 'note' }, 'Dashi is in alpha. Something odd, or an idea? Use Feedback at the bottom right of any page.'))),
 );
+
+/* Overview or the Lab, by the address, so the Lab survives a reload and can be linked. */
+const overview = /** @type {HTMLElement} */ (app.querySelector('.page.home'));
+function route() {
+  const onLab = labOn && location.hash.startsWith('#lab');
+  overview.hidden = onLab;
+  labView.hidden = !onLab;
+  for (const a of app.querySelectorAll('.plugin-tabs a')) {
+    const on = a.getAttribute('href') === (onLab ? '#lab' : '#overview');
+    a.classList.toggle('on', on);
+    if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  }
+  app.classList.toggle('home-on-lab', onLab);
+  if (onLab) showLab();
+}
+addEventListener('hashchange', route);
+route();
