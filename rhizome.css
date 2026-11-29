@@ -1023,3 +1023,4 @@ a.rz-chip { display: inline-flex; align-items: center; text-decoration: none; }
 .lab-take { display: grid; gap: 8px; justify-items: start; }
 .lab-take audio { width: 100%; }
 .lab-made-of { margin: 0; font-size: 13px; color: var(--muted); font-style: italic; max-width: 80ch; }
+.rk-prompt .ask-reply { background: none; border: 0; padding: 0; max-height: none; }
