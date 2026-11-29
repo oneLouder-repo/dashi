@@ -2,6 +2,10 @@
 
 Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and so on). Each point version (0.2, 0.3…) is one major platform feature; 0.2.1-alpha, 0.2.2-alpha… are fixes and polish from testing. While the first number is 0, anything can change between versions. "alpha" means not yet feature complete and still likely to have bugs, but versioned, hosted and ready for invited testers. The version shows on the **alpha** badge in the header and at `/version`.
 
+## Unreleased: getting ready for the live test
+
+- **Custom domain workflow:** each domain in a client record carries the workflow as a checklist (`src/platform/domainSteps.js`). Steps Dashi can see (added, ownership proved, live, HTTPS, main address) tick themselves; the platform admin ticks the rest (intake, TTL, email, redirects, close-out), with who and when. **Check HTTPS** visits the domain and confirms it reaches this platform with a valid certificate, and asks Fly whether the certificate is issued. Removing a domain also removes its Fly certificate. Domain changes go in the billing log as a new **Domain** kind. The platform admin can make a live domain the main address.
+
 ## 0.7.0-alpha (2026-11-29): AI, up to the Claude key
 
 Alpha 0.7 builds everything AI needs in Dashi up to the point a Claude API key is switched on: one proxy every prompt goes through, keys and allowances the platform admin manages, privacy by design, the org's own AI policy enforced, and Claude in the plugins. A labelled mock answers every prompt until the Stripe and Claude integration that follows. 0.7.x is fixes and polish. Help has a new **New in alpha 0.7** section.

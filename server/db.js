@@ -134,6 +134,13 @@ const SCHEMA = [
   ...ORG_MAIL_SCHEMA,
   // 0.7: the Claude proxy's requests (server/ai.js): checked, recorded, held for review, answered.
   ...AI_SCHEMA,
+  // APPEND ONLY from here: entries run by position, so a new one always goes last. AI_SCHEMA above is
+  // frozen at its two entries; later AI tables get their own entry down here.
+  // The custom domain workflow (src/platform/domainSteps.js): steps people ticked, the certificate and the HTTPS check.
+  `ALTER TABLE domains ADD COLUMN steps TEXT NOT NULL DEFAULT '{}';
+   ALTER TABLE domains ADD COLUMN cert_status TEXT;
+   ALTER TABLE domains ADD COLUMN https_at INTEGER;
+   ALTER TABLE domains ADD COLUMN https_note TEXT;`,
 ];
 
 export function openDb(dataDir) {

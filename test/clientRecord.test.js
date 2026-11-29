@@ -136,7 +136,23 @@ test('the platform admin keeps a client record and a billing log; nobody else se
   const dom = await call('localhost', 'POST', `/api/admin/orgs/${id}/domains`, { cookie: admin, body: { host: 'www.shoreclub.example' } });
   assert.equal(dom.status, 201, dom.json?.error);
   assert.equal((await call('localhost', 'GET', `/api/admin/orgs/${id}/domains`, { cookie: admin })).json.domains.length, 1);
+  // The custom domain workflow: a checklist on each domain, what Dashi sees ticks itself, the rest a person ticks.
+  assert.equal(dom.json.checklist.done, 1, 'added ticks itself');
+  assert.equal(dom.json.checklist.next, 'intake');
+  const tick = await call('localhost', 'POST', '/api/admin/domains/www.shoreclub.example/steps', { cookie: admin, body: { step: 'intake', done: true } });
+  assert.equal(tick.status, 200, tick.json?.error);
+  const intake = tick.json.checklist.steps.find((s) => s.id === 'intake');
+  assert.ok(intake.done && intake.at && intake.by, 'who and when are kept');
+  assert.equal(tick.json.checklist.next, 'ttl');
+  assert.equal((await call('localhost', 'POST', '/api/admin/domains/www.shoreclub.example/steps', { cookie: admin, body: { step: 'active', done: true } })).status, 400, 'Dashi ticks live itself');
+  assert.equal((await call('localhost', 'POST', '/api/admin/domains/www.shoreclub.example/primary', { cookie: admin })).status, 409, 'only a live domain becomes the main address');
+  const https = await call('localhost', 'POST', '/api/admin/domains/www.shoreclub.example/https', { cookie: admin });
+  assert.equal(https.status, 200, https.json?.error);
+  assert.equal(https.json.httpsAt, null, 'an address that doesn’t answer isn’t confirmed');
+  assert.match(https.json.httpsNote, /www\.shoreclub\.example/);
   assert.equal((await call('localhost', 'DELETE', '/api/admin/domains/www.shoreclub.example', { cookie: admin })).status, 200);
+  const domLog = (await call('localhost', 'GET', `/api/admin/billing-log?org=${id}`, { cookie: admin })).json.rows.filter((r) => r.kind === 'domain').map((r) => r.note);
+  assert.ok(domLog.some((n) => /added by the platform admin/.test(n)) && domLog.some((n) => /step done: Intake/.test(n)) && domLog.some((n) => /removed/.test(n)), domLog.join(' | '));
 
   const lead = await signIn('lead@shoreclub.example', 'shoreclub.localhost');
   assert.equal((await call('shoreclub.localhost', 'GET', `/api/admin/orgs/${id}/mail`, { cookie: lead })).status, 403);

@@ -30,6 +30,7 @@ import { scanPrompt, policyRules, decide, heldOf, engineFor, resolveKey, keyLook
  *   GET/PUT /api/admin/ai                 the platform key, AI on or off across Dashi, every org's mode
  *   GET/PUT /api/admin/orgs/<id>/ai       one org's mode (platform, turnkey, own, off), its key, may they add their own
  */
+/** Frozen at two entries: server/db.js runs schema entries by position, and more come after these. */
 export const AI_SCHEMA = [
   `CREATE TABLE ai_requests (
      id TEXT PRIMARY KEY, org_id TEXT NOT NULL REFERENCES orgs(id) ON DELETE CASCADE,

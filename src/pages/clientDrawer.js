@@ -247,16 +247,35 @@ export async function ClientDrawer({ orgId, call, open = (o) => o.url, onChange 
         WebDomains(web),
       ];
     }
+    /** The custom domain workflow for one domain: what Dashi sees ticks itself, the rest you tick (the runbook's twelve steps). */
+    function Checklist(d) {
+      const c = d.checklist;
+      if (!c) return null;
+      return h('details', { class: 'cr-steps', open: !c.finished },
+        h('summary', {}, `Checklist: ${c.done} of ${c.of}`, c.finished ? ' ✓' : ''),
+        h('ol', {}, c.steps.map((s) => h('li', { class: `${s.done ? 'done' : ''}${s.optional ? ' optional' : ''}${c.next === s.id ? ' next' : ''}` },
+          h('label', { title: s.help ?? '' },
+            h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', checked: s.done, disabled: !!s.auto,
+              'aria-label': s.label, onchange: (e) => save(() => call('POST', `/api/admin/domains/${d.host}/steps`, { step: s.id, done: e.target.checked }), () => show()) }),
+            h('span', {}, s.label, s.optional ? h('em', {}, ' (if needed)') : null)),
+          h('small', { class: 'muted' }, s.auto ? 'Dashi' : s.done ? [s.by, s.at ? new Date(s.at).toLocaleDateString() : ''].filter(Boolean).join(' · ') : s.who),
+          s.help && c.next === s.id ? h('p', { class: 'small muted' }, s.help) : null))));
+    }
     function WebDomains(web) {
       const host = h('input', { class: 'input input-sm', placeholder: 'www.theirorg.ca', 'aria-label': 'A domain for their site' });
       return h('div', { class: 'cr-section' },
         h('h3', {}, 'Web domains'),
         h('p', { class: 'muted small' }, web.allowed ? `Their own addresses for Dashi. Each points at ${web.target}.` : `Their plan doesn’t include their own domain. You can still add one for a custom client; it points at ${web.target}.`),
         web.domains.length ? h('ul', { class: 'cr-domains' }, web.domains.map((d) => h('li', {},
-          h('div', {}, h('strong', {}, d.host), ' ', chip(d.status, d.status === 'active' ? '#2f7d4f' : '#c7902a'), d.primary ? chip('primary', '#3d6b8f') : null,
+          h('div', {}, h('strong', {}, d.host), ' ', chip(d.status, d.status === 'active' ? '#2f7d4f' : '#c7902a'), d.primary ? chip(d.status === 'active' ? 'main address' : 'main address, once live', '#3d6b8f') : null,
+            d.status === 'active' ? chip(d.httpsAt ? 'HTTPS ✓' : d.cert === 'requested' || d.cert === 'pending' ? 'certificate pending' : 'HTTPS not checked', d.httpsAt ? '#2f7d4f' : '#c7902a') : null,
             d.note ? h('p', { class: 'small muted' }, d.note) : null,
-            d.records.length ? h('table', { class: 'table table-xs cr-dns' }, h('tbody', {}, d.records.map((r) => h('tr', {}, h('td', {}, r.type), h('td', {}, h('code', {}, r.name)), h('td', {}, h('code', {}, r.value)))))) : null),
+            d.httpsNote ? h('p', { class: 'small muted' }, d.httpsNote) : null,
+            d.records.length ? h('table', { class: 'table table-xs cr-dns' }, h('tbody', {}, d.records.map((r) => h('tr', {}, h('td', {}, r.type), h('td', {}, h('code', {}, r.name)), h('td', {}, h('code', {}, r.value)))))) : null,
+            Checklist(d)),
           h('div', { class: 'row-actions' },
+            d.status === 'active' ? h('button', { type: 'button', class: 'btn btn-xs', title: 'Visit the domain over HTTPS and check the certificate', onclick: () => save(() => call('POST', `/api/admin/domains/${d.host}/https`), () => show()) }, 'Check HTTPS') : null,
+            d.status === 'active' && !d.primary ? h('button', { type: 'button', class: 'btn btn-xs btn-ghost', onclick: () => save(() => call('POST', `/api/admin/domains/${d.host}/primary`), () => show()) }, 'Make main') : null,
             d.status !== 'active' ? h('button', { type: 'button', class: 'btn btn-xs', onclick: () => show(() => call('POST', `/api/admin/domains/${d.host}/check`).then(() => call('GET', `/api/admin/orgs/${orgId}/mail`))) }, 'Check') : null,
             d.status !== 'active' ? h('button', { type: 'button', class: 'btn btn-xs btn-ghost', title: 'Switch it on without the DNS check', onclick: () => save(() => call('POST', `/api/admin/domains/${d.host}/activate`), () => show()) }, 'Switch on') : null,
             h('button', { type: 'button', class: 'btn btn-xs btn-ghost btn-error', onclick: async () => {

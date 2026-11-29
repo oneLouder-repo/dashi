@@ -210,6 +210,8 @@ Orgs on the Custom plan can use their own address, such as `www.northshorehousin
 
 The platform admin sees each org's domains and their state on the admin page, and can switch one on without the DNS check.
 
+In a client record (**Email and domains**), each domain carries the workflow as a **checklist**: intake, lowering the TTL, the proof record, going live, HTTPS, the main address, optional email and redirects, and closing out. Steps Dashi can see tick themselves; you tick the rest, and Dashi keeps who and when. **Check HTTPS** visits the domain and confirms it reaches this platform with a valid certificate (and, on Fly, asks whether the certificate is issued). Removing a domain also removes its Fly certificate. Every domain change goes in the billing log as a **Domain** entry.
+
 ### Document library
 
 Uploaded documents are checked by their first bytes as well as their name, so a web page renamed `.pdf` is refused. PDFs, images, audio and plain text open in the browser; everything else downloads. The doc editor is [Toast UI Editor](https://ui.toast.com/tui-editor) 3.2.2 (MIT), kept in `vendor/toastui/` so the site loads no scripts from elsewhere. Exports to PDF, Word, OpenDocument, HTML and Markdown are made in the browser by `src/core/`.
