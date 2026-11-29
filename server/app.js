@@ -543,7 +543,7 @@ export function createApp(db, options = {}) {
     }
     return json(res, 200, { ok: true });
   }
-  const domains = domainRoutes({ q, planOf: orgPlan, announce: (...x) => announce(...x), resolver: options.resolver });
+  const domains = domainRoutes({ q, planOf: orgPlan, announce: (...x) => announce(...x), resolver: options.resolver, log: (entry) => billingLog(entry), ...(options.fetcher ? { fetcher: options.fetcher } : {}), ...(options.certs ? { certs: options.certs } : {}) });
   setInterval(() => domains.sweep().catch(() => {}), 3600_000).unref();
   uploads.sweep();
   setInterval(uploads.sweep, 3600_000).unref();
@@ -1283,7 +1283,7 @@ export function createApp(db, options = {}) {
         const why = slugProblem(slug, url.searchParams.get('org'));
         return json(res, 200, { slug, ok: !why, why, host: slug && !why ? orgHost(slug) : null });
       }
-      if ((path.startsWith('/api/admin/domains') || /^\/api\/admin\/orgs\/[\w-]+\/domains$/.test(path)) && (await domains.admin(req, res, path)) !== false) return;
+      if ((path.startsWith('/api/admin/domains') || /^\/api\/admin\/orgs\/[\w-]+\/domains$/.test(path)) && (await domains.admin(req, res, path, a)) !== false) return;
       if (path === '/api/admin/site' && method === 'PUT') {
         const body = await readJson(req, 200_000);
         if (!body || typeof body !== 'object') throw new HttpError(400, 'Not the site’s words');
