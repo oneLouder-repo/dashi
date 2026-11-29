@@ -28,6 +28,7 @@
 .shell-menu { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius-box); width: 270px; margin-top: 6px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.14); max-height: 70vh; overflow: auto; flex-wrap: nowrap; }
 .shell-menu .menu-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
 .shell-menu button, .shell-menu a { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; }
+.avatar-initials { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--avatar-ring, currentColor) 35%, transparent); letter-spacing: 0.02em; }
 .avatar-initials, .logo-initials { display: inline-grid; place-items: center; flex: none; border-radius: 50%; background: var(--accent-soft); color: color-mix(in oklab, var(--accent) 78%, #000); font-weight: 700; }
 .logo-initials { border-radius: var(--radius-field); background: var(--color-base-100); color: var(--ink); }
 .avatar-img { flex: none; border-radius: 50%; object-fit: cover; }
@@ -1692,7 +1693,8 @@ select.plan-select { min-width: 112px; padding-inline-end: 28px; background-posi
 .me-hero-main { display: grid; grid-template-columns: auto 1fr auto; gap: 24px; align-items: center; }
 @media (max-width: 760px) { .me-hero-main { grid-template-columns: 1fr; justify-items: start; } }
 .me-avatar { position: relative; display: block; border-radius: 50%; cursor: pointer; box-shadow: 0 0 0 5px var(--color-base-100), 0 8px 24px rgb(20 22 30 / 0.12); }
-.me-avatar .avatar-img, .me-avatar .avatar-initials { display: block; }
+.me-avatar .avatar-img { display: block; }
+.me-avatar .avatar-initials { display: grid; }
 .me-avatar-edit { position: absolute; inset: auto 0 0 0; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 6px 0 9px; border-radius: 0 0 999px 999px; background: rgb(20 22 30 / 0.55); color: #fff; font-size: 11.5px; font-weight: 700; opacity: 0; transition: opacity 120ms; }
 .me-avatar:hover .me-avatar-edit, .me-avatar:focus-within .me-avatar-edit { opacity: 1; }
 .me-id { min-width: 0; }

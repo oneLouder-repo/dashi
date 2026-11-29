@@ -66,11 +66,11 @@ function people(r, spec, sector, existing = {}) {
       id, name, title, roleId,
       teamIds: teamIds.length ? r.some(teamIds, r.chance(0.2) ? 2 : 1) : [],
       interests: [], email: `${first}.${last}@${spec.domain}`,
-      avatar: r.chance(0.78) ? portrait(r) : null,
+      avatar: r.chance(0.78) ? portrait(r, name) : null,
     };
   }
   // Existing staff get pictures too (most of them).
-  for (const s of Object.values(staff)) if (!s.avatar && r.chance(0.7)) s.avatar = portrait(r);
+  for (const s of Object.values(staff)) if (!s.avatar && r.chance(0.7)) s.avatar = portrait(r, s.name);
   return { staff, teams };
 }
 

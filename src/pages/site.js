@@ -235,6 +235,8 @@ function render() {
   const navLink = (key, href, label) => h('a', { href, 'aria-current': current === key ? 'page' : null }, label);
   const look = designOf(site, { station: onStation ? pod.station : null });
   const isHome = body?.classList?.contains('site-home') || body?.classList?.contains('portal-home');
+  // The Nordic hero enters once per page load; later redraws (live data, a designer's change) stay still.
+  if (!entered) { entered = true; document.body.classList.add('nd-enter'); setTimeout(() => document.body.classList.remove('nd-enter'), 1200); }
   document.body.classList.add(`tpl-${look.template}`, `col-${look.collection}`, `look-hero-${look.hero}`, `look-type-${look.type}`, `head-${look.header}`, ...(isHome ? ['is-home'] : []), ...(portal ? ['site-portal'] : []), ...(params().frame === '1' ? ['site-framed'] : []));
   // Inner pages wear a slim strip of the banner under the header.
   const strip = !isHome && !body?.classList?.contains('station-home') && site && !(portal && !staffView) ? Masthead({ ...look.masthead, height: 's' }, { cls: 'site-strip' }) : null;
@@ -354,6 +356,7 @@ function PlanView(pd) {
 }
 
 let artTiles = false;
+let entered = false;
 const TILE_ART = ['contours', 'hills', 'tide', 'canopy', 'river', 'prairie'];
 function NewsList(articles) {
   if (!articles.length) return h('p', { class: 'empty' }, 'No news yet.');

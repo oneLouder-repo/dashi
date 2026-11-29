@@ -21,6 +21,7 @@ import { migratePages, slugify } from '../pages.js';
 import { mapEntry, mapDocName } from '../maps.js';
 import { createMap, ops, applyOp } from '../../core/ops.js';
 import { blankLibrary, blankMeta, migrateBib } from '../library.js';
+import { actuaFigjamMap, FIGJAM_MAP_ENTRY } from './actuaFigjam.js';
 
 /**
  * Actua's palette. Approximate: Actua's logo is cobalt (its logo files are
@@ -540,8 +541,9 @@ export function actuaDocs() {
     org: actuaOrg(),
     strategy,
     studio: actuaStudio(strategy),
-    maps: { maps: { 'map-actua-ai': mapEntry({ id: 'map-actua-ai', title: 'Actua AI literacy ecosystem', description: 'Who shapes youth AI literacy in Canada, and how they relate to Actua. Speculative links are marked.', ownerId: 'a-research', memberIds: ['a-ceo', 'a-vpo', 'a-vpd', 'a-ai', 'a-advisor'] }) } },
+    maps: { maps: { 'map-actua-ai': mapEntry({ id: 'map-actua-ai', title: 'Actua AI literacy ecosystem', description: 'Who shapes youth AI literacy in Canada, and how they relate to Actua. Speculative links are marked.', ownerId: 'a-research', memberIds: ['a-ceo', 'a-vpo', 'a-vpd', 'a-ai', 'a-advisor'] }), [FIGJAM_MAP_ENTRY.id]: mapEntry(FIGJAM_MAP_ENTRY) } },
     [mapDocName('map-actua-ai')]: map,
+    [mapDocName(FIGJAM_MAP_ENTRY.id)]: actuaFigjamMap(),
     library: actuaLibrary(),
     pages: actuaPages(),
     data: { id: 'data-actua-ai', series: {} },

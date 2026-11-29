@@ -23,6 +23,8 @@ import { addKestrelStories, kestrelCommunityDoc } from './kestrelStories.js';
 import { migrateAssets, blankAssets } from '../assetHub.js';
 import { seedPlanDocs } from '../plandocs.js';
 import { actuaDocs } from './actua.js';
+import { actuaFigjamMap, FIGJAM_MAP_ENTRY } from './actuaFigjam.js';
+import { mapEntry, mapDocName } from '../maps.js';
 import { kestrelBundle } from './kestrel.js';
 import { coalitionDocs } from './coalition.js';
 import { HALCYON_CLIENTS, HALCYON_LINKS } from './halcyon.js';
@@ -92,6 +94,12 @@ export const CLIENT_TOPUPS = [
     const mobilize = read('mobilize');
     if (!mobilize || !Object.keys(mobilize.objects ?? {}).length) return {};
     return { mobilize: addStage2(mobilize, read('strategy')) };
+  } },
+  // The FigJam board from Actua's mapping sessions, rebuilt as a second map beside the AI literacy one.
+  { id: 'a04-actua-figjam', org: 'org-actua-ai', label: 'mapping sessions board', run: (read) => {
+    const index = read('maps') ?? { maps: {} };
+    if (index.maps?.[FIGJAM_MAP_ENTRY.id]) return {};
+    return { maps: { ...index, maps: { ...index.maps, [FIGJAM_MAP_ENTRY.id]: mapEntry(FIGJAM_MAP_ENTRY) } }, [mapDocName(FIGJAM_MAP_ENTRY.id)]: actuaFigjamMap() };
   } },
   { id: 'a06-mobilize-academic', org: 'org-actua-ai', label: 'Mobilize academic stream (example calls)', run: (read) => {
     const mobilize = read('mobilize');

@@ -1,6 +1,9 @@
 import { h } from '../ui/dom.js';
 import { Wordmark } from '../ui/Wordmark.js';
 import { initials } from '../platform/org.js';
+import { monogramColours } from '../ui/avatars.js';
+
+const monogramStyle = (name, size) => { const c = monogramColours(name); return `width:${size}px;height:${size}px;font-size:${Math.round(size * 0.38)}px;background:${c.bg};color:${c.fg};--avatar-ring:${c.ring}`; };
 
 /**
  * Sign in to the hosted platform: with Google, with an email and password,
@@ -97,7 +100,7 @@ function DevLogin(options, next) {
       const res = await post('/api/auth/dev', { userId: u.id });
       if (res.ok) location.assign(next);
     } },
-      h('span', { class: 'avatar-initials', 'aria-hidden': 'true', style: 'width:30px;height:30px;font-size:12px' }, initials(u.name)),
+      h('span', { class: 'avatar-initials', 'aria-hidden': 'true', style: monogramStyle(u.name, 30) }, initials(u.name)),
       h('span', {}, h('strong', {}, u.name, u.isSuper && h('span', { class: 'badge badge-sm badge-primary', style: 'margin-left:6px' }, 'platform admin'),
         role && h('span', { class: 'badge badge-sm badge-ghost', style: 'margin-left:6px' }, role)),
         h('small', {}, [u.email, ...((u.orgs ?? []).length > 1 ? u.orgs : [])].join(' · ')))));
