@@ -7,8 +7,17 @@
  * Tests and local runs without a key keep the mock: set AI_ENGINE=mock to
  * force it; NODE_ENV=test and node --test always use it.
  */
-import Anthropic from '@anthropic-ai/sdk';
 import { CLAUDE_MODEL, PRICES } from '../src/ai/proxy.js';
+
+// The SDK loads when the first real call is made, never at start-up: a server missing it still boots,
+// and each call fails with a plain reason instead.
+let sdk = null;
+async function anthropic() {
+  if (!sdk) {
+    try { sdk = (await import('@anthropic-ai/sdk')).default; } catch { const err = new Error('The Claude SDK isn’t installed on this server'); err.name = 'SdkMissing'; throw err; }
+  }
+  return sdk;
+}
 
 /** What Claude is told about where it is. Short and stable, so it stays cacheable. */
 export const SYSTEM = [
@@ -23,13 +32,14 @@ export const realEngineAllowed = () => process.env.NODE_ENV !== 'test' && !proce
 
 /** @param {string} apiKey @param {string} [model] */
 export function claudeEngine(apiKey, model = CLAUDE_MODEL) {
-  const client = new Anthropic({ apiKey, timeout: 90_000, maxRetries: 2 });
+  let client = null;
   return {
     id: 'claude',
     label: PRICES[model]?.label ?? 'Claude',
     mocked: false,
     /** @param {string} prompt @param {{ task?: string, purpose?: string }} [opts] */
     async reply(prompt, { task = 'ask', purpose = '' } = {}) {
+      if (!client) { const Anthropic = await anthropic(); client = new Anthropic({ apiKey, timeout: 90_000, maxRetries: 2 }); }
       const r = await client.messages.create({
         model,
         max_tokens: 4000,
@@ -44,6 +54,7 @@ export function claudeEngine(apiKey, model = CLAUDE_MODEL) {
 
 /** A plain-words reason for a failed call, never the key or the raw error body. */
 export function whyFailed(err) {
+  if (err?.name === 'SdkMissing') return 'Dashi’s server is missing the Claude library. Redeploy with its dependencies installed (npm ci).';
   const status = err?.status ?? 0;
   if (status === 401) return 'Claude refused the key. Check it in Platform admin › AI and keys.';
   if (status === 403) return 'The key isn’t allowed to use this model, or its workspace is restricted.';
