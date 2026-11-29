@@ -33,7 +33,11 @@ export const BILLING_DEFAULTS = {
   taxRate: 13,
   /** The business number on receipts and invoices (required in Canada for invoices over $30). */
   taxNumber: '',
-  /** 'automatic' (Stripe Tax) or 'fixed' (one inclusive tax rate, taxRateId). */
+  /**
+   * 'automatic' (Stripe Tax), 'fixed' (one inclusive tax rate, taxRateId), or
+   * 'managed' (Stripe Managed Payments: Stripe is the merchant of record and
+   * handles sales tax itself, for an extra fee).
+   */
   taxMode: 'automatic',
   taxRateId: '',
   trialDays: 14,
@@ -83,12 +87,21 @@ export function form(params, prefix = '', out = new URLSearchParams()) {
   return out;
 }
 
+/** The API version for most calls (the shapes the webhook code reads). */
+export const STRIPE_VERSION = '2024-06-20';
+/**
+ * Checkout sessions use a newer version: accounts with Managed Payments
+ * switched on refuse sessions made with an older one, and only this version
+ * lets Dashi say per session whether Managed Payments is on.
+ */
+export const CHECKOUT_VERSION = '2026-04-22.dahlia';
+
 /** One call to Stripe's API. Throws with Stripe's own message when it says no. */
-export async function stripe(path, params = null, { method = params ? 'POST' : 'GET', fetcher = fetch, key = config.stripe.secretKey } = {}) {
+export async function stripe(path, params = null, { method = params ? 'POST' : 'GET', fetcher = fetch, key = config.stripe.secretKey, version = STRIPE_VERSION } = {}) {
   if (!stripeReady(key)) throw new Error('Stripe isn’t connected: add the secret key in Payments, or set STRIPE_SECRET_KEY');
   const res = await fetcher(`https://api.stripe.com/v1/${path}`, {
     method,
-    headers: { authorization: `Bearer ${key}`, 'content-type': 'application/x-www-form-urlencoded', 'stripe-version': '2024-06-20' },
+    headers: { authorization: `Bearer ${key}`, 'content-type': 'application/x-www-form-urlencoded', 'stripe-version': version },
     body: params && method !== 'GET' ? form(params).toString() : undefined,
     signal: AbortSignal.timeout(15_000),
   });
@@ -189,17 +202,19 @@ export function checkoutParams({ settings, org, billing, user, plan, interval, r
   const alpha = !!(billing.alphaSupporter && settings.alphaCoupon);
   const grassroots = !alpha && !!(billing.grassroots?.declared && settings.grassrootsCoupon && grassrootsPlans.includes(plan));
   const coupon = alpha ? settings.alphaCoupon : grassroots ? settings.grassrootsCoupon : null;
+  // With Managed Payments, Stripe owns tax, the address and tax ids, and refuses those params.
+  const managed = settings.taxMode === 'managed';
   return {
     mode: 'subscription',
     line_items: [{ price, quantity: 1, ...(settings.taxMode === 'fixed' && settings.taxRateId && { tax_rates: [settings.taxRateId] }) }],
-    ...(billing.customerId ? { customer: billing.customerId, customer_update: { address: 'auto', name: 'auto' } } : { customer_email: user.email }),
+    ...(billing.customerId ? { customer: billing.customerId, ...(!managed && { customer_update: { address: 'auto', name: 'auto' } }) } : { customer_email: user.email }),
     client_reference_id: org.id,
     ...(currency === 'usd' && { currency: 'usd' }),
     metadata: { org_id: org.id, plan, ...(grassroots && { grassroots: 'yes' }), ...(alpha && { alpha_supporter: 'yes' }) },
     subscription_data: { metadata: { org_id: org.id, plan }, ...(!billing.hadTrial && settings.trialDays > 0 && { trial_period_days: settings.trialDays }) },
+    managed_payments: { enabled: managed },
     ...(settings.taxMode === 'automatic' && { automatic_tax: { enabled: true } }),
-    tax_id_collection: { enabled: true },
-    billing_address_collection: 'required',
+    ...(!managed && { tax_id_collection: { enabled: true }, billing_address_collection: 'required' }),
     ...(coupon ? { discounts: [{ coupon }] } : { allow_promotion_codes: true }),
     success_url: returnUrl.includes('#') ? returnUrl.replace('#', '?paid=1#') : `${returnUrl}?paid=1`,
     cancel_url: returnUrl,

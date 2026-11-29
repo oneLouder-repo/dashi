@@ -64,7 +64,7 @@ import { docMode, orgHas, canUse } from '../src/platform/access.js';
 import { buildGraph, EXPORTS as GRAPH_EXPORTS } from '../src/platform/graph.js';
 import { cleanResponse, migrateFeedback } from '../src/platform/feedback.js';
 import { newSecret, checkCode, otpauthUrl } from './totp.js';
-import { billingSettings, stripeReady, stripeMode, stripe, verifySignature, eventChange, checkoutParams, BILLING_DEFAULTS, STRIPE_SECRETS, secretProblem, secretHint, syncReport, currentSubOf } from './billing.js';
+import { CHECKOUT_VERSION, billingSettings, stripeReady, stripeMode, stripe, verifySignature, eventChange, checkoutParams, BILLING_DEFAULTS, STRIPE_SECRETS, secretProblem, secretHint, syncReport, currentSubOf } from './billing.js';
 import { recordError, checkMailDns, mailDomain, litestreamStatus, serverHealth } from './ops.js';
 import { LEGAL_KINDS, COMPANY_DEFAULTS, versionsOf, currentVersion, fillLegal, publishLegal, dueFor, securityTxt } from '../src/platform/legal.js';
 import { mailEnabled } from './mail.js';
@@ -1198,7 +1198,7 @@ export function createApp(db, options = {}) {
         let params;
         try { params = checkoutParams({ settings, org: a.org, billing: own, user: a.user, plan, interval, returnUrl, currency: currency === 'usd' ? 'usd' : 'cad', grassrootsPlans: GRASSROOTS.plans }); } catch (err) { throw new HttpError(400, err.message); }
         try {
-          const session = await callStripe('checkout/sessions', params);
+          const session = await callStripe('checkout/sessions', params, { version: CHECKOUT_VERSION });
           return json(res, 200, { url: session.url });
         } catch (err) { throw new HttpError(502, `Stripe: ${err.message}`); }
       }
@@ -1646,7 +1646,7 @@ export function createApp(db, options = {}) {
           taxLabel: String(body?.taxLabel ?? cur.taxLabel).slice(0, 20),
           taxRate: Math.max(0, Math.min(30, Number(body?.taxRate ?? cur.taxRate) || 0)),
           taxNumber: String(body?.taxNumber ?? cur.taxNumber).slice(0, 40),
-          taxMode: body?.taxMode === 'fixed' ? 'fixed' : 'automatic',
+          taxMode: ['fixed', 'managed'].includes(body?.taxMode) ? body.taxMode : 'automatic',
           taxRateId: /^txr_\w+$/.test(body?.taxRateId ?? '') ? body.taxRateId : '',
           trialDays: Math.max(0, Math.min(90, Math.round(Number(body?.trialDays ?? cur.trialDays) || 0))),
           graceDays: Math.max(0, Math.min(60, Math.round(Number(body?.graceDays ?? cur.graceDays) || 0))),
