@@ -1,4 +1,5 @@
 import { HttpError, json, readJson } from './http.js';
+import { allowanceOf, costOf } from '../src/ai/proxy.js';
 import { scanPrompt, decide, heldOf, engineFor, resolveKey, keyLooksRight, hintOf, mayHaveOwnKey, keyModeLabel, KEY_MODES, REVIEW_DEFAULT, KEEP_DAYS_DEFAULT, MAX_PROMPT } from '../src/ai/proxy.js';
 
 /**
@@ -52,9 +53,17 @@ const word = (v, n) => String(v ?? '').replace(/[^\w-]/g, '').slice(0, n);
  * @param {{ q: any, now: () => string, newId: (p: string) => string, readDoc: (orgId: string, name: string) => any,
  *   mayAsk: (a: any) => boolean, mayReview: (a: any) => boolean, bump: (key: string, max: number) => void, audit?: Function,
  *   box: { seal: (v: any) => string, open: (s: string) => any }, envKey?: string, orgById: (id: string) => any,
- *   billingLog?: (entry: any) => void }} deps
+ *   billingLog?: (entry: any) => void, orgPlan?: (org: any) => any }} deps
  */
-export function aiRoutes({ q, now, newId, readDoc, mayAsk, mayReview, bump, audit = () => {}, box, envKey = '', orgById, billingLog = () => {} }) {
+export function aiRoutes({ q, now, newId, readDoc, mayAsk, mayReview, bump, audit = () => {}, box, envKey = '', orgById, billingLog = () => {}, orgPlan = () => ({ limits: {} }) }) {
+  /** Tokens this calendar month (UTC), answered requests only. */
+  const monthOf = (orgId) => q('SELECT COUNT(*) AS n, COALESCE(SUM(in_tok), 0) AS inTok, COALESCE(SUM(out_tok), 0) AS outTok FROM ai_requests WHERE org_id = ? AND status = ? AND answered_at >= ?').get(orgId, 'answered', `${now().slice(0, 7)}-01`);
+  /** One org's month against its allowance. */
+  const usageNow = (org, source) => {
+    const m = monthOf(org.id);
+    const used = m.inTok + m.outTok;
+    return { prompts: m.n, inTok: m.inTok, outTok: m.outTok, cost: costOf(m.inTok, m.outTok), ...allowanceOf({ used, allowanceK: orgPlan(org).limits?.aiTokensK, source }) };
+  };
   /* ---- keys ---- */
   const keyRow = (scope) => q('SELECT scope, hint, set_at, set_by FROM ai_keys WHERE scope = ?').get(scope);
   const setKey = (scope, key, who) => q(`INSERT INTO ai_keys (scope, sealed, hint, set_at, set_by) VALUES (?, ?, ?, ?, ?)
@@ -125,6 +134,8 @@ export function aiRoutes({ q, now, newId, readDoc, mayAsk, mayReview, bump, audi
       if (prompt.length > MAX_PROMPT) throw new HttpError(400, `Keep a prompt under ${MAX_PROMPT.toLocaleString('en')} characters`);
       const keyNow = orgAi(a.org).key;
       if (!keyNow.ok) throw new HttpError(403, keyNow.why);
+      const before = usageNow(a.org, keyNow.source);
+      if (before.level === 'stop') throw new HttpError(429, before.why);
       const settings = settingsOf(orgId);
       prune(orgId, settings.keepDays);
       const scan = scanPrompt(prompt, { staffNames: staffNames(orgId), held: heldOf(readDoc(orgId, 'mobilize')) });
@@ -137,7 +148,7 @@ export function aiRoutes({ q, now, newId, readDoc, mayAsk, mayReview, bump, audi
         JSON.stringify(scan.findings.map(({ id: fid, level, title, note }) => ({ id: fid, level, title, note }))),
         step === 'send' ? 'sending' : step === 'hold' ? 'held' : 'blocked', keyNow.source);
       if (step === 'send') await answer(get(orgId, id));
-      return json(res, step === 'send' ? 200 : 202, { request: view(get(orgId, id), a.user?.id), review: settings.review });
+      return json(res, step === 'send' ? 200 : 202, { request: view(get(orgId, id), a.user?.id), review: settings.review, usage: usageNow(a.org, keyNow.source) });
     }
 
     if (path === '/api/ai/requests' && method === 'GET') {
@@ -160,7 +171,12 @@ export function aiRoutes({ q, now, newId, readDoc, mayAsk, mayReview, bump, audi
       if (!row) throw new HttpError(404, 'No such request');
       if (row.status !== 'held') throw new HttpError(409, row.status === 'blocked' ? 'Held knowledge can’t be cleared here: only its holders can say yes.' : 'This prompt isn’t waiting for review');
       const body = await readJson(req, 10_000);
-      if (body?.decision === 'send' && !orgAi(a.org).key.ok) throw new HttpError(403, orgAi(a.org).key.why);
+      if (body?.decision === 'send') {
+        const k = orgAi(a.org).key;
+        if (!k.ok) throw new HttpError(403, k.why);
+        const u = usageNow(a.org, k.source);
+        if (u.level === 'stop') throw new HttpError(429, u.why);
+      }
       const decision = body?.decision === 'send' ? 'send' : body?.decision === 'decline' ? 'decline' : null;
       if (!decision) throw new HttpError(400, 'Choose send or decline');
       q('UPDATE ai_requests SET status = ?, reviewer = ?, reviewed_at = ?, note = ? WHERE id = ?').run(
@@ -177,7 +193,7 @@ export function aiRoutes({ q, now, newId, readDoc, mayAsk, mayReview, bump, audi
     }
     if (path === '/api/ai/settings' && method === 'GET') {
       const s = orgAi(a.org);
-      return json(res, 200, { ...s, mayAddOwn: a.canAdmin && s.eligible && s.allowOwn, review: settingsOf(orgId) });
+      return json(res, 200, { ...s, mayAddOwn: a.canAdmin && s.eligible && s.allowOwn, review: settingsOf(orgId), usage: usageNow(a.org, s.key.source) });
     }
     if (path === '/api/ai/key' && (method === 'PUT' || method === 'DELETE')) {
       const s = orgAi(a.org);
@@ -203,8 +219,7 @@ export function aiRoutes({ q, now, newId, readDoc, mayAsk, mayReview, bump, audi
   async function admin(req, res, a, path) {
     const method = req.method;
     if (path === '/api/admin/ai' && method === 'GET') {
-      const orgs = q('SELECT * FROM orgs ORDER BY name').all().map((o) => ({ id: o.id, name: o.name, plan: o.plan, ...orgAi(o),
-        month: q("SELECT COUNT(*) AS n, COALESCE(SUM(in_tok + out_tok), 0) AS tok FROM ai_requests WHERE org_id = ? AND at >= ?").get(o.id, `${now().slice(0, 7)}-01`) }));
+      const orgs = q('SELECT * FROM orgs ORDER BY name').all().map((o) => { const s = orgAi(o); const u = usageNow(o, s.key.source); return { id: o.id, name: o.name, plan: o.plan, ...s, usage: u, month: { n: u.prompts, tok: u.inTok + u.outTok } }; });
       return json(res, 200, { platform: platform(), orgs, modes: KEY_MODES });
     }
     if (path === '/api/admin/ai' && method === 'PUT') {
@@ -224,7 +239,7 @@ export function aiRoutes({ q, now, newId, readDoc, mayAsk, mayReview, bump, audi
     if (!m) return false;
     const org = orgById(m[1]);
     if (!org) throw new HttpError(404, 'No such organisation');
-    if (method === 'GET') return json(res, 200, { ...orgAi(org), platform: platform(), modes: KEY_MODES });
+    if (method === 'GET') { const s = orgAi(org); return json(res, 200, { ...s, usage: usageNow(org, s.key.source), platform: platform(), modes: KEY_MODES }); }
     if (method === 'PUT') {
       const before = orgAi(org);
       const body = await readJson(req, 10_000);

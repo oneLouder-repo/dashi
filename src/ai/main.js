@@ -13,7 +13,7 @@ import { AI_TOOLS } from '../platform/pluginRegistry.js';
 import { uid } from '../core/ops.js';
 import { checkPrompt, LEVELS } from './literacy.js';
 import { ask, requests as listRequests, review as reviewRequest } from './ask.js';
-import { STATUS_LABELS, REVIEW_DEFAULT, KEEP_DAYS_DEFAULT, KEY_MODES } from './proxy.js';
+import { STATUS_LABELS, REVIEW_DEFAULT, KEEP_DAYS_DEFAULT, KEY_MODES, costOf } from './proxy.js';
 
 /**
  * AI (alpha 0.4, experimental): one home for AI at an organisation, where
@@ -147,10 +147,11 @@ function Check() {
     btn.disabled = true;
     answer.replaceChildren(h('p', { class: 'muted' }, 'Checking on the server…'));
     try {
-      const { request } = await ask({ prompt: draft.text.trim(), purpose: draft.purpose.trim(), plugin: 'ai' });
+      const { request, usage } = await ask({ prompt: draft.text.trim(), purpose: draft.purpose.trim(), plugin: 'ai' });
       proxy.list = [request, ...(proxy.list ?? [])];
       lastAnswer = request;
-      answer.replaceChildren(Answer(request));
+      if (keyState) keyState.usage = usage;
+      answer.replaceChildren(Answer(request), usage?.level === 'warn' ? h('p', { class: 'ai-warn small' }, icon('warn', 13), ' ', usage.why) : null);
     } catch (e) {
       answer.replaceChildren(h('p', { class: 'ai-err' }, e.message));
     }
@@ -190,7 +191,7 @@ function Answer(r) {
   return h('div', { class: `ai-answer st-${r.status}` },
     h('div', { class: 'ai-answer-head' }, h('b', {}, head[0]), r.engine?.includes('mocked') && h('span', { class: 'ai-chip' }, 'Mocked'), h('span', { class: 'muted small' }, head[1])),
     r.reply && h('pre', { class: 'ai-reply' }, r.reply),
-    r.usage?.inTok > 0 && h('p', { class: 'muted small' }, `About ${r.usage.inTok + r.usage.outTok} tokens (${r.usage.inTok} in, ${r.usage.outTok} out).`));
+    r.usage?.inTok > 0 && h('p', { class: 'muted small' }, `About ${r.usage.inTok + r.usage.outTok} tokens (${r.usage.inTok} in, ${r.usage.outTok} out), roughly US$${costOf(r.usage.inTok, r.usage.outTok).toFixed(4)} on Claude.`));
 }
 function ProxyRow(r) {
   return h('li', { class: `ai-row lv-${r.level}` },
@@ -316,6 +317,7 @@ function Keys() {
           h('span', { class: `badge ${st.key.ok ? 'badge-success' : 'badge-ghost'} badge-soft` }, !st.key.ok ? 'No AI now' : 'Mock answers for now')),
         (st.key.why || !st.key.ok) && h('p', { class: 'muted small' }, st.key.why),
         st.hasKey && h('p', { class: 'muted small' }, `A key ending …${st.hint} is in place.`)),
+      Usage(st.usage),
       st.mayAddOwn && h('form', { class: 'panel', onsubmit: (e) => { e.preventDefault(); if (key.value.trim()) put('PUT', { key: key.value.trim() }); } },
         h('h3', {}, st.mode === 'own' ? 'Replace your own key' : 'Use your own Claude key'),
         h('p', { class: 'muted small' }, 'From your Anthropic Console. Set a monthly spend limit there too. Prompts then go on your own bill.'),
@@ -326,6 +328,17 @@ function Keys() {
   if (keyState) draw(keyState);
   askApi('GET', '/api/ai/settings').then(draw, (e) => box.replaceChildren(h('p', { class: 'ai-err' }, e.message)));
   return box;
+}
+/** This month's AI use, against the plan's allowance where one applies. */
+function Usage(u) {
+  if (!u) return null;
+  const tok = u.used ?? u.inTok + u.outTok;
+  return h('section', { class: 'panel ai-usage' },
+    h('h3', {}, 'This month'),
+    h('p', {}, h('strong', {}, String(u.prompts)), ' prompts answered · ', h('strong', {}, tok.toLocaleString()), ' tokens', u.capped && u.allowance ? ` of ${u.allowance.toLocaleString()}` : ''),
+    u.capped && u.allowance > 0 && h('div', { class: `ai-meter lv-${u.level === 'stop' ? 'stop' : u.level === 'warn' ? 'care' : 'ok'}`, role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(u.pct), 'aria-label': 'AI allowance used' }, h('span', { style: `width:${u.pct}%` })),
+    u.why && h('p', { class: u.level === 'stop' ? 'ai-err' : 'ai-warn small' }, u.why),
+    !u.capped && h('p', { class: 'muted small' }, 'Your own or turnkey key has its own spend limit at Anthropic, so Dashi doesn’t cap it.'));
 }
 async function askApi(method, url, body) {
   const res = await fetch(url, { method, headers: { 'content-type': 'application/json', 'x-toolbox': '1' }, body: body && JSON.stringify(body) });

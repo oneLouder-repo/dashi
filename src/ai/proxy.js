@@ -59,6 +59,38 @@ export function decide(scan, review = REVIEW_DEFAULT) {
   return 'send';
 }
 
+/**
+ * Claude's prices in US dollars per million tokens (Anthropic's list prices,
+ * checked 2026-11-29). The proxy will use CLAUDE_MODEL once it calls Claude.
+ */
+export const CLAUDE_MODEL = 'claude-opus-5-5';
+export const PRICES = {
+  'claude-opus-5-5': { label: 'Claude Opus 5.5', in: 4, out: 20 },
+  'claude-sonnet-5-5': { label: 'Claude Sonnet 5.5', in: 2, out: 10 },
+  'claude-haiku-5-5': { label: 'Claude Haiku 5.5', in: 0.1, out: 0.5 },
+};
+/** What tokens would cost on a model, in US dollars. */
+export function costOf(inTok, outTok, model = CLAUDE_MODEL) {
+  const p = PRICES[model] ?? PRICES[CLAUDE_MODEL];
+  return ((inTok || 0) * p.in + (outTok || 0) * p.out) / 1e6;
+}
+
+/**
+ * This month's use against the plan's AI allowance (aiTokensK, thousands of
+ * tokens). Only the platform key is capped by Dashi: a turnkey or own key has
+ * its own spend limit in the Anthropic Console.
+ *   level 'ok' | 'warn' (80% or more) | 'stop' (all used, or no allowance)
+ * @param {{ used: number, allowanceK: number | null | undefined, source: string | null }} s
+ */
+export function allowanceOf({ used = 0, allowanceK, source }) {
+  if (source !== 'platform' || allowanceK == null) return { capped: false, used, allowance: null, pct: null, level: 'ok', why: '' };
+  const allowance = Math.max(0, allowanceK) * 1000;
+  if (!allowance) return { capped: true, used, allowance, pct: 100, level: 'stop', why: 'Your plan doesn’t include AI on Dashi’s key. An upgrade, or a turnkey key, switches it on.' };
+  const pct = Math.min(100, Math.round((used / allowance) * 100));
+  if (used >= allowance) return { capped: true, used, allowance, pct, level: 'stop', why: 'This month’s AI allowance is used up. It starts again on the 1st, or ask about more.' };
+  return { capped: true, used, allowance, pct, level: pct >= 80 ? 'warn' : 'ok', why: pct >= 80 ? `${pct}% of this month’s AI allowance is used.` : '' };
+}
+
 /** A rough count: four characters a token. */
 export const tokensOf = (s) => Math.ceil(String(s ?? '').length / 4);
 
