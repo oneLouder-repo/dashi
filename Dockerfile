@@ -1,4 +1,4 @@
-# Dashi in a container: no dependencies to install, just Node and the code.
+# Dashi in a container: Node, the code, and its one runtime dependency (the Claude SDK).
 #   docker build -t dashi . && docker run -p 8080:8080 -v dashi-data:/data -e BASE_DOMAIN=localhost dashi
 # Fly.io builds this with `fly deploy` (see fly.toml and DEPLOY.md).
 FROM node:22-slim
@@ -18,6 +18,9 @@ ADD https://github.com/benbjohnson/litestream/releases/download/v${LITESTREAM_VE
 RUN tar -C /usr/local/bin -xzf /tmp/litestream.tar.gz && rm /tmp/litestream.tar.gz && litestream version
 
 WORKDIR /app
+# Production dependencies first, so this layer is cached between deploys that don't change them.
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
 COPY . .
 RUN mkdir -p /data && chown node:node /data && chmod +x deploy/start.sh
 
