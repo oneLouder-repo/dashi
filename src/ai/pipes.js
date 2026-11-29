@@ -26,6 +26,10 @@ export const PIPE_PACKS = [
   { id: 'clinic-practice', label: 'Clinic words (Example)' },
   { id: 'hl7-fhir-r4', label: 'HL7 FHIR R4 resources' },
   { id: 'school-practice', label: 'School words (Example)' },
+  { id: 'small-business', label: 'Small business words (Example)' },
+  { id: 'fibo-slice', label: 'FIBO finance and business terms' },
+  { id: 'nonprofit-practice', label: 'Non-profit words (Example)' },
+  { id: 'municipal-practice', label: 'Municipal words (Example)' },
   { id: 'case-badges', label: 'CASE and Open Badges' },
 ];
 

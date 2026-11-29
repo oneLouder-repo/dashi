@@ -172,6 +172,7 @@ const tool = (key, name, vendor, dataHome, status) => ({ key, doc: R, collection
 export const VOCAB_NAMES = {
   'dpv-pd': 'W3C DPV (personal data)', 'law-practice': 'Law office words', 'sali-lmss': 'SALI LMSS', cuad: 'CUAD clause types', legalruleml: 'LegalRuleML',
   'school-practice': 'School words', 'case-badges': 'CASE and Open Badges',
+  'small-business': 'Small business words', 'fibo-slice': 'FIBO (finance and business)', 'fibo-full': 'FIBO, whole', 'nonprofit-practice': 'Non-profit words', 'municipal-practice': 'Municipal words',
   'clinic-practice': 'Clinic words', 'hl7-fhir-r4': 'HL7 FHIR R4', loinc: 'LOINC', 'icd-10-ca': 'ICD-10-CA (your licence)', 'snomed-ct': 'SNOMED CT (your licence)',
 };
 
@@ -287,13 +288,152 @@ export const EDUCATION = {
   ],
 };
 
+/**
+ * Small business: a shop, a trade or a service business with a handful of
+ * staff. Built from the small business words and a slice of FIBO (who a
+ * business is, its agreements, the money side). Not tax, accounting or legal
+ * advice: an accountant, a lawyer and the CRA's guidance come first.
+ */
+export const SMALL_BUSINESS = {
+  id: 'small-business', version: '1.0', name: 'Small business', sector: 'Business', example: true, plans: SECTOR_PLANS,
+  summary: 'For a shop, a trade or a service business: card and bank details never sent, payroll and staff records kept in their files, tax and contracts checked by your accountant or lawyer, decisions about customers and applicants left to people, plus starter prompts for posts, quotes and cash-flow scenarios.',
+  licence: 'Example, written for Dashi (CC BY 4.0); FIBO terms from the EDM Council (MIT)',
+  sources: [
+    { label: 'EDM Council FIBO', url: 'https://spec.edmcouncil.org/fibo/' },
+    { label: 'W3C DPV', url: 'https://w3id.org/dpv' },
+  ],
+  vocabularies: ['small-business', 'fibo-slice', 'dpv-pd'],
+  items: [
+    principle('principle-customers', 'Customers trust us with their details', 'Customers’ card numbers, bank details and contact lists never go into an AI tool.', 'One leak can cost us the customers we worked hardest to keep.'),
+    principle('principle-owner', 'A person signs for the money', 'AI can sketch numbers and drafts. Prices, quotes, taxes, loans and contracts are checked and signed by the owner, with an accountant or a lawyer when it matters.', 'The business answers for every number it sends out.'),
+    principle('principle-fair', 'People decide about people', 'We don’t let AI decide who gets hired, who gets credit or which customer gets turned away.', 'Those decisions have to be fair, and we have to be able to explain them.'),
+    rule('rule-cards', 'Customer card or bank details', 'Red: not here', 'Never. They stay in the payment system.', ['card number', 'credit card number', 'cvv', 'bank details', 'account number', 'transit number']),
+    rule('rule-staff', 'Payroll and staff records', 'Red: not here', 'Never. Pay, SIN and performance records stay in payroll and HR files.', ['pay stub', 'payroll for', 'record of employment', 'performance review of', 'disciplinary letter', 'termination letter for']),
+    rule('rule-people-decisions', 'Deciding about applicants, customers or credit', 'Red: not here', 'A person decides, and can say why. AI may help write the job posting or the policy.', ['screen applicants', 'rank the applicants', 'which candidate', 'approve credit for', 'refuse service to']),
+    rule('rule-customer-list', 'Customer lists and order history', 'Amber: with care', 'Take names, emails and phone numbers out first, or use totals only.', ['customer list', 'mailing list', 'crm export', 'order history', 'loyalty list'], ['Totals', 'Placeholders']),
+    rule('rule-tax', 'Tax, payroll deductions and accounting questions', 'Amber: with care', 'Use the answer as a starting point; your accountant or the CRA’s guidance decides.', ['hst', 'gst', 'income tax', 'write off', 'deduction', 'tax return', 'cra'], ['Public information']),
+    rule('rule-contracts', 'Contracts, leases and quotes for a named customer', 'Amber: with care', 'Placeholders for names and amounts; the owner, or a lawyer for anything big, reads it before it’s signed.', ['contract for', 'lease agreement', 'quote for', 'service agreement'], ['Placeholders']),
+    rule('rule-marketing', 'Posts, product descriptions and newsletters', 'Green: go ahead', 'Someone reads it before it goes out; no customer names or photos without their OK.', [], ['Public information']),
+    rule('rule-numbers', 'Pricing and cash-flow scenarios from our own totals', 'Green: go ahead', 'Our own totals only, no customer or staff details; check the sums.', [], ['Totals']),
+    prompt('prompt-cashflow', 'Cash-flow scenario for a slow month', 'Analyse data', 'Here are our monthly totals for the last 12 months (sales, cost of goods, wages, rent, other costs). Sketch what happens to cash over the next three months if sales drop 25%, and list three things we could do about it. Show the sums so I can check them.\n\n[paste monthly totals only]', 'Internal data'),
+    prompt('prompt-posts', 'Social posts for a sale or event', 'Draft', 'Write three short social posts for [our sale or event] at [business type] in [town]. Friendly, local, one with a question to get replies. No prices I haven’t given you, and no customer names.', 'Public data only'),
+    prompt('prompt-quote', 'Quote template', 'Draft', 'Draft a one-page quote template for a [trade or service] business, with placeholders like [customer], [job], [materials], [labour hours], [HST], [valid until] and plain payment terms. Leave the tax rate as a blank for me to fill.', 'No data: general use'),
+    tool('tool-claude', 'Claude, through Dashi', 'Anthropic', 'United States', 'Approved'),
+    tool('tool-accounting-ai', 'The AI built into our accounting software', '', 'Not sure', 'Not approved'),
+    tool('tool-pos-ai', 'AI in our point-of-sale or customer system', '', 'Not sure', 'Not approved'),
+  ],
+};
+
+/**
+ * Non-profit and charity: a community organisation with programs, donors,
+ * volunteers and a board. Built from the non-profit practice words. Not
+ * privacy-law or charity-law advice: the org's privacy lead and the CRA's
+ * charities guidance come first.
+ */
+export const NONPROFIT = {
+  id: 'nonprofit', version: '1.0', name: 'Non-profit and charity', sector: 'Community', example: true, plans: SECTOR_PLANS,
+  summary: 'For a non-profit or a charity: case notes and donor records never sent, decisions about who gets help left to people, participant stories only with consent, funder reports checked against your records, plus starter prompts for reports, volunteer call-outs and plain-language flyers.',
+  licence: 'Example, written for Dashi (CC BY 4.0); your privacy rules and the CRA’s charities guidance come first',
+  sources: [
+    { label: 'CRA: charities and giving', url: 'https://www.canada.ca/en/services/taxes/charities.html' },
+    { label: 'W3C DPV', url: 'https://w3id.org/dpv' },
+  ],
+  vocabularies: ['nonprofit-practice', 'dpv-pd'],
+  items: [
+    principle('principle-dignity', 'Dignity in every story', 'We tell people’s stories only with their consent, in words they have seen, and never with details that could identify them unless they asked.', 'The people we serve are not material for our fundraising.'),
+    principle('principle-help', 'People decide who gets help', 'AI can help us plan and write. Who gets a service, a grant or a place is decided by people who can explain why.', 'Those decisions change lives, and need a person accountable for them.'),
+    principle('principle-honest', 'Report what really happened', 'Every figure and claim we send a funder or a donor is checked against our own records.', 'Trust is the one thing a charity can’t raise again.'),
+    rule('rule-participant', 'Case notes, intake forms and anything about a participant', 'Red: not here', 'Never. It stays in the client record.', ['case notes', 'intake form', 'client file', 'needs assessment for', 'our client named']),
+    rule('rule-donors', 'Donor records: names with gifts or giving history', 'Red: not here', 'Never. Use totals, or placeholders, instead.', ['donor list', 'giving history', 'gift amount', 'major gift prospect', 'wealth screening']),
+    rule('rule-who-gets', 'Deciding who gets a service, a grant or a place', 'Red: not here', 'A person decides, from the criteria, and can say why.', ['rank the applicants', 'who should get', 'decide who gets', 'screen the applications']),
+    rule('rule-stories', 'Participant stories for reports and newsletters', 'Amber: with care', 'Only with consent, with names and details changed, and the person sees it before it goes out.', ['impact story', 'client story', 'testimonial', 'success story'], ['Consented, de-identified stories']),
+    rule('rule-funder-reports', 'Funder reports and grant applications', 'Amber: with care', 'Totals, not names. Check every figure against your records before it’s sent.', ['funder report', 'grant application', 'final report', 'annual report'], ['Totals', 'Public information']),
+    rule('rule-community-data', 'Data held with or about a community', 'Amber: with care', 'Ask the community first; their data rules (such as OCAP or the CARE principles) come first.', ['community data', 'survey of residents', 'focus group notes'], ['What the community agreed to share']),
+    rule('rule-outreach', 'Flyers, volunteer call-outs and social posts', 'Green: go ahead', 'Someone reads it first; plain language; say when AI helped.', [], ['Public information']),
+    rule('rule-governance', 'Board agendas, policies and bylaw drafts', 'Green: go ahead', 'Drafts only; the board decides, and a lawyer looks at bylaw changes.', [], ['Internal information']),
+    prompt('prompt-report', 'Outcomes section of a funder report', 'Draft', 'Draft the outcomes section of our final report to [funder] for [program]. Use only these totals and quotes (shared with consent). Say what changed, for how many, and what we learned, in plain language. Don’t add any figure I haven’t given you.\n\n[paste totals and consented quotes]', 'Internal data'),
+    prompt('prompt-volunteers', 'Volunteer call-out', 'Draft', 'Write a short, warm volunteer call-out for [shift or role] at [program]. Say what volunteers do, when, what support they get, and how to sign up. Plain language, grade 6 reading level.', 'Public data only'),
+    prompt('prompt-flyer', 'Plain-language program flyer', 'Plain language', 'Rewrite this program description as a one-page flyer for the people it serves: who it’s for, what happens, when and where, what it costs (if anything), and how to get in touch. Short sentences, everyday words.\n\n[paste the public description]', 'Public data only'),
+    tool('tool-claude', 'Claude, through Dashi', 'Anthropic', 'United States', 'Approved'),
+    tool('tool-donor-ai', 'The AI built into our donor database', '', 'Not sure', 'Not approved'),
+    tool('tool-grant-ai', 'AI grant-writing tools', '', 'Not sure', 'Trial'),
+  ],
+};
+
+/**
+ * Municipal and local government: a town, a county or a regional
+ * municipality. Built from the municipal practice words. Not legal or
+ * access-to-information advice: the clerk, the access coordinator and the
+ * province's rules come first.
+ */
+export const MUNICIPAL = {
+  id: 'municipal', version: '1.0', name: 'Municipal and local government', sector: 'Public', example: true, plans: SECTOR_PLANS,
+  summary: 'For a town, a county or a regional municipality: residents’ files and closed-session material never sent, decisions on permits, benefits and contracts left to staff and council, access requests decided by the coordinator, plus starter prompts for public notices, consultation themes and RFP outlines.',
+  licence: 'Example, written for Dashi (CC BY 4.0); your province’s municipal and access-to-information rules come first',
+  sources: [
+    { label: 'Government of Canada: Algorithmic Impact Assessment', url: 'https://www.canada.ca/en/government/system/digital-government/digital-government-innovations/responsible-use-ai/algorithmic-impact-assessment.html' },
+    { label: 'W3C DPV', url: 'https://w3id.org/dpv' },
+  ],
+  vocabularies: ['municipal-practice', 'dpv-pd'],
+  items: [
+    principle('principle-residents', 'Residents’ information stays with us', 'No resident’s file, tax account, complaint or assistance record goes into an AI tool.', 'People give us this because the law makes them; we owe them care with it.'),
+    principle('principle-accountable', 'Public decisions stay with people', 'AI can draft and sort. Permits, benefits, enforcement and contracts are decided by staff and council, who can explain why. Any automated decision gets an algorithmic impact assessment first.', 'Residents have a right to know who decided, and why.'),
+    principle('principle-open', 'Open and accessible', 'Public notices are in plain language, in accessible formats, and we say when AI helped write them.', 'Everyone in the community should be able to follow what their government does.'),
+    rule('rule-resident', 'Anything about a particular resident', 'Red: not here', 'Never. It stays in the municipality’s own systems.', ['roll number', 'tax arrears', 'bylaw complaint about', 'social assistance', 'rent supplement for', 'compliance order against']),
+    rule('rule-in-camera', 'Closed-session (in camera) material', 'Red: not here', 'Never, until council releases it.', ['in camera', 'in-camera', 'closed session', 'confidential item']),
+    rule('rule-decisions', 'Deciding permits, benefits, enforcement or contract awards', 'Red: not here', 'Staff and council decide, from the bylaw and the criteria. AI may help explain the process.', ['approve the permit', 'deny the permit', 'award the contract', 'score the bids', 'is eligible for']),
+    rule('rule-access', 'Access-to-information requests', 'Amber: with care', 'AI may help find and list records; the access coordinator decides what is released and severed.', ['access to information', 'foi request', 'foipop', 'information request', 'severing'], ['Records already public']),
+    rule('rule-consultation', 'Summarising public consultation comments', 'Amber: with care', 'Take names and addresses out first; check every theme against the comments.', ['consultation comments', 'survey responses', 'what we heard', 'public hearing submissions'], ['De-identified comments']),
+    rule('rule-procurement', 'Drafting RFPs and tender documents', 'Amber: with care', 'Procurement and legal review before it goes out; never with a bidder’s confidential information.', ['rfp', 'tender', 'request for proposals', 'sole source'], ['Public information']),
+    rule('rule-notices', 'Public notices, web pages and plain-language guides', 'Green: go ahead', 'Someone checks facts and dates; plain language; accessible formats.', [], ['Public information']),
+    rule('rule-public-records', 'Summaries of public bylaws, minutes and staff reports', 'Green: go ahead', 'Public records only; check against the original before quoting it.', [], ['Public information']),
+    prompt('prompt-notice', 'Plain-language public notice', 'Plain language', 'Write a short public notice about [service change or work, such as water main work on a street]. Say what is happening, where, when, what residents need to do, and who to call. Grade 6 reading level, no jargon, and a line offering other formats.', 'Public data only'),
+    prompt('prompt-themes', 'Themes from consultation comments', 'Analyse data', 'Group these de-identified consultation comments into themes. For each theme give a one-line summary, a count, and two short quotes. List anything that doesn’t fit a theme. Don’t add views that aren’t in the comments.\n\n[paste de-identified comments]', 'Internal data'),
+    prompt('prompt-rfp', 'RFP outline', 'Draft', 'Draft an outline for a request for proposals for [service]. Include background, scope, deliverables, timeline, evaluation criteria and weights (as blanks for staff to set), questions process and submission rules. Plain language.', 'No data: general use'),
+    tool('tool-claude', 'Claude, through Dashi', 'Anthropic', 'United States', 'Approved'),
+    tool('tool-records-ai', 'The AI built into our records or permitting system', '', 'Not sure', 'Not approved'),
+    tool('tool-chatbot', 'A chatbot on our website', '', 'Not sure', 'Not approved'),
+  ],
+};
+
 /** The shelf. Packs still to come show as coming, so orgs know what's ahead. */
 export const PACKS = [
   BLANK,
   LAW,
   HEALTH,
   EDUCATION,
-  { id: 'nonprofit', name: 'Non-profit and charity', sector: 'Community', soon: true, plans: SECTOR_PLANS, summary: 'Donor data, beneficiary stories, funder reporting.' },
-  { id: 'municipal', name: 'Municipal and local government', sector: 'Public', soon: true, plans: SECTOR_PLANS, summary: 'Citizen records, access requests, procurement, council minutes, algorithmic impact.' },
-  { id: 'indigenous', name: 'Indigenous-led organisations', sector: 'Community', soon: true, plans: SECTOR_PLANS, summary: 'OCAP and CARE first; community-held knowledge never sent. Co-designed with communities, not a template.' },
+  NONPROFIT,
+  MUNICIPAL,
+  SMALL_BUSINESS,
+  { id: 'codesign', name: 'Starter kits, co-designed', sector: 'Community', soon: true, plans: 'all', summary: 'Kits written with equity-seeking groups, paid for their time and owned by them. Each names the group that made it and is signed off by them.' },
 ];
+
+/**
+ * Installed profiles as assets (stage 8, d 2026-11-29): each pack an org has
+ * installed is a first-order "AI profile" in the asset manager, with its
+ * version, licence, sources and sign-off, so it can be found, tagged, owned
+ * and seen by Rhizome. The AI plugin stays where a profile is installed and
+ * changed; the asset links back to it. A co-designed kit names its group.
+ * → [{ ref: { type: 'profile', id }, card }]
+ */
+export function profileCards(ai, { packs = PACKS, staffName = (/** @type {string | null} */ id) => id ?? '' } = {}) {
+  return Object.entries(ai?.profiles ?? {}).map(([id, rec]) => {
+    const pack = packs.find((p) => p.id === id);
+    const n = rec?.items?.length ?? 0;
+    const owner = pack?.codesign?.group ? `Co-designed with ${pack.codesign.group}` : null;
+    const signed = rec?.signedBy ? `signed off by ${staffName(rec.signedBy)}` : null;
+    return {
+      ref: { type: 'profile', id },
+      card: {
+        source: 'profile', title: `${pack?.name ?? id} AI profile`,
+        description: [pack?.summary ?? '', pack?.licence ? `Licence: ${pack.licence}.` : ''].filter(Boolean).join(' '),
+        kindLabel: 'AI profile', icon: 'shield', abcd: 'cultural', sensitivity: 'internal',
+        sub: [`Version ${rec?.version ?? '?'}`, `${n} record${n === 1 ? '' : 's'}`, owner, signed].filter(Boolean).join(' · '),
+        updatedAt: rec?.at ?? null, by: rec?.by ?? null,
+        tagsFrom: ['ai profile', ...(pack?.sector ? [pack.sector.toLowerCase()] : []), ...(pack?.example ? ['example'] : [])],
+        url: pack?.sources?.[0]?.url ?? null,
+        profile: { id, version: rec?.version ?? null, licence: pack?.licence ?? '', sources: pack?.sources ?? [], vocabularies: pack?.vocabularies ?? [], signedBy: rec?.signedBy ?? null, codesign: pack?.codesign ?? null },
+      },
+    };
+  });
+}

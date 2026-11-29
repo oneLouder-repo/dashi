@@ -14,7 +14,7 @@ import { uiConfirm, uiForm, uiPrompt } from '../ui/dialog.js';
 import { uid } from '../core/ops.js';
 import { StoryCard, StoryEditor } from '../ui/StoryEditor.js';
 import { storyOf, newStoryItem, applyStory } from '../platform/stories.js';
-import { saveDoc, onDocChange, session } from '../platform/storage.js';
+import { saveDoc, loadDoc, onDocChange, session } from '../platform/storage.js';
 import { loadOrg, loadAssets, loadMaps, loadLibrary, loadPodcasts, loadStrategy, loadMobilize } from '../platform/docs.js';
 import { openRhizomeTray } from './rhizomeTray.js';
 import { loadAllMaps } from '../platform/maps.js';
@@ -55,7 +55,7 @@ let hub = loadAssets();
 let docs = loadDocs();
 function loadDocs() {
   const maps = plugins.has('mapper') ? loadMaps() : null;
-  return { org, maps, mapContents: maps ? loadAllMaps(maps) : {}, library: plugins.has('library') ? loadLibrary() : null, podcasts: plugins.has('podcasts') ? loadPodcasts() : null, mobilize: plugins.has('mobilize') ? loadMobilize() : null };
+  return { org, maps, mapContents: maps ? loadAllMaps(maps) : {}, library: plugins.has('library') ? loadLibrary() : null, podcasts: plugins.has('podcasts') ? loadPodcasts() : null, mobilize: plugins.has('mobilize') ? loadMobilize() : null, ai: plugins.has('ai') ? loadDoc('ai') : null };
 }
 
 /* ------------------------------------------------------------------ state */

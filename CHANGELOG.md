@@ -4,6 +4,16 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 
 
+## Unreleased: small business (FIBO), non-profit and municipal profiles; profiles as assets
+
+- **Three new sector profiles** on the Profiles shelf (Organization plan and up, all marked Example):
+  - **Small business**: card and bank details and staff records never sent, tax and contracts checked by an accountant or lawyer, people decide about applicants and credit. Speaks a **FIBO** slice (the EDM Council's Financial Industry Business Ontology, MIT licence: legal forms, owners, agreements, accounts, loans) and new small business words, crosswalked to FIBO.
+  - **Non-profit and charity**: case notes and donor records never sent, people decide who gets help, stories only with consent, funder reports checked against your records.
+  - **Municipal and local government**: residents' files and closed-session material never sent, staff and council decide permits, benefits and contract awards, the access coordinator decides on information requests.
+  - Each comes with a sector guard and scope check for the NS AI bench and Pipes.
+- The Indigenous-led pack is off the shelf. In its place is a "Starter kits, co-designed" card: kits written with equity-seeking groups, paid for their time and owned by them.
+- **Installed profiles are assets**: each shows in the asset manager under **AI profiles**, with its version, licence, record count and who signed it off. Rhizome and graph health see them as facts. It links back to the AI plugin, where a profile is installed and changed.
+
 ## Unreleased: AI literacy path, near misses and the board briefing
 
 - **Your AI literacy path** at the top of AI › Practice: pick your role (staff, team lead, board, AI lead), say Yes, Partly or Not yet to a few plain statements, and see the gaps and the courses that fill them. Answers stay with you.

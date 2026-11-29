@@ -137,7 +137,7 @@ async function loadHealth() {
   const facts = buildFacts({
     org, maps, mapContents: maps ? loadAllMaps(maps) : {},
     assets: on.has('assets') ? loadAssets() : null, library: on.has('library') ? loadLibrary() : null, podcasts: on.has('podcasts') ? loadPodcasts() : null,
-    strategy: on.has('strategy') ? loadStrategy() : null, studio: on.has('studio') ? loadStudio() : null, place: on.has('place') ? loadDoc('place') : null,
+    strategy: on.has('strategy') ? loadStrategy() : null, studio: on.has('studio') ? loadStudio() : null, place: on.has('place') ? loadDoc('place') : null, ai: doc,
   }, { plugins: on });
   return graphHealth(facts, { held: heldOf(on.has('mobilize') ? loadDoc('mobilize') : null) });
 }
