@@ -7,6 +7,7 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 - Checkout sessions now use Stripe API `2026-04-22.dahlia` and send `managed_payments[enabled]`, so accounts with Managed Payments switched on no longer refuse them ("Managed Payments is not supported on API version 2024-06-20"). Other Stripe calls keep `2024-06-20`.
 - Payments, Tax card: new choice "Stripe Managed Payments". With it, Stripe is the merchant of record and handles sales tax; Dashi stops sending automatic tax, tax rates, tax id and address collection.
+- Payments, Tax card: its own “Save tax” button (before, only the Save under Prices saved the tax settings).
 
 ## Unreleased: getting ready for the live test
 

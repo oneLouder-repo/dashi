@@ -245,10 +245,12 @@ export function Payments({ call }) {
     });
     const checks = h('div', {});
     const saved = h('span', { class: 'muted small', role: 'status' });
-    const save = async () => {
+    const taxSaved = h('span', { class: 'muted small', role: 'status' });
+    const save = async (where = saved) => {
       const body = { ...Object.fromEntries(Object.entries(f).map(([k, el]) => [k, el.type === 'checkbox' ? el.checked : el.value])),
         prices: Object.fromEntries(paid.map((p) => [p, { month: priceFields[p].month.value.trim(), year: priceFields[p].year.value.trim() }])) };
-      try { await call('PUT', '/api/admin/billing', body); saved.textContent = 'Saved.'; } catch (err) { saved.textContent = err.message; }
+      for (const el of [saved, taxSaved]) el.textContent = '';
+      try { await call('PUT', '/api/admin/billing', body); where.textContent = 'Saved.'; } catch (err) { where.textContent = err.message; }
     };
     const runCheck = async () => {
       checks.replaceChildren(h('p', { class: 'muted small' }, 'Asking Stripe…'));
@@ -265,7 +267,8 @@ export function Payments({ call }) {
             h('label', {}, h('span', {}, 'Tax name'), f.taxLabel), h('label', {}, h('span', {}, 'Rate shown, %'), f.taxRate),
             h('label', {}, h('span', {}, 'Business number (on receipts)'), f.taxNumber),
             h('label', { class: 'cc-span' }, h('span', {}, 'How tax is worked out'), f.taxMode),
-            h('label', {}, h('span', {}, 'Tax rate id (one rate only)'), f.taxRateId)))),
+            h('label', {}, h('span', {}, 'Tax rate id (one rate only)'), f.taxRateId)),
+          h('div', { class: 'inline-form' }, h('button', { class: 'btn btn-sm btn-primary', onclick: () => save(taxSaved) }, 'Save tax'), taxSaved))),
       h('section', { class: 'cc-card' },
         h('h3', {}, 'Prices'),
         h('p', { class: 'muted small' }, 'Each paid plan has a monthly and a yearly price in Stripe, made with “Include tax in price”. Create them here, or paste ids from the Stripe dashboard. Custom is set by hand.'),
@@ -275,7 +278,7 @@ export function Payments({ call }) {
           h('label', { class: 'check' }, f.checkoutOn, h('span', {}, ' Let organisations pay by card')),
           h('label', { class: 'cc-span' }, h('span', {}, 'Grassroots coupon (30% off Community and Organization, for orgs that tick “budget under C$250k”)'), h('span', { class: 'inline-form' }, f.grassrootsCoupon, makeCoupon)),
           h('label', { class: 'cc-span' }, h('span', {}, 'Alpha supporter coupon (half price for the first 12 months; tick “Alpha tester” on an organisation below)'), h('span', { class: 'inline-form' }, f.alphaCoupon, makeAlpha))),
-        h('div', { class: 'inline-form' }, h('button', { class: 'btn btn-sm btn-primary', onclick: save }, 'Save'), h('button', { class: 'btn btn-sm', disabled: !x.stripe.connected, onclick: () => runCheck().catch(fail(checks)) }, 'Check the prices with Stripe'), saved),
+        h('div', { class: 'inline-form' }, h('button', { class: 'btn btn-sm btn-primary', onclick: () => save() }, 'Save'), h('button', { class: 'btn btn-sm', disabled: !x.stripe.connected, onclick: () => runCheck().catch(fail(checks)) }, 'Check the prices with Stripe'), saved),
         checks),
       h('section', { class: 'cc-card' },
         h('h3', {}, 'Organisations'),
