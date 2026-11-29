@@ -144,7 +144,7 @@ export function Email({ call }) {
     const x = await call('GET', '/api/admin/email');
     const to = h('input', { class: 'input input-sm', type: 'email', placeholder: 'Send to (your email if empty)', 'aria-label': 'Test address' });
     const testMsg = h('span', { class: 'small', role: 'status' });
-    const selector = h('input', { class: 'input input-sm', placeholder: 'DKIM selector (optional)', 'aria-label': 'DKIM selector' });
+    const selector = h('input', { class: 'input input-sm', placeholder: 'DKIM selector, like 20251115123456pm', 'aria-label': 'DKIM selector' });
     const dns = h('div', {}, h('p', { class: 'muted small' }, 'Checking DNS…'));
     const checkDns = async () => {
       dns.replaceChildren(h('p', { class: 'muted small' }, 'Checking DNS…'));

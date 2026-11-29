@@ -154,14 +154,24 @@ export function eventChange(event, { settings, findOrg }) {
   const billing = JSON.parse(org.billing || '{}');
   const out = { orgId: org.id, billing };
   switch (event.type) {
-    case 'checkout.session.completed':
+    case 'checkout.session.completed': {
       Object.assign(billing, { customerId: o.customer ?? billing.customerId, subscriptionId: o.subscription ?? billing.subscriptionId });
+      // The plan moves as soon as Checkout finishes, so the org doesn't wait on (or miss) the subscription event.
+      const plan = o.metadata?.plan;
+      const done = o.status === 'complete' && ['paid', 'no_payment_required'].includes(o.payment_status);
+      if (done && plan && settings.prices?.[plan] && !billing.comp) {
+        Object.assign(billing, { plan, status: billing.status && PAYING.has(billing.status) ? billing.status : 'active' });
+        out.plan = plan;
+      }
       return out;
+    }
     case 'customer.subscription.created':
     case 'customer.subscription.updated':
     case 'customer.subscription.deleted': {
       const item = o.items?.data?.[0];
-      const found = planOfPrice(settings, item?.price?.id);
+      // By price id first; a subscription made by Dashi's Checkout also names its plan.
+      const found = planOfPrice(settings, item?.price?.id)
+        ?? (settings.prices?.[o.metadata?.plan] ? { plan: o.metadata.plan, interval: item?.price?.recurring?.interval ?? null } : null);
       const status = event.type === 'customer.subscription.deleted' ? 'canceled' : o.status;
       Object.assign(billing, {
         customerId: o.customer, subscriptionId: o.id, status,

@@ -89,6 +89,11 @@ test('a Stripe event sets the plan, but never for a free account', () => {
   assert.equal(paying.billing.interval, 'year');
   assert.equal(paying.billing.periodEnd, new Date(1_800_000_000_000).toISOString());
   assert.equal(eventChange(sub('canceled'), { settings, findOrg }).plan, 'free');
+  const done = (extra) => ({ type: 'checkout.session.completed', data: { object: { object: 'checkout.session', customer: 'cus_1', subscription: 'sub_1', client_reference_id: 'o1', metadata: { org_id: 'o1', plan: 'standard' }, status: 'complete', payment_status: 'paid', ...extra } } });
+  assert.equal(eventChange(done(), { settings, findOrg }).plan, 'standard', 'the plan moves when Checkout finishes');
+  assert.equal(eventChange(done({ payment_status: 'no_payment_required' }), { settings, findOrg }).plan, 'standard', 'a trial counts');
+  assert.equal(eventChange(done({ payment_status: 'unpaid' }), { settings, findOrg }).plan, undefined, 'not before the money (bank debits)');
+  assert.equal(eventChange(sub('active', { items: { data: [{ price: { id: 'price_new', recurring: { interval: 'month' } } }] }, metadata: { org_id: 'o1', plan: 'standard' } }), { settings, findOrg }).plan, 'standard', 'a price id Dashi doesn’t know still names its plan');
   assert.equal(eventChange(sub('past_due'), { settings, findOrg }).plan, 'standard', 'a failed payment keeps the plan during the grace period');
   org.billing = JSON.stringify({ comp: true });
   assert.equal(eventChange(sub('canceled'), { settings, findOrg }).plan, undefined, 'a free account keeps its plan');
