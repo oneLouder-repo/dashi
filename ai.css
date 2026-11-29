@@ -68,3 +68,14 @@
 .st-now .ai-step-state { color: var(--color-primary); }
 .ai-off { margin-top: 10px; }
 @media (max-width: 900px) { .ai-check { grid-template-columns: 1fr; } .ai-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* The Claude proxy's answers (alpha 0.7) */
+.ai-answer { margin-top: 12px; padding: 12px 14px; border: 1px solid var(--line-soft); border-left: 4px solid var(--st, #6b7a90); border-radius: 10px; background: var(--panel); }
+.ai-answer.st-answered { --st: #2a8c5a; } .ai-answer.st-held { --st: #c98a12; } .ai-answer.st-blocked, .ai-answer.st-declined { --st: #c0392b; }
+.ai-answer-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; margin-bottom: 6px; }
+.ai-answer-head .muted { flex-basis: 100%; }
+.ai-reply { white-space: pre-wrap; font: inherit; font-size: 13.5px; line-height: 1.5; margin: 0 0 6px; }
+.ai-chip { --bar: #5a54c4; display: inline-block; font-size: 11.5px; padding: 1px 9px 1px 6px; border-radius: 3px; background: color-mix(in oklab, var(--bar) 10%, var(--color-base-100)); box-shadow: inset -3px 0 0 var(--bar); color: var(--ink); }
+.ai-err { color: #c0392b; font-size: 13px; }
+.ai-h2 { margin-top: 18px; }
+.ai-entry .textarea { width: 100%; }
