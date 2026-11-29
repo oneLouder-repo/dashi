@@ -4,7 +4,7 @@ import { request } from 'node:http';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { scanPrompt, decide, heldOf, ENGINES, tokensOf } from '../src/ai/proxy.js';
+import { scanPrompt, decide, heldOf, ENGINES, tokensOf, resolveKey, keyLooksRight, hintOf } from '../src/ai/proxy.js';
 
 /* ------------------------------------------------------------ the pure parts */
 
@@ -12,6 +12,18 @@ const HELD = heldOf({ objects: {
   k1: { id: 'k1', title: 'Eel weir teachings', consent: { share: 'held', holders: 'Example knowledge keepers', ocap: true } },
   k2: { id: 'k2', title: 'Open tide tables', consent: { share: 'open' } },
 } });
+
+test('the checks see through spelled-out emails and split names', () => {
+  for (const t of ['write to jo at example dot org', 'jo [at] example [dot] org', 'jo @ example . org']) {
+    const r = scanPrompt(t);
+    assert.ok(r.findings.some((f) => f.id === 'email'), t);
+    assert.ok(!/example/.test(r.redacted), `${t} → ${r.redacted}`);
+  }
+  assert.ok(!scanPrompt('We meet at noon at the hall.').findings.some((f) => f.id === 'email'));
+  const n = scanPrompt('Ask Maria   Lopez\nabout the budget', { staffNames: ['Maria Lopez'] });
+  assert.ok(n.findings.some((f) => f.id === 'names'));
+  assert.ok(!n.redacted.includes('Lopez'));
+});
 
 test('held knowledge is found and never sent', () => {
   assert.deepEqual(HELD.map((k) => k.id), ['k1']);
@@ -40,6 +52,17 @@ test('the mock engine is deterministic and says it is a mock', async () => {
   assert.match(a.text, /a short list/);
   assert.equal(a.inTok, tokensOf('Give me a short list of ideas for the newsletter.'));
   assert.ok(ENGINES.mock.mocked);
+});
+
+test('which key a prompt uses, or why none', () => {
+  assert.deepEqual(resolveKey({}), { ok: true, source: 'platform', why: 'No platform key yet, so the mock answers.' });
+  assert.equal(resolveKey({ platformKey: true }).why, '');
+  assert.equal(resolveKey({ platformOn: false }).ok, false);
+  assert.equal(resolveKey({ platformOn: false, mode: 'turnkey', orgKey: true }).source, 'turnkey', 'a turnkey client keeps going when the platform key is paused');
+  assert.equal(resolveKey({ mode: 'off', platformKey: true }).ok, false);
+  assert.ok(keyLooksRight('sk-ant-api03-abcdefghijklmnopqrstuvwxyz'));
+  assert.ok(!keyLooksRight('sk-abc') && !keyLooksRight('hello'));
+  assert.equal(hintOf('sk-ant-api03-abcdefghijklmnopqrstuvwxyz'), 'wxyz');
 });
 
 /* ------------------------------------------------------------- the server */
@@ -121,4 +144,65 @@ test('the proxy answers, holds, blocks, and only reviewers clear', async () => {
   assert.equal(sent.json.request.status, 'answered');
   assert.equal(sent.json.request.note, 'Checked: the address is gone.');
   assert.equal((await call(H, 'POST', `/api/ai/requests/${held.json.request.id}/review`, { cookie: lead, body: { decision: 'send' } })).status, 409, 'only once');
+
+  // The platform admin is not a reader of the org's prompts.
+  const peek = (await call(H, 'GET', '/api/ai/requests', { cookie: admin })).json;
+  assert.equal(peek.canReview, false);
+  assert.equal(peek.requests.length, 0);
+  assert.equal((await call(H, 'GET', `/api/ai/requests/${ok.json.request.id}`, { cookie: admin })).status, 404);
+
+  // People delete their own prompts, and only their own.
+  assert.equal((await call(H, 'DELETE', `/api/ai/requests/${ok.json.request.id}`, { cookie: admin })).status, 404);
+  assert.equal((await call(H, 'DELETE', `/api/ai/requests/${ok.json.request.id}`, { cookie: lead })).status, 200);
+  assert.equal((await call(H, 'GET', `/api/ai/requests/${ok.json.request.id}`, { cookie: lead })).status, 404);
+});
+
+test('the platform admin manages keys; keys never come back; off means off', async () => {
+  const admin = await signIn('admin@localhost', 'localhost');
+  const KEY = 'sk-ant-api03-test-0000000000000000000000-zz99';
+  const r = await call('localhost', 'POST', '/api/admin/orgs', { cookie: admin, body: { name: 'AI Net', slug: 'ainet', plan: 'network', adminEmail: 'lead@ainet.example' } });
+  assert.ok(r.status < 300, r.json?.error);
+  const orgId = r.json.id ?? r.json.org?.id;
+
+  const bad = await call('localhost', 'PUT', '/api/admin/ai', { cookie: admin, body: { key: 'nope' } });
+  assert.equal(bad.status, 400);
+  const p = await call('localhost', 'PUT', '/api/admin/ai', { cookie: admin, body: { key: KEY } });
+  assert.equal(p.json.platform.hasKey, true);
+  assert.equal(p.json.platform.hint, 'zz99');
+  const all = await call('localhost', 'GET', '/api/admin/ai', { cookie: admin });
+  assert.ok(!JSON.stringify(all.json).includes(KEY), 'the key is never sent back');
+  assert.ok(all.json.orgs.some((o) => o.id === orgId && o.mode === 'platform'));
+
+  const std = all.json.orgs.find((o) => o.plan === 'standard');
+  assert.equal((await call('localhost', 'PUT', `/api/admin/orgs/${std.id}/ai`, { cookie: admin, body: { mode: 'turnkey' } })).status, 400, 'turnkey is for Network and Custom');
+
+  const tk = await call('localhost', 'PUT', `/api/admin/orgs/${orgId}/ai`, { cookie: admin, body: { mode: 'turnkey', key: KEY.replace('zz99', 'tk42') } });
+  assert.equal(tk.status, 200, tk.json?.error);
+  assert.equal(tk.json.mode, 'turnkey');
+  assert.equal(tk.json.hint, 'tk42');
+  const log = (await call('localhost', 'GET', `/api/admin/billing-log?org=${orgId}&kind=ai`, { cookie: admin })).json.rows;
+  assert.equal(log[0].to_value, 'Turnkey');
+  assert.match(log[0].note, /key added, ending tk42/);
+
+  const H = 'ainet.localhost';
+  const lead = await signIn('lead@ainet.example', H);
+  const org = (await call(H, 'GET', '/api/docs/org', { cookie: lead })).json ?? {};
+  await call(H, 'PUT', '/api/docs/org', { cookie: lead, body: { ...org, plugins: { ...org.plugins, ai: true } } });
+  const mine = (await call(H, 'GET', '/api/ai/settings', { cookie: lead })).json;
+  assert.equal(mine.mode, 'turnkey');
+  assert.equal(mine.mayAddOwn, false);
+  assert.ok(!JSON.stringify(mine).includes('tk42') || mine.hint === 'tk42');
+  const asked = await call(H, 'POST', '/api/ai/ask', { cookie: lead, body: { prompt: 'Draft three bullet points for our members about the spring gathering and what to bring.' } });
+  assert.equal(asked.json.request.keySource, 'turnkey');
+  assert.equal((await call(H, 'PUT', '/api/ai/key', { cookie: lead, body: { key: KEY } })).status, 403, 'not allowed their own key yet');
+
+  await call('localhost', 'PUT', `/api/admin/orgs/${orgId}/ai`, { cookie: admin, body: { allowOwn: true } });
+  const own = await call(H, 'PUT', '/api/ai/key', { cookie: lead, body: { key: KEY.replace('zz99', 'own1') } });
+  assert.equal(own.status, 200, own.json?.error);
+  assert.equal(own.json.mode, 'own');
+
+  await call('localhost', 'PUT', `/api/admin/orgs/${orgId}/ai`, { cookie: admin, body: { mode: 'off' } });
+  const off = await call(H, 'POST', '/api/ai/ask', { cookie: lead, body: { prompt: 'Draft three bullet points for our members about the spring gathering.' } });
+  assert.equal(off.status, 403);
+  assert.match(off.json.error, /switched off/);
 });

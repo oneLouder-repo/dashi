@@ -5,12 +5,14 @@ import { initials } from '../platform/org.js';
 import { amount } from '../platform/plans.js';
 import { CLIENT_STAGES, stageLabel, daysToRenewal, billingLine, BILLING_LABELS } from '../platform/clientRecord.js';
 import { uiAlert, uiConfirm } from '../ui/dialog.js';
+import { ClientAi } from './aiAdmin.js';
 
 /**
  * The client record (alpha 0.6): one drawer per organisation for the
  * platform admin, so nothing needs a page jump. Tabs: Overview, People,
  * Profile (stage, renewal, contacts), Notes and timeline, Billing, and
- * Email and domains (its sender, own sending domain and web domains).
+ * Email and domains (its sender, own sending domain and web domains), and
+ * AI (whose Claude key it uses: src/pages/aiAdmin.js).
  * Everything here is the platform admin's own; the org never sees it.
  *
  *   ClientDrawer({ orgId, call, open, onChange, tab })
@@ -23,6 +25,7 @@ const TABS = [
   { id: 'timeline', label: 'Notes and timeline', icon: 'history' },
   { id: 'billing', label: 'Billing', icon: 'tag' },
   { id: 'mail', label: 'Email and domains', icon: 'mail' },
+  { id: 'ai', label: 'AI', icon: 'sparkle' },
 ];
 const NOTE_KINDS = [{ id: 'note', label: 'Note' }, { id: 'call', label: 'Call' }, { id: 'email', label: 'Email' }, { id: 'meeting', label: 'Meeting' }];
 const STAGE_BAR = { trial: '#4f86c6', pilot: '#7a5bb5', paying: '#2f7d4f', comp: '#c7902a', paused: '#8a8f98', leaving: '#b5483b', example: '#b9bec7' };
@@ -267,7 +270,7 @@ export async function ClientDrawer({ orgId, call, open = (o) => o.url, onChange 
   }
 
   function draw() {
-    const view = { overview: Overview, people: People, profile: Profile, timeline: Timeline, billing: Billing, mail: Mail }[current]();
+    const view = { overview: Overview, people: People, profile: Profile, timeline: Timeline, billing: Billing, mail: Mail, ai: () => ClientAi({ orgId, call, plan: rec.plan.id, onChange }) }[current]();
     drawer.setBody(h('div', { class: 'cr' }, tabs(), view));
     drawer.setActions([
       h('a', { class: 'btn btn-sm btn-ghost', href: open(rec.org), target: '_blank', rel: 'noopener' }, icon('globe', 14), 'Open the organisation'),

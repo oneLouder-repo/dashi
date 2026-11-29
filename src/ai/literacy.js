@@ -13,6 +13,8 @@
 
 const PATTERNS = [
   { id: 'email', label: '[email]', re: /[\w.+-]+@[\w-]+\.[\w.-]+/g, title: 'An email address', note: 'Take it out, or swap it for a role (“the board chair”).' },
+  // The same, spelled out to slip past a filter: "jo at example dot org", "jo [at] example [dot] org", "jo @ example . org".
+  { id: 'email', label: '[email]', re: /\b[\w.+-]+\s*(?:@|[([]at[)\]]|\sat\s)\s*[\w-]+\s*(?:\.|[([]dot[)\]]|\sdot\s)\s*[a-z]{2,}\b/gi, title: 'An email address', note: 'Take it out, or swap it for a role (“the board chair”).' },
   { id: 'phone', label: '[phone]', re: /(?:\+?1[\s.-]?)?\(?\b\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}\b/g, title: 'A phone number', note: 'Phone numbers identify people. Leave them out.' },
   { id: 'sin', label: '[id number]', re: /\b\d{3}[\s-]\d{3}[\s-]\d{3}\b/g, title: 'Something like a SIN or ID number', note: 'Never put government ID numbers into an AI tool.' },
   { id: 'postal', label: '[postal code]', re: /\b[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z][ -]?\d[ABCEGHJ-NPRSTV-Z]\d\b/gi, title: 'A postal code', note: 'With other details, a postal code can point to a person or a household.' },
@@ -29,11 +31,13 @@ const FACTS = /\b(statistics?|stats|how many|percent(age)?|cite|citation|sources
 
 const words = (t) => (String(t).trim().match(/\S+/g) ?? []).length;
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** A name as a pattern that still matches with extra spaces or a line break between its words. */
+const nameRe = (name, flags) => new RegExp(`\\b${name.trim().split(/\s+/).map(escape).join('\\s+')}\\b`, flags);
 
 export function redact(text, { staffNames = [] } = {}) {
   let out = String(text ?? '');
   for (const p of PATTERNS) out = out.replace(p.re, p.label);
-  for (const name of staffNames.filter((n) => n && n.trim().length > 2)) out = out.replace(new RegExp(`\\b${escape(name.trim())}\\b`, 'gi'), '[person]');
+  for (const name of staffNames.filter((n) => n && n.trim().length > 2)) out = out.replace(nameRe(name, 'gi'), '[person]');
   return out;
 }
 
@@ -42,9 +46,11 @@ export function checkPrompt(text, { staffNames = [] } = {}) {
   const findings = [];
   for (const p of PATTERNS) {
     const hits = t.match(p.re);
-    if (hits) findings.push({ id: p.id, level: 'stop', title: p.title, note: p.note, hits: [...new Set(hits)].slice(0, 4) });
+    const seen = hits && findings.find((f) => f.id === p.id);
+    if (seen) seen.hits = [...new Set([...seen.hits, ...hits])].slice(0, 4);
+    else if (hits) findings.push({ id: p.id, level: 'stop', title: p.title, note: p.note, hits: [...new Set(hits)].slice(0, 4) });
   }
-  const named = staffNames.filter((n) => n && n.trim().length > 2 && new RegExp(`\\b${escape(n.trim())}\\b`, 'i').test(t));
+  const named = staffNames.filter((n) => n && n.trim().length > 2 && nameRe(n, 'i').test(t));
   if (named.length) findings.push({ id: 'names', level: 'care', title: 'Names of people you work with', note: 'Use a role instead of a name unless they’ve said yes. Names become [person] in the log.', hits: named.slice(0, 4) });
   for (const s of SENSITIVE) if (s.re.test(t)) findings.push({ id: s.id, level: 'stop', title: s.title, note: s.note });
   if (DECISIONS.test(t)) findings.push({ id: 'decision', level: 'care', title: 'A decision about people', note: 'AI can help you think, but a person decides who gets a grant, a job or a service. Keep a human in the loop and say how you used it.' });

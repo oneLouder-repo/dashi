@@ -3617,3 +3617,7 @@ body.site-page.tpl-field { background: color-mix(in oklab, var(--color-primary) 
 .cr-domains > li { display: flex; gap: 10px; justify-content: space-between; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--line-soft, var(--line)); border-radius: 4px; }
 .cr-add-domain { justify-content: flex-start; }
 .cr-add-domain .input { max-width: 280px; }
+/* AI and keys (alpha 0.7): src/pages/aiAdmin.js */
+.cr-check { display: flex; align-items: center; gap: 8px; font-size: 13px; margin: 8px 0; }
+.ai-big { font-size: 15px; margin: 6px 0; }
+.ai-big strong { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }

@@ -450,7 +450,8 @@ export function createApp(db, options = {}) {
   const lyceum = lyceumRoutes({ q, now, newId, orgById, readDoc, bump: (key, max) => bump(key, max), audit, mayShare: (a) => modeOf(a, 'teach') === 'write' });
   // The Claude proxy (server/ai.js): prompts checked, recorded and held for a person before any engine sees them.
   const ai = aiRoutes({
-    q, now, newId, readDoc, bump: (key, max) => bump(key, max), audit,
+    q, now, newId, readDoc, bump: (key, max) => bump(key, max), audit, orgById, box: social.sealer, envKey: config.ai.key,
+    billingLog: (entry) => billingLog(entry),
     mayAsk: (a) => { const orgDoc = readDoc(a.org.id, 'org'); return canUse(accessPlugins(), orgDoc, 'ai', whoOf(a, orgDoc)); },
     mayReview: (a) => modeOf(a, 'ai') === 'write',
   });
@@ -1165,6 +1166,7 @@ export function createApp(db, options = {}) {
       needSuper();
       // On a live server, platform admins switch on two-step sign-in before anything else.
       if (config.adminTwoStep && !a.user.totp_on && !['/api/admin/health'].includes(path)) throw new HttpError(403, 'Switch on two-step sign-in first: Platform admin → Security.');
+      if ((path === '/api/admin/ai' || /^\/api\/admin\/orgs\/[\w-]+\/ai$/.test(path)) && (await ai.admin(req, res, a, path)) !== false) return;
       if (/^\/api\/admin\/orgs\/[\w-]+\/mail(\/|$)/.test(path) && (await orgMail.handle(req, res, a, path)) !== false) return;
       if ((/^\/api\/admin\/orgs\/[\w-]+\/(record|profile|notes)(\/|$)/.test(path) || path === '/api/admin/billing-log') && (await clients.handle(req, res, a, path, url)) !== false) return;
       if (path === '/api/admin/orgs' && method === 'GET') {

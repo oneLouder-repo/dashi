@@ -20,10 +20,10 @@ export const CLIENT_STAGES = [
 export const stageLabel = (id) => CLIENT_STAGES.find((s) => s.id === id)?.label ?? 'Not set';
 
 /** What the billing log records. */
-export const BILLING_KINDS = ['plan', 'status', 'comp', 'supporter', 'limits', 'payment', 'payment_failed', 'subscription', 'note'];
+export const BILLING_KINDS = ['plan', 'status', 'comp', 'supporter', 'limits', 'payment', 'payment_failed', 'subscription', 'ai', 'note'];
 export const BILLING_LABELS = {
   plan: 'Plan', status: 'Status', comp: 'Free account', supporter: 'Alpha supporter', limits: 'Own limits',
-  payment: 'Payment', payment_failed: 'Payment failed', subscription: 'Subscription', note: 'Note',
+  payment: 'Payment', payment_failed: 'Payment failed', subscription: 'Subscription', ai: 'AI key', note: 'Note',
 };
 
 const str = (v, n) => String(v ?? '').trim().slice(0, n);

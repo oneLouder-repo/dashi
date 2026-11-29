@@ -95,8 +95,53 @@ export const ENGINES = {
   },
 };
 
-/** Which engine an org's prompts go to. Until keys arrive, always the mock. */
+/**
+ * Which engine an org's prompts go to. In alpha 0.7 always the mock, even
+ * with a key in place: the real Claude engine joins in the Stripe and Claude
+ * integration step, behind this same plug.
+ */
 export const engineFor = () => ENGINES.mock;
+
+/* ------------------------------------------------------------------ keys */
+
+/**
+ * Whose Claude key an org's prompts use (alpha 0.7, stage 2). The platform
+ * admin sets the mode; the keys themselves stay sealed on the server.
+ *   platform  Dashi's one shared key, inside the plan's AI allowance (the default)
+ *   turnkey   a key Dashi buys and runs for this client alone, billed on to them
+ *   own       the client's own key
+ *   off       no AI for this org
+ */
+export const KEY_MODES = [
+  { id: 'platform', label: 'Platform key', about: 'Dashi’s shared key, inside the plan’s AI allowance.' },
+  { id: 'turnkey', label: 'Turnkey', about: 'A Claude workspace and key Dashi runs for this client alone, billed on to them.' },
+  { id: 'own', label: 'Their own key', about: 'The client’s own Claude key, on their own bill.' },
+  { id: 'off', label: 'AI off', about: 'No prompts go to any AI for this organisation.' },
+];
+export const keyModeLabel = (id) => KEY_MODES.find((m) => m.id === id)?.label ?? 'Platform key';
+/** Plans whose clients can have a turnkey or their own key. */
+export const OWN_KEY_PLANS = ['network', 'custom'];
+export const mayHaveOwnKey = (planId) => OWN_KEY_PLANS.includes(planId);
+
+/** Does this look like an Anthropic API key? (It is never shown again once saved.) */
+export const keyLooksRight = (k) => /^sk-ant-[\w-]{20,300}$/.test(String(k ?? '').trim());
+/** The last four characters, for "a key ending …1a2b". */
+export const hintOf = (k) => String(k ?? '').trim().slice(-4);
+
+/**
+ * Which key a prompt would use, or why none can be used.
+ * @param {{ platformOn?: boolean, platformKey?: boolean, mode?: string, orgKey?: boolean }} s
+ * @returns {{ ok: boolean, source: 'platform' | 'turnkey' | 'own' | null, why: string }}
+ */
+export function resolveKey({ platformOn = true, platformKey = false, mode = 'platform', orgKey = false }) {
+  if (mode === 'off') return { ok: false, source: null, why: 'AI is switched off for this organisation.' };
+  if (mode === 'turnkey' || mode === 'own') {
+    // Without its key yet, the org still gets the mock: nothing would go to Claude anyway.
+    return { ok: true, source: mode, why: orgKey ? '' : 'No key added yet, so the mock answers.' };
+  }
+  if (!platformOn) return { ok: false, source: null, why: 'AI is paused across Dashi for now.' };
+  return { ok: true, source: 'platform', why: platformKey ? '' : 'No platform key yet, so the mock answers.' };
+}
 
 /** How a request's status reads. */
 export const STATUS_LABELS = {
