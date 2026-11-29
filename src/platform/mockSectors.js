@@ -4,12 +4,15 @@
  * its annotations are written in. Used by platform/mockOrgs.js. All names,
  * titles, journals and findings are fictional.
  */
+import { PRO_SECTORS } from './mockSectorsPro.js';
+
 const common = {
   limit: ['the sample is drawn from a single region', 'the survey response rate is modest', 'the comparison group is not well matched', 'much of the data is self-reported', 'the follow-up period is short', 'the cost figures are not broken down', 'rural and remote sites are under-represented', 'the definitions shift between chapters'],
   method: ['a mixed-methods design', 'interviews with front-line staff and participants', 'a three-year panel survey', 'administrative data from provincial ministries', 'a realist review of published evaluations', 'participatory action research with community partners', 'a comparative case study of four cities', 'a cost-benefit model built on program records'],
 };
 
 export const SECTORS = {
+  ...PRO_SECTORS,
   housing: {
     ...common,
     mission: 'A safe, affordable home for everyone on the North Shore.',

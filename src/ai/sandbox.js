@@ -14,7 +14,11 @@ import { verify, SEATS } from '../rhizome/neuro.js';
  * the plugins. Claude's answer comes back through the Verifier, so a name
  * that isn't in the facts is flagged.
  *
- *   Sandbox({ ctx: () => Promise<ctx> })  →  { open(question?), close(), el }
+ *   Sandbox({ ctx: () => Promise<ctx>, profile?: 'law' | 'health' })  →  { open(question?), close(), el }
+ *
+ * Two tabs: the NS AI tools (the rack's chain), and the ontology bench
+ * (src/ai/bench.js), where ontologies plug in and a sector profile guards
+ * the prompt and checks the answer.
  *
  * Its place, size and settings are remembered in this browser only.
  */
@@ -67,14 +71,14 @@ export function sandboxPatch(question, tools) {
 
 const linesOf = (sig) => (!sig ? [] : sig.kind === 'findings' ? sig.findings.map((f) => f.text) : (sig.rows ?? []).map((r) => r.name));
 
-export function Sandbox({ ctx }) {
+export function Sandbox({ ctx, profile = '' }) {
   const saved = load();
   const st = {
     x: saved.x ?? Math.max(16, window.innerWidth - 520), y: saved.y ?? 96, w: saved.w ?? 480,
-    question: saved.question ?? '',
+    question: saved.question ?? '', tab: saved.tab ?? (profile ? 'bench' : 'tools'),
     tools: Object.fromEntries(SANDBOX_TOOLS.map((t) => [t.id, { on: saved.tools?.[t.id]?.on ?? !!DEFAULT_ON[t.id], params: { ...(t.params ?? {}), ...(saved.tools?.[t.id]?.params ?? {}) } }])),
   };
-  const save = () => keep({ x: st.x, y: st.y, w: st.w, question: st.question, tools: st.tools });
+  const save = () => keep({ x: st.x, y: st.y, w: st.w, question: st.question, tools: st.tools, tab: st.tab });
   let rctx = null, run = null, built = null;
 
   const qBox = h('textarea', { class: 'textarea textarea-sm nsx-q', rows: 2, placeholder: CLAUDE_QUESTION, 'aria-label': 'Your question', oninput: (e) => { st.question = e.target.value; save(); } }, st.question);
@@ -170,6 +174,29 @@ export function Sandbox({ ctx }) {
     return h('select', { class: 'select select-xs', 'aria-label': label, onchange: (e) => on(e.target.value) }, options.map((o) => h('option', { value: o, selected: o === value }, o)));
   }
 
+  const toolsPane = h('div', { class: 'nsx-pane' },
+    h('div', { class: 'nsx-actions' }, h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: () => runTools() }, icon('play', 13), 'Run the tools')),
+    h('details', { class: 'nsx-tools-wrap', open: true }, h('summary', {}, 'Tools'), toolsBox),
+    results,
+    claudeBox);
+  const benchPane = h('div', { class: 'nsx-pane' });
+  let bench = null;
+  async function showBench() {
+    if (bench) return;
+    const { OntologyBench } = await import('./bench.js');
+    bench = OntologyBench({ question: () => st.question, setQuestion: (q) => { st.question = q; qBox.value = q; save(); }, profile });
+    benchPane.append(bench);
+  }
+  const tabs = [['tools', 'NS AI tools'], ['bench', 'Ontology bench']];
+  const tabBar = h('div', { class: 'nsx-tabs', role: 'tablist' }, tabs.map(([id, label]) => h('button', { type: 'button', role: 'tab', 'data-tab': id, onclick: () => setTab(id) }, label)));
+  function setTab(id) {
+    st.tab = id; save();
+    for (const b of tabBar.children) b.setAttribute('aria-selected', String(b.dataset.tab === id));
+    toolsPane.hidden = id !== 'tools';
+    benchPane.hidden = id !== 'bench';
+    if (id === 'bench') showBench();
+  }
+
   const head = h('header', { class: 'nsx-head' },
     icon('sparkle', 14), h('strong', {}, 'NS AI sandbox'), h('small', {}, 'testing and dev'),
     h('span', { class: 'spacer' }),
@@ -178,10 +205,9 @@ export function Sandbox({ ctx }) {
     head,
     h('div', { class: 'nsx-body' },
       qBox,
-      h('div', { class: 'nsx-actions' }, h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: () => runTools() }, icon('play', 13), 'Run the tools')),
-      h('details', { class: 'nsx-tools-wrap', open: true }, h('summary', {}, 'Tools'), toolsBox),
-      results,
-      claudeBox));
+      tabBar,
+      toolsPane,
+      benchPane));
 
   // Drag by the header, kept on screen; the place is remembered.
   head.addEventListener('pointerdown', (e) => {
@@ -200,12 +226,13 @@ export function Sandbox({ ctx }) {
   el.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
 
   drawTools();
+  setTab(st.tab);
   document.body.append(el);
 
   function open(question = '') {
     if (question) { st.question = question; qBox.value = question; save(); }
     el.hidden = false;
-    runTools();
+    if (st.tab === 'tools') runTools();
     qBox.focus();
   }
   function close() { el.hidden = true; }

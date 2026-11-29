@@ -204,7 +204,7 @@ function SandboxBar() {
   const isOn = () => { try { return localStorage.getItem(KEY) === '1'; } catch { return false; } };
   let box = null;
   const openIt = async () => {
-    if (!box) { const { Sandbox } = await import('../ai/sandbox.js'); box = Sandbox({ ctx: askContext }); }
+    if (!box) { const { Sandbox } = await import('../ai/sandbox.js'); box = Sandbox({ ctx: askContext, profile: org.aiProfile ?? '' }); }
     box.open(/** @type {HTMLInputElement | null} */ (ask.querySelector('.cb-input'))?.value.trim() ?? '');
   };
   const tryBtn = h('button', { type: 'button', class: 'btn btn-xs', hidden: !isOn(), onclick: openIt }, icon('sparkle', 12), 'Try in the sandbox');
