@@ -1,6 +1,6 @@
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { Shell, toast } from '../ui/Shell.js';
+import { Shell, toast, Avatar } from '../ui/Shell.js';
 import { SideNav, swapSide } from '../ui/SideNav.js';
 import { PluginHeader } from '../ui/PluginHeader.js';
 import { setCrumbs } from '../ui/crumbs.js';
@@ -399,6 +399,50 @@ function Profiles() {
 /* ------------------------------------------------------------ rule cards */
 const LEVEL_WORD = { block: 'Not sent', stop: 'Stopped or held', care: 'Care', go: 'Go ahead' };
 const LEVEL_CLASS = { block: 'stop', stop: 'stop', care: 'care', go: 'ok' };
+/**
+ * AI leads: chips for who is named, and (for the admin) a search to add
+ * someone. The menu sits over the page, so nothing below moves as you type.
+ */
+function LeadsPicker(people, editable) {
+  const leads = doc.settings.leads;
+  const setLeads = (ids) => { doc.settings.leads = ids; save('Saved'); render(); };
+  const chip = (id) => {
+    const s = org.staff?.[id];
+    return h('span', { class: 'ai-leadchip' }, Avatar(s ?? { name: nameOf(id) }, 22),
+      h('span', { class: 'ai-leadchip-text' }, h('b', {}, nameOf(id)), s?.title && h('small', { class: 'muted' }, s.title)),
+      editable && h('button', { type: 'button', class: 'ai-leadchip-x', 'aria-label': `Remove ${nameOf(id)} as an AI lead`, onclick: () => setLeads(leads.filter((x) => x !== id)) }, '×'));
+  };
+  const chips = h('div', { class: 'ai-leadchips' }, leads.length ? leads.map(chip) : h('span', { class: 'muted small' }, 'None named yet; the admin looks after AI.'));
+  if (!editable) return chips;
+  const listId = 'ai-lead-options';
+  const menu = h('ul', { class: 'ai-leadmenu', id: listId, role: 'listbox', hidden: true });
+  let options = []; let active = -1;
+  const input = h('input', { type: 'search', class: 'input input-sm ai-leadsearch', placeholder: 'Add an AI lead: type a name or role', autocomplete: 'off',
+    role: 'combobox', 'aria-expanded': 'false', 'aria-controls': listId, 'aria-autocomplete': 'list', 'aria-label': 'Add an AI lead' });
+  const pick = (s) => { if (s) setLeads([...leads, s.id]); };
+  const paint = () => {
+    const q = input.value.trim().toLowerCase();
+    options = people.filter((s) => !leads.includes(s.id) && (!q || `${s.name} ${s.title ?? ''} ${s.email ?? ''}`.toLowerCase().includes(q))).slice(0, 8);
+    active = Math.min(active, options.length - 1);
+    menu.replaceChildren(...(options.length ? options.map((s, i) => h('li', { id: `${listId}-${i}`, role: 'option', class: `ai-leadopt${i === active ? ' is-active' : ''}`, 'aria-selected': String(i === active),
+      onmousedown: (e) => { e.preventDefault(); pick(s); } }, Avatar(s, 22), h('span', {}, h('b', {}, s.name), s.title && h('small', { class: 'muted' }, ` · ${s.title}`))))
+      : [h('li', { class: 'ai-leadopt muted', role: 'presentation' }, q ? 'Nobody matches that.' : 'Everyone is already a lead.')]));
+    if (active >= 0) input.setAttribute('aria-activedescendant', `${listId}-${active}`); else input.removeAttribute('aria-activedescendant');
+  };
+  const show = (on) => { menu.hidden = !on; input.setAttribute('aria-expanded', String(on)); if (on) paint(); };
+  input.addEventListener('focus', () => show(true));
+  input.addEventListener('blur', () => show(false));
+  input.addEventListener('input', () => { active = 0; show(true); });
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); if (menu.hidden) show(true); active = Math.min(active + 1, options.length - 1); paint(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); active = Math.max(active - 1, 0); paint(); }
+    else if (e.key === 'Enter') { e.preventDefault(); pick(options[Math.max(active, 0)]); }
+    else if (e.key === 'Escape') { input.value = ''; show(false); }
+  });
+  return h('div', {}, chips, h('div', { class: 'ai-leadpick' }, input, menu),
+    h('small', { class: 'muted' }, `${n(leads.length, 'lead')} of ${n(people.length, 'person', 'people')}`));
+}
+
 function Rules() {
   doc.cards ??= {}; doc.flags ??= {}; doc.settings.leads ??= [];
   const today = new Date().toISOString().slice(0, 10);
@@ -414,13 +458,7 @@ function Rules() {
   const leadsBox = h('div', { class: 'ai-leads' },
     h('b', {}, 'AI leads'),
     h('p', { class: 'muted small' }, 'AI leads sign off profiles, look after rules nobody else owns, and get the monthly digest. The admin can always do these too.'),
-    isAdmin() && canEdit
-      ? h('div', { class: 'ai-leadlist' }, people.map((s) => h('label', { class: 'check small' },
-        h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', checked: doc.settings.leads.includes(s.id), onchange: (e) => {
-          const set = new Set(doc.settings.leads); if (e.target.checked) set.add(s.id); else set.delete(s.id);
-          doc.settings.leads = [...set]; save('Saved'); render();
-        } }), h('span', {}, ` ${s.name}`))))
-      : h('p', { class: 'small' }, doc.settings.leads.length ? doc.settings.leads.map(nameOf).join(', ') : 'None named yet; the admin looks after AI.'));
+    LeadsPicker(people, isAdmin() && canEdit));
   const cardEl = (c) => h('button', { type: 'button', class: `ai-rule lv-${LEVEL_CLASS[c.level]}`, onclick: () => openCard(c, policy) },
     h('span', { class: 'ai-dot', 'aria-hidden': 'true' }),
     h('span', { class: 'ai-rule-main' },

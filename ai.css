@@ -106,7 +106,17 @@
 .ai-chip.is-flag { box-shadow: inset -3px 0 0 #c0392b; }
 .ai-leads { padding: 12px 14px; border: 1px solid var(--line-soft); border-radius: 12px; background: var(--panel); }
 .ai-leads p { margin: 2px 0 8px; }
-.ai-leadlist { display: flex; flex-wrap: wrap; gap: 4px 14px; max-height: 120px; overflow: auto; }
+.ai-leadchips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.ai-leadchip { display: inline-flex; align-items: center; gap: 7px; padding: 3px 4px 3px 4px; padding-right: 9px; border: 1px solid var(--line-soft); border-radius: 3px; background: var(--color-base-100); box-shadow: inset -3px 0 0 var(--color-primary); }
+.ai-leadchip-text { display: flex; flex-direction: column; line-height: 1.15; font-size: 12.5px; }
+.ai-leadchip-text small { font-size: 11px; }
+.ai-leadchip-x { width: 22px; height: 22px; border: 0; border-radius: 3px; background: transparent; color: var(--muted); font-size: 16px; line-height: 1; cursor: pointer; }
+.ai-leadchip-x:hover, .ai-leadchip-x:focus-visible { background: color-mix(in oklab, var(--color-primary) 12%, transparent); color: var(--ink); }
+.ai-leadpick { position: relative; max-width: 380px; }
+.ai-leadsearch { width: 100%; }
+.ai-leadmenu { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 4px; list-style: none; max-height: 260px; overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgb(0 0 0 / 12%); }
+.ai-leadopt { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 5px; font-size: 13px; cursor: pointer; }
+.ai-leadopt.is-active, .ai-leadopt[role="option"]:hover { background: color-mix(in oklab, var(--color-primary) 10%, transparent); }
 .ai-flagrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
 .ai-flaglink { margin-top: 4px; padding-left: 0; }
 .ai-flags { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }

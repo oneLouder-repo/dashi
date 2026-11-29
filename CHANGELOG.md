@@ -4,6 +4,10 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 
 
+## Unreleased: AI leads picker on Rule cards
+
+- AI leads show as chips (face, name, role, a × to remove) instead of a tick list of everyone. The admin adds a lead from a search box: type a name or role, pick with the mouse or the arrow keys and Enter. The list floats over the page, so nothing below moves, and it stays short in large orgs. Everyone else sees the chips only.
+
 ## Unreleased: podcast station show and episode pages refreshed
 
 - A show's public page (`site.html?show=…`): a calmer hero (cover, words, two actions, and RSS, download, share and listen-on as a quiet row of links instead of a stack of full-width buttons), the facts between hairlines, then the archive.
