@@ -209,6 +209,18 @@ const BUILT_IN = {
       { id: 'people', label: 'Learners', fields: [f('enrolments', 'Enrolments', 'list'), f('settings', 'Settings', 'list')] }] }] },
     changelog: [{ version: '0.1.0', date: '2026-11-22', notes: 'eLearning stage 2: My learning, the player, learner settings and the learner’s own record.', by: 'Dashi' }],
   },
+  lyceum: {
+    category: 'Learning',
+    version: '0.1.0',
+    features: [
+      feat('shelf', 'The open shelf', 'Carts shared by organisations across Dashi, under Creative Commons licences, to search by subject and level.'),
+      feat('courseware', 'Open courseware', 'Every shared cart is a public page anyone can read, with no sign-in.'),
+      feat('graph', 'The learning graph', 'Carts linked by where they were adapted from, what follows on, and the competencies they share.'),
+      feat('copy', 'Copy into Teach', 'Make a shared cart your own: Teach makes a draft that keeps the credit to the original.'),
+    ],
+    dataModel: { docs: [] },
+    changelog: [{ version: '0.1.0', date: '2026-11-29', notes: 'First slice: the shelf, cart pages, public courseware, the learning graph, sharing from Teach and copying into it, with example carts from the client orgs.', by: 'Dashi' }],
+  },
   place: {
     category: 'Knowledge',
     version: '0.1.0',

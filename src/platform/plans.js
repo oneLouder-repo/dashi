@@ -50,7 +50,7 @@ export const FEATURES = [
 ];
 
 /** Plugins a plan can include. Organisation and Help are always there. */
-export const PLAN_PLUGINS = ['mapper', 'assets', 'strategy', 'studio', 'palette', 'podcasts', 'pages', 'library', 'social', 'rhizome', 'place', 'eoviz', 'mobilize', 'hub', 'convene', 'teach', 'learn', 'ai'];
+export const PLAN_PLUGINS = ['mapper', 'assets', 'strategy', 'studio', 'palette', 'podcasts', 'pages', 'library', 'social', 'rhizome', 'place', 'eoviz', 'mobilize', 'hub', 'convene', 'teach', 'learn', 'lyceum', 'ai'];
 
 const ALL = Object.fromEntries(PLAN_PLUGINS.map((id) => [id, true]));
 export const DEFAULT_PLANS = {
@@ -77,7 +77,7 @@ export const DEFAULT_PLANS = {
     features: { liveSocial: true, socialLogin: true, customDomain: true, bibliographies: true, branding: true, linkedOrgs: false },
   },
   network: {
-    id: 'network', label: 'Network', tagline: 'For foundations, coalitions and networks: unlimited people, linked organisations and Lyceum.',
+    id: 'network', label: 'Network', tagline: 'For foundations, coalitions and networks: unlimited people and linked organisations.',
     price: { monthly: 349, yearly: 3490, usdMonthly: 259, usdYearly: 2590, note: 'a month' },
     plugins: { ...ALL },
     limits: { users: null, maps: null, frameworks: null, plans: null, dashboards: null, sites: 10, shows: null, documents: null, storageMb: 204800, uploadMb: 700, aiTokensK: 6000 },

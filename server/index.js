@@ -13,6 +13,8 @@ import { MOCK_ORGS, mockDocs, mockFiles } from '../src/platform/mockOrgs.js';
 import { seedPlanDocs } from '../src/platform/plandocs.js';
 import { CLIENT_ORGS, CLIENT_RESET, CLIENT_TOPUPS, CLIENT_LINKS, CLIENT_CONVENE } from '../src/platform/clients/index.js';
 import { seedRegistration, seedPost } from './convene.js';
+import { shareCart } from './lyceum.js';
+import { LYCEUM_SEED, lyceumId } from '../src/platform/clients/lyceum.js';
 import { linkOrgs } from './network.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -134,6 +136,16 @@ async function seedClientPlatform(db, app) {
     for (const r of s.regs) { const p = who(r); if (p) seedRegistration(q, newId, () => r.at, { hostOrgId: s.hostOrgId, eventId: s.eventId, ...p, at: r.at }); }
     for (const r of s.posts) { const p = who(r); if (p) seedPost(q, newId, { hostOrgId: s.hostOrgId, eventId: s.eventId, userId: p.userId, homeOrgId: p.homeOrgId, name: p.name, body: r.body, at: r.at }); }
   }
+  // Example carts on the Lyceum shelf: each once, while its org is there (a withdrawn one stays withdrawn).
+  let carts = 0;
+  for (const ex of LYCEUM_SEED) {
+    const id = lyceumId(ex.key);
+    if (q('SELECT 1 FROM lyceum_carts WHERE id = ?').get(id) || !q('SELECT 1 FROM orgs WHERE id = ?').get(ex.orgId)) continue;
+    const cartridge = ex.from ? { ...ex.cartridge, adaptedFrom: { lyceumId: lyceumId(ex.from) } } : ex.cartridge;
+    shareCart(q, () => id, () => new Date().toISOString(), { orgId: ex.orgId, cartridge, licence: ex.licence, subjects: ex.subjects, level: ex.level, next: ex.next.map(lyceumId) });
+    carts++;
+  }
+  if (carts) added.push(`${carts} example carts in the Lyceum`);
   added.push(...resetClientDocs(db, app));
   added.push(...topUpClientDocs(db, app));
   return added;

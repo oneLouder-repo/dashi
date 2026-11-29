@@ -1,0 +1,119 @@
+/* The Lyceum (src/lyceum/main.js, alpha 0.5, experimental): the open commons of carts. White panels, soft lines, one slate blue. */
+.lyceum-page { --ly: #3d6b8f; --ly-ink: #16181d; --ly-line: #d5d8de; }
+.ly-main { display: block; height: 100%; overflow: auto; padding: 14px 18px 40px; }
+.ly-page { display: grid; gap: 14px; max-width: 1180px; }
+.ly-intro { margin: 0; max-width: 72ch; font-size: 14.5px; line-height: 1.55; }
+.ly-wait { margin: 0; }
+
+/* Dashi chips: a rounded rectangle with the colour as a bar on the right. */
+.ly-chip { --bar: #c9ced6; display: inline-flex; align-items: center; font-size: 11.5px; font-weight: 600; padding: 2px 10px 2px 8px; border: 1px solid var(--ly-line); border-radius: 3px; box-shadow: inset -3px 0 0 var(--bar); color: var(--ly-ink); background: #fff; white-space: nowrap; }
+.ly-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+
+.ly-tools { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.ly-search { flex: 1 1 320px; max-width: 520px; }
+.ly-filter { display: flex; flex-wrap: wrap; gap: 6px; }
+.ly-filter-btn { --bar: var(--ly); font: inherit; font-size: 12.5px; padding: 4px 11px 4px 9px; border: 1px solid var(--ly-line); border-radius: 3px; background: #fff; cursor: pointer; color: var(--ly-ink); box-shadow: inset -3px 0 0 var(--bar); }
+.ly-filter-btn:hover { border-color: #aab0ba; }
+.ly-filter-btn.on { background: color-mix(in oklab, var(--bar) 14%, #fff); border-color: var(--bar); font-weight: 600; }
+.ly-count { margin: 0; }
+
+.ly-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; }
+.ly-card { display: grid; grid-template-columns: 74px minmax(0, 1fr); background: #fff; border: 1px solid var(--ly-line); border-radius: 4px; overflow: hidden; color: inherit; text-decoration: none; min-height: 168px; }
+.ly-card:hover { border-color: #9aa1ac; }
+.ly-card:focus-visible { outline: 2px solid var(--ly); outline-offset: 2px; }
+.ly-cover { background: var(--tone); display: grid; align-content: space-between; justify-items: start; padding: 12px 10px; }
+.ly-cover small { font-size: 10px; font-weight: 700; line-height: 1.2; writing-mode: vertical-rl; transform: rotate(180deg); letter-spacing: .02em; }
+.ly-card-text { display: grid; gap: 6px; padding: 12px 14px; align-content: start; min-width: 0; }
+.ly-card-text strong { font-size: 15px; line-height: 1.3; }
+.ly-by { color: var(--ly); font-weight: 600; font-size: 12px; margin: 0; }
+.ly-sum { font-size: 13px; color: var(--muted); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.ly-facts { font-size: 12px; color: var(--muted); }
+
+/* One cart */
+.ly-cart { background: #fff; border: 1px solid var(--ly-line); border-radius: 4px; overflow: hidden; }
+.ly-cart-head { background: var(--tint); border-bottom: 3px solid var(--tone); padding: 18px 20px; display: grid; gap: 6px; }
+.ly-main .ly-cart-head h2 { font-size: 24px; margin: 0; line-height: 1.2; text-transform: none; letter-spacing: normal; color: var(--ly-ink); }
+.ly-kicker { margin: 0; font-size: 12px; font-weight: 700; color: var(--ly-ink); opacity: .75; }
+.ly-sub { margin: 0; font-size: 15px; }
+.ly-cart-head .ly-by { color: var(--ly-ink); font-weight: 500; }
+.ly-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; align-items: center; }
+.ly-cart-body { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; padding: 18px 20px 22px; }
+.ly-cart-main { display: grid; gap: 10px; align-content: start; min-width: 0; }
+.ly-cart-main h3, .ly-cart-side h3 { font-size: 14px; margin: 6px 0 0; }
+.ly-summary { margin: 0; font-size: 15px; line-height: 1.55; }
+.ly-comp { margin: 0; font-size: 13px; }
+.ly-week h4 { font-size: 13px; color: var(--muted); margin: 6px 0 4px; font-weight: 600; }
+.ly-week ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.ly-week li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; align-items: start; padding: 6px 8px; border: 1px solid #eceef1; border-radius: 3px; }
+.ly-week li strong { display: block; font-size: 13.5px; font-weight: 600; }
+.ly-week li small { color: var(--muted); font-size: 12px; }
+.ly-btype { color: var(--ly); margin-top: 2px; }
+.ly-needs { border: 1px dashed #c9ced6; border-radius: 4px; padding: 10px 12px; display: grid; gap: 4px; }
+.ly-needs p, .ly-needs ul { margin: 0; }
+.ly-cart-side { display: grid; gap: 12px; align-content: start; }
+.ly-box { border: 1px solid var(--ly-line); border-radius: 4px; padding: 12px 14px; display: grid; gap: 6px; }
+.ly-box p { margin: 0; }
+.ly-credit { background: #f6f7f9; padding: 6px 8px; border-radius: 3px; }
+.ly-mini { display: grid; padding: 6px 8px; border: 1px solid #eceef1; border-radius: 3px; color: inherit; text-decoration: none; box-shadow: inset -3px 0 0 var(--ly); }
+.ly-mini:hover { border-color: #aab0ba; }
+.ly-mini strong { font-size: 13px; }
+.ly-mini small { font-size: 11.5px; color: var(--muted); }
+
+/* The learning graph */
+.ly-graph-wrap { background: #fff; border: 1px solid var(--ly-line); border-radius: 4px; padding: 8px; }
+.ly-graph { width: 100%; height: auto; max-height: 72vh; display: block; }
+.ly-node { cursor: pointer; }
+.ly-node:hover circle, .ly-node:focus circle { stroke-width: 3; }
+.ly-node-title { font-size: 12px; font-weight: 600; fill: var(--ly-ink); }
+.ly-node-org { font-size: 10.5px; fill: #6b6f78; }
+.ly-key { display: flex; flex-wrap: wrap; gap: 16px; font-size: 12.5px; align-items: center; }
+.ly-key span { display: inline-flex; gap: 6px; align-items: center; }
+.ly-key-line { display: inline-block; width: 30px; height: 0; }
+
+/* Shared by us */
+.ly-ours { display: grid; gap: 6px; }
+.ly-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 10px; align-items: center; background: #fff; border: 1px solid var(--ly-line); border-radius: 4px; padding: 10px 12px; }
+.ly-row span small { display: block; color: var(--muted); font-size: 12px; }
+.ly-row.is-off { opacity: .7; }
+.ly-about { display: grid; gap: 10px; max-width: 76ch; }
+.ly-about h3 { font-size: 15px; margin: 6px 0 0; }
+.ly-about p, .ly-about ul { margin: 0; line-height: 1.55; }
+.ly-about li { margin: 4px 0; }
+
+@media (max-width: 900px) {
+  .ly-cart-body { grid-template-columns: 1fr; }
+  .ly-row { grid-template-columns: 1fr auto; }
+}
+
+/* Open courseware (courseware.html, no sign-in) */
+.cw { max-width: 820px; margin: 0 auto; padding: 22px 16px 70px; display: grid; gap: 20px; }
+.cw-top { display: flex; align-items: center; gap: 12px; justify-content: space-between; }
+.cw-top-label { font-size: 12px; font-weight: 700; color: #3d6b8f; }
+.cw-hero { background: #fff; border: 1px solid #d5d8de; border-top: 4px solid #3d6b8f; border-radius: 4px; padding: 22px; display: grid; gap: 8px; }
+.cw-hero h1 { font-size: 30px; line-height: 1.15; margin: 0; }
+.cw-hero p { margin: 0; }
+.cw-kicker { font-size: 12px; font-weight: 700; color: #3d6b8f; }
+.cw-sub { font-size: 17px; }
+.cw-meta { font-size: 13.5px; color: #555a63; }
+.cw-summary { font-size: 16px; line-height: 1.6; }
+.cw-toc { display: flex; flex-wrap: wrap; gap: 6px; }
+.cw-toc a { font-size: 13px; padding: 4px 10px 4px 8px; border: 1px solid #d5d8de; border-radius: 3px; background: #fff; box-shadow: inset -3px 0 0 #3d6b8f; color: inherit; text-decoration: none; }
+.cw-week { display: grid; gap: 10px; scroll-margin-top: 12px; }
+.cw-week h2 { font-size: 19px; margin: 8px 0 0; }
+.cw-block { background: #fff; border: 1px solid #d5d8de; border-radius: 4px; padding: 14px 16px; display: grid; gap: 10px; }
+.cw-block > header { display: flex; gap: 10px; align-items: flex-start; }
+.cw-block h4 { margin: 0; font-size: 15.5px; }
+.cw-block header small { color: #6b6f78; font-size: 12px; }
+.cw-btype { color: #3d6b8f; margin-top: 2px; }
+.cw-body { display: grid; gap: 8px; font-size: 15px; line-height: 1.6; }
+.cw-body .md p { margin: 0 0 6px; }
+.cw-img { max-width: 100%; border-radius: 3px; }
+.cw-note { font-size: 13px; color: #6b6f78; margin: 0; }
+.cw-q { border: 1px solid #eceef1; border-radius: 3px; padding: 8px 10px; }
+.cw-q summary { cursor: pointer; font-weight: 600; }
+.cw-q ol { margin: 6px 0 0; }
+.cw-q .is-answer { font-weight: 600; }
+.cw-tick { color: #2f7d4f; font-weight: 600; }
+.cw-foot { border-top: 1px solid #d5d8de; padding-top: 14px; font-size: 13.5px; display: grid; gap: 6px; }
+.cw-foot p { margin: 0; }
+.cw-card { background: #fff; border: 1px solid #d5d8de; border-radius: 4px; padding: 22px; }

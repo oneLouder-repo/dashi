@@ -6,7 +6,8 @@ import { PluginHeader } from '../ui/PluginHeader.js';
 import { setCrumbs } from '../ui/crumbs.js';
 import { Drawer } from '../ui/drawer.js';
 import { uiConfirm } from '../ui/dialog.js';
-import { saveDoc, canWriteDoc } from '../platform/storage.js';
+import { saveDoc, canWriteDoc, isHosted } from '../platform/storage.js';
+import { LICENCES, licencesFor, SUBJECTS, LEVELS as LY_LEVELS, shareCheck, copyOf, attribution } from '../learning/lyceum.js';
 import { loadOrg, loadTeach, loadLearn, loadPodcasts, loadAssets, loadMaps, loadLibrary, loadStrategy, loadRhizome } from '../platform/docs.js';
 import { loadAllMaps } from '../platform/maps.js';
 import { linkables, openLinkPicker, manifestEntry } from './LinkPicker.js';
@@ -94,6 +95,7 @@ function render() {
   const [view, id, sub] = route();
   drawSide(view, id, sub);
   if (view === 'new') return newCartridge();
+  if (view === 'lyceum' && id) return fromLyceum(id);
   let page;
   if (view === 'c' && doc.cartridges[id]) page = sub === 'path' ? PathPage(doc.cartridges[id]) : sub === 'preview' ? PreviewPage(doc.cartridges[id]) : sub === 'checks' ? ChecksPage(doc.cartridges[id]) : sub === 'people' ? LearnersPage(doc.cartridges[id]) : TimelinePage(doc.cartridges[id]);
   else if (view === 'people') page = PeoplePage();
@@ -126,10 +128,10 @@ function drawSide(view, id, id2) {
     { title: 'Elsewhere in Dashi', items: [
       { label: 'Learn', sub: 'Take a course as a learner', icon: 'sec-learn', href: linkTo('learn', '#home') },
       { label: 'Studio', sub: 'Make slideshow podcasts', icon: 'mic', href: linkTo('podcasts', '#studio') },
+      { label: 'Lyceum', sub: 'Open carts from across Dashi', icon: 'sec-lyceum', href: linkTo('lyceum', '#shelf') },
     ] },
     { title: 'Coming next', items: [
       { label: 'Convene', sub: 'Run a cartridge for a cohort', icon: 'users' },
-      { label: 'Lyceum', sub: 'Share cartridges across Dashi', icon: 'globe' },
     ] },
   ].filter(Boolean) }));
 }
@@ -1222,6 +1224,79 @@ function QuestionsField(b, set) {
 }
 
 
+/* ------------------------------------------------------------- the Lyceum */
+
+/** What we've shared (from the server), so a cartridge's settings know if it's on the shelf. */
+let lyceumMine = null;
+let lyceumShelf = null;
+const lyApi = async (method, url, body) => {
+  const res = await fetch(url, { method, headers: { 'content-type': 'application/json', 'x-toolbox': '1' }, body: body && JSON.stringify(body) });
+  const out = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(out.error ?? `The server said ${res.status}`);
+  return out;
+};
+
+/** Settings → Share in the Lyceum: an open licence, a subject or two, then share (or update, or take down). */
+function LyceumShare(cid, redraw) {
+  const c = doc.cartridges[cid];
+  const box = h('section', { class: 'lx-field tc-lyceum' }, h('span', {}, 'Share in the Lyceum'));
+  if (c.adaptedFrom) box.append(h('p', { class: 'small tc-credit' }, icon('sec-lyceum', 13), ` Adapted from ${c.adaptedFrom.credit ?? `“${c.adaptedFrom.title}”`}`, c.adaptedFrom.lyceumId && linkTo('lyceum') ? [' ', h('a', { href: linkTo('lyceum', `#cart/${c.adaptedFrom.lyceumId}`) }, 'See the original')] : null));
+  if (!isHosted() || !linkTo('lyceum')) { box.append(h('small', {}, 'Sharing works on the hosted platform, with the Lyceum switched on.')); return box; }
+  if (!lyceumMine) {
+    box.append(h('small', {}, 'Checking the shelf…'));
+    Promise.all([lyApi('GET', '/api/lyceum/mine'), lyApi('GET', '/api/lyceum/carts')]).then(([m, s]) => { lyceumMine = m.carts; lyceumShelf = s.carts; redraw(); }).catch(() => { lyceumMine = []; lyceumShelf = []; redraw(); });
+    return box;
+  }
+  const shared = lyceumMine.find((x) => x.cartridgeId === cid);
+  const pick = { licence: LICENCES.some((l) => l.id === c.licence) ? c.licence : 'CC BY 4.0', subjects: [...(shared?.subjects ?? [])], level: shared?.level ?? 'intro', next: [...(shared?.next ?? [])] };
+  const problems = h('ul', { class: 'small tc-ly-problems' });
+  const showProblems = () => { const r = shareCheck(doc.cartridges[cid], pick); problems.replaceChildren(...r.problems.map((p) => h('li', {}, p))); shareBtn.disabled = !canEdit || !r.ok; };
+  const subjects = h('div', { class: 'tc-ly-subjects', role: 'group', 'aria-label': 'Subjects (up to four)' }, SUBJECTS.map((sub) => h('label', { class: 'lx-check' },
+    h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', disabled: !canEdit, checked: pick.subjects.includes(sub.id), onchange: (e) => {
+      if (e.target.checked && pick.subjects.length >= 4) { e.target.checked = false; toast('Up to four subjects'); return; }
+      pick.subjects = e.target.checked ? [...pick.subjects, sub.id] : pick.subjects.filter((x) => x !== sub.id);
+      showProblems();
+    } }), sub.label)));
+  const others = (lyceumShelf ?? []).filter((x) => x.id !== shared?.id && x.cartridgeId !== cid);
+  const shareBtn = h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: async () => {
+    if (doc.cartridges[cid].licence !== pick.licence) setCartridge(updateCartridge(doc.cartridges[cid], { licence: pick.licence }));
+    try {
+      const out = await lyApi('POST', '/api/lyceum/share', { cartridgeId: cid, ...pick });
+      lyceumMine = [out, ...lyceumMine.filter((x) => x.id !== out.id)];
+      toast(shared ? `Updated in the Lyceum (version ${out.version})` : 'Shared in the Lyceum');
+      redraw();
+    } catch (err) { toast(err.message, 'error'); }
+  } }, icon('upload', 14), shared?.status === 'open' ? 'Share the new version' : 'Share in the Lyceum');
+  box.append(
+    shared ? h('p', { class: 'small' }, shared.status === 'open' ? `On the shelf: version ${shared.version}, ${shared.copies} ${shared.copies === 1 ? 'copy' : 'copies'} made. ` : 'Taken off the shelf. Share it again to put it back. ', h('a', { href: linkTo('lyceum', `#cart/${shared.id}`) }, 'Open in the Lyceum')) : h('small', {}, 'Anyone can read a shared cart as open courseware, and other organisations can copy it into Teach. Run dates, meeting links, learners, teacher-only notes and private media stay here.'),
+    h('div', { class: 'lx-row' },
+      field('Licence', h('select', { class: 'select select-sm', disabled: !canEdit, onchange: (e) => { pick.licence = e.target.value; showProblems(); } }, options(licencesFor(c.adaptedFrom?.licence).map((l) => ({ id: l.id, label: l.label })), pick.licence)), LICENCES.find((l) => l.id === pick.licence)?.blurb),
+      field('Level', h('select', { class: 'select select-sm', disabled: !canEdit, onchange: (e) => { pick.level = e.target.value; } }, options(LY_LEVELS, pick.level))),
+      field('Follows on to (optional)', h('select', { class: 'select select-sm', disabled: !canEdit, onchange: (e) => { pick.next = e.target.value ? [e.target.value] : []; } }, options([{ id: '', label: 'Nothing yet' }, ...others.map((x) => ({ id: x.id, label: `${x.title} (${x.org?.name ?? ''})` }))], pick.next[0] ?? '')), 'A cart on the shelf that’s a good next step.')),
+    field('Subjects', subjects),
+    problems,
+    h('div', { class: 'lx-row' }, shareBtn,
+      shared?.status === 'open' && canEdit && h('button', { type: 'button', class: 'btn btn-sm btn-ghost', onclick: async () => {
+        if (!(await uiConfirm('Take it off the shelf? Copies other organisations have made stay theirs.'))) return;
+        try { const out = await lyApi('POST', `/api/lyceum/carts/${shared.id}/withdraw`); lyceumMine = lyceumMine.map((x) => (x.id === out.id ? out : x)); toast('Taken off the shelf'); redraw(); } catch (err) { toast(err.message, 'error'); }
+      } }, 'Take down')));
+  showProblems();
+  return box;
+}
+
+/** teach.html#lyceum/<id>: copy a shared cart into a new draft here, keeping the credit. */
+function fromLyceum(id) {
+  main.replaceChildren(h('div', { class: 'lx-wrap' }, tabs('home'), h('p', { class: 'muted' }, 'Copying from the Lyceum…')));
+  if (!canEdit) { toast('Copying needs permission to change Teach', 'error'); location.hash = '#home'; return; }
+  lyApi('GET', `/api/lyceum/carts/${encodeURIComponent(id)}`).then((cart) => {
+    const by = /** @type {any} */ (currentWho(org)).staffId ?? null;
+    const c = copyOf(cart, { by });
+    setCartridge(c, `Copied “${c.title}” from the Lyceum: it’s your draft now. ${attribution(cart)}`);
+    lyApi('POST', `/api/lyceum/carts/${encodeURIComponent(id)}/copied`).catch(() => {});
+    location.replace(`#c/${c.id}`);
+  }).catch((err) => { toast(err.message, 'error'); location.hash = '#home'; });
+}
+
 function openSettings(cid) {
   drawer?.close();
   const draw = () => {
@@ -1242,14 +1317,15 @@ function openSettings(cid) {
         field('In session (weeks)', h('input', { type: 'number', min: '1', max: '52', class: 'input input-sm', disabled: !canEdit, value: String(Math.round(c.span.length / 7)), onchange: (e) => set({ span: { ...c.span, length: Math.max(1, Number(e.target.value) || 1) * 7 } }) })),
         field('Post-end (days)', h('input', { type: 'number', min: '0', max: '60', class: 'input input-sm', disabled: !canEdit, value: String(c.span.post), onchange: (e) => set({ span: { ...c.span, post: Math.max(0, Number(e.target.value) || 0) } }) }))),
       h('div', { class: 'lx-row' },
-        field('Who can see it', h('select', { class: 'select select-sm', disabled: !canEdit, onchange: (e) => set({ visibility: e.target.value }) }, options([{ id: 'org', label: 'People in the organisation' }, { id: 'public', label: 'Anyone (an open offering)' }, { id: 'lyceum', label: 'Shared in the Lyceum (coming soon)' }], c.visibility))),
-        field('Licence', h('select', { class: 'select select-sm', disabled: !canEdit, onchange: (e) => set({ licence: e.target.value }) }, options(['CC BY 4.0', 'CC BY-SA 4.0', 'CC BY-NC 4.0', 'All rights reserved'].map((x) => ({ id: x, label: x })), c.licence)))),
+        field('Who can see it', h('select', { class: 'select select-sm', disabled: !canEdit, onchange: (e) => set({ visibility: e.target.value }) }, options([{ id: 'org', label: 'People in the organisation' }, { id: 'public', label: 'Anyone (an open offering)' }], c.visibility === 'lyceum' ? 'public' : c.visibility))),
+        field('Licence', h('select', { class: 'select select-sm', disabled: !canEdit, onchange: (e) => set({ licence: e.target.value }) }, options([...licencesFor(c.adaptedFrom?.licence).map((l) => ({ id: l.id, label: l.label })), ...(c.adaptedFrom ? [] : [{ id: 'All rights reserved', label: 'All rights reserved' }])], c.licence)))),
       h('section', { class: 'lx-field' }, h('span', {}, 'Tracks'),
         h('ul', { class: 'tc-track-list' }, c.tracks.map((t, i) => h('li', { style: `--tone:${t.tone}` },
           h('i', { 'aria-hidden': 'true' }), h('b', {}, t.name), h('small', {}, trackKind(t.kind).label),
           canEdit && h('button', { type: 'button', class: 'btn btn-ghost btn-xs btn-square', disabled: i === 0, 'aria-label': `Move ${t.name} up`, onclick: () => { setCartridge(moveTrack(doc.cartridges[cid], t.id, -1)); render(); drawer.setBody(draw()); } }, icon('chevronUp', 13)),
           canEdit && h('button', { type: 'button', class: 'btn btn-ghost btn-xs btn-square', 'aria-label': `Edit ${t.name}`, onclick: () => openTrack(cid, t.id) }, icon('pencil', 13))))),
         canEdit && h('div', { class: 'lx-row' }, TRACK_KINDS.map((k) => h('button', { type: 'button', class: 'btn btn-xs', onclick: () => { setCartridge(addTrack(doc.cartridges[cid], k.id), `${k.label} track added`); render(); drawer.setBody(draw()); } }, icon('plus', 12), k.label)))),
+      LyceumShare(cid, () => drawer?.setBody(draw())),
       field('Credential (coming in a later stage)', text(c.credential?.name, (v) => set({ credential: { ...c.credential, name: v } }), { placeholder: 'e.g. Kestrel Grantmaking Volunteer' }), c.competencies?.length ? `Builds: ${c.competencies.map((k) => k.name).join(', ')}` : 'Microcredentials arrive with stage 5.'),
       h('div', { class: 'lx-row' },
         h('button', { type: 'button', class: 'btn btn-sm', onclick: () => { const blob = new Blob([exportCartridge(c)], { type: 'application/json' }); const a = h('a', { href: URL.createObjectURL(blob), download: `${c.title.replace(/[^\w]+/g, '-').toLowerCase()}.cartridge.json` }); a.click(); URL.revokeObjectURL(a.href); } }, icon('download', 14), 'Save as .json'),
