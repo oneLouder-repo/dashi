@@ -147,3 +147,35 @@
 .ai-health-list li { padding-bottom: 8px; border-bottom: 1px solid var(--line-soft); }
 .ai-health-list p { margin: 2px 0 0; }
 .ai-health-list .ai-chip { margin-left: 6px; }
+
+/* Practice (stage 6) */
+.ai-practice { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; align-items: start; }
+.ai-gym, .ai-slip { display: grid; gap: 8px; padding: 14px; border: 1px solid var(--line-soft); border-radius: 12px; background: var(--panel); }
+.ai-gym p, .ai-slip p { margin: 0; }
+.ai-gym-pick { display: flex; flex-wrap: wrap; gap: 4px; }
+.ai-chipbtn { cursor: pointer; border: 1px solid var(--line-soft); }
+.ai-chipbtn.is-on { color: var(--ink); background: color-mix(in oklab, var(--color-primary) 12%, var(--panel)); }
+.ai-gym-notes { padding: 6px 8px; border-radius: 6px; background: var(--color-base-200, #f4f3ef); }
+.ai-gym-scores { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; align-items: center; min-height: 92px; }
+.ai-gym-total { grid-row: span 3; display: flex; flex-direction: column; align-items: center; min-width: 96px; text-align: center; }
+.ai-gym-total strong { font-size: 30px; line-height: 1; color: var(--color-primary); }
+.ai-gym-total span { font-size: 11.5px; color: var(--muted); }
+.ai-gym-score { display: grid; grid-template-columns: 80px 1fr 28px; gap: 8px; align-items: center; font-size: 12.5px; }
+.ai-gym-score b { text-align: right; }
+.ai-gym-coach { margin: 0; padding-left: 18px; display: grid; gap: 3px; font-size: 13px; min-height: 60px; }
+.ai-gym-coach .is-done { list-style: none; margin-left: -18px; color: var(--muted); }
+.ai-slip-lines { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.ai-slip-line { display: flex; flex-direction: column; gap: 3px; width: 100%; text-align: left; padding: 7px 10px; border: 1px solid var(--line-soft); border-radius: 6px; background: var(--color-base-100); color: var(--ink); font-size: 13.5px; cursor: pointer; box-shadow: inset -3px 0 0 transparent; }
+.ai-slip-line:hover { border-color: color-mix(in oklab, var(--color-primary) 40%, var(--line)); }
+.ai-slip-line.is-picked { box-shadow: inset -3px 0 0 var(--color-primary); background: color-mix(in oklab, var(--color-primary) 7%, var(--color-base-100)); }
+.ai-slip-line.is-found { box-shadow: inset -3px 0 0 #2a8c5a; }
+.ai-slip-line.is-missed { box-shadow: inset -3px 0 0 #c0392b; }
+.ai-slip-line.is-doubted { box-shadow: inset -3px 0 0 #c98a12; }
+.ai-slip-why { color: var(--muted); font-size: 12px; }
+.ai-slip-score { font-size: 13px; margin-right: auto; }
+.ai-whylink { margin-top: 4px; padding-left: 0; }
+.ai-why { display: grid; gap: 12px; }
+.ai-why h3 { margin: 0 0 4px; font-size: 13px; }
+.ai-why ul { margin: 0; padding-left: 18px; font-size: 13px; }
+.ai-why-check q { font-size: 13px; }
+.ai-gym > .ai-h2, .ai-slip > .ai-h2 { margin: 0; }
