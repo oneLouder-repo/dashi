@@ -4,6 +4,12 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 
 
+## Unreleased: Law office and Healthcare network profiles
+
+- Two sector packs on the AI › Profiles shelf (Organization plan and up, Example): **Law office** (privilege, trust records and legal advice to the public never sent; client matters, limitation dates and research held for a person; plain-language guides and clause spotting fine) and **Healthcare network** (patient details, doses, diagnoses and mental health about a person never sent; lab results and letter templates held; handouts and outreach planning fine). Each adds 3 principles, 8 use rules, 3 starter prompts and 3 register entries, and names the vocabularies it speaks (SALI LMSS, CUAD, LegalRuleML; FHIR, LOINC, ICD-10-CA and SNOMED CT with your own licence).
+- The pack that fits your organisation is marked and shown first. Each card says what it adds; the side nav lists every installed pack.
+- Check a prompt now applies your AI policy rules too (an org's own and any profile's), the same way the proxy does, with red rules first. A rule whose words are all covered by another at the same level shows once, so an org's own rule beside a profile's doesn't repeat.
+
 ## Unreleased: AI leads picker on Rule cards
 
 - AI leads show as chips (face, name, role, a × to remove) instead of a tick list of everyone. The admin adds a lead from a search box: type a name or role, pick with the mouse or the arrow keys and Enter. The list floats over the page, so nothing below moves, and it stays short in large orgs. Everyone else sees the chips only.

@@ -62,12 +62,20 @@ export function policyHits(text, rules = []) {
 export function scanPrompt(text, { staffNames = [], held = [], policy = [], purpose = '' } = {}) {
   const r = checkPrompt(text, { staffNames });
   const t = String(text ?? '');
-  for (const p of policyHits(`${purpose}\n${t}`, policy).sort((a, b) => (a.level === 'block' ? -1 : 0) - (b.level === 'block' ? -1 : 0))) {
+  // Red (block) rules first, the widest match first; a rule at the same level whose words are all
+  // covered by one already shown (an org's own rule beside a profile's, say) adds nothing, so it is left out.
+  const shown = [];
+  for (const p of policyHits(`${purpose}\n${t}`, policy).sort((a, b) => Number(b.level === 'block') - Number(a.level === 'block') || b.hits.length - a.hits.length)) {
+    if (!shown.some((k) => k.level === p.level && p.hits.every((w) => k.hits.includes(w)))) shown.push(p);
+  }
+  // unshift puts the last one first, so walk them backwards.
+  for (const p of shown.reverse()) {
+    const safe = p.safeguards.trim().replace(/\.$/, '');
     r.findings.unshift({
       id: `policy-${p.id}`, level: p.level, title: `Your AI policy: ${p.useCase}`,
       note: p.level === 'block'
-        ? `Your organisation’s AI policy says this use is not for AI here${p.safeguards ? ` (${p.safeguards})` : ''}, so Dashi won’t send it.`
-        : `Your organisation’s AI policy says this use needs care${p.safeguards ? `: ${p.safeguards}` : ''}. A person who looks after AI here reviews it first.`,
+        ? `Your organisation’s AI policy says this use is not for AI here${safe ? ` (${safe})` : ''}, so Dashi won’t send it.`
+        : `Your organisation’s AI policy says this use needs care${safe ? `: ${safe}` : ''}. A person who looks after AI here reviews it first.`,
       hits: p.hits.slice(0, 4),
     });
     r.level = 'stop';

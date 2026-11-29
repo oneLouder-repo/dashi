@@ -69,3 +69,62 @@ test('Blank is on every plan; sector packs need Organization and up', () => {
   assert.ok(packAllowed(law, 'standard') && packAllowed(law, 'network'));
   assert.equal(fingerprint({ a: 1, b: [2] }), fingerprint({ b: [2], a: 1 }), 'key order doesn’t matter');
 });
+
+// Stage 3: the law office and healthcare packs.
+import { LAW, HEALTH, VOCAB_NAMES } from '../src/ai/profiles.js';
+import { policyHits, scanPrompt } from '../src/ai/proxy.js';
+import { CATALOGUE } from '../src/ai/ontology.js';
+import { SCAFFOLDS } from '../src/platform/pluginRegistry.js';
+
+const fieldsOf = (docName, coll) => SCAFFOLDS.flatMap((p) => p.dataModel?.docs ?? []).find((d) => d.name === docName)?.collections.find((c) => c.id === coll)?.fields ?? [];
+
+test('law and health packs are on the shelf, Organization plan and up, and fit the tools’ own fields', () => {
+  for (const pack of [LAW, HEALTH]) {
+    assert.ok(PACKS.includes(pack) && !pack.soon);
+    assert.equal(packAllowed(pack, 'free'), false);
+    assert.equal(packAllowed(pack, 'standard'), true);
+    assert.equal(new Set(pack.items.map((i) => i.key)).size, pack.items.length, 'keys are unique');
+    for (const it of pack.items) {
+      for (const f of fieldsOf(it.doc, it.collection)) {
+        if (f.options && it.value[f.id]) assert.ok(f.options.includes(it.value[f.id]), `${pack.id}/${it.key}: ${f.id} “${it.value[f.id]}” is one of the choices`);
+      }
+    }
+    for (const v of pack.vocabularies) {
+      assert.ok(CATALOGUE.some((c) => c.id === v), `${v} is in the ontology catalogue`);
+      assert.ok(VOCAB_NAMES[v], `${v} has a plain name`);
+    }
+  }
+});
+
+test('the law pack stops privileged prompts and holds client matters; the health pack stops patient details', () => {
+  const law = policyRules(installPlan({}, LAW).docs['plugin/ai-policy']);
+  const lawHit = (t) => policyHits(t, law).map((r) => r.level);
+  assert.deepEqual(lawHit('Summarise this without prejudice letter for me'), ['block']);
+  assert.deepEqual(lawHit('What is the limitation period for a slip and fall?'), ['stop']);
+  assert.deepEqual(lawHit('Write a plain-language guide to making a will'), []);
+  const health = policyRules(installPlan({}, HEALTH).docs['plugin/ai-policy']);
+  const healthHit = (t) => policyHits(t, health).map((r) => r.level);
+  assert.deepEqual(healthHit('Her health card number is 1234, what dose of metformin?').sort(), ['block', 'block']);
+  assert.deepEqual(healthHit('Write a handout on flu shots for the outreach clinic'), []);
+});
+
+test('law and health install side by side with Blank, and each comes out cleanly', () => {
+  let docs = {};
+  const recs = {};
+  for (const pack of [BLANK, LAW, HEALTH]) { const p = installPlan(docs, pack); docs = merge(docs, p); recs[pack.id] = p.record; }
+  const rules = docs['plugin/ai-policy'].collections.rules;
+  assert.equal(Object.keys(rules).length, [BLANK, LAW, HEALTH].reduce((s, p) => s + p.items.filter((i) => i.collection === 'rules').length, 0));
+  const out = uninstallPlan(docs, recs.law);
+  docs = merge(docs, out);
+  assert.equal(out.removed.length, LAW.items.length);
+  assert.ok(Object.keys(docs['plugin/ai-policy'].collections.rules).every((id) => !id.startsWith('pk-law-')));
+  assert.ok(docs['plugin/ai-policy'].collections.rules[recordId('health', 'rule-patient')], 'health stays');
+});
+
+test('an org’s own rule beside a profile’s rule shows once when its words are covered', () => {
+  const own = { id: 'own', level: 'block', useCase: 'Privileged', safeguards: 'Never.', words: ['without prejudice'] };
+  const pack = { id: 'pk', level: 'block', useCase: 'Anything privileged', safeguards: 'Never.', words: ['without prejudice', 'settlement offer'] };
+  const r = scanPrompt('Tidy this without prejudice settlement offer', { policy: [own, pack] });
+  assert.deepEqual(r.findings.filter((f) => f.id.startsWith('policy-')).map((f) => f.id), ['policy-pk']);
+  assert.ok(!r.findings[0].note.includes('..'), 'no double full stop');
+});

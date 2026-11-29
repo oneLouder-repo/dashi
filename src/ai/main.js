@@ -11,10 +11,10 @@ import { currentUser } from '../platform/session.js';
 import { PLUGINS, enabledPlugins, linkTo } from '../plugins.js';
 import { AI_TOOLS } from '../platform/pluginRegistry.js';
 import { uid } from '../core/ops.js';
-import { checkPrompt, LEVELS } from './literacy.js';
+import { LEVELS } from './literacy.js';
 import { ask, requests as listRequests, review as reviewRequest } from './ask.js';
-import { STATUS_LABELS, REVIEW_DEFAULT, KEEP_DAYS_DEFAULT, KEY_MODES, costOf } from './proxy.js';
-import { PACKS, PACK_TARGETS, installPlan, uninstallPlan, packAllowed, packStatus } from './profiles.js';
+import { STATUS_LABELS, REVIEW_DEFAULT, KEEP_DAYS_DEFAULT, KEY_MODES, costOf, scanPrompt, policyRules } from './proxy.js';
+import { PACKS, PACK_TARGETS, VOCAB_NAMES, installPlan, uninstallPlan, packAllowed, packStatus } from './profiles.js';
 import { uiConfirm } from '../ui/dialog.js';
 import { cardsOf, mayLead, newFlag, digestOf, digestLines } from './rulecards.js';
 
@@ -94,7 +94,7 @@ function render() {
 }
 
 function drawSide(view) {
-  const subs = { home: 'AI as a collaborator, people in charge', check: 'Look it over before it goes anywhere', log: n(Object.keys(doc.log).length + (proxy.list?.length ?? 0), 'prompt'), review: waiting().length + proxyHeld().length ? `${n(waiting().length + proxyHeld().length, 'prompt')} waiting` : 'Nothing waiting', tools: n(tools().length, 'tool'), profiles: Object.keys(doc.profiles ?? {}).length ? `${PACKS.find((p) => doc.profiles?.[p.id])?.name ?? 'A pack'} installed` : 'Packs for your sector', rules: openFlags() ? `${n(openFlags(), 'flag')} to look at` : 'Who looks after each rule', keys: keyState ? keyState.label : 'Platform, turnkey or your own', proxy: 'Mocked until a key is added' };
+  const subs = { home: 'AI as a collaborator, people in charge', check: 'Look it over before it goes anywhere', log: n(Object.keys(doc.log).length + (proxy.list?.length ?? 0), 'prompt'), review: waiting().length + proxyHeld().length ? `${n(waiting().length + proxyHeld().length, 'prompt')} waiting` : 'Nothing waiting', tools: n(tools().length, 'tool'), profiles: Object.keys(doc.profiles ?? {}).length ? `${PACKS.filter((p) => doc.profiles?.[p.id]).map((p) => p.name).join(', ') || 'A pack'} installed` : 'Packs for your sector', rules: openFlags() ? `${n(openFlags(), 'flag')} to look at` : 'Who looks after each rule', keys: keyState ? keyState.label : 'Platform, turnkey or your own', proxy: 'Mocked until a key is added' };
   side = swapSide(side, SideNav({ label: 'AI', sections: [
     { title: 'AI · experimental', items: TABS.map((t) => ({ label: t.label, sub: subs[t.id], icon: t.icon, href: `#${t.id}`, on: view === t.id, badge: t.id === 'review' && waiting().length + proxyHeld().length ? String(waiting().length + proxyHeld().length) : t.id === 'rules' && openFlags() && leading() ? String(openFlags()) : null })) },
     tools().length > 0 && { title: 'AI tools', items: tools().map((p) => ({ label: p.name, sub: p.short, icon: p.icon ?? 'plug', href: linkTo(p.id) })) },
@@ -128,19 +128,20 @@ function Check() {
   const out = h('div', { class: 'ai-result', 'aria-live': 'polite' });
   const answer = h('div', { class: 'ai-answer-slot', 'aria-live': 'polite' }, lastAnswer && Answer(lastAnswer));
   const area = h('textarea', { class: 'textarea ai-text', rows: 9, name: 'ai-prompt', placeholder: 'Write or paste a prompt you mean to give an AI tool. It stays in your browser.', oninput: (e) => { draft.text = e.target.value; draw(); } }, draft.text);
-  const purpose = h('input', { class: 'input input-sm', name: 'ai-purpose', placeholder: 'What is it for? (e.g. a first draft of the spring appeal)', value: draft.purpose, oninput: (e) => { draft.purpose = e.target.value; } });
+  const purpose = h('input', { class: 'input input-sm', name: 'ai-purpose', placeholder: 'What is it for? (e.g. a first draft of the spring appeal)', value: draft.purpose, oninput: (e) => { draft.purpose = e.target.value; draw(); } });
   function draw() {
     const t = draft.text.trim();
     if (!t) { out.replaceChildren(h('p', { class: 'muted' }, 'The checks show here as you type: what to take out, what needs care, and how to get a better answer.')); return; }
-    const r = checkPrompt(t, { staffNames });
+    // The org's own policy rules (and any profile's) count here too, the same way the proxy reads them.
+    const r = scanPrompt(t, { staffNames, policy: policyRules(loadDoc('plugin/ai-policy')), purpose: draft.purpose });
     const lv = LEVELS[r.level];
     out.replaceChildren(
       h('div', { class: `ai-verdict lv-${r.level}` }, h('b', {}, lv.label), h('span', {}, lv.note)),
       h('ul', { class: 'ai-findings' }, r.findings.map((f) => h('li', { class: `lv-${f.level}` },
         h('span', { class: 'ai-dot', 'aria-hidden': 'true' }),
         h('div', {}, h('b', {}, f.title), h('p', {}, f.note), f.hits && h('p', { class: 'ai-hits' }, f.hits.map((x) => h('code', {}, x))),
-          canEdit && ['stop', 'care'].includes(f.level) && h('button', { type: 'button', class: 'btn btn-xs btn-ghost ai-flaglink', onclick: () => flagIt(f, r.redacted) }, icon('flag', 12), 'This was wrong'))))),
-      r.findings.some((f) => f.level === 'stop' || f.id === 'names') && h('div', { class: 'ai-safe' },
+          canEdit && ['block', 'stop', 'care'].includes(f.level) && h('button', { type: 'button', class: 'btn btn-xs btn-ghost ai-flaglink', onclick: () => flagIt(f, r.redacted) }, icon('flag', 12), 'This was wrong'))))),
+      r.redacted !== t && r.findings.some((f) => f.level === 'stop' || f.id === 'names') && h('div', { class: 'ai-safe' },
         h('h3', {}, 'A safer copy'),
         h('pre', {}, r.redacted),
         h('button', { type: 'button', class: 'btn btn-xs', onclick: () => { draft.text = r.redacted; area.value = r.redacted; draw(); } }, icon('magic', 13), 'Use the safer copy')),
@@ -366,6 +367,11 @@ function Profiles() {
     save(`${pack.name} taken out${plan.kept.length ? `; ${n(plan.kept.length, 'record')} you changed stayed` : ''}`);
     render();
   };
+  const fits = (pack) => !!org.aiProfile && org.aiProfile === pack.id;
+  const whatsIn = (pack) => {
+    const count = (coll) => (pack.items ?? []).filter((i) => i.collection === coll).length;
+    return [n(count('principles'), 'principle'), n(count('rules'), 'use rule'), n(count('prompts'), 'starter prompt'), n(count('tools'), 'register entry', 'register entries')].join(', ');
+  };
   const card = (pack) => {
     const inst = doc.profiles[pack.id];
     const allowed = packAllowed(pack, tier);
@@ -374,8 +380,12 @@ function Profiles() {
     return h('article', { class: `ai-pack${inst ? ' is-on' : ''}${pack.soon ? ' is-soon' : ''}` },
       h('div', { class: 'ai-pack-head' }, icon(pack.soon ? 'package' : 'seal', 18), h('b', {}, pack.name),
         h('span', { class: 'ai-chip' }, pack.soon ? 'Coming' : inst ? `Installed ${inst.version}` : `Version ${pack.version}`),
-        pack.example && h('span', { class: 'ai-chip' }, 'Example')),
+        pack.example && h('span', { class: 'ai-chip' }, 'Example'),
+        fits(pack) && h('span', { class: 'ai-chip is-fit' }, `Fits ${org.name}`)),
       h('p', { class: 'small' }, pack.summary),
+      !pack.soon && h('p', { class: 'muted small' }, `Adds ${whatsIn(pack)}.`),
+      pack.vocabularies?.length > 0 && !pack.soon && h('div', { class: 'ai-pack-vocab' }, h('span', { class: 'muted small' }, 'Speaks'),
+        pack.vocabularies.map((v) => h('span', { class: 'ai-chip' }, VOCAB_NAMES[v] ?? v))),
       inst && h('p', { class: 'muted small' }, `Signed off by ${nameOf(inst.signedBy)} on ${when(inst.at)}. `,
         Object.entries(st.per).map(([d, c]) => `${PACK_TARGETS[d]}: ${c}`).join(' · '),
         st.changed ? ` · ${n(st.changed, 'record')} changed by you` : ''),
@@ -393,7 +403,7 @@ function Profiles() {
       h('p', {}, 'A profile sets up AI here for your kind of organisation: principles and use rules in AI Policy Studio (the Claude proxy enforces the red and amber ones), tools in the AI Use Register, and starter prompts in Prompt Commons. Everything it adds is yours to change; Dashi marks what you changed and never overwrites it.'),
       h('p', { class: 'ai-soon' }, icon('info', 14), ' Profiles are Example packs: a strong start to adapt, not legal or clinical compliance.')),
     missing.length > 0 && h('p', { class: 'muted small ai-off' }, `Not switched on for you, so a profile skips them: ${missing.join(', ')}.`),
-    h('div', { class: 'ai-packs' }, PACKS.map(card)));
+    h('div', { class: 'ai-packs' }, [...PACKS].sort((a, b) => Number(fits(b)) - Number(fits(a)) || Number(!!a.soon) - Number(!!b.soon)).map(card)));
 }
 
 /* ------------------------------------------------------------ rule cards */

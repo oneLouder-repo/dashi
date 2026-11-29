@@ -25,7 +25,7 @@
 .ai-verdict { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 10px; border-left: 4px solid var(--lv); background: color-mix(in oklab, var(--lv) 8%, var(--color-base-100)); }
 .ai-verdict b { font-size: 15px; }
 .ai-verdict span { font-size: 13px; color: var(--muted); }
-.lv-stop { --lv: #c0392b; } .lv-care { --lv: #c98a12; } .lv-ok { --lv: #2a8c5a; } .lv-tip { --lv: #6b7a90; }
+.lv-block { --lv: #8e1b10; } .lv-stop { --lv: #c0392b; } .lv-care { --lv: #c98a12; } .lv-ok { --lv: #2a8c5a; } .lv-tip { --lv: #6b7a90; }
 .ai-findings { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .ai-findings li { display: grid; grid-template-columns: 12px minmax(0, 1fr); gap: 10px; }
 .ai-findings b { font-size: 14px; }
@@ -102,6 +102,8 @@
 .ai-rule-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .ai-rule-main b { font-size: 14px; }
 .ai-rule-tags { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+.ai-pack-vocab { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.ai-chip.is-fit { box-shadow: inset -3px 0 0 #1d7a46; color: var(--ink); }
 .ai-chip.is-due { box-shadow: inset -3px 0 0 #c98a12; }
 .ai-chip.is-flag { box-shadow: inset -3px 0 0 #c0392b; }
 .ai-leads { padding: 12px 14px; border: 1px solid var(--line-soft); border-radius: 12px; background: var(--panel); }
