@@ -47,6 +47,7 @@ export const isNumeric = (field) => NUMERIC.has(field);
  * The module catalogue. `look` is analog (the 50s rack: wood, CRT, knobs) or
  * digital (the engines: modern glass). `hp` is the panel width.
  */
+export const CLAUDE_QUESTION = 'What stands out in these findings, and what should we ask next?';
 export const MODULES = {
   patchbay: { label: 'Patchbay', cat: 'Routing', look: 'analog', hp: 42, ins: ['1', '2', '3', '4'], outs: ['1', '2', '3', '4'], blurb: 'The routing strip at the top of the rack: each input comes out of its output below, so one signal can feed many places.' },
   facts: { label: 'Facts', cat: 'Sources', look: 'analog', hp: 8, brand: true, ins: [], outs: ['out'], params: { type: 'actor' }, blurb: 'Every thing of one type, from the fact layer.' },
@@ -66,7 +67,7 @@ export const MODULES = {
   spectrum: { label: 'Spectrum', short: 'Spect.', cat: 'Displays', look: 'analog', hp: 12, ins: ['in'], outs: ['thru'], params: { field: 'degree' }, blurb: 'A bar spectrum of one number across the rows, so you can see the spread at a glance.' },
   venn: { label: 'Venn', cat: 'Displays', look: 'analog', hp: 12, ins: ['a', 'b', 'c'], outs: ['all'], params: {}, blurb: 'Three circles and the counts in every overlap. Out: what is in all the circles you patched.' },
   visualiser: { label: 'AI visualiser', cat: 'Engines', look: 'digital', hp: 42, ins: ['in'], outs: ['out'], params: { q: DEFAULT_QUESTION, weights: { ...DEFAULT_WEIGHTS }, mode: 'ask', pick: 0 }, blurb: 'A tiny, see-through inference engine: ask it a question, or feed it the rack’s statements from a Say module, and watch, step by step, how a system turns words into an answer, and where it can go wrong.' },
-  claude: { label: 'Claude engine', cat: 'Engines', look: 'digital', hp: 12, ins: ['in'], outs: ['out'], stage: 5, blurb: 'Real questions of your facts, through the server, with your own key and cost caps.' },
+  claude: { label: 'Claude engine', cat: 'Engines', look: 'digital', hp: 12, ins: ['in'], outs: ['out'], params: { q: CLAUDE_QUESTION, answer: '', at: '', basis: '' }, blurb: 'Findings in, a question to Claude through Dashi’s proxy (checked, recorded, held for review when it needs it), and its answer back out as findings, each marked as made with AI. Patch a Verifier after it to check the answer against your facts.' },
   // Neuro-symbolic tools (d, 2026-11-27): Claude tools, mocked until the AI plugin's Claude proxy (alpha 0.7).
   translator: { label: 'Translator', short: 'Transl.', cat: 'Neuro-symbolic', look: 'digital', hp: 14, neuro: true, ins: [], outs: ['out'], params: { q: 'Which of our partners are barely connected but sit between groups?' }, blurb: 'Plain words in, a patch out: Claude proposes the modules for your question, and the rack runs them on your facts. Unfold puts them in the rack.' },
   concept: { label: 'Concept lens', short: 'Concept', cat: 'Neuro-symbolic', look: 'digital', hp: 9, neuro: true, ins: ['in'], outs: ['near', 'far'], params: { seed: 'food security', cut: 0.3 }, blurb: 'Ranks what comes in by meaning, not ties: things whose words sit close to a concept go out of near.' },
@@ -359,7 +360,16 @@ export function runPatch(patch, ctx) {
       });
       traces[id] = { tool: 'guardrail', held: hold.length, passed: pass.length };
       out = { pass: { kind: 'findings', findings: pass }, hold: { kind: 'findings', findings: hold } };
-    } else if (m.type === 'claude' || m.type === 'slot') out.out = empty(); // engines arrive in later stages
+    } else if (m.type === 'claude') {
+      // The Claude engine (alpha 0.7, stage 6): the rack builds the prompt; a person sends it through the proxy
+      // from the module's face, and the saved answer flows on as findings. Nothing is sent from here.
+      const prompt = claudePrompt(p.q, ins.in);
+      const lines = String(p.answer ?? '').split(/\n+/).map((x) => x.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim()).filter(Boolean).slice(0, 12);
+      const stale = !!p.answer && p.basis !== hashOf(prompt);
+      traces[id] = { tool: 'claude', prompt, items: itemsOf(ins.in).length, answered: !!p.answer, stale, at: p.at ?? '' };
+      out.out = { kind: 'findings', findings: lines.map((text, i) => ({ id: `${id}:${i}`, score: 0.5, text, items: [], rows: [], ai: true,
+        trail: [{ kind: 'cite', ok: !stale, text: `made with AI through Dashi’s proxy${p.at ? ` on ${String(p.at).slice(0, 10)}` : ''}${stale ? '; the input has changed since, so ask again' : ''}. Check it against your facts.` }] })) };
+    } else if (m.type === 'slot') out.out = empty(); // room for another engine later
     signals[id] = out;
   }
   return { signals, inputs, traces };
@@ -377,6 +387,12 @@ export function trailOf(r) {
 }
 const fmt = (v) => (typeof v === 'number' ? (Number.isInteger(v) ? String(v) : v.toFixed(2)) : Array.isArray(v) ? v.join(', ') : v == null ? 'nothing' : String(v));
 
+/** What goes into an engine, as numbered lines of text: findings as said, rows by name. */
+const itemsOf = (s) => (!s ? [] : s.kind === 'findings' ? s.findings.map((f) => String(f.text ?? '')) : (s.rows ?? []).map((r) => String(r.name ?? r.label ?? r.id ?? ''))).filter(Boolean).slice(0, 40);
+/** The Claude engine's prompt: the question and what came in, nothing else. */
+export const claudePrompt = (q, s) => promptForTool('Claude engine', `${String(q ?? '').trim() || CLAUDE_QUESTION}\nAnswer in short lines, one point per line, and name the numbered item each point rests on. Say so when the material can't answer the question.`, itemsOf(s));
+/** A short fingerprint of a prompt, so the engine knows when its saved answer no longer fits. */
+export const hashOf = (t) => { let x = 5381; for (const c of String(t)) x = ((x << 5) + x + c.charCodeAt(0)) | 0; return (x >>> 0).toString(36); };
 const promptForTool = (tool, task, items) => `# Rhizome · ${tool}\nYou are working inside Rhizome, a rules-based systems analysis tool for a nonprofit. Never invent names, ties or numbers.\n\n## task\n${task}\n\n## material\n${items.map((x, i) => `${i + 1}. ${x}`).join('\n')}`;
 
 /**

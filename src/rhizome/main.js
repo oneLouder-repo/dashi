@@ -141,7 +141,7 @@ function drawSide(view) {
       { label: 'About', sub: 'Quick reference and tutorials', icon: 'help', href: '#about', on: view === 'about' },
     ] },
     { title: 'Coming next', items: [
-      { label: 'Claude engine', sub: 'Stage 5: real questions, your own key', icon: 'eye' },
+      { label: 'Claude engine', sub: 'In the rack now; real answers once Dashi’s Claude key is on', icon: 'eye' },
     ] },
   ] }));
 }
@@ -209,7 +209,7 @@ const Row = (id) => {
 
 function Coming() {
   const stages = [
-    ['Stage 5', 'Claude engine', 'Real questions of your graphs and links, through the server, with your own key and cost caps.'],
+    ['Next', 'Claude, for real', 'The Claude engine is in the rack and asks through Dashi’s proxy. A mock answers until Dashi’s Claude key is switched on.'],
   ];
   return h('section', { class: 'rz-coming' }, h('h3', {}, 'Coming next'),
     h('ol', {}, stages.map(([k, t, d]) => h('li', {}, h('small', {}, k), h('b', {}, t), h('span', {}, d)))));

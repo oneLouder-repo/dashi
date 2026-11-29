@@ -19,7 +19,7 @@
  */
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { MODULES, CATEGORIES, FIELDS, HP, LIST_SOURCE, TYPE_SOURCE, order, isNumeric, blankPatch, addModule, removeModule, moveModule, swapRack, placeModule, inRack, rowsOf, connect, disconnect, runPatch, ruleToPatch, patchToRule, starterPatch, describeModule, unfoldTranslator, museVariants } from './rack.js';
+import { MODULES, CATEGORIES, FIELDS, HP, LIST_SOURCE, TYPE_SOURCE, order, isNumeric, blankPatch, addModule, removeModule, moveModule, swapRack, placeModule, inRack, rowsOf, connect, disconnect, runPatch, ruleToPatch, patchToRule, starterPatch, describeModule, unfoldTranslator, museVariants, hashOf } from './rack.js';
 import { MOCK_MODEL, usageOf } from './neuro.js';
 import { RULES, ruleById, OPS } from './rules.js';
 import { TIPS, tipById } from './tips.js';
@@ -175,7 +175,7 @@ export function Rack(env, patchId) {
     const outs = signals[m.id] ?? {};
     const p = m.params ?? {};
     const set = (patchParams, note = null) => { Object.assign(m.params, patchParams); commit(note); };
-    const face = m.type === 'visualiser' ? VisFace(m, p, set) : def.neuro ? NeuroFace(m, def, ins, outs, p, set) : def.look === 'digital' ? Digital(m, def, ins) : Face(m, def, ins, outs, p, set);
+    const face = m.type === 'visualiser' ? VisFace(m, p, set) : m.type === 'claude' ? ClaudeFace(m, def, ins, outs, p, set) : def.neuro ? NeuroFace(m, def, ins, outs, p, set) : def.look === 'digital' ? Digital(m, def, ins) : Face(m, def, ins, outs, p, set);
     const movable = canSet && m.type !== 'patchbay';
     return h('div', { class: `rk-mod ${def.look}${def.neuro ? ' neuro' : ''} t-${m.type}${v2 ? ` fam-${FAMILY_OF[m.type] ?? FAMILY[def.cat] ?? 'sampler'}` : ''}${v2 && selected === m.id ? ' sel' : ''}`, style: `flex:${def.hp} 1 0;--c:${CAT_TONE[def.cat]}`, 'data-mod': m.id },
       h('header', { onclick: v2 ? (e) => { if (e.target.closest('button')) return; selected = selected === m.id ? null : m.id; if (selected) trayTab = 'inspect'; env.render(); } : null, title: v2 ? 'Click to inspect' : null },
@@ -635,6 +635,37 @@ export function Rack(env, patchId) {
         (p.approved ?? []).length ? h('small', { class: 'rk-usage' }, `${p.approved.length} approved by a person`) : null);
     }
     return h('div', { class: 'rk-face rk-neuro' });
+  }
+
+  /* ------------------------------------------------------ the Claude engine (alpha 0.7, stage 6) */
+  function ClaudeFace(m, def, ins, outs, p, set) {
+    const tr = traces[m.id] ?? {};
+    const on = aiOn(loadOrg());
+    const said = outs.out?.findings ?? [];
+    const Pad = (label, onclick, opts = {}) => h('button', { type: 'button', class: `rk-pad${opts.alt ? ' alt' : ''}`, disabled: opts.disabled ?? false, title: opts.title ?? label, onclick }, label);
+    const ask = () => {
+      const prompt = tr.prompt ?? '';
+      Drawer({ title: 'Claude engine: ask', sub: 'The rack wrote this prompt from what came in. It goes through Dashi’s proxy, which checks it first.', wide: true,
+        body: h('div', { class: 'rk-prompt' },
+          h('h4', {}, 'Prompt'), h('pre', {}, prompt),
+          AskClaude({ prompt, purpose: `Rhizome: ${p.q || 'Claude engine'}`, plugin: 'rhizome', task: 'claude', label: 'Send through Dashi’s proxy',
+            onAnswer: canSet ? (t) => set({ answer: t, at: new Date().toISOString(), basis: hashOf(prompt) }, 'Claude’s answer is in the rack: read it, and check it') : null }),
+          h('p', { class: 'rz-note' }, canSet ? 'Press “Use this” to put the answer in the rack. Each line becomes a finding marked as made with AI.' : 'You can read the answer here; someone who can edit the rack puts it in.')) });
+    };
+    return h('div', { class: 'rk-face rk-neuro' },
+      h('textarea', { class: 'rk-lcd-in', rows: 2, disabled: !canSet, 'aria-label': 'Your question for Claude', onchange: (e) => set({ q: e.target.value.trim() }, 'The Claude engine has a new question') }, p.q ?? ''),
+      h('div', { class: 'rk-lcd tall' },
+        h('div', { class: 'rk-lcd-head' }, h('span', {}, tr.stale ? 'INPUT CHANGED' : tr.answered ? 'ANSWERED' : 'CLAUDE'), h('span', {}, `${tr.items ?? 0} IN`)),
+        !ins.in ? h('p', { class: 'rk-nosig' }, 'PATCH FINDINGS IN')
+          : said.length ? h('ol', {}, said.slice(0, 4).map((f) => h('li', {}, f.text)))
+            : h('p', {}, on ? 'PRESS ASK TO SEND IT THROUGH THE PROXY' : 'SWITCH ON THE AI PLUGIN TO ASK'),
+        tr.stale ? h('small', { class: 'rk-ask-back' }, 'The findings coming in have changed: ask again.') : null),
+      h('div', { class: 'rk-switchrow' },
+        Pad('ASK', ask, { disabled: !on || !tr.items, title: on ? 'Send the prompt through Dashi’s proxy' : 'Switch on the AI plugin to ask Claude' }),
+        Pad('READ', () => openReadout(outs.out, 'Claude engine'), { alt: true, disabled: !said.length }),
+        canSet && p.answer ? Pad('CLEAR', () => set({ answer: '', at: '', basis: '' }, 'Claude’s answer is out of the rack'), { alt: true, title: 'Take the answer out of the rack' }) : null,
+        Led('out', said.length, 'green')),
+      p.at ? h('small', { class: 'rk-usage' }, `Made with AI · ${String(p.at).slice(0, 10)}`) : null);
   }
 
   /* ------------------------------------------------------ digital faces (the engines) */

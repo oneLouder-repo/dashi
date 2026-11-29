@@ -103,7 +103,7 @@ Read the patch out loud and it is the question: actors, with few links, that sit
 
 **AI visualiser** (engine). A small, see-through inference engine. Ask it a question, or switch it to **Read the rack's statements** and it walks through how a language model would handle one of your findings: tokens, meaning, retrieval, attention, reasoning and answer. In statements mode the rack's own steps (Filter, Weigh, Say) show in the reasoning chain, so you can compare how the rule got there with how an AI would. It mocks the process; it doesn't call a model.
 
-**Claude engine** (engine, stage 5). Will send a question and the relevant facts to Claude through the server, with your organisation's own key and cost caps, and bring findings back into the rack.
+**Claude engine** (engine). Patch findings in and write a question. The rack writes the prompt from what came in, and **ASK** sends it through Dashi's proxy, which checks it, records it and holds it for review when it needs to, inside your plan's AI allowance. Press **Use this** and each line of the answer comes out as a finding marked as made with AI. If the findings coming in change, it says so: ask again. Patch a **Verifier** after it to check the answer against your facts. Until Dashi's Claude key is switched on, a labelled mock answers.
 
 **Open slot** (engine). Room for another engine later. Every engine plugs in the same way: facts and a question in, findings out.
 
@@ -244,7 +244,7 @@ On the left, give it a title, pick where the findings come from (your set, one a
 Rules are data, not code. The list at the bottom of **Analyses** shows every rule, and **View as data** shows exactly what Rhizome runs. Open any rule in **the rack** to see it as modules and cables.
 
 # Coming next
-- **The Claude engine** (stage 5). Its module already sits in the rack, waiting.
+- **The Claude engine.** It asks through Dashi's proxy; a mock answers until the Claude key is on.
 
 # The AI visualiser
 The **AI visualiser** fills a whole rack in rack B. Ask it a question about your facts and watch it work through six steps:
@@ -276,7 +276,7 @@ At each step the **critical lens** asks where it could go wrong: missing data, b
 - **Gate** joins two streams: AND (in both), OR (in either), NOT (in A but not B).
 - **Say** turns rows into findings, in the words of a tip.
 - **Scope** is a screen that shows what's flowing in. **VU meter** shows how much, and the top score.
-- **AI visualiser**, **Claude engine** and **the open slot** are the engines. They arrive in stages 4 and 5, and you can already patch into them.
+- **AI visualiser**, **Claude engine** and **the open slot** are the engines. The visualiser and the Claude engine work now; the open slot waits for another engine.
 
 # Patching
 - **Patch a cable:** drag from a jack to a jack, an output to an input. An output can feed many inputs; an input takes one cable.

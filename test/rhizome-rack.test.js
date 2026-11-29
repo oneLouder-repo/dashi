@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { buildFacts } from '../src/rhizome/facts.js';
 import { measureFacts } from '../src/rhizome/measures.js';
 import { RULES, ruleById, runRule, runAnalysis } from '../src/rhizome/rules.js';
-import { MODULES, HP, blankPatch, addModule, removeModule, moveModule, swapRack, inRack, rowsOf, connect, disconnect, order, runPatch, ruleToPatch, patchToRule, starterPatch, describeModule } from '../src/rhizome/rack.js';
+import { MODULES, HP, blankPatch, addModule, removeModule, moveModule, swapRack, inRack, rowsOf, connect, disconnect, order, runPatch, claudePrompt, hashOf, ruleToPatch, patchToRule, starterPatch, describeModule } from '../src/rhizome/rack.js';
 import { kestrelBundle } from '../src/platform/clients/kestrel.js';
 
 const ctx = (() => {
@@ -127,4 +127,24 @@ test('no two files differ only by letter case (macOS and Windows would see one f
       seen.set(key, `${dir}/${f}`);
     }
   }
+});
+
+test('the Claude engine writes its prompt from what comes in, and its saved answer flows on as findings', () => {
+  const p = blankPatch();
+  const a = addModule(p, 'facts', { type: 'actor' }), c = addModule(p, 'claude');
+  connect(p, { m: a.id, port: 'out' }, { m: c.id, port: 'in' });
+  let run = runPatch(p, ctx);
+  assert.match(run.traces[c.id].prompt, /Claude engine/);
+  assert.match(run.traces[c.id].prompt, /What stands out/);
+  assert.equal(run.signals[c.id].out.findings.length, 0, 'nothing comes out until a person puts an answer in');
+  c.params.answer = '1. The hubs carry most ties.\n- Ask who is missing.';
+  c.params.basis = hashOf(run.traces[c.id].prompt);
+  run = runPatch(p, ctx);
+  const fs = run.signals[c.id].out.findings;
+  assert.deepEqual(fs.map((f) => f.text), ['The hubs carry most ties.', 'Ask who is missing.']);
+  assert.ok(fs.every((f) => f.ai && /made with AI/.test(f.trail[0].text)));
+  assert.equal(run.traces[c.id].stale, false);
+  c.params.q = 'Who is barely connected?';
+  assert.equal(runPatch(p, ctx).traces[c.id].stale, true, 'a new question makes the answer stale');
+  assert.equal(claudePrompt('', null).includes('## material'), true);
 });
