@@ -146,6 +146,8 @@ const SCHEMA = [
   // Stripe billing: the platform's own secrets pasted in Platform admin (the Stripe card), sealed under
   // SOCIAL_SECRET_KEY; only the last four characters (hint) are ever shown. A Fly secret wins over these.
   'CREATE TABLE platform_secrets (name TEXT PRIMARY KEY, sealed TEXT NOT NULL, hint TEXT, set_at TEXT NOT NULL, set_by TEXT);',
+  // AI governance (rule cards): the monthly digest each org's AI leads got, so it goes once a month.
+  'CREATE TABLE ai_digests (org_id TEXT NOT NULL REFERENCES orgs(id) ON DELETE CASCADE, month TEXT NOT NULL, sent_at TEXT NOT NULL, sent_to INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (org_id, month));',
 ];
 
 export function openDb(dataDir) {

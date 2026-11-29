@@ -43,3 +43,11 @@ test('every Nordic template has its styles, and the site page loads them', () =>
   assert.match(css, /prefers-reduced-motion/);
   assert.match(readFileSync(new URL('../site.html', import.meta.url), 'utf8'), /site-nordic\.css/);
 });
+
+test('the station’s show and episode pages have their stylesheet, chips with the bar on the right', () => {
+  const css = readFileSync(new URL('../station.css', import.meta.url), 'utf8');
+  assert.match(readFileSync(new URL('../site.html', import.meta.url), 'utf8'), /station\.css/);
+  assert.match(css, /\.sx-chip \{[^}]*inset -3px 0 0/);
+  assert.match(css, /\.sx-season\.on \{[^}]*inset -3px 0 0/);
+  assert.match(css, /prefers-reduced-motion/);
+});

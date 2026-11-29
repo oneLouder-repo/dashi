@@ -162,7 +162,7 @@ const monthName = (iso) => new Date(`${iso.slice(0, 7)}-15T12:00:00Z`).toLocaleD
  * A search box looks across every show and season at once.
  */
 function Archive(ctx, v, layout) {
-  const pick = { show: v.archive[0]?.show.id ?? null, season: null };
+  const pick = { show: v.archive[0]?.show.id ?? null };
   const search = h('input', { class: 'input input-sm archive-search', type: 'search', placeholder: 'Search every episode', 'aria-label': 'Search every episode' });
   const body = h('div', { class: `archive archive-${layout}` });
   const hit = (q) => (e) => !q || `${e.title} ${e.description} ${(e.tags ?? []).join(' ')}`.toLowerCase().includes(q);
@@ -172,20 +172,13 @@ function Archive(ctx, v, layout) {
   const bySeasons = () => {
     const entry = v.archive.find((a) => a.show.id === pick.show) ?? v.archive[0];
     if (!entry) return [empty('No episodes yet.')];
-    const seasons = entry.seasons;
-    const season = seasons.find((s) => s.season.number === pick.season) ?? seasons.at(-1);
-    const eps = [...season.episodes].sort((a, b) => (entry.show.type === 'serial' ? 1 : -1) * (a.number - b.number));
     return [
       v.archive.length > 1 && h('div', { class: 'arc-shows', role: 'tablist', 'aria-label': 'Show' }, v.archive.map(({ show, seasons: ss }) =>
-        h('button', { class: `arc-show${show.id === entry.show.id ? ' on' : ''}`, role: 'tab', 'aria-selected': String(show.id === entry.show.id), onclick: () => { pick.show = show.id; pick.season = null; draw(); } },
+        h('button', { class: `arc-show${show.id === entry.show.id ? ' on' : ''}`, role: 'tab', 'aria-selected': String(show.id === entry.show.id), onclick: () => { pick.show = show.id; setParam('season', null); draw(); } },
           Cover(show, 40), h('span', {}, h('strong', {}, show.title), h('small', {}, `${plural(ss.reduce((k, s) => k + s.episodes.length, 0), 'episode')} · ${plural(ss.length, 'season')}`))))),
-      h('div', { class: 'arc-panel' },
-        h('div', { class: 'arc-panel-head' },
-          h('div', {}, h('a', { class: 'arc-panel-title', href: ctx.link({ show: entry.show.id }) }, entry.show.title), h('span', { class: 'muted' }, entry.show.category)),
-          seasons.length > 1 && h('div', { class: 'arc-seasons', role: 'tablist', 'aria-label': 'Season' }, seasons.map(({ season: s }) =>
-            h('button', { class: `arc-season${s.number === season.season.number ? ' on' : ''}`, role: 'tab', 'aria-selected': String(s.number === season.season.number), title: s.title, onclick: () => { pick.season = s.number; draw(); } }, `Season ${s.number}`)))),
-        (season.season.title || season.season.description) && h('div', { class: 'season-intro' }, h('strong', {}, season.season.title || `Season ${season.season.number}`), season.season.description && h('p', { class: 'muted' }, season.season.description)),
-        h('div', { class: 'episode-list' }, eps.map((e) => EpisodeCard(ctx, e, { showShow: false })))),
+      h('div', { class: 'arc-panel sx-arc-panel' },
+        h('div', { class: 'arc-panel-head' }, h('div', {}, h('a', { class: 'arc-panel-title', href: ctx.link({ show: entry.show.id }) }, entry.show.title), h('span', { class: 'muted' }, entry.show.category))),
+        SeasonArchive(ctx, entry.show)),
     ];
   };
   const byMonth = (eps) => {
@@ -268,80 +261,240 @@ export function StationHome(ctx) {
     Archive(ctx, v, look.archive));
 }
 
-const LISTEN = [['apple', 'Apple Podcasts'], ['spotify', 'Spotify'], ['youtube', 'YouTube'], ['website', 'Website']];
-/** Where else to listen: the links a show keeps. */
-function ListenLinks(show) {
-  const links = LISTEN.filter(([k]) => /^https?:\/\//.test(show.links?.[k] ?? ''));
-  return links.length ? h('div', { class: 'listen-links' }, h('small', { class: 'muted' }, 'Listen on'),
-    links.map(([k, label]) => h('a', { class: 'btn btn-xs btn-soft', href: show.links[k], target: '_blank', rel: 'noopener' }, label))) : null;
+/* ── Show and episode pages (refreshed 2026-11-29) ──────────────────────
+   A show's page is a hero (cover, words, two actions and a quiet row of
+   links), a strip of facts between hairlines, then the archive: a season
+   index down the side (a strip that scrolls sideways on a phone) beside
+   the chosen season's episodes. The season sits in the address
+   (&season=14), so a link or the back button lands on the same season.
+   An episode's page is a hero, its notes beside who is in it, the
+   episodes either side, then more from its season. */
+
+const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/** "7 November 2026". */
+export const longDate = (iso) => (iso ? `${+iso.slice(8, 10)} ${MONTHS_LONG[+iso.slice(5, 7) - 1]} ${iso.slice(0, 4)}` : '');
+/** "42 min" or "1 hr 5 min": how long, in words, for a page (the player keeps the clock). */
+const minutes = (s) => (s == null ? '' : s >= 3600 ? `${Math.floor(s / 3600)} hr ${Math.round((s % 3600) / 60)} min` : `${Math.max(1, Math.round(s / 60))} min`);
+/** A description worth showing: not one that only says the show, the season and the title again. */
+const says = (e) => {
+  const d = (e.description ?? '').trim();
+  if (!d) return '';
+  const bare = d.replace(/[.!\s]+$/, '').toLowerCase();
+  const title = (e.title ?? '').trim().toLowerCase();
+  return title && bare.endsWith(title) && bare.length < title.length + 70 && /season\s*\d+/i.test(bare) ? '' : d;
+};
+/** "Season 14", and what it is called beyond that: its own title, else the years it ran. */
+function seasonWords(s, eps) {
+  const own = (s.title ?? '').replace(new RegExp(`^\\s*season\\s*${s.number}\\s*[:·–-]?\\s*`, 'i'), '').replace(/^\((.*)\)$/, '$1').trim();
+  const years = eps.length ? [...new Set([eps.at(0).publishedAt.slice(0, 4), eps.at(-1).publishedAt.slice(0, 4)])].sort() : [];
+  const span = years.length === 2 ? `${years[0]}–${years[1].slice(2)}` : years[0] ?? '';
+  return { name: `Season ${s.number}`, sub: own || span };
 }
+const live = (ctx, showId) => Object.values(ctx.doc.episodes).filter((e) => e.podcastId === showId && published(e, ctx.today));
+/** In listening order: season by season, numbered episodes in order, trailers first and bonuses last. */
+const inOrder = (a, b) => (a.season - b.season) || ((a.type === 'trailer' ? -1 : a.type === 'bonus' ? 1e6 : a.number) - (b.type === 'trailer' ? -1 : b.type === 'bonus' ? 1e6 : b.number)) || a.publishedAt.localeCompare(b.publishedAt);
+/** The address bar, changed in place: the season (or sort) a listener picked survives a reload or a shared link. */
+function setParam(key, value) {
+  try {
+    const u = new URL(location.href);
+    if (value == null || value === '') u.searchParams.delete(key); else u.searchParams.set(key, value);
+    history.replaceState(history.state, '', u);
+  } catch { /* a sandboxed preview */ }
+}
+const param = (key) => { try { return new URL(location.href).searchParams.get(key); } catch { return null; } };
+
+/** A topic, as a Dashi chip: a small rounded rectangle with its colour bar on the right. */
+const Chip = (text) => h('span', { class: 'sx-chip' }, text);
+
+/** One episode as a row in a season: its number, title, what it is about, date and length, and play. */
+export function EpisodeRow(ctx, e, { withSeason = false } = {}) {
+  const href = ctx.link({ episode: e.id });
+  const no = e.type === 'full' ? String(e.number).padStart(2, '0') : e.type === 'trailer' ? 'Trailer' : 'Bonus';
+  const about = says(e);
+  return h('article', { class: 'sx-row' },
+    h('span', { class: `sx-no${e.type === 'full' ? '' : ' word'}`, 'aria-hidden': 'true' }, no),
+    h('div', { class: 'sx-row-text' },
+      h('h3', {}, h('a', { href }, e.title)),
+      h('p', { class: 'sx-row-meta' }, [withSeason && episodeLabel(e), longDate(e.publishedAt), minutes(e.audio?.duration)].filter(Boolean).join(' · ')),
+      about && h('p', { class: 'sx-row-about' }, about),
+      e.tags?.length > 0 && h('div', { class: 'sx-chips' }, e.tags.slice(0, 3).map(Chip))),
+    h('button', { class: 'sx-play', 'aria-label': `Play ${e.title}`, onclick: () => ctx.player.play([e]) }, icon('play', 16)));
+}
+
+/**
+ * A show's seasons as an index: newest at the top, each with its years (or
+ * own title) and how many episodes it holds. The one showing wears the
+ * colour bar on its right edge. → { el, set(number) }
+ */
+function SeasonIndex(entries, pick, onPick) {
+  const el = h('nav', { class: 'sx-seasons', 'aria-label': 'Seasons' });
+  const draw = (current) => el.replaceChildren(h('ol', {}, [...entries].reverse().map(({ season, episodes }) => {
+    const w = seasonWords(season, episodes);
+    const on = season.number === current;
+    return h('li', {}, h('button', { class: `sx-season${on ? ' on' : ''}`, 'aria-current': on ? 'true' : null, onclick: () => onPick(season.number) },
+      h('strong', {}, w.name),
+      h('small', {}, [w.sub, plural(episodes.length, 'episode')].filter(Boolean).join(' · '))));
+  })));
+  draw(pick);
+  return { el, set: draw };
+}
+
+/**
+ * A show's archive: the season index beside one season's episodes, with
+ * play-the-season and a newest/oldest sort; a search looks across every
+ * season at once. Shared by the show page and the station's archive.
+ */
+function SeasonArchive(ctx, show, { search = null, linkTitle = false } = {}) {
+  const eps = live(ctx, show.id);
+  const entries = seasonsOf(ctx.doc, show.id).map((season) => ({ season, episodes: eps.filter((e) => e.season === season.number).sort(inOrder) })).filter((x) => x.episodes.length);
+  // Episodes filed under a season the show no longer lists still belong somewhere.
+  for (const n of new Set(eps.map((e) => e.season))) if (!entries.some((x) => x.season.number === n)) entries.push({ season: { number: n, title: '' }, episodes: eps.filter((e) => e.season === n).sort(inOrder) });
+  entries.sort((a, b) => a.season.number - b.season.number);
+  const root = h('div', { class: `sx-archive${entries.length > 1 ? '' : ' one'}` });
+  if (!entries.length) { root.append(h('p', { class: 'empty' }, 'No episodes yet.')); return root; }
+
+  const asked = +param('season');
+  let current = entries.some((x) => x.season.number === asked) ? asked : entries.at(-1).season.number;
+  let newest = (param('order') ?? (show.type === 'serial' ? 'oldest' : 'newest')) === 'newest';
+  const main = h('div', { class: 'sx-season-main' });
+  const index = SeasonIndex(entries, current, (n) => { current = n; setParam('season', n); index.set(n); draw(); main.scrollIntoView?.({ block: 'nearest' }); });
+
+  const sortBtn = (label, isNewest) => h('button', { class: `sx-sort-btn${newest === isNewest ? ' on' : ''}`, 'aria-pressed': String(newest === isNewest), onclick: () => { newest = isNewest; setParam('order', isNewest ? 'newest' : 'oldest'); draw(); } }, label);
+  function draw() {
+    const q = search?.value.trim().toLowerCase() ?? '';
+    root.classList.toggle('searching', !!q);
+    if (q) {
+      const found = eps.filter((e) => `${e.title} ${e.description} ${(e.tags ?? []).join(' ')}`.toLowerCase().includes(q)).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+      main.replaceChildren(
+        h('header', { class: 'sx-season-head' }, h('div', {}, h('h2', {}, found.length ? plural(found.length, 'episode') : 'Nothing found'), h('p', { class: 'sx-season-sub' }, `Every season, for “${search.value.trim()}”`))),
+        found.length ? h('div', { class: 'sx-rows' }, found.map((e) => EpisodeRow(ctx, e, { withSeason: true }))) : h('p', { class: 'empty' }, 'Try another word, or clear the search to browse by season.'));
+      return;
+    }
+    const entry = entries.find((x) => x.season.number === current);
+    const w = seasonWords(entry.season, entry.episodes);
+    const list = newest ? [...entry.episodes].reverse() : entry.episodes;
+    const isNow = entry === entries.at(-1) && entries.length > 1;
+    main.replaceChildren(
+      h('header', { class: 'sx-season-head' },
+        h('div', {},
+          h('h2', {}, linkTitle ? h('a', { href: ctx.link({ show: show.id, season: entry.season.number }) }, `${show.title}: ${w.name}`) : w.name, isNow && h('span', { class: 'sx-now' }, 'Current')),
+          h('p', { class: 'sx-season-sub' }, [w.sub, plural(entry.episodes.length, 'episode')].filter(Boolean).join(' · ')),
+          entry.season.description && h('p', { class: 'sx-season-note' }, entry.season.description)),
+        h('div', { class: 'sx-season-tools' },
+          h('button', { class: 'btn btn-sm btn-ghost', onclick: () => ctx.player.play(entry.episodes) }, icon('play', 14), `Play ${w.name.toLowerCase()}`),
+          entry.episodes.length > 1 && h('div', { class: 'sx-sort', role: 'group', 'aria-label': 'Order' }, sortBtn('Newest', true), sortBtn('Oldest', false)))),
+      h('div', { class: 'sx-rows' }, list.map((e) => EpisodeRow(ctx, e))));
+  }
+  search?.addEventListener('input', draw);
+  draw();
+  root.append(...(entries.length > 1 ? [index.el] : []), main);
+  return root;
+}
+
 function ShareButton(label = 'Share') {
-  const b = h('button', { class: 'btn btn-sm btn-ghost', onclick: async () => {
+  const b = h('button', { class: 'sx-link', onclick: async () => {
     try { await navigator.clipboard.writeText(location.href); b.lastChild.textContent = 'Link copied'; setTimeout(() => { b.lastChild.textContent = label; }, 1600); } catch { /* no clipboard */ }
-  } }, icon('share', 14), h('span', {}, label));
+  } }, icon('link', 15), h('span', {}, label));
   return b;
 }
-
-/** A show's page: about, hosts, its seasons as tabs, and the RSS feed. */
-export function ShowPage(ctx, show) {
-  const seasons = seasonsOf(ctx.doc, show.id).filter((s) => Object.values(ctx.doc.episodes).some((e) => e.podcastId === show.id && e.season === s.number && published(e, ctx.today)));
-  let current = seasons.at(-1)?.number;
-  const tabs = h('div', { class: 'arc-seasons season-tabs', role: 'tablist', 'aria-label': 'Season' });
-  const list = h('div', { class: 'episode-list' });
-  const draw = () => {
-    tabs.replaceChildren(...seasons.map((s) => h('button', { class: `arc-season${s.number === current ? ' on' : ''}`, role: 'tab', 'aria-selected': String(s.number === current), title: s.title, onclick: () => { current = s.number; draw(); } }, `Season ${s.number}`)));
-    const season = seasons.find((s) => s.number === current);
-    const eps = Object.values(ctx.doc.episodes).filter((e) => e.podcastId === show.id && e.season === current && published(e, ctx.today))
-      .sort((a, b) => (show.type === 'serial' ? 1 : -1) * ((a.number - b.number) || a.publishedAt.localeCompare(b.publishedAt)));
-    list.replaceChildren(
-      season?.title && h('div', { class: 'season-intro' }, h('strong', {}, season.title), season.description && h('p', { class: 'muted' }, season.description)),
-      ...(eps.length ? eps.map((e) => EpisodeCard(ctx, e, { showShow: false })) : [h('p', { class: 'empty' }, 'No episodes in this season yet.')]));
-  };
-  draw();
-  const all = Object.values(ctx.doc.episodes).filter((e) => e.podcastId === show.id && published(e, ctx.today)).sort((a, b) => a.season - b.season || a.number - b.number);
-  const rss = () => URL.createObjectURL(new Blob([podcastRss(ctx.doc, show.id, { baseUrl: ctx.org.contact.website || location.origin, today: ctx.today })], { type: 'application/rss+xml' }));
-  return h('div', { class: 'station' },
-    h('p', { class: 'crumbs' }, h('a', { href: ctx.link({ view: 'station' }) }, ctx.doc.station.name), ' / ', show.title),
-    h('section', { class: 'show-hero' },
-      Cover(show, 180),
-      h('div', {},
-        h('h1', {}, show.title),
-        h('p', { class: 'muted' }, [show.category, show.type === 'serial' ? 'Listen in order' : 'Newest first', `${all.length} episodes`].join(' · ')),
-        h('p', { class: 'show-desc' }, show.description),
-        show.hostIds.length > 0 && h('div', { class: 'hosts' }, h('small', { class: 'muted' }, 'Hosted by'),
-          show.hostIds.map((id) => ctx.org.staff[id] && h('span', { class: 'host' }, Avatar(ctx.org.staff[id], 26), ctx.org.staff[id].name))),
-        h('div', { class: 'show-actions' },
-          all.length > 0 && h('button', { class: 'btn btn-primary btn-sm', onclick: () => ctx.player.play(all) }, icon('play', 14), 'Play from the start'),
-          h('a', { class: 'btn btn-sm', href: '#', onclick: (e) => { e.currentTarget.href = rss(); }, download: `${show.handle}.xml` }, icon('rss', 14), 'RSS feed'),
-          show.featured && all.length > 0 && DownloadShow(ctx, show),
-          ShareButton()),
-        ListenLinks(show))),
-    seasons.length > 1 && tabs,
-    list);
+const LISTEN = [['apple', 'Apple Podcasts'], ['spotify', 'Spotify'], ['youtube', 'YouTube'], ['website', 'Website']];
+const listenOn = (show) => LISTEN.filter(([k]) => /^https?:\/\//.test(show.links?.[k] ?? ''));
+function Hosts(ctx, ids, guests = [], label = 'Hosted by') {
+  const people = [...ids.map((id) => ctx.org.staff[id]).filter(Boolean).map((p) => ({ p, guest: false })), ...guests.map((g) => ({ p: { name: g }, guest: true }))];
+  return people.length ? h('div', { class: 'sx-people' }, h('h2', { class: 'sx-label' }, label),
+    h('ul', {}, people.map(({ p, guest }) => h('li', {}, Avatar(p, 30), h('span', {}, p.name, guest && h('small', {}, 'Guest')))))) : null;
 }
 
-/** An episode's page: the player, its notes and the people in it. */
+/** A show's page: cover and words, two actions, the facts between rules, then its seasons. */
+export function ShowPage(ctx, show) {
+  const all = live(ctx, show.id).sort(inOrder);
+  const latest = [...all].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))[0];
+  const seasonCount = new Set(all.map((e) => e.season)).size;
+  const rss = () => URL.createObjectURL(new Blob([podcastRss(ctx.doc, show.id, { baseUrl: ctx.org.contact.website || location.origin, today: ctx.today })], { type: 'application/rss+xml' }));
+  const search = all.length > 8 ? h('input', { class: 'input sx-search', type: 'search', placeholder: 'Search this show', 'aria-label': `Search ${show.title}` }) : null;
+  const serial = show.type === 'serial';
+  const first = all[0];
+  const facts = [
+    [String(all.length), all.length === 1 ? 'episode' : 'episodes'],
+    seasonCount > 1 && [String(seasonCount), 'seasons'],
+    first && [first.publishedAt.slice(0, 4), 'first episode'],
+    latest && [`${MONTHS_LONG[+latest.publishedAt.slice(5, 7) - 1].slice(0, 3)} ${latest.publishedAt.slice(0, 4)}`, 'latest episode'],
+  ].filter(Boolean);
+  const links = listenOn(show);
+  return h('div', { class: 'station sx-page sx-show' },
+    h('nav', { class: 'crumbs sx-crumbs', 'aria-label': 'Breadcrumb' }, h('a', { href: ctx.link({ view: 'station' }) }, ctx.doc.station.name), h('span', { 'aria-hidden': 'true' }, '/'), h('span', { 'aria-current': 'page' }, show.title)),
+    h('section', { class: 'sx-hero' },
+      h('div', { class: 'sx-hero-art' }, Cover(show, 280)),
+      h('div', { class: 'sx-hero-words' },
+        h('p', { class: 'sx-eyebrow' }, [show.category, serial ? 'Listen in order' : null].filter(Boolean).join(' · ')),
+        h('h1', {}, show.title),
+        show.description && h('p', { class: 'sx-lede' }, show.description),
+        h('div', { class: 'sx-actions' },
+          latest && !serial && h('button', { class: 'btn btn-primary', onclick: () => ctx.player.play([latest]) }, icon('play', 16), 'Play the latest'),
+          first && h('button', { class: `btn ${serial ? 'btn-primary' : 'btn-ghost'}`, onclick: () => ctx.player.play(all) }, icon(serial ? 'play' : 'chevronRight', 16), 'Play from the start')),
+        h('div', { class: 'sx-links' },
+          h('a', { class: 'sx-link', href: '#', onclick: (e) => { e.currentTarget.href = rss(); }, download: `${show.handle}.xml` }, icon('rss', 15), h('span', {}, 'RSS feed')),
+          show.featured && all.length > 0 && DownloadShow(ctx, show, 'sx-link-btn'),
+          ShareButton(),
+          links.map(([k, label]) => h('a', { class: 'sx-link', href: show.links[k], target: '_blank', rel: 'noopener' }, icon('globe', 15), h('span', {}, label)))),
+        Hosts(ctx, show.hostIds ?? []))),
+    facts.length > 1 && h('dl', { class: 'sx-facts' }, facts.map(([n, label]) => h('div', {}, h('dt', {}, label), h('dd', {}, n)))),
+    h('section', { class: 'sx-archive-wrap', 'aria-label': 'Episodes' },
+      h('div', { class: 'sx-archive-head' }, h('h2', { class: 'sx-label' }, 'Episodes'), search),
+      SeasonArchive(ctx, show, { search })));
+}
+
+/** An episode's page: art and title, play, its notes beside who is in it, then its neighbours and more from its season. */
 export function EpisodePage(ctx, e) {
   const show = ctx.doc.podcasts[e.podcastId];
-  return h('div', { class: 'station episode-page' },
-    h('p', { class: 'crumbs' }, h('a', { href: ctx.link({ view: 'station' }) }, ctx.doc.station.name), ' / ', h('a', { href: ctx.link({ show: show.id }) }, show.title), ' / ', episodeLabel(e)),
-    h('section', { class: 'show-hero' },
-      EpisodeArt(e, show, 160),
-      h('div', {},
+  const order = live(ctx, show.id).sort(inOrder);
+  const at = order.findIndex((x) => x.id === e.id);
+  const earlier = at > 0 ? order[at - 1] : null;
+  const later = at >= 0 && at < order.length - 1 ? order[at + 1] : null;
+  const sameSeason = order.filter((x) => x.season === e.season && x.id !== e.id);
+  // The nearest episodes in its season, newest first.
+  const more = sameSeason.sort((a, b) => Math.abs(a.number - e.number) - Math.abs(b.number - e.number)).slice(0, 4).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+  const about = says(e);
+  const label = e.type === 'full' ? `Season ${e.season} · Episode ${e.number}` : `Season ${e.season} · ${e.type === 'trailer' ? 'Trailer' : 'Bonus'}`;
+  const links = listenOn(show);
+  const seasonLink = ctx.link({ show: show.id, season: e.season });
+  const Neighbour = (x, dir) => x && h('a', { class: `sx-pager-${dir}`, href: ctx.link({ episode: x.id }) },
+    h('small', {}, dir === 'prev' ? 'Earlier' : 'Next'), h('strong', {}, x.title), h('span', {}, episodeLabel(x)));
+  return h('div', { class: 'station sx-page sx-episode episode-page' },
+    h('nav', { class: 'crumbs sx-crumbs', 'aria-label': 'Breadcrumb' },
+      h('a', { href: ctx.link({ view: 'station' }) }, ctx.doc.station.name), h('span', { 'aria-hidden': 'true' }, '/'),
+      h('a', { href: ctx.link({ show: show.id }) }, show.title), h('span', { 'aria-hidden': 'true' }, '/'),
+      h('a', { href: seasonLink }, `Season ${e.season}`)),
+    h('section', { class: 'sx-hero' },
+      h('div', { class: 'sx-hero-art' }, EpisodeArt(e, show, 280)),
+      h('div', { class: 'sx-hero-words' },
+        h('p', { class: 'sx-eyebrow' }, label),
         h('h1', {}, e.title),
-        h('p', { class: 'muted' }, meta(e, show)),
-        h('button', { class: 'btn btn-primary', onclick: () => ctx.player.play([e]) }, icon('play', 16), 'Play episode'),
-        e.description && h('p', { class: 'show-desc' }, e.description))),
-    (e.personIds.length > 0 || e.guests?.length > 0) && h('div', { class: 'hosts' }, h('small', { class: 'muted' }, 'In this episode'),
-      e.personIds.map((id) => ctx.org.staff[id] && h('span', { class: 'host' }, Avatar(ctx.org.staff[id], 26), ctx.org.staff[id].name)),
-      (e.guests ?? []).map((g) => h('span', { class: 'host' }, Avatar({ name: g }, 26), g, h('small', { class: 'muted' }, ' (guest)')))),
-    e.tags?.length > 0 && h('div', { class: 'episode-tags' }, e.tags.map((t) => h('span', { class: 'badge badge-sm badge-soft' }, `#${t}`))),
-    e.chapters?.length > 0 && h('section', { class: 'episode-chapters' }, h('h2', {}, 'Chapters'),
-      h('ol', {}, [...e.chapters].sort((a, b) => a.at - b.at).map((c) => h('li', {},
-        h('button', { class: 'chapter', onclick: () => ctx.player.play([e], { at: c.at }) }, h('span', { class: 'chapter-at' }, toClock(c.at)), h('span', {}, c.title)))))),
-    e.notes && h('section', { class: 'episode-notes' }, h('h2', {}, 'Show notes'), Markdown(e.notes)),
-    e.transcript && h('details', { class: 'episode-transcript' }, h('summary', {}, h('strong', {}, 'Transcript')), h('div', { class: 'transcript-body' }, e.transcript.split(/\n{2,}/).map((p) => h('p', {}, p)))),
-    h('div', { class: 'show-actions' }, ShareButton('Share this episode'), ListenLinks(show)));
+        h('p', { class: 'sx-meta' }, h('a', { href: ctx.link({ show: show.id }) }, show.title), [longDate(e.publishedAt), minutes(e.audio?.duration)].filter(Boolean).map((t) => h('span', {}, t))),
+        about && h('p', { class: 'sx-lede' }, about),
+        h('div', { class: 'sx-actions' },
+          h('button', { class: 'btn btn-primary', onclick: () => ctx.player.play([e]) }, icon('play', 16), 'Play episode'),
+          later && h('button', { class: 'btn btn-ghost', onclick: () => ctx.player.play(order.slice(at)) }, icon('chevronRight', 16), 'Play on from here')),
+        h('div', { class: 'sx-links' }, ShareButton('Share this episode'),
+          links.map(([k, l]) => h('a', { class: 'sx-link', href: show.links[k], target: '_blank', rel: 'noopener' }, icon('globe', 15), h('span', {}, l)))))),
+    h('div', { class: 'sx-body' },
+      h('div', { class: 'sx-notes' },
+        e.chapters?.length > 0 && h('section', { class: 'sx-chapters' }, h('h2', { class: 'sx-label' }, 'Chapters'),
+          h('ol', {}, [...e.chapters].sort((a, b) => a.at - b.at).map((c) => h('li', {},
+            h('button', { class: 'chapter', onclick: () => ctx.player.play([e], { at: c.at }) }, h('span', { class: 'chapter-at' }, toClock(c.at)), h('span', {}, c.title)))))),
+        e.notes && h('section', { class: 'sx-shownotes' }, h('h2', { class: 'sx-label' }, 'Show notes'), Markdown(e.notes)),
+        e.transcript && h('details', { class: 'sx-transcript' }, h('summary', {}, 'Read the transcript'), h('div', { class: 'transcript-body' }, e.transcript.split(/\n{2,}/).map((p) => h('p', {}, p)))),
+        !e.notes && !e.chapters?.length && !e.transcript && h('p', { class: 'sx-quiet' }, 'No show notes for this episode yet.')),
+      h('aside', { class: 'sx-aside' },
+        Hosts(ctx, e.personIds ?? [], e.guests ?? [], 'In this episode'),
+        e.tags?.length > 0 && h('div', { class: 'sx-topics' }, h('h2', { class: 'sx-label' }, 'Topics'), h('div', { class: 'sx-chips' }, e.tags.map(Chip))),
+        h('a', { class: 'sx-series', href: ctx.link({ show: show.id }) },
+          Cover(show, 64),
+          h('span', {}, h('small', {}, 'From the series'), h('strong', {}, show.title), h('span', {}, plural(order.length, 'episode')))))),
+    (earlier || later) && h('nav', { class: 'sx-pager', 'aria-label': 'More episodes' }, Neighbour(earlier, 'prev') || h('span'), Neighbour(later, 'next') || h('span')),
+    more.length > 0 && h('section', { class: 'sx-more' },
+      h('div', { class: 'sx-archive-head' }, h('h2', { class: 'sx-label' }, `More from season ${e.season}`), h('a', { class: 'sx-all', href: seasonLink }, `All ${plural(sameSeason.length + 1, 'episode')}`)),
+      h('div', { class: 'sx-rows' }, more.map((x) => EpisodeRow(ctx, x)))));
 }
 
 /**

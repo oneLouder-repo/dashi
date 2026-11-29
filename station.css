@@ -1,0 +1,237 @@
+/* ════════════════════════════════════════════════════════════════════════
+   The podcast station's show and episode pages (src/site/station.js,
+   refreshed 2026-11-29). Hairline rules, large light headings, one
+   button pair, and air, in the spirit of the Nordic templates, so the
+   pages sit well on a Nordic site and on a Classic one alike. Colours
+   come from the palette: the Nordic tokens when the site wears one,
+   else the app's own.
+   Chips are Dashi chips: a small rounded rectangle, colour bar on the right. */
+
+.sx-page, .sx-arc-panel {
+  --sx-ink: var(--nd-ink, var(--ink));
+  --sx-soft: var(--nd-soft, var(--muted));
+  --sx-rule: var(--nd-rule, color-mix(in oklab, var(--color-base-content) 13%, transparent));
+  --sx-rule-strong: var(--nd-rule-strong, color-mix(in oklab, var(--color-base-content) 30%, transparent));
+  --sx-mark: var(--color-primary);
+  --sx-r: min(var(--radius-box, 8px), 6px);
+  --sx-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  color: var(--sx-ink);
+}
+.sx-page { padding-bottom: 24px; }
+
+/* Breadcrumbs: quiet, with drawn underlines. */
+.sx-crumbs { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 40px 0 0; font-size: 13.5px; color: var(--sx-soft); }
+.sx-crumbs a { color: var(--sx-soft); text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size 260ms var(--sx-ease), color 160ms; }
+.sx-crumbs a:hover { color: var(--sx-ink); background-size: 100% 1px; }
+.sx-crumbs [aria-current] { color: var(--sx-ink); }
+
+/* Hero: the art, then the words; it enters once, like the Nordic home. */
+.sx-hero { display: grid; grid-template-columns: minmax(0, 280px) minmax(0, 1fr); gap: 48px; align-items: start; padding: 32px 0 44px; }
+.sx-hero-art { line-height: 0; }
+.sx-hero-art .cover { width: 100% !important; height: auto !important; aspect-ratio: 1; object-fit: cover; border-radius: var(--sx-r); box-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 12px 32px -18px rgb(0 0 0 / 0.35); }
+body.look-art-round .sx-hero-art .cover { border-radius: 50%; }
+.sx-hero-words { min-width: 0; padding-top: 4px; }
+.sx-eyebrow { margin: 0 0 14px; font-size: 12px; font-weight: 550; letter-spacing: 0.14em; text-transform: uppercase; color: var(--sx-soft); }
+body.site-page .sx-hero h1 { margin: 0; font-size: clamp(34px, 4.6vw, 60px); font-weight: 480; letter-spacing: -0.03em; line-height: 1.04; color: var(--sx-ink); text-wrap: balance; }
+.sx-lede { margin: 18px 0 0; max-width: 54ch; font-size: 18px; line-height: 1.6; color: var(--sx-soft); }
+.sx-meta { display: flex; flex-wrap: wrap; gap: 6px 0; margin: 16px 0 0; font-size: 15px; color: var(--sx-soft); }
+.sx-meta > * + *::before { content: '·'; margin: 0 10px; color: var(--sx-rule-strong); }
+.sx-meta a { color: var(--sx-ink); font-weight: 500; text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat; transition: background-size 260ms var(--sx-ease); }
+.sx-meta a:hover { background-size: 0 1px; background-position: 100% 100%; }
+.sx-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
+body.site-page .sx-actions .btn { min-height: 46px; padding: 0 22px; border-radius: var(--sx-r); font-size: 15px; font-weight: 500; box-shadow: none; gap: 8px; transition: background-color 180ms, border-color 180ms, color 180ms, transform 120ms var(--sx-ease); }
+body.site-page .sx-actions .btn:active { transform: translateY(1px); }
+body.site-page .sx-actions .btn-ghost { background: transparent; border: 1px solid var(--sx-rule-strong); color: var(--sx-ink); }
+body.site-page .sx-actions .btn-ghost:hover { border-color: var(--sx-ink); }
+
+/* The quiet row: RSS, download, share, listen on. Text links, not a stack of buttons. */
+.sx-links { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-top: 20px; }
+.sx-link, body.site-page .sx-links .btn.sx-link-btn {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0; border: 0; background: none; box-shadow: none;
+  font: inherit; font-size: 14px; font-weight: 450; color: var(--sx-soft); cursor: pointer; text-decoration: none; border-radius: 0; height: auto;
+}
+.sx-link span, .sx-links .sx-link-btn span { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size 260ms var(--sx-ease); }
+.sx-link:hover, body.site-page .sx-links .btn.sx-link-btn:hover { color: var(--sx-ink); background: none; }
+.sx-link:hover span, .sx-links .sx-link-btn:hover span { background-size: 100% 1px; }
+.sx-links .sx-link-btn:disabled { opacity: 0.6; }
+
+/* Who is in it. */
+.sx-label { margin: 0 0 12px; font-size: 12px !important; font-weight: 550 !important; letter-spacing: 0.14em !important; text-transform: uppercase; color: var(--sx-soft) !important; }
+.sx-people { margin-top: 28px; }
+.sx-people ul { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 0; padding: 0; list-style: none; }
+.sx-people li { display: flex; align-items: center; gap: 10px; font-size: 15px; }
+.sx-people small { margin-left: 6px; font-size: 12px; color: var(--sx-soft); }
+.sx-aside .sx-people { margin-top: 0; }
+.sx-aside .sx-people ul { flex-direction: column; }
+
+/* The facts, between hairlines (like the Nordic home's numbers). */
+.sx-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin: 0; border-top: 1px solid var(--sx-rule); border-bottom: 1px solid var(--sx-rule); }
+.sx-facts > div { display: flex; flex-direction: column-reverse; gap: 4px; padding: 22px 24px 24px; border-left: 1px solid var(--sx-rule); }
+.sx-facts > div:first-child { border-left: 0; padding-left: 0; }
+.sx-facts dd { margin: 0; font-size: clamp(28px, 3vw, 40px); font-weight: 420; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+.sx-facts dt { font-size: 13.5px; color: var(--sx-soft); }
+
+/* The archive: a head with its search, the season index, the season. */
+.sx-archive-wrap { padding-top: 64px; }
+.sx-archive-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+.sx-archive-head .sx-label { margin: 0; }
+body.site-page .sx-search { width: min(320px, 100%); height: 42px; border-radius: var(--sx-r); border: 1px solid var(--sx-rule-strong); background: transparent; font-size: 14.5px; box-shadow: none; }
+body.site-page .sx-search:focus { border-color: var(--sx-ink); outline: none; }
+
+.sx-archive { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 56px; align-items: start; border-top: 1px solid var(--sx-rule); padding-top: 28px; }
+.sx-archive.one, .sx-archive.searching { grid-template-columns: minmax(0, 1fr); }
+.sx-archive.searching .sx-seasons { display: none; }
+
+/* Season index: newest at the top; the season showing wears its colour bar on the right, like a Dashi chip. */
+.sx-seasons { position: sticky; top: 96px; max-height: calc(100vh - 120px); overflow-y: auto; scrollbar-width: thin; }
+.sx-seasons ol { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
+.sx-season {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 1px; width: 100%; padding: 10px 14px 10px 0; border: 0; border-top: 1px solid var(--sx-rule);
+  background: none; font: inherit; text-align: left; cursor: pointer; color: var(--sx-soft); box-shadow: inset 0 0 0 transparent; transition: color 160ms, box-shadow 220ms var(--sx-ease), padding 220ms var(--sx-ease);
+}
+.sx-seasons li:first-child .sx-season { border-top: 0; }
+.sx-season strong { font-size: 15px; font-weight: 500; color: inherit; }
+.sx-season small { font-size: 12.5px; color: var(--sx-soft); }
+.sx-season:hover { color: var(--sx-ink); padding-left: 4px; }
+.sx-season.on { color: var(--sx-ink); box-shadow: inset -3px 0 0 var(--sx-mark); padding-left: 0; }
+.sx-season.on strong { font-weight: 600; }
+.sx-season:focus-visible { outline: 2px solid var(--sx-mark); outline-offset: 2px; }
+
+.sx-season-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px 24px; flex-wrap: wrap; padding-bottom: 20px; }
+body.site-page .sx-season-head h2 { margin: 0; display: flex; align-items: center; gap: 12px; font-size: clamp(26px, 2.6vw, 34px); font-weight: 480; letter-spacing: -0.025em; line-height: 1.1; color: var(--sx-ink); }
+.sx-season-head h2 a { color: inherit; text-decoration: none; }
+.sx-season-sub { margin: 6px 0 0; font-size: 14.5px; color: var(--sx-soft); }
+.sx-season-note { margin: 10px 0 0; max-width: 60ch; font-size: 15px; line-height: 1.55; color: var(--sx-soft); }
+.sx-now { display: inline-flex; align-items: center; padding: 2px 10px 2px 8px; font-size: 11.5px; font-weight: 600; letter-spacing: 0.02em; color: var(--sx-ink); border: 1px solid var(--sx-rule-strong); border-radius: 3px; box-shadow: inset -3px 0 0 var(--sx-mark); }
+.sx-season-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+body.site-page .sx-season-tools .btn { min-height: 36px; padding: 0 14px; border-radius: var(--sx-r); font-size: 13.5px; font-weight: 500; gap: 6px; background: transparent; border: 1px solid var(--sx-rule-strong); color: var(--sx-ink); box-shadow: none; }
+body.site-page .sx-season-tools .btn:hover { border-color: var(--sx-ink); }
+.sx-sort { display: inline-flex; border: 1px solid var(--sx-rule-strong); border-radius: var(--sx-r); overflow: hidden; }
+.sx-sort-btn { min-height: 34px; padding: 0 12px; border: 0; background: none; font: inherit; font-size: 13px; color: var(--sx-soft); cursor: pointer; transition: background-color 160ms, color 160ms; }
+.sx-sort-btn + .sx-sort-btn { border-left: 1px solid var(--sx-rule); }
+.sx-sort-btn.on { background: var(--sx-ink); color: var(--nd-paper, var(--color-base-100)); }
+
+/* Episode rows: number, words, play. Hairlines between; a row lifts 2px under the pointer. */
+.sx-rows { display: flex; flex-direction: column; }
+.sx-row { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 4px 20px; align-items: start; padding: 22px 0 24px; border-top: 1px solid var(--sx-rule); transition: border-color 220ms, transform 220ms var(--sx-ease); }
+.sx-row:hover { border-top-color: var(--sx-ink); transform: translateY(-2px); }
+.sx-no { padding-top: 2px; font-size: 26px; font-weight: 380; letter-spacing: -0.03em; line-height: 1; color: var(--sx-soft); font-variant-numeric: tabular-nums; }
+.sx-no.word { font-size: 12px; font-weight: 550; letter-spacing: 0.1em; text-transform: uppercase; padding-top: 7px; }
+body.site-page .sx-row h3 { margin: 0; font-size: 19px; font-weight: 520; letter-spacing: -0.012em; line-height: 1.3; }
+.sx-row h3 a { color: var(--sx-ink); text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size 280ms var(--sx-ease); }
+.sx-row h3 a:hover { background-size: 100% 1px; }
+.sx-row-meta { margin: 5px 0 0; font-size: 13.5px; color: var(--sx-soft); }
+.sx-row-about { margin: 8px 0 0; max-width: 64ch; font-size: 15px; line-height: 1.55; color: var(--sx-soft); }
+.sx-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.sx-chip { display: inline-flex; align-items: center; padding: 2px 10px 2px 8px; font-size: 12px; line-height: 1.5; color: var(--sx-ink); background: var(--nd-sheet, var(--color-base-100)); border: 1px solid var(--sx-rule); border-radius: 3px; box-shadow: inset -3px 0 0 var(--sx-mark); white-space: nowrap; }
+.sx-play {
+  display: grid; place-items: center; width: 44px; height: 44px; margin-top: -4px; border-radius: 50%; border: 1px solid var(--sx-rule-strong); background: transparent; color: var(--sx-ink); cursor: pointer;
+  transition: background-color 180ms, border-color 180ms, color 180ms, transform 120ms var(--sx-ease);
+}
+.sx-play svg { margin-left: 2px; }
+.sx-play:hover, .sx-row:hover .sx-play { background: var(--sx-ink); border-color: var(--sx-ink); color: var(--nd-paper, var(--color-base-100)); }
+.sx-play:hover { background: var(--sx-mark); border-color: var(--sx-mark); color: var(--color-primary-content, #fff); }
+.sx-play:active { transform: scale(0.96); }
+.sx-play:focus-visible { outline: 2px solid var(--sx-mark); outline-offset: 2px; }
+
+/* The episode page's body: notes beside who is in it. */
+.sx-body { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 64px; align-items: start; border-top: 1px solid var(--sx-rule); padding-top: 40px; }
+.sx-notes { min-width: 0; display: flex; flex-direction: column; gap: 40px; }
+.sx-shownotes .md, .sx-shownotes > div { max-width: 66ch; font-size: 17px; line-height: 1.7; }
+.sx-shownotes p { margin: 0 0 1em; }
+.sx-quiet { margin: 0; color: var(--sx-soft); }
+.sx-chapters ol { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--sx-rule); }
+.sx-chapters li { border-bottom: 1px solid var(--sx-rule); }
+.sx-chapters .chapter { display: flex; gap: 18px; width: 100%; padding: 12px 0; border: 0; background: none; font: inherit; text-align: left; color: var(--sx-ink); cursor: pointer; }
+.sx-chapters .chapter:hover { color: var(--sx-mark); }
+.sx-chapters .chapter-at { min-width: 56px; color: var(--sx-soft); font-variant-numeric: tabular-nums; }
+.sx-transcript { border-top: 1px solid var(--sx-rule); border-bottom: 1px solid var(--sx-rule); }
+.sx-transcript summary { padding: 16px 0; cursor: pointer; font-weight: 500; }
+.sx-transcript .transcript-body { max-width: 66ch; padding-bottom: 12px; line-height: 1.7; }
+.sx-aside { display: flex; flex-direction: column; gap: 32px; position: sticky; top: 96px; }
+.sx-topics .sx-chips { margin-top: 0; }
+.sx-series { display: flex; gap: 14px; align-items: center; padding-top: 20px; border-top: 1px solid var(--sx-rule); color: var(--sx-ink); text-decoration: none; transition: transform 220ms var(--sx-ease); }
+.sx-series:hover { transform: translateY(-2px); }
+.sx-series .cover { border-radius: var(--sx-r); flex: none; }
+.sx-series > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sx-series small { font-size: 11.5px; font-weight: 550; letter-spacing: 0.12em; text-transform: uppercase; color: var(--sx-soft); }
+.sx-series strong { font-weight: 550; line-height: 1.3; }
+.sx-series > span > span { font-size: 13.5px; color: var(--sx-soft); }
+
+/* Earlier and next. */
+.sx-pager { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 56px; border-top: 1px solid var(--sx-rule); }
+.sx-pager a { display: flex; flex-direction: column; gap: 4px; padding: 22px 0 4px; color: var(--sx-ink); text-decoration: none; transition: transform 220ms var(--sx-ease); }
+.sx-pager a:hover { transform: translateY(-2px); }
+.sx-pager a:hover strong { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.sx-pager-next { text-align: right; align-items: flex-end; }
+.sx-pager small { font-size: 12px; font-weight: 550; letter-spacing: 0.14em; text-transform: uppercase; color: var(--sx-soft); }
+.sx-pager small::before { content: '← '; }
+.sx-pager-next small::before { content: ''; }
+.sx-pager-next small::after { content: ' →'; }
+.sx-pager strong { font-size: 18px; font-weight: 520; letter-spacing: -0.01em; line-height: 1.3; }
+.sx-pager span { font-size: 13px; color: var(--sx-soft); }
+
+.sx-more { margin-top: 64px; }
+.sx-all { font-size: 14px; color: var(--sx-ink); text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat; padding-bottom: 2px; transition: background-size 280ms var(--sx-ease); }
+.sx-all:hover { background-size: 0 1px; background-position: 100% 100%; }
+.sx-all::after { content: ' →'; }
+
+/* The station's archive panel wears the same season index. */
+.sx-arc-panel { padding: 0 !important; }
+.sx-arc-panel .arc-panel-head { padding: 18px 20px 0; border-bottom: 0; }
+.sx-arc-panel .sx-archive { border-top: 0; padding: 12px 20px 8px; gap: 40px; grid-template-columns: 200px minmax(0, 1fr); }
+.sx-arc-panel .sx-archive.one { grid-template-columns: minmax(0, 1fr); }
+.sx-arc-panel .sx-seasons { top: 88px; }
+body.site-page.col-nordic .sx-arc-panel { border-width: 1px 0 0; border-radius: 0; }
+body.site-page.col-nordic .sx-arc-panel .arc-panel-head, body.site-page.col-nordic .sx-arc-panel .sx-archive { padding-left: 0; padding-right: 0; }
+
+/* Enter once on load (never in a designer's preview), and rest under reduced motion. */
+body.nd-enter:not(.site-framed) .sx-hero > * { animation: sx-rise 800ms var(--sx-ease) both; }
+body.nd-enter:not(.site-framed) .sx-hero > :nth-child(2) { animation-delay: 120ms; }
+@keyframes sx-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .sx-page *, .sx-page *::before { animation: none !important; transition: none !important; }
+  .sx-row:hover, .sx-series:hover, .sx-pager a:hover { transform: none; }
+}
+
+/* Tablet: the side columns narrow. */
+@media (max-width: 900px) {
+  .sx-hero { grid-template-columns: minmax(0, 200px) minmax(0, 1fr); gap: 32px; }
+  .sx-archive { grid-template-columns: 170px minmax(0, 1fr); gap: 32px; }
+  .sx-body { grid-template-columns: minmax(0, 1fr) 220px; gap: 40px; }
+}
+
+/* Phone: one column; the season index becomes a strip that scrolls sideways; buttons full width. */
+@media (max-width: 680px) {
+  .sx-crumbs { margin-top: 24px; }
+  .sx-hero { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 20px 0 32px; }
+  .sx-hero-art { max-width: 240px; }
+  .sx-lede { font-size: 16.5px; }
+  .sx-actions { flex-direction: column; }
+  body.site-page .sx-actions .btn { width: 100%; justify-content: center; }
+  .sx-links { gap: 2px 18px; }
+  .sx-link, body.site-page .sx-links .btn.sx-link-btn { min-height: 44px; }
+  .sx-facts { grid-template-columns: 1fr 1fr; }
+  .sx-facts > div { padding: 18px 0 18px 16px; }
+  .sx-facts > div:nth-child(odd) { border-left: 0; padding-left: 0; }
+  .sx-facts > div:nth-child(n + 3) { border-top: 1px solid var(--sx-rule); }
+  .sx-archive-wrap { padding-top: 44px; }
+  body.site-page .sx-search { width: 100%; }
+  .sx-archive, .sx-arc-panel .sx-archive { grid-template-columns: minmax(0, 1fr); gap: 20px; padding-top: 0; border-top: 0; }
+  .sx-seasons { position: static; max-height: none; overflow-x: auto; overflow-y: hidden; margin: 0; padding: 0; border-top: 1px solid var(--sx-rule); border-bottom: 1px solid var(--sx-rule); scroll-snap-type: x proximity; scrollbar-width: none; }
+  .sx-seasons::-webkit-scrollbar { display: none; }
+  .sx-seasons ol { flex-direction: row; gap: 0; }
+  .sx-seasons li { flex: none; scroll-snap-align: start; }
+  .sx-season { min-height: 56px; padding: 10px 18px 10px 0; margin-right: 18px; border-top: 0; white-space: nowrap; }
+  .sx-season:hover { padding-left: 0; }
+  .sx-season.on { box-shadow: inset 0 -3px 0 var(--sx-mark); }
+  .sx-season-head { flex-direction: column; align-items: flex-start; }
+  .sx-row { grid-template-columns: 34px minmax(0, 1fr) auto; gap: 4px 12px; padding: 18px 0 20px; }
+  .sx-no { font-size: 18px; }
+  .sx-no.word { font-size: 10px; letter-spacing: 0.06em; }
+  body.site-page .sx-row h3 { font-size: 17px; }
+  .sx-body { grid-template-columns: minmax(0, 1fr); gap: 36px; padding-top: 28px; }
+  .sx-aside { position: static; }
+  .sx-pager { grid-template-columns: 1fr; gap: 0; }
+  .sx-pager-next { text-align: left; align-items: flex-start; border-top: 1px solid var(--sx-rule); }
+}

@@ -64,6 +64,7 @@ import { docMode, orgHas, canUse } from '../src/platform/access.js';
 import { buildGraph, EXPORTS as GRAPH_EXPORTS } from '../src/platform/graph.js';
 import { cleanResponse, migrateFeedback } from '../src/platform/feedback.js';
 import { newSecret, checkCode, otpauthUrl } from './totp.js';
+import { digestOf, digestLines, lastMonth } from '../src/ai/rulecards.js';
 import { CHECKOUT_VERSION, billingSettings, stripeReady, stripeMode, stripe, verifySignature, eventChange, checkoutParams, BILLING_DEFAULTS, STRIPE_SECRETS, secretProblem, secretHint, syncReport, currentSubOf } from './billing.js';
 import { recordError, checkMailDns, mailDomain, litestreamStatus, serverHealth } from './ops.js';
 import { LEGAL_KINDS, COMPANY_DEFAULTS, versionsOf, currentVersion, fillLegal, publishLegal, dueFor, securityTxt } from '../src/platform/legal.js';
@@ -543,6 +544,7 @@ export function createApp(db, options = {}) {
     invite: { label: 'Invitation to an organisation', subject: 'You’re invited to {org} on Dashi', lines: '{by} added you to {org} on Dashi, where the team keeps its plans, maps, data and documents.\nSet a password to sign in. The link works for a week.', button: 'Set your password' },
     reset: { label: 'Forgotten password', subject: 'Set a new Dashi password', lines: 'Someone (we hope you) asked to set a new password for Dashi. The link works for an hour, once.\nIf it wasn’t you, ignore this email; your password stays as it is.', button: 'Set a new password' },
     verify: { label: 'Check your email address', subject: 'Check your email for Dashi', lines: 'Welcome to Dashi. Please confirm this is your email address, so we can reach you about your account.\nThe link works for two days.', button: 'Confirm my email' },
+    aiDigest: { label: 'Monthly AI rules digest', subject: 'AI at {org}: {month} in brief', lines: '{digest}\nOpen the rule cards to answer flags and review rules.', button: 'Open the rule cards' },
     paymentFailed: { label: 'A payment didn’t go through', subject: 'Your Dashi payment didn’t go through', lines: 'We couldn’t take the payment of ${amount} for {org}’s Dashi plan.\nPlease update the card on file. We’ll try again over the next few days; your plan carries on meanwhile.', button: 'Update payment' },
   };
   const templateOf = (kind) => ({ ...MAIL_TEMPLATES[kind], ...(platformDocOf('mail')?.templates?.[kind] ?? {}) });
@@ -607,6 +609,37 @@ export function createApp(db, options = {}) {
   }
   const domains = domainRoutes({ q, planOf: orgPlan, announce: (...x) => announce(...x), resolver: options.resolver, log: (entry) => billingLog(entry), ...(options.fetcher ? { fetcher: options.fetcher } : {}), ...(options.certs ? { certs: options.certs } : {}) });
   setInterval(() => domains.sweep().catch(() => {}), 3600_000).unref();
+  /**
+   * The monthly AI digest (rule cards): in the first week of a month, each org that uses AI rules gets
+   * last month in brief, counts only, sent to its AI leads (or its admins when none are named). Once per month.
+   */
+  async function aiDigests(today = now().slice(0, 10)) {
+    if (Number(today.slice(8, 10)) > 7) return 0;
+    const month = lastMonth(today);
+    const next = `${today.slice(0, 7)}-01`;
+    let sent = 0;
+    for (const org of q('SELECT * FROM orgs').all()) {
+      if (q('SELECT 1 FROM ai_digests WHERE org_id = ? AND month = ?').get(org.id, month)) continue;
+      const aiDoc = readDoc(org.id, 'ai');
+      const policy = readDoc(org.id, 'plugin/ai-policy');
+      if (!aiDoc && !policy) continue;
+      const requests = q('SELECT findings FROM ai_requests WHERE org_id = ? AND at >= ? AND at < ?').all(org.id, `${month}-01`, next)
+        .map((r) => { try { return { findings: JSON.parse(r.findings) }; } catch { return { findings: [] }; } });
+      const d = digestOf({ policy, ai: aiDoc, requests, month, today });
+      const orgDoc = readDoc(org.id, 'org');
+      const leads = new Set(aiDoc?.settings?.leads ?? []);
+      let people = q('SELECT u.email, u.name, m.staff_id, m.role FROM users u JOIN memberships m ON m.user_id = u.id WHERE m.org_id = ?').all(org.id)
+        .filter((u) => u.email && leads.has(u.staff_id));
+      if (!people.length) people = q("SELECT u.email, u.name FROM users u JOIN memberships m ON m.user_id = u.id WHERE m.org_id = ? AND m.role = 'admin'").all(org.id).filter((u) => u.email);
+      for (const u of people) {
+        try { await sendTemplate('aiDigest', u.email, { name: u.name || orgDoc?.staff?.[u.staff_id]?.name || '', org: org.name, month, digest: digestLines(d, { org: org.name }).join('\n') }, { link: urlFor(hostOf(org), '/ai.html#rules'), org }); } catch (err) { console.error('AI digest:', err.message); }
+      }
+      q('INSERT OR IGNORE INTO ai_digests (org_id, month, sent_at, sent_to) VALUES (?, ?, ?, ?)').run(org.id, month, now(), people.length);
+      sent += people.length;
+    }
+    return sent;
+  }
+  setInterval(() => aiDigests().catch((err) => console.error('AI digest:', err.message)), 3600_000).unref();
   uploads.sweep();
   setInterval(uploads.sweep, 3600_000).unref();
 
@@ -2038,5 +2071,5 @@ export function createApp(db, options = {}) {
     return true;
   }
 
-  return { handle, social, createOrg, deleteOrg, ensureUser, syncStaff, writeDoc, readDocs, hostOf, knownHost };
+  return { handle, social, createOrg, deleteOrg, ensureUser, syncStaff, writeDoc, readDocs, hostOf, knownHost, aiDigests };
 }
