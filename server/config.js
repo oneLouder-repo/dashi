@@ -1,15 +1,19 @@
 /**
  * Settings, from environment variables (or a .env file next to
- * package.json; see .env.example). Everything has a default that works
- * on localhost, so `npm start` runs with no setup.
+ * package.json; see .env.example), then dashi.toml (server/settingsFile.js;
+ * an environment variable wins over the file). Everything has a default
+ * that works on localhost, so `npm start` runs with no setup.
  */
 import { fileURLToPath } from 'node:url';
 import { resolve, join } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { enabledProviders } from './oauth.js';
+import { loadSettingsFile } from './settingsFile.js';
 
 const env = process.env;
 const root = fileURLToPath(new URL('..', import.meta.url));
+/** What dashi.toml added (read before anything below looks at env). */
+export const settingsFile = loadSettingsFile(env, root);
 const production = env.NODE_ENV === 'production';
 
 export const config = {
@@ -53,6 +57,8 @@ export const config = {
   /** Daily database snapshots kept in data/backups. */
   backupDays: Number(env.BACKUP_DAYS) || 14,
   sessionDays: Number(env.SESSION_DAYS) || 30,
+  /** Sign out a session nobody has used for this long (minutes; 0 = never). The platform admin can change it in Security. */
+  idleMinutes: env.IDLE_MINUTES != null && env.IDLE_MINUTES !== '' && Number.isFinite(Number(env.IDLE_MINUTES)) ? Math.max(0, Number(env.IDLE_MINUTES)) : 30,
   maxJsonMb: 15,
   /** The largest single upload (podcast audio), sent in 8 MB chunks. */
   maxUploadMb: Number(env.MAX_UPLOAD_MB) || 700,

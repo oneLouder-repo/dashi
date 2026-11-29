@@ -141,6 +141,8 @@ const SCHEMA = [
    ALTER TABLE domains ADD COLUMN cert_status TEXT;
    ALTER TABLE domains ADD COLUMN https_at INTEGER;
    ALTER TABLE domains ADD COLUMN https_note TEXT;`,
+  // Idle sign-out: when each session was last used (ms). A session idle longer than the platform's limit ends.
+  'ALTER TABLE sessions ADD COLUMN last_seen INTEGER;',
 ];
 
 export function openDb(dataDir) {

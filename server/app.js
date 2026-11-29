@@ -27,7 +27,8 @@ import { crc32 as zlibCrc32 } from 'node:zlib';
 import { join, normalize, sep } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { Transform, Readable } from 'node:stream';
-import { config, urlFor, orgHost } from './config.js';
+import { config, urlFor, orgHost, settingsFile } from './config.js';
+import { settingsView } from './settingsFile.js';
 import { now } from './db.js';
 import { HttpError, send, json, redirect, page, readJson, readBody, parseCookies, cookie, sendFile, clientIp, securityHeaders } from './http.js';
 import { publicDocs, mediaIsPublic } from './public.js';
@@ -334,6 +335,15 @@ export function createApp(db, options = {}) {
     if (!id) return null;
     const s = q('SELECT * FROM sessions WHERE id = ?').get(digest(id));
     if (!s || s.expires_at < Date.now()) return null;
+    // Idle sign-out: a session nobody has used for longer than the limit ends here, on the server.
+    const t = Date.now();
+    const idle = idleMinutes();
+    if (idle > 0 && s.last_seen && t - s.last_seen > idle * 60_000) {
+      q('DELETE FROM sessions WHERE id = ?').run(s.id);
+      return null;
+    }
+    // Requests the page makes on its own (x-dashi-quiet) don't count as someone being here. Written at most once a minute.
+    if (!req.headers['x-dashi-quiet'] && (!s.last_seen || t - s.last_seen > 60_000)) q('UPDATE sessions SET last_seen = ? WHERE id = ?').run(t, s.id);
     const user = userById(s.user_id);
     return user ? { ...s, user, viewAs: JSON.parse(s.view_as || '{}') } : null;
   }
@@ -345,8 +355,8 @@ export function createApp(db, options = {}) {
    */
   function startSession(res, userId, { req = null, twoStep = false } = {}) {
     const id = token();
-    q('INSERT INTO sessions (id, user_id, expires_at, created_at, ip, agent, two_step) VALUES (?, ?, ?, ?, ?, ?, ?)').run(
-      digest(id), userId, Date.now() + config.sessionDays * 864e5, now(), req ? clientIp(req) : null, req ? String(req.headers['user-agent'] ?? '').slice(0, 300) : null, twoStep ? 1 : 0);
+    q('INSERT INTO sessions (id, user_id, expires_at, created_at, ip, agent, two_step, last_seen) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(
+      digest(id), userId, Date.now() + config.sessionDays * 864e5, now(), req ? clientIp(req) : null, req ? String(req.headers['user-agent'] ?? '').slice(0, 300) : null, twoStep ? 1 : 0, Date.now());
     q('UPDATE users SET last_sign_in = ? WHERE id = ?').run(now(), userId);
     res.setHeader('set-cookie', cookie(COOKIE, id, { maxAge: config.sessionDays * 86400, secure: config.https }));
   }
@@ -367,6 +377,9 @@ export function createApp(db, options = {}) {
   const billing = () => billingSettings(platformDocOf('billing') ?? {});
   const legalDoc = () => platformDocOf('legal') ?? {};
   const opsDoc = () => platformDocOf('ops') ?? {};
+  /** Idle sign-out, in minutes (0 = never): what the platform admin saved, else dashi.toml or IDLE_MINUTES, else 30. */
+  const idleSaved = () => platformDocOf('security')?.idleMinutes;
+  function idleMinutes() { const v = idleSaved(); return Number.isFinite(v) ? v : config.idleMinutes; }
   /** The maintenance banner, when the admin has switched it on. */
   const banner = () => { const b = opsDoc().banner; return b?.on && b.text ? { text: b.text, level: b.level ?? 'info' } : null; };
 
@@ -603,6 +616,7 @@ export function createApp(db, options = {}) {
         mail: !!config.mail.apiKey,
         needsCode: a.needsCode,
         banner: banner(),
+        idleMinutes: a.user ? idleMinutes() : 0,
         emailVerified: a.user ? !!a.user.email_verified_at : null,
         legalDue: a.user && !a.needsCode ? dueFor(legalDoc(), q('SELECT doc, version FROM legal_acceptances WHERE user_id = ?').all(a.user.id)) : [],
         limits: { uploadMb: a.org ? Math.min(config.maxUploadMb, orgPlan(a.org).limits.uploadMb ?? config.maxUploadMb) : config.maxUploadMb },
@@ -1155,6 +1169,11 @@ export function createApp(db, options = {}) {
       startSession(res, user.id, { req, twoStep: true });
       return json(res, 200, { ok: true });
     }
+    // The page says someone is still here (typing, reading) when nothing else has reached the server lately.
+    if (path === '/api/auth/ping' && method === 'POST') {
+      if (!a.user) throw new HttpError(401, 'Signed out');
+      return json(res, 200, { ok: true, idleMinutes: idleMinutes() });
+    }
     if (path === '/api/auth/logout' && method === 'POST') {
       if (a.s) q('DELETE FROM sessions WHERE id = ?').run(a.s.id);
       res.setHeader('set-cookie', cookie(COOKIE, '', { maxAge: 0, secure: config.https }));
@@ -1459,6 +1478,28 @@ export function createApp(db, options = {}) {
           banner: opsDoc().banner ?? null,
           https: config.https, baseDomain: config.baseDomain, openSignup: config.openSignup, devLogin: config.devLogin,
         });
+      }
+      // Server settings: each one, where it came from (dashi.toml, the environment, or the default), and the idle sign-out.
+      if (path === '/api/admin/settings' && method === 'GET') {
+        const saved = idleSaved();
+        return json(res, 200, {
+          file: { path: settingsFile.path, applied: settingsFile.applied, refused: settingsFile.refused, unknown: settingsFile.unknown, error: settingsFile.error },
+          settings: settingsView(process.env, settingsFile),
+          idle: { minutes: idleMinutes(), source: Number.isFinite(saved) ? 'admin' : settingsView(process.env, settingsFile).find((x) => x.env === 'IDLE_MINUTES').source, fromConfig: config.idleMinutes },
+        });
+      }
+      if (path === '/api/admin/settings' && method === 'PUT') {
+        const body = await readJson(req, 10_000);
+        const before = idleMinutes();
+        const raw = body?.idleMinutes;
+        // null puts it back to the server's setting; otherwise 0 (never) or 5 minutes to 24 hours.
+        const minutes = raw == null ? null : Math.round(Number(raw));
+        if (minutes != null && !(minutes === 0 || (minutes >= 5 && minutes <= 1440))) throw new HttpError(400, 'Use 0 (never), or between 5 and 1440 minutes');
+        const doc = { ...(platformDocOf('security') ?? {}) };
+        if (minutes == null) delete doc.idleMinutes; else doc.idleMinutes = minutes;
+        savePlatformDoc('security', doc);
+        audit(a, 'Changed idle sign-out', null, { from: before, to: idleMinutes() }, req);
+        return json(res, 200, { ok: true, minutes: idleMinutes() });
       }
       if (path === '/api/admin/ops' && method === 'PUT') {
         const body = await readJson(req, 10_000);

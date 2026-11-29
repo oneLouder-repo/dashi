@@ -49,6 +49,10 @@ Copy `.env.example` to `.env` and change what you need. The ones that matter on 
 - `SOCIAL_SECRET_KEY`: seals the Bluesky, Mastodon and webhook credentials orgs connect in the Social Media Integrator. Set any long random string (`openssl rand -hex 32`). Without it, a key file `social.key` is made in the data folder the first time; keep it with your backups, or connected accounts have to be connected again.
 - `SUPPORT_EMAIL`: where new support tickets are announced. The platform admin's email if not set.
 - `STAGING` and `STAGING_ACCESS_CODE`: a test server for testers (see below).
+- `IDLE_MINUTES`: sign out anyone who hasn't used Dashi for this long (30 by default; 0 for never). The platform admin can change it in Platform admin › Server settings, and that wins.
+- `SESSION_DAYS`: the longest a sign-in lasts, active or not (30).
+
+**dashi.toml.** The settings that aren't secrets can also live in a file: copy `dashi.example.toml` to `dashi.toml` next to `package.json`, or into the data folder (`/data` on Fly, so it lives on the volume), or point `DASHI_CONFIG` at it, then restart. An environment variable always wins over the file. Keys, tokens and passwords are ignored in the file: keep them as Fly secrets. Platform admin › Server settings shows each setting and where it came from.
 
 ## Going live
 
