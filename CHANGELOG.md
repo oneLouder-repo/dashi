@@ -2,6 +2,12 @@
 
 Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and so on). Each point version (0.2, 0.3…) is one major platform feature; 0.2.1-alpha, 0.2.2-alpha… are fixes and polish from testing. While the first number is 0, anything can change between versions. "alpha" means not yet feature complete and still likely to have bugs, but versioned, hosted and ready for invited testers. The version shows on the **alpha** badge in the header and at `/version`.
 
+
+## Unreleased: Stripe checkout fix
+
+- Checkout sessions now use Stripe API `2026-04-22.dahlia` and send `managed_payments[enabled]`, so accounts with Managed Payments switched on no longer refuse them ("Managed Payments is not supported on API version 2024-06-20"). Other Stripe calls keep `2024-06-20`.
+- Payments, Tax card: new choice "Stripe Managed Payments". With it, Stripe is the merchant of record and handles sales tax; Dashi stops sending automatic tax, tax rates, tax id and address collection.
+
 ## Unreleased: getting ready for the live test
 
 - **Stripe card (Platform admin › Payments):** paste the Stripe secret key and the webhook signing secret right in the card. They are sealed on the server with `SOCIAL_SECRET_KEY` (new `platform_secrets` table) and only their last four ever come back. The card shows test or live mode, whether the webhook is signed, and where each secret comes from; **Check the key** asks Stripe whose account it is; keys can be swapped or removed, and a live key asks first. The Fly secrets `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` still win. Every save and removal goes in the audit log, never the secret.

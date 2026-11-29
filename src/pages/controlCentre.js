@@ -209,7 +209,7 @@ export function Payments({ call }) {
       taxLabel: h('input', { class: 'input input-sm', value: s.taxLabel, style: 'width:90px', 'aria-label': 'Tax name' }),
       taxRate: h('input', { class: 'input input-sm', type: 'number', step: '0.5', min: 0, max: 30, value: s.taxRate, style: 'width:80px', 'aria-label': 'Tax rate' }),
       taxNumber: h('input', { class: 'input input-sm', value: s.taxNumber, placeholder: '123456789 RT0001', 'aria-label': 'Business number' }),
-      taxMode: h('select', { class: 'select select-sm', 'aria-label': 'How tax is worked out' }, options([{ id: 'automatic', label: 'Stripe Tax works out each province’s rate' }, { id: 'fixed', label: 'One tax rate on every invoice' }], s.taxMode)),
+      taxMode: h('select', { class: 'select select-sm', 'aria-label': 'How tax is worked out' }, options([{ id: 'automatic', label: 'Stripe Tax works out each province’s rate' }, { id: 'fixed', label: 'One tax rate on every invoice' }, { id: 'managed', label: 'Stripe Managed Payments (Stripe handles sales tax, extra fee)' }], s.taxMode)),
       taxRateId: h('input', { class: 'input input-sm', value: s.taxRateId, placeholder: 'txr_…', 'aria-label': 'Stripe tax rate id' }),
       trialDays: h('input', { class: 'input input-sm', type: 'number', min: 0, max: 90, value: s.trialDays, style: 'width:80px', 'aria-label': 'Trial days' }),
       graceDays: h('input', { class: 'input input-sm', type: 'number', min: 0, max: 60, value: s.graceDays, style: 'width:80px', 'aria-label': 'Grace days' }),

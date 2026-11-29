@@ -13,7 +13,7 @@ Object.assign(process.env, {
   SUPER_ADMIN_PASSWORD: 'a long test passphrase', STRIPE_SECRET_KEY: 'sk_test_fake', STRIPE_WEBHOOK_SECRET: 'whsec_test',
 });
 const { base32, fromBase32, codeAt, checkCode, stepOf, otpauthUrl } = await import('../server/totp.js');
-const { form, verifySignature, planOfPrice, eventChange, checkoutParams, billingSettings, taxInside } = await import('../server/billing.js');
+const { form, verifySignature, planOfPrice, eventChange, checkoutParams, billingSettings, taxInside, stripe, CHECKOUT_VERSION } = await import('../server/billing.js');
 const { checkMailDns, mailDomain } = await import('../server/ops.js');
 const { publishLegal, currentVersion, versionsOf, dueFor, fillLegal, LEGAL_KINDS } = await import('../src/platform/legal.js');
 
@@ -113,6 +113,19 @@ test('checkout asks for the address (for tax), a trial once, and the right tax s
   assert.throws(() => checkoutParams({ settings, org: {}, billing: {}, user: {}, plan: 'basic', interval: 'month', returnUrl: '' }), /can’t be paid/);
   assert.equal(p.allow_promotion_codes, true);
   assert.equal(p.currency, undefined, 'Canadian dollars unless asked');
+  assert.deepEqual(p.managed_payments, { enabled: false }, 'says so, so accounts with Managed Payments on still take the session');
+  const mp = checkoutParams({ settings: { ...settings, taxMode: 'managed' }, org: { id: 'o1' }, billing: { customerId: 'cus_1' }, user: {}, plan: 'basic', interval: 'year', returnUrl: 'https://x' });
+  assert.deepEqual(mp.managed_payments, { enabled: true });
+  for (const k of ['automatic_tax', 'tax_id_collection', 'billing_address_collection', 'customer_update']) assert.equal(mp[k], undefined, `${k} is Stripe’s job with Managed Payments`);
+  assert.equal(mp.line_items[0].tax_rates, undefined);
+});
+
+test('checkout sessions use the newer Stripe API version; other calls keep the old one', async () => {
+  const versions = [];
+  const fetcher = async (_url, init) => { versions.push(init.headers['stripe-version']); return new Response('{}', { status: 200 }); };
+  await stripe('account', null, { fetcher, key: 'sk_test_x' });
+  await stripe('checkout/sessions', { mode: 'subscription' }, { fetcher, key: 'sk_test_x', version: CHECKOUT_VERSION });
+  assert.deepEqual(versions, ['2024-06-20', '2026-04-22.dahlia']);
 });
 
 test('the grassroots rate takes the coupon on Community and Organization once declared; US dollars on request', () => {
