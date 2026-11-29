@@ -12,6 +12,8 @@ import { PLUGINS, enabledPlugins, linkTo } from '../plugins.js';
 import { AI_TOOLS } from '../platform/pluginRegistry.js';
 import { uid } from '../core/ops.js';
 import { checkPrompt, LEVELS } from './literacy.js';
+import { ask, requests as listRequests, review as reviewRequest } from './ask.js';
+import { STATUS_LABELS, REVIEW_DEFAULT, KEEP_DAYS_DEFAULT } from './proxy.js';
 
 /**
  * AI (alpha 0.4, experimental): one home for AI at an organisation, where
@@ -19,7 +21,9 @@ import { checkPrompt, LEVELS } from './literacy.js';
  * The AI tools that were plugins of their own (AI Policy Studio, AI Use
  * Register, Prompt Commons, Plain Words) live inside it as sub-plugins.
  *
- * A placeholder for the plan: nothing here calls an AI yet.
+ * Prompts sent from here go through the Claude proxy (server/ai.js): checked
+ * again on the server, recorded, held for a person when the settings say so,
+ * and answered by the mock engine until a key is added (alpha 0.7).
  *
  *   #home      what AI is for here, and where everything is
  *   #check     AI literacy: look a prompt over before it goes anywhere
@@ -43,7 +47,7 @@ const main = h('section', { class: 'palette-main ai-main' });
 app.replaceChildren(side, main);
 
 const canEdit = canWriteDoc('ai');
-const blank = () => ({ id: 'ai', log: {}, settings: { review: 'care', keepDays: 365 } });
+const blank = () => ({ id: 'ai', log: {}, settings: { review: REVIEW_DEFAULT, keepDays: KEEP_DAYS_DEFAULT } });
 const doc = { ...blank(), ...(loadDoc('ai') ?? {}) };
 doc.settings = { ...blank().settings, ...doc.settings };
 const save = (note) => { saveDoc('ai', doc); if (note) toast(note); };
@@ -61,6 +65,16 @@ const TABS = [
 ];
 const tools = () => AI_TOOLS.map((id) => PLUGINS.find((p) => p.id === id)).filter((p) => p && plugins.has(p.id));
 const waiting = () => Object.values(doc.log).filter((x) => x.status === 'review');
+/** What the Claude proxy has on the server: loaded when the log or review is opened. */
+const proxy = { list: /** @type {any[] | null} */ (null), canReview: false, error: '', loading: false };
+async function loadProxy() {
+  if (proxy.loading) return;
+  proxy.loading = true;
+  try { const out = await listRequests(); proxy.list = out.requests; proxy.canReview = out.canReview; proxy.error = ''; } catch (e) { proxy.list = []; proxy.error = e.message; }
+  proxy.loading = false;
+  render();
+}
+const proxyHeld = () => (proxy.list ?? []).filter((r) => r.status === 'held');
 const route = () => (location.hash.slice(1) || 'home').split('/')[0];
 const n = (count, word, plural = `${word}s`) => `${count} ${count === 1 ? word : plural}`;
 const when = (iso) => new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
@@ -69,14 +83,15 @@ function render() {
   const view = TABS.some((t) => t.id === route()) ? route() : 'home';
   drawSide(view);
   setCrumbs([]);
+  if (proxy.list === null && !proxy.loading) loadProxy();
   const pages = { home: Home, check: Check, log: Log, review: Review, tools: Tools, keys: Keys, proxy: Proxy };
   main.replaceChildren(h('div', { class: 'ai-page' }, PluginHeader('ai', { tabs: TABS, current: view }), pages[view]()));
 }
 
 function drawSide(view) {
-  const subs = { home: 'AI as a collaborator, people in charge', check: 'Look it over before it goes anywhere', log: n(Object.keys(doc.log).length, 'prompt'), review: waiting().length ? `${n(waiting().length, 'prompt')} waiting` : 'Nothing waiting', tools: n(tools().length, 'tool'), keys: 'Not connected yet', proxy: 'The plan · not built yet' };
+  const subs = { home: 'AI as a collaborator, people in charge', check: 'Look it over before it goes anywhere', log: n(Object.keys(doc.log).length + (proxy.list?.length ?? 0), 'prompt'), review: waiting().length + proxyHeld().length ? `${n(waiting().length + proxyHeld().length, 'prompt')} waiting` : 'Nothing waiting', tools: n(tools().length, 'tool'), keys: 'Not connected yet', proxy: 'Mocked until a key is added' };
   side = swapSide(side, SideNav({ label: 'AI', sections: [
-    { title: 'AI · experimental', items: TABS.map((t) => ({ label: t.label, sub: subs[t.id], icon: t.icon, href: `#${t.id}`, on: view === t.id, badge: t.id === 'review' && waiting().length ? String(waiting().length) : null })) },
+    { title: 'AI · experimental', items: TABS.map((t) => ({ label: t.label, sub: subs[t.id], icon: t.icon, href: `#${t.id}`, on: view === t.id, badge: t.id === 'review' && waiting().length + proxyHeld().length ? String(waiting().length + proxyHeld().length) : null })) },
     tools().length > 0 && { title: 'AI tools', items: tools().map((p) => ({ label: p.name, sub: p.short, icon: p.icon ?? 'plug', href: linkTo(p.id) })) },
   ].filter(Boolean) }));
 }
@@ -88,7 +103,7 @@ function Home() {
     h('div', { class: 'ai-intro' },
       h('h2', {}, 'AI at ', org.name),
       h('p', {}, 'AI can be a collaborator in your change work: it drafts, summarises and suggests, and people decide. This is where that is kept honest. Prompts are checked before they go anywhere, logged without personal details, and anything risky waits for a person to look.'),
-      h('p', { class: 'ai-soon' }, icon('info', 14), ' Experimental. Nothing here talks to an AI yet. The checks, the log and the review queue work now; a Claude connection through Dashi comes next.')),
+      h('p', { class: 'ai-soon' }, icon('info', 14), ' Experimental. Prompts go through Dashi’s Claude proxy, which answers with a labelled mock until a Claude key is added.')),
     h('div', { class: 'ai-stats' },
       Stat(log.length, 'prompts logged'), Stat(waiting().length, 'waiting for review'), Stat(log.filter((x) => x.level === 'stop').length, 'stopped by the checks'), Stat(tools().length, 'AI tools here')),
     h('div', { class: 'ai-cards' },
@@ -103,8 +118,10 @@ const Card = (ic, title, text, href) => h('a', { class: 'ai-card', href }, icon(
 
 /* ----------------------------------------------------------------- check */
 const draft = { text: '', purpose: '' };
+let lastAnswer = null;
 function Check() {
   const out = h('div', { class: 'ai-result', 'aria-live': 'polite' });
+  const answer = h('div', { class: 'ai-answer-slot', 'aria-live': 'polite' }, lastAnswer && Answer(lastAnswer));
   const area = h('textarea', { class: 'textarea ai-text', rows: 9, name: 'ai-prompt', placeholder: 'Write or paste a prompt you mean to give an AI tool. It stays in your browser.', oninput: (e) => { draft.text = e.target.value; draw(); } }, draft.text);
   const purpose = h('input', { class: 'input input-sm', name: 'ai-purpose', placeholder: 'What is it for? (e.g. a first draft of the spring appeal)', value: draft.purpose, oninput: (e) => { draft.purpose = e.target.value; } });
   function draw() {
@@ -123,7 +140,21 @@ function Check() {
         h('button', { type: 'button', class: 'btn btn-xs', onclick: () => { draft.text = r.redacted; area.value = r.redacted; draw(); } }, icon('magic', 13), 'Use the safer copy')),
       h('div', { class: 'ai-actions' },
         canEdit && h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: () => logIt(r) }, icon('history', 14), r.level === 'ok' && doc.settings.review !== 'all' ? 'Log it' : 'Log it for review'),
-        h('button', { type: 'button', class: 'btn btn-sm', disabled: true, title: 'Coming with the Claude proxy' }, icon('sparkle', 14), 'Send to Claude (coming)')));
+        h('button', { type: 'button', class: 'btn btn-sm', onclick: (e) => send(e.currentTarget) }, icon('sparkle', 14), 'Send through the proxy')),
+      answer);
+  }
+  async function send(btn) {
+    btn.disabled = true;
+    answer.replaceChildren(h('p', { class: 'muted' }, 'Checking on the server…'));
+    try {
+      const { request } = await ask({ prompt: draft.text.trim(), purpose: draft.purpose.trim(), plugin: 'ai' });
+      proxy.list = [request, ...(proxy.list ?? [])];
+      lastAnswer = request;
+      answer.replaceChildren(Answer(request));
+    } catch (e) {
+      answer.replaceChildren(h('p', { class: 'ai-err' }, e.message));
+    }
+    btn.disabled = false;
   }
   function logIt(r) {
     const needs = doc.settings.review === 'all' || (doc.settings.review === 'care' && r.level !== 'ok') || (doc.settings.review === 'stop' && r.level === 'stop');
@@ -147,12 +178,64 @@ function Check() {
         h('li', {}, h('b', {}, 'Say so'), ' when AI helped make something people will read.'))));
 }
 
+/** What the proxy did with a prompt. */
+function Answer(r) {
+  const head = {
+    answered: [r.engine ?? 'Answered', 'A person reads this, checks every figure and name, and decides what to use.'],
+    held: ['Waiting for review', 'The checks flagged this, so it waits for someone who looks after AI here. Nothing has been sent.'],
+    blocked: ['Not sent', r.findings?.find((f) => f.level === 'block')?.note ?? 'The checks stopped this.'],
+    declined: ['Declined', r.note ?? 'A reviewer decided not to send it.'],
+  }[r.status] ?? [r.status, ''];
+  return h('div', { class: `ai-answer st-${r.status}` },
+    h('div', { class: 'ai-answer-head' }, h('b', {}, head[0]), r.engine?.includes('mocked') && h('span', { class: 'ai-chip' }, 'Mocked'), h('span', { class: 'muted small' }, head[1])),
+    r.reply && h('pre', { class: 'ai-reply' }, r.reply),
+    r.usage?.inTok > 0 && h('p', { class: 'muted small' }, `About ${r.usage.inTok + r.usage.outTok} tokens (${r.usage.inTok} in, ${r.usage.outTok} out).`));
+}
+function ProxyRow(r) {
+  return h('li', { class: `ai-row lv-${r.level}` },
+    h('button', { type: 'button', onclick: () => openRequest(r) },
+      h('span', { class: 'ai-dot', 'aria-hidden': 'true' }),
+      h('span', { class: 'ai-row-text' }, h('b', {}, r.purpose || r.text.slice(0, 80)), h('small', {}, `${r.by ?? 'Someone'} · ${when(r.at)} · ${r.plugin}`)),
+      h('span', { class: `badge badge-sm ${r.status === 'held' ? 'badge-warning' : r.status === 'answered' ? 'badge-success' : 'badge-ghost'} badge-soft` }, STATUS_LABELS[r.status] ?? r.status)));
+}
+/** One proxy request in a drawer: the safer copy, the findings, the answer, and the review. */
+function openRequest(r) {
+  const note = h('textarea', { class: 'textarea', rows: 3, name: 'ai-proxy-note', placeholder: 'A note for the log (what you checked)' }, r.note ?? '');
+  const decide = async (decision) => {
+    try {
+      const { request } = await reviewRequest(r.id, decision, note.value.trim());
+      proxy.list = (proxy.list ?? []).map((x) => (x.id === request.id ? request : x));
+      toast(decision === 'send' ? 'Sent' : 'Declined');
+      d.close(); render();
+    } catch (e) { toast(e.message); }
+  };
+  const d = Drawer({
+    title: r.purpose || 'A prompt sent through the proxy', sub: `${r.by ?? 'Someone'} · ${when(r.at)} · ${STATUS_LABELS[r.status] ?? r.status}`,
+    body: h('div', { class: 'ai-entry' },
+      h('pre', {}, r.text),
+      r.findings?.length > 0 && h('ul', { class: 'ai-findings' }, r.findings.map((f) => h('li', { class: `lv-${f.level === 'block' ? 'stop' : f.level}` }, h('span', { class: 'ai-dot', 'aria-hidden': 'true' }), h('div', {}, h('b', {}, f.title), h('p', {}, f.note))))),
+      Answer(r),
+      r.reviewer && h('p', { class: 'small' }, `${r.status === 'declined' ? 'Declined' : 'Sent'} by ${r.reviewer}`, r.note ? `: ${r.note}` : ''),
+      proxy.canReview && r.status === 'held' && h('label', { class: 'ai-field' }, h('span', {}, 'Review note'), note)),
+    actions: proxy.canReview && r.status === 'held' ? [
+      h('button', { class: 'btn btn-sm', onclick: () => decide('decline') }, 'Decline'),
+      h('button', { class: 'btn btn-sm btn-primary', onclick: () => decide('send') }, icon('check', 14), 'Send it'),
+    ] : [],
+  });
+}
+
 /* ------------------------------------------------------------------- log */
 function Log() {
   const rows = Object.values(doc.log).sort((a, b) => b.at.localeCompare(a.at));
-  if (!rows.length) return h('div', { class: 'card empty-card' }, h('p', {}, 'Nothing logged yet. Prompts you check and log show here, without personal details.'), h('a', { class: 'btn btn-sm', href: '#check' }, 'Check a prompt'));
-  return h('div', {},
-    h('p', { class: 'muted ai-lead' }, `${n(rows.length, 'prompt')} logged. Only safer copies are kept. Later, prompts sent through the Claude proxy will be logged here with their answers.`),
+  const sent = proxy.list ?? [];
+  const through = h('section', {}, h('h2', { class: 'ai-h2' }, 'Through the Claude proxy'),
+    proxy.error ? h('p', { class: 'ai-err' }, proxy.error)
+      : sent.length ? h('ul', { class: 'ai-log' }, sent.map(ProxyRow))
+        : h('p', { class: 'muted' }, proxy.list === null ? 'Loading…' : 'Nothing sent yet. Prompts sent from Check a prompt, or from any plugin’s AI help, show here with their answers.'));
+  if (!rows.length) return h('div', {}, through, h('h2', { class: 'ai-h2' }, 'Checked and logged'), h('div', { class: 'card empty-card' }, h('p', {}, 'Nothing logged yet. Prompts you check and log show here, without personal details.'), h('a', { class: 'btn btn-sm', href: '#check' }, 'Check a prompt')));
+  return h('div', {}, through,
+    h('h2', { class: 'ai-h2' }, 'Checked and logged'),
+    h('p', { class: 'muted ai-lead' }, `${n(rows.length, 'prompt')} logged. Only safer copies are kept.`),
     h('ul', { class: 'ai-log' }, rows.map(Row)));
 }
 function Row(x) {
@@ -186,11 +269,15 @@ function Review() {
   const opts = [['stop', 'Only prompts the checks stop'], ['care', 'Prompts that need care or are stopped'], ['all', 'Every prompt']];
   return h('div', {},
     h('div', { class: 'ai-intro' }, h('h2', {}, 'Human in the loop'),
-      h('p', {}, 'AI helps; people decide. Prompts the checks flag wait here until someone reads them, adds a note, and clears or holds them back. When the Claude proxy comes, a flagged prompt will wait here before it is sent, and answers about people will wait before they are shown.')),
+      h('p', {}, 'AI helps; people decide. Prompts the checks flag wait here until someone reads them, adds a note, and clears or holds them back. Prompts sent through the Claude proxy wait here before they go, if the checks flag them.')),
     h('section', { class: 'panel ai-setting' }, h('h3', {}, 'What waits for a person'),
       h('div', { role: 'radiogroup', class: 'ai-radios' }, opts.map(([v, label]) => h('label', {},
         h('input', { type: 'radio', name: 'ai-review', value: v, checked: doc.settings.review === v, disabled: !canEdit, onchange: () => { doc.settings.review = v; save('Saved'); render(); } }), label)))),
-    list.length ? h('ul', { class: 'ai-log' }, list.map(Row)) : h('div', { class: 'card empty-card' }, h('p', {}, 'Nothing waiting. Flagged prompts show here.')));
+    proxyHeld().length > 0 && h('section', {}, h('h2', { class: 'ai-h2' }, 'Held by the Claude proxy'),
+      h('p', { class: 'muted small' }, proxy.canReview ? 'Nothing here has been sent. Read each one, then send it or decline it.' : 'Your prompts waiting for someone who looks after AI here.'),
+      h('ul', { class: 'ai-log' }, proxyHeld().map(ProxyRow))),
+    list.length ? h('section', {}, proxyHeld().length > 0 && h('h2', { class: 'ai-h2' }, 'Logged for review'), h('ul', { class: 'ai-log' }, list.map(Row)))
+      : !proxyHeld().length && h('div', { class: 'card empty-card' }, h('p', {}, 'Nothing waiting. Flagged prompts show here.')));
 }
 
 /* ----------------------------------------------------------------- tools */
@@ -226,17 +313,17 @@ function Proxy() {
   const step = (ic, title, text, state) => h('li', { class: `ai-step st-${state}` }, h('span', { class: 'ai-step-ic' }, icon(ic, 18)), h('div', {}, h('b', {}, title), h('p', {}, text)), h('span', { class: 'ai-step-state' }, state === 'now' ? 'Works now' : 'Planned'));
   return h('div', { class: 'ai-plan' },
     h('div', { class: 'ai-intro' }, h('h2', {}, 'Claude through Dashi'),
-      h('p', {}, 'The aim: your organisation talks to Claude through Dashi, not around it. Dashi sits in between as a layer you control. Each prompt is recorded, checked and scanned before it goes; the answer comes back and is shown here. Nothing is sent yet.')),
+      h('p', {}, 'The aim: your organisation talks to Claude through Dashi, not around it. Dashi sits in between as a layer you control. Each prompt is recorded, checked and scanned before it goes; the answer comes back and is shown here. Until a Claude key is added, a mock engine answers, and says so.')),
     h('ol', { class: 'ai-flow' },
       step('pencil', 'Someone writes a prompt', 'In AI, or from a plugin that offers help (Rhizome’s Claude engine, a draft in Web).', 'now'),
       step('checklist', 'Checked in the browser', 'The AI literacy checks: personal data out, risky uses flagged, tips for a better prompt.', 'now'),
       step('history', 'Recorded', 'The safer copy goes in the prompt log, with who asked and what for.', 'now'),
       step('handshake', 'A person looks, if it needs one', 'Flagged prompts wait in Review until someone clears them.', 'now'),
-      step('shield', 'Checked again on the server', 'The same checks, plus a scan against your AI policy’s red uses and data rules, so no page can skip them.', 'planned'),
-      step('sparkle', 'Sent to Claude', 'With your organisation’s key, inside its spending cap.', 'planned'),
-      step('chats', 'The answer comes back', 'Shown here and logged with the prompt, marked as made with AI, for a person to read and own.', 'planned')),
+      step('shield', 'Checked again on the server', 'The same checks, plus held community knowledge (OCAP®), which is never sent. No page can skip them.', 'now'),
+      step('sparkle', 'Sent to Claude', 'Only the safer copy, inside the plan’s AI allowance. A labelled mock answers until a key is added.', 'planned'),
+      step('chats', 'The answer comes back', 'Shown here and logged with the prompt, marked as made with AI, for a person to read and own.', 'now')),
     h('section', { class: 'panel' }, h('h3', {}, 'Not yet'),
-      h('p', { class: 'muted small' }, 'No calls are made, and no key is stored. When this is built it will be off until an organisation switches it on.')));
+      h('p', { class: 'muted small' }, 'No calls leave Dashi, and no key is stored. Requests are kept for ', String(doc.settings.keepDays ?? KEEP_DAYS_DEFAULT), ' days.')));
 }
 
 window.addEventListener('hashchange', render);

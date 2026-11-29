@@ -21,6 +21,7 @@ import { SOCIAL_SCHEMA } from './social.js';
 import { NETWORK_SCHEMA } from './network.js';
 import { CONVENE_SCHEMA } from './convene.js';
 import { LYCEUM_SCHEMA } from './lyceum.js';
+import { AI_SCHEMA } from './ai.js';
 import { CLIENTS_SCHEMA } from './clients.js';
 import { ORG_MAIL_SCHEMA } from './orgMail.js';
 import { DatabaseSync } from 'node:sqlite';
@@ -131,6 +132,8 @@ const SCHEMA = [
   ...CLIENTS_SCHEMA,
   // 0.6: each org's sender name, reply-to and own sending domain (server/orgMail.js).
   ...ORG_MAIL_SCHEMA,
+  // 0.7: the Claude proxy's requests (server/ai.js): checked, recorded, held for review, answered.
+  ...AI_SCHEMA,
 ];
 
 export function openDb(dataDir) {

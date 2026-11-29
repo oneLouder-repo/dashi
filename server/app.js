@@ -41,6 +41,7 @@ import { socialRoutes } from './social.js';
 import { networkRoutes, liveLinks, linkOrgs } from './network.js';
 import { conveneRoutes } from './convene.js';
 import { lyceumRoutes } from './lyceum.js';
+import { aiRoutes } from './ai.js';
 import { clientRoutes, logBilling } from './clients.js';
 import { limitsNote } from '../src/platform/clientRecord.js';
 import { orgMailRoutes } from './orgMail.js';
@@ -447,6 +448,12 @@ export function createApp(db, options = {}) {
   const orgMail = orgMailRoutes({ q, now, orgById, sendMail, letter, resolver: options.resolver });
   const billingLog = (entry) => { try { logBilling(q, now, entry); } catch (err) { console.error('Billing log:', err.message); } };
   const lyceum = lyceumRoutes({ q, now, newId, orgById, readDoc, bump: (key, max) => bump(key, max), audit, mayShare: (a) => modeOf(a, 'teach') === 'write' });
+  // The Claude proxy (server/ai.js): prompts checked, recorded and held for a person before any engine sees them.
+  const ai = aiRoutes({
+    q, now, newId, readDoc, bump: (key, max) => bump(key, max), audit,
+    mayAsk: (a) => { const orgDoc = readDoc(a.org.id, 'org'); return canUse(accessPlugins(), orgDoc, 'ai', whoOf(a, orgDoc)); },
+    mayReview: (a) => modeOf(a, 'ai') === 'write',
+  });
   let sweeping = false;
   setInterval(async () => {
     if (sweeping) return;
@@ -608,6 +615,7 @@ export function createApp(db, options = {}) {
     if (path.startsWith('/api/network') && (await network.handle(req, res, a, path)) !== false) return;
     if (path.startsWith('/api/convene') && (await convene.handle(req, res, a, path)) !== false) return;
     if (path.startsWith('/api/lyceum') && (await lyceum.handle(req, res, a, path)) !== false) return;
+    if (path.startsWith('/api/ai/') && (await ai.handle(req, res, a, path, url)) !== false) return;
 
     // Forgot your password: email a link. The answer is the same whether or not the email has an account.
     if (path === '/api/auth/reset/request' && method === 'POST') {

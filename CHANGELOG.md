@@ -2,6 +2,11 @@
 
 Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and so on). Each point version (0.2, 0.3…) is one major platform feature; 0.2.1-alpha, 0.2.2-alpha… are fixes and polish from testing. While the first number is 0, anything can change between versions. "alpha" means not yet feature complete and still likely to have bugs, but versioned, hosted and ready for invited testers. The version shows on the **alpha** badge in the header and at `/version`.
 
+## 0.7.0-alpha (in progress): AI, up to the Claude key
+
+- **The Claude proxy, mocked:** every prompt sent through Dashi goes to `POST /api/ai/ask` (server/ai.js). The server runs the literacy check again, plus a scan for held community knowledge (Mobilize objects shared on their holders' terms), which is never sent. Each prompt is recorded as a safer copy (emails, phone numbers, ID numbers, postal codes and colleagues' names taken out) and held for a person when the org's review setting says so. Only then does it reach the engine: a deterministic mock, labelled "Claude (mocked)", until a key is added. Requests are kept 90 days by default.
+- **AI plugin:** Check a prompt can send through the proxy and show the answer. Review lists held prompts, and a reviewer can send or decline each one in a drawer. The prompt log shows what went through the proxy. The default review setting is now "only prompts the checks stop".
+
 ## 0.6.0-alpha (2026-11-29): super admin
 
 Alpha 0.6 gives the platform admin what it takes to look after real clients. The Stripe sync check is set aside for the Stripe and Claude integration that follows 0.7. 0.6.x is fixes and polish.
