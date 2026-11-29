@@ -16,6 +16,7 @@ import { ask, requests as listRequests, review as reviewRequest } from './ask.js
 import { STATUS_LABELS, REVIEW_DEFAULT, KEEP_DAYS_DEFAULT, KEY_MODES, costOf } from './proxy.js';
 import { PACKS, PACK_TARGETS, installPlan, uninstallPlan, packAllowed, packStatus } from './profiles.js';
 import { uiConfirm } from '../ui/dialog.js';
+import { cardsOf, mayLead, newFlag, digestOf, digestLines } from './rulecards.js';
 
 /**
  * AI (alpha 0.4, experimental): one home for AI at an organisation, where
@@ -63,6 +64,7 @@ const TABS = [
   { id: 'review', label: 'Review', icon: 'handshake' },
   { id: 'tools', label: 'AI tools', icon: 'plug' },
   { id: 'profiles', label: 'Profiles', icon: 'package' },
+  { id: 'rules', label: 'Rule cards', icon: 'scales' },
   { id: 'keys', label: 'Keys', icon: 'key', more: true },
   { id: 'proxy', label: 'Claude proxy', icon: 'flow', more: true },
 ];
@@ -87,14 +89,14 @@ function render() {
   drawSide(view);
   setCrumbs([]);
   if (proxy.list === null && !proxy.loading) loadProxy();
-  const pages = { home: Home, check: Check, log: Log, review: Review, tools: Tools, profiles: Profiles, keys: Keys, proxy: Proxy };
+  const pages = { home: Home, check: Check, log: Log, review: Review, tools: Tools, profiles: Profiles, rules: Rules, keys: Keys, proxy: Proxy };
   main.replaceChildren(h('div', { class: 'ai-page' }, PluginHeader('ai', { tabs: TABS, current: view }), pages[view]()));
 }
 
 function drawSide(view) {
-  const subs = { home: 'AI as a collaborator, people in charge', check: 'Look it over before it goes anywhere', log: n(Object.keys(doc.log).length + (proxy.list?.length ?? 0), 'prompt'), review: waiting().length + proxyHeld().length ? `${n(waiting().length + proxyHeld().length, 'prompt')} waiting` : 'Nothing waiting', tools: n(tools().length, 'tool'), profiles: Object.keys(doc.profiles ?? {}).length ? `${PACKS.find((p) => doc.profiles?.[p.id])?.name ?? 'A pack'} installed` : 'Packs for your sector', keys: keyState ? keyState.label : 'Platform, turnkey or your own', proxy: 'Mocked until a key is added' };
+  const subs = { home: 'AI as a collaborator, people in charge', check: 'Look it over before it goes anywhere', log: n(Object.keys(doc.log).length + (proxy.list?.length ?? 0), 'prompt'), review: waiting().length + proxyHeld().length ? `${n(waiting().length + proxyHeld().length, 'prompt')} waiting` : 'Nothing waiting', tools: n(tools().length, 'tool'), profiles: Object.keys(doc.profiles ?? {}).length ? `${PACKS.find((p) => doc.profiles?.[p.id])?.name ?? 'A pack'} installed` : 'Packs for your sector', rules: openFlags() ? `${n(openFlags(), 'flag')} to look at` : 'Who looks after each rule', keys: keyState ? keyState.label : 'Platform, turnkey or your own', proxy: 'Mocked until a key is added' };
   side = swapSide(side, SideNav({ label: 'AI', sections: [
-    { title: 'AI · experimental', items: TABS.map((t) => ({ label: t.label, sub: subs[t.id], icon: t.icon, href: `#${t.id}`, on: view === t.id, badge: t.id === 'review' && waiting().length + proxyHeld().length ? String(waiting().length + proxyHeld().length) : null })) },
+    { title: 'AI · experimental', items: TABS.map((t) => ({ label: t.label, sub: subs[t.id], icon: t.icon, href: `#${t.id}`, on: view === t.id, badge: t.id === 'review' && waiting().length + proxyHeld().length ? String(waiting().length + proxyHeld().length) : t.id === 'rules' && openFlags() && leading() ? String(openFlags()) : null })) },
     tools().length > 0 && { title: 'AI tools', items: tools().map((p) => ({ label: p.name, sub: p.short, icon: p.icon ?? 'plug', href: linkTo(p.id) })) },
   ].filter(Boolean) }));
 }
@@ -136,7 +138,8 @@ function Check() {
       h('div', { class: `ai-verdict lv-${r.level}` }, h('b', {}, lv.label), h('span', {}, lv.note)),
       h('ul', { class: 'ai-findings' }, r.findings.map((f) => h('li', { class: `lv-${f.level}` },
         h('span', { class: 'ai-dot', 'aria-hidden': 'true' }),
-        h('div', {}, h('b', {}, f.title), h('p', {}, f.note), f.hits && h('p', { class: 'ai-hits' }, f.hits.map((x) => h('code', {}, x))))))),
+        h('div', {}, h('b', {}, f.title), h('p', {}, f.note), f.hits && h('p', { class: 'ai-hits' }, f.hits.map((x) => h('code', {}, x))),
+          canEdit && ['stop', 'care'].includes(f.level) && h('button', { type: 'button', class: 'btn btn-xs btn-ghost ai-flaglink', onclick: () => flagIt(f, r.redacted) }, icon('flag', 12), 'This was wrong'))))),
       r.findings.some((f) => f.level === 'stop' || f.id === 'names') && h('div', { class: 'ai-safe' },
         h('h3', {}, 'A safer copy'),
         h('pre', {}, r.redacted),
@@ -183,6 +186,31 @@ function Check() {
         h('li', {}, h('b', {}, 'Say so'), ' when AI helped make something people will read.'))));
 }
 
+/** "This was wrong": for each finding that stopped or held a prompt, a way to tell the rule's owner. */
+function FlagRow(findings, prompt) {
+  const flaggable = findings.filter((f) => ['block', 'stop', 'care'].includes(f.level) && f.id !== 'short');
+  if (!canEdit || !flaggable.length) return null;
+  return h('div', { class: 'ai-flagrow' }, h('span', { class: 'muted small' }, 'Did a rule get this wrong?'),
+    flaggable.map((f) => h('button', { type: 'button', class: 'btn btn-xs btn-ghost', onclick: () => flagIt(f, prompt) }, icon('flag', 12), f.title.replace(/^Your AI policy: /, ''))));
+}
+function flagIt(f, prompt) {
+  const note = h('textarea', { class: 'textarea', rows: 3, name: 'ai-flag-note', placeholder: 'What did it get wrong? (e.g. “this is public information”)' });
+  const share = h('input', { type: 'checkbox', class: 'checkbox checkbox-sm', name: 'ai-flag-share' });
+  const d = Drawer({
+    title: 'This rule got it wrong', sub: f.title,
+    body: h('div', { class: 'ai-entry' },
+      h('p', {}, 'Your note goes to the person who looks after this rule. They can change the rule or explain it.'),
+      h('label', { class: 'ai-field' }, h('span', {}, 'Your note'), note),
+      prompt && h('label', { class: 'check small' }, share, h('span', {}, ' Share the safer copy of my prompt with them (names, emails and numbers are already out)'))),
+    actions: [h('button', { class: 'btn btn-sm btn-primary', onclick: () => {
+      const id = uid('fl');
+      doc.flags ??= {};
+      doc.flags[id] = newFlag({ id, by: me?.id ?? null, findingId: f.id, title: f.title, note: note.value, prompt: share.checked ? prompt : null });
+      save('Sent to the rule’s owner'); d.close(); render();
+    } }, icon('flag', 14), 'Send')],
+  });
+}
+
 /** What the proxy did with a prompt. */
 function Answer(r) {
   const head = {
@@ -194,6 +222,7 @@ function Answer(r) {
   return h('div', { class: `ai-answer st-${r.status}` },
     h('div', { class: 'ai-answer-head' }, h('b', {}, head[0]), r.engine?.includes('mocked') && h('span', { class: 'ai-chip' }, 'Mocked'), h('span', { class: 'muted small' }, head[1])),
     r.reply && h('pre', { class: 'ai-reply' }, r.reply),
+    ['blocked', 'held'].includes(r.status) && FlagRow(r.findings ?? [], r.text),
     r.usage?.inTok > 0 && h('p', { class: 'muted small' }, `About ${r.usage.inTok + r.usage.outTok} tokens (${r.usage.inTok} in, ${r.usage.outTok} out), roughly US$${costOf(r.usage.inTok, r.usage.outTok).toFixed(4)} on Claude.`));
 }
 function ProxyRow(r) {
@@ -308,6 +337,9 @@ function Tools() {
 const targetDocs = () => Object.fromEntries(Object.keys(PACK_TARGETS).map((name) => [name, loadDoc(name)]).filter(([, d]) => d));
 /** Org admins install profiles (d, 2026-11-29; an AI lead role later). Offline (no server), the page's own user. */
 const isAdmin = () => (session() ? !!session().canAdmin : me?.roleId === 'admin');
+/** The admin, or someone the admin named an AI lead (Rule cards). */
+const leading = () => mayLead({ isAdmin: isAdmin(), staffId: me?.id ?? null, ai: doc });
+const openFlags = () => Object.values(doc.flags ?? {}).filter((f) => f.status !== 'done').length;
 function Profiles() {
   doc.profiles ??= {};
   const tier = org.platform?.tier ?? 'free';
@@ -350,7 +382,7 @@ function Profiles() {
       pack.sources?.length > 0 && h('p', { class: 'muted small' }, 'Built on ', pack.sources.map((s, i) => [i ? ', ' : '', h('a', { href: s.url, target: '_blank', rel: 'noopener' }, s.label)]), '. ', pack.licence, '.'),
       !pack.soon && h('div', { class: 'ai-actions' },
         !allowed ? h('span', { class: 'muted small' }, 'Sector packs come with the Organization plan and up.')
-          : !isAdmin() || !canEdit ? h('span', { class: 'muted small' }, 'Your organisation’s admin installs profiles.')
+          : !leading() || !canEdit ? h('span', { class: 'muted small' }, 'Your organisation’s admin or an AI lead installs profiles.')
             : [
               (!inst || newer) && h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: () => install(pack) }, icon('download', 14), inst ? `Update to ${pack.version}` : 'Install'),
               inst && h('button', { type: 'button', class: 'btn btn-sm btn-ghost', onclick: () => remove(pack) }, 'Take it out'),
@@ -362,6 +394,103 @@ function Profiles() {
       h('p', { class: 'ai-soon' }, icon('info', 14), ' Profiles are Example packs: a strong start to adapt, not legal or clinical compliance.')),
     missing.length > 0 && h('p', { class: 'muted small ai-off' }, `Not switched on for you, so a profile skips them: ${missing.join(', ')}.`),
     h('div', { class: 'ai-packs' }, PACKS.map(card)));
+}
+
+/* ------------------------------------------------------------ rule cards */
+const LEVEL_WORD = { block: 'Not sent', stop: 'Stopped or held', care: 'Care', go: 'Go ahead' };
+const LEVEL_CLASS = { block: 'stop', stop: 'stop', care: 'care', go: 'ok' };
+function Rules() {
+  doc.cards ??= {}; doc.flags ??= {}; doc.settings.leads ??= [];
+  const today = new Date().toISOString().slice(0, 10);
+  const policy = loadDoc('plugin/ai-policy');
+  const cards = cardsOf({ policy, ai: doc, today });
+  const lead = leading() && canEdit;
+  const people = Object.values(org.staff ?? {}).sort((a, b) => a.name.localeCompare(b.name));
+  const flags = Object.values(doc.flags).sort((a, b) => b.at.localeCompare(a.at));
+  const open = flags.filter((f) => f.status !== 'done');
+  const due = cards.filter((c) => c.due);
+  const month = today.slice(0, 7);
+  const digest = digestOf({ policy, ai: doc, requests: (proxy.list ?? []).filter((r) => String(r.at).startsWith(month)), month, today });
+  const leadsBox = h('div', { class: 'ai-leads' },
+    h('b', {}, 'AI leads'),
+    h('p', { class: 'muted small' }, 'AI leads sign off profiles, look after rules nobody else owns, and get the monthly digest. The admin can always do these too.'),
+    isAdmin() && canEdit
+      ? h('div', { class: 'ai-leadlist' }, people.map((s) => h('label', { class: 'check small' },
+        h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', checked: doc.settings.leads.includes(s.id), onchange: (e) => {
+          const set = new Set(doc.settings.leads); if (e.target.checked) set.add(s.id); else set.delete(s.id);
+          doc.settings.leads = [...set]; save('Saved'); render();
+        } }), h('span', {}, ` ${s.name}`))))
+      : h('p', { class: 'small' }, doc.settings.leads.length ? doc.settings.leads.map(nameOf).join(', ') : 'None named yet; the admin looks after AI.'));
+  const cardEl = (c) => h('button', { type: 'button', class: `ai-rule lv-${LEVEL_CLASS[c.level]}`, onclick: () => openCard(c, policy) },
+    h('span', { class: 'ai-dot', 'aria-hidden': 'true' }),
+    h('span', { class: 'ai-rule-main' },
+      h('b', {}, c.title),
+      h('span', { class: 'small' }, c.sentence),
+      h('small', { class: 'muted' }, `${LEVEL_WORD[c.level]} · ${c.owner ? `looked after by ${nameOf(c.owner)}` : 'nobody looks after this yet'} · review by ${c.reviewBy}`)),
+    h('span', { class: 'ai-rule-tags' },
+      c.pack && h('span', { class: 'ai-chip' }, `From ${c.pack}`),
+      c.due && h('span', { class: 'ai-chip is-due' }, 'Review due'),
+      c.open > 0 && h('span', { class: 'ai-chip is-flag' }, `${n(c.open, 'flag')}`)));
+  const policyCards = cards.filter((c) => c.kind === 'policy');
+  return h('div', {},
+    h('div', { class: 'ai-intro' }, h('h2', {}, 'Rule cards'),
+      h('p', {}, 'Every rule that can stop or hold a prompt, in one plain sentence, with the person who looks after it and when it is next reviewed. Anyone a rule stops can say it got it wrong; the note goes to the rule’s owner.')),
+    h('div', { class: 'ai-stats' }, Stat(cards.length, 'rules'), Stat(open.length, 'open flags'), Stat(due.length, 'reviews due'), Stat(policyCards.filter((c) => c.level !== 'go' && !c.owner).length, 'policy rules with no owner')),
+    leadsBox,
+    open.length > 0 && h('section', {}, h('h2', { class: 'ai-h2' }, 'Flags to look at'),
+      h('ul', { class: 'ai-log' }, open.map((f) => h('li', { class: 'ai-row' }, h('button', { type: 'button', onclick: () => openFlag(f) },
+        icon('flag', 14), h('span', { class: 'ai-row-text' }, h('b', {}, f.title), h('small', {}, `${nameOf(f.by)} · ${when(f.at)}${f.note ? ` · “${f.note.slice(0, 80)}”` : ''}`))))))),
+    h('section', {}, h('h2', { class: 'ai-h2' }, 'Your AI policy'),
+      policyCards.length ? h('div', { class: 'ai-rules' }, policyCards.map(cardEl)) : h('p', { class: 'muted' }, 'No use rules yet. Install a profile, or write rules in AI Policy Studio.')),
+    h('section', {}, h('h2', { class: 'ai-h2' }, 'Dashi’s own checks'), h('p', { class: 'muted small' }, 'These run on every prompt. You can name who looks after each one and when you’ll look at it again; the check itself stays on.'),
+      h('div', { class: 'ai-rules' }, cards.filter((c) => c.kind === 'check').map(cardEl))),
+    h('section', { class: 'panel ai-digest' }, h('h2', { class: 'ai-h2' }, icon('mail', 15), ' The monthly digest, so far this month'),
+      h('p', { class: 'muted small' }, 'On the first of each month the AI leads (or the admin) get this by email. Counts only: no prompt text leaves here.'),
+      h('ul', {}, digestLines(digest, { org: org.name }).map((l) => h('li', { class: 'small' }, l)))),
+    !lead && h('p', { class: 'muted small' }, 'Only the admin and AI leads change cards.'));
+}
+function openCard(c, policy) {
+  const lead = leading() && canEdit;
+  const people = Object.values(org.staff ?? {}).sort((a, b) => a.name.localeCompare(b.name));
+  const owner = h('select', { class: 'select select-sm', name: 'ai-card-owner', disabled: !lead }, h('option', { value: '' }, 'Nobody yet'), people.map((s) => h('option', { value: s.id, selected: s.id === c.owner }, s.name)));
+  const reviewBy = h('input', { class: 'input input-sm', type: 'date', name: 'ai-card-review', value: c.reviewBy, disabled: !lead });
+  const sentence = h('textarea', { class: 'textarea', rows: 3, name: 'ai-card-sentence', disabled: !lead }, c.sentence);
+  const mine = Object.values(doc.flags ?? {}).filter((f) => f.ruleId === c.ruleId).sort((a, b) => b.at.localeCompare(a.at));
+  const rule = c.kind === 'policy' ? policy?.collections?.rules?.[c.ruleId] : null;
+  const d = Drawer({
+    title: c.title, sub: `${LEVEL_WORD[c.level]}${c.pack ? ` · from the ${c.pack} profile` : c.kind === 'check' ? ' · one of Dashi’s own checks' : ' · your own rule'}`,
+    body: h('div', { class: 'ai-entry' },
+      h('label', { class: 'ai-field' }, h('span', {}, 'In one plain sentence'), sentence),
+      h('label', { class: 'ai-field' }, h('span', {}, 'Who looks after it'), owner),
+      h('label', { class: 'ai-field' }, h('span', {}, 'Review by'), reviewBy),
+      rule && h('p', { class: 'muted small' }, 'The rule itself (its light, safeguards and flag words) lives in ', linkTo('ai-policy') ? h('a', { href: linkTo('ai-policy') }, 'AI Policy Studio') : 'AI Policy Studio', '.'),
+      h('h3', { class: 'ai-h2' }, mine.length ? `Flags (${mine.length})` : 'No flags yet'),
+      mine.length > 0 && h('ul', { class: 'ai-flags' }, mine.map((f) => h('li', {}, h('b', {}, `${nameOf(f.by)} · ${when(f.at)}`), f.status === 'done' && h('span', { class: 'ai-chip' }, 'Done'),
+        f.note && h('p', { class: 'small' }, f.note), f.prompt && h('pre', {}, f.prompt), f.reply && h('p', { class: 'small' }, h('i', {}, `Reply: ${f.reply}`)),
+        lead && f.status !== 'done' && h('button', { type: 'button', class: 'btn btn-xs', onclick: () => { d.close(); openFlag(f); } }, 'Answer'))))),
+    actions: lead ? [h('button', { class: 'btn btn-sm btn-primary', onclick: () => {
+      doc.cards[c.ruleId] = { owner: owner.value || null, reviewBy: reviewBy.value || null, sentence: sentence.value.trim() && sentence.value.trim() !== c.sentence ? sentence.value.trim() : (doc.cards[c.ruleId]?.sentence ?? null) };
+      save('Saved'); d.close(); render();
+    } }, icon('check', 14), 'Save the card')] : [],
+  });
+}
+function openFlag(f) {
+  const lead = leading() && canEdit;
+  const reply = h('textarea', { class: 'textarea', rows: 3, name: 'ai-flag-reply', placeholder: 'What you changed, or why the rule stays' }, f.reply ?? '');
+  const d = Drawer({
+    title: f.title, sub: `Flagged by ${nameOf(f.by)} · ${when(f.at)}`,
+    body: h('div', { class: 'ai-entry' },
+      f.note ? h('p', {}, f.note) : h('p', { class: 'muted' }, 'No note.'),
+      f.prompt ? h('pre', {}, f.prompt) : h('p', { class: 'muted small' }, 'They didn’t share the prompt.'),
+      lead && h('label', { class: 'ai-field' }, h('span', {}, 'Your reply'), reply)),
+    actions: lead ? [
+      h('button', { class: 'btn btn-sm btn-ghost', onclick: () => { d.close(); openCard(cardsOf({ policy: loadDoc('plugin/ai-policy'), ai: doc }).find((c) => c.ruleId === f.ruleId) ?? { ruleId: f.ruleId, title: f.title, sentence: '', level: 'stop', kind: 'check', reviewBy: '' }, loadDoc('plugin/ai-policy')); } }, 'Open the rule'),
+      h('button', { class: 'btn btn-sm btn-primary', onclick: () => {
+        Object.assign(doc.flags[f.id], { status: 'done', reply: reply.value.trim(), doneBy: me?.id ?? null, doneAt: new Date().toISOString() });
+        save('Done'); d.close(); render();
+      } }, icon('check', 14), 'Mark it done'),
+    ] : [],
+  });
 }
 
 /* ------------------------------------------------------------------ keys */
