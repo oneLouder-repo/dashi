@@ -1,4 +1,4 @@
-// Lint rules for Dashi (0.4.1). Plain ES modules, no build step: the browser
+// Lint rules for Dashi (since 0.4.1). Plain ES modules, no build step: the browser
 // code under src/ and kit/, the Node server under server/, and the tests.
 // The rules catch real mistakes (undefined names, unused code, unreachable
 // branches), not style; formatting is left to the code's own conventions.
