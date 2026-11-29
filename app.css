@@ -3603,3 +3603,17 @@ body.site-page.tpl-field { background: color-mix(in oklab, var(--color-primary) 
   .cr-meter, .cr-ev { grid-template-columns: 1fr; gap: 4px; }
   .cr-contact { grid-template-columns: 1fr 1fr; }
 }
+.cr-addr { display: flex; gap: 6px; align-items: center; }
+.cr-addr .cr-local { max-width: 120px; }
+.cr-records { display: grid; gap: 6px; }
+.cr-record { display: grid; grid-template-columns: 80px 1.2fr 2fr auto; gap: 6px; align-items: center; }
+.cr-checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: 12.5px; }
+.cr-checks li { display: flex; gap: 6px; align-items: center; overflow-wrap: anywhere; }
+.cr-checks li.ok { color: #2f7d4f; }
+.cr-checks li.no { color: #9b3a2f; }
+.cr-mail-now { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.cr-mail-now code, .cr-dns code { font-size: 12px; overflow-wrap: anywhere; }
+.cr-domains { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.cr-domains > li { display: flex; gap: 10px; justify-content: space-between; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--line-soft, var(--line)); border-radius: 4px; }
+.cr-add-domain { justify-content: flex-start; }
+.cr-add-domain .input { max-width: 280px; }

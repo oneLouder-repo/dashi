@@ -61,6 +61,8 @@ export const config = {
     provider: (env.MAIL_PROVIDER || (env.MAIL_API_KEY ? 'postmark' : '')).toLowerCase(),
     apiKey: env.MAIL_API_KEY || '',
     from: env.MAIL_FROM || `Dashi <hello@${(env.BASE_DOMAIN || 'localhost').toLowerCase()}>`,
+    /** Postmark's account token (not the server token): lets the platform admin set up clients' own sending domains from Dashi. */
+    accountToken: env.POSTMARK_ACCOUNT_TOKEN || '',
   },
   /** Where new support tickets are announced; the platform admin's email if not set. */
   supportEmail: (env.SUPPORT_EMAIL || env.SUPER_ADMIN_EMAIL || 'admin@localhost').toLowerCase(),

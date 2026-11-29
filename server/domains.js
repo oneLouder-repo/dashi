@@ -147,6 +147,29 @@ export function domainRoutes({ q, now, planOf, announce, resolver = dnsp }) {
   /** The platform admin: every domain, and switching one on by hand. */
   async function admin(req, res, path) {
     let m;
+    // Add a domain for an org (a custom client who asked us to), the same rules as the org admin's.
+    if ((m = path.match(/^\/api\/admin\/orgs\/([\w-]+)\/domains$/))) {
+      const org = q('SELECT * FROM orgs WHERE id = ?').get(m[1]);
+      if (!org) throw new HttpError(404, 'No such organisation');
+      if (req.method === 'GET') return json(res, 200, { target: dnsTarget(), allowed: !!planOf(org).features.customDomain, domains: await Promise.all(rowsOf(org.id).map(shape)) });
+      if (req.method === 'POST') {
+        const host = String((await readJson(req, 2000))?.host ?? '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '').replace(/\.$/, '');
+        if (!HOST.test(host)) throw new HttpError(400, 'That isn’t a domain name. Write it like riverbend.org or www.riverbend.org.');
+        if (host === config.baseDomain || host.endsWith(`.${config.baseDomain}`)) throw new HttpError(400, `Addresses on ${config.baseDomain} come with Dashi already.`);
+        if (q('SELECT 1 FROM domains WHERE host = ?').get(host)) throw new HttpError(409, 'That domain is already on Dashi.');
+        if (rowsOf(org.id).length >= 5) throw new HttpError(400, 'An organisation can have up to five domains.');
+        q('INSERT INTO domains (host, org_id, status, token, is_primary, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+          .run(host, org.id, 'pending', randomBytes(12).toString('hex'), rowsOf(org.id).length ? 0 : 1, Date.now());
+        return json(res, 201, await shape(q('SELECT * FROM domains WHERE host = ?').get(host)));
+      }
+    }
+    if ((m = path.match(/^\/api\/admin\/domains\/([a-z0-9.-]+)$/)) && req.method === 'DELETE') {
+      const d = q('SELECT * FROM domains WHERE host = ?').get(m[1]);
+      if (!d) throw new HttpError(404, 'No such domain');
+      q('DELETE FROM domains WHERE host = ?').run(d.host);
+      announce?.(d.org_id, 'org', null);
+      return json(res, 200, { ok: true });
+    }
     if (path === '/api/admin/domains' && req.method === 'GET') {
       return json(res, 200, q('SELECT d.host, d.status, d.is_primary, d.checked_at, d.note, o.name AS org, o.id AS org_id FROM domains d JOIN orgs o ON o.id = d.org_id ORDER BY o.name, d.host').all());
     }

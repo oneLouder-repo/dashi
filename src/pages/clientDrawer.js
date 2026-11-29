@@ -9,7 +9,8 @@ import { uiAlert, uiConfirm } from '../ui/dialog.js';
 /**
  * The client record (alpha 0.6): one drawer per organisation for the
  * platform admin, so nothing needs a page jump. Tabs: Overview, People,
- * Profile (stage, renewal, contacts), Notes and timeline, Billing.
+ * Profile (stage, renewal, contacts), Notes and timeline, Billing, and
+ * Email and domains (its sender, own sending domain and web domains).
  * Everything here is the platform admin's own; the org never sees it.
  *
  *   ClientDrawer({ orgId, call, open, onChange, tab })
@@ -21,6 +22,7 @@ const TABS = [
   { id: 'profile', label: 'Profile', icon: 'notePencil' },
   { id: 'timeline', label: 'Notes and timeline', icon: 'history' },
   { id: 'billing', label: 'Billing', icon: 'tag' },
+  { id: 'mail', label: 'Email and domains', icon: 'mail' },
 ];
 const NOTE_KINDS = [{ id: 'note', label: 'Note' }, { id: 'call', label: 'Call' }, { id: 'email', label: 'Email' }, { id: 'meeting', label: 'Meeting' }];
 const STAGE_BAR = { trial: '#4f86c6', pilot: '#7a5bb5', paying: '#2f7d4f', comp: '#c7902a', paused: '#8a8f98', leaving: '#b5483b', example: '#b9bec7' };
@@ -180,8 +182,92 @@ export async function ClientDrawer({ orgId, call, open = (o) => o.url, onChange 
       h('p', { class: 'small' }, h('a', { href: '#billing' }, 'The whole platform’s billing log'), ' · ', h('a', { href: '#payments' }, 'Stripe settings')));
   }
 
+  /** Email and domains: loaded when the tab opens, since it asks the server and DNS. */
+  function Mail() {
+    const holder = h('div', { class: 'cr-section' }, h('p', { class: 'muted small' }, 'Loading…'));
+    let checked = null;
+    const show = async (fn) => {
+      try {
+        const [mail, web] = await Promise.all([fn ? fn() : call('GET', `/api/admin/orgs/${orgId}/mail`), call('GET', `/api/admin/orgs/${orgId}/domains`)]);
+        if (mail.records) checked = mail.records;
+        holder.replaceChildren(...MailView(mail, web));
+      } catch (err) { uiAlert(err.message); }
+    };
+    function MailView(mail, web) {
+      const s = mail.settings;
+      const fromName = h('input', { class: 'input input-sm', value: s.fromName, placeholder: rec.org.name, 'aria-label': 'Sender name' });
+      const replyTo = h('input', { class: 'input input-sm', type: 'email', value: s.replyTo, placeholder: 'office@theirorg.ca', 'aria-label': 'Reply-to address' });
+      const mode = h('select', { class: 'select select-sm', 'aria-label': 'Send from' }, options([{ id: 'dashi', label: `Dashi’s address, as “${s.fromName || rec.org.name} via Dashi”` }, { id: 'own', label: 'Their own domain' }], s.mode));
+      const local = h('input', { class: 'input input-sm cr-local', value: s.local || 'hello', 'aria-label': 'Address before the @' });
+      const domain = h('input', { class: 'input input-sm', value: s.domain, placeholder: 'theirorg.ca', 'aria-label': 'Sending domain' });
+      const rows = h('div', { class: 'cr-records' });
+      const recRow = (r = { type: 'TXT', name: '', value: '' }) => {
+        const row = h('div', { class: 'cr-record' },
+          h('select', { class: 'select select-xs', 'data-k': 'type', 'aria-label': 'Record type' }, options(['TXT', 'CNAME', 'MX'].map((x) => ({ id: x, label: x })), r.type)),
+          h('input', { class: 'input input-xs', 'data-k': 'name', value: r.name, placeholder: 'Host, like 2024pm._domainkey.theirorg.ca', 'aria-label': 'Record host' }),
+          h('input', { class: 'input input-xs', 'data-k': 'value', value: r.value, placeholder: 'Value', 'aria-label': 'Record value' }),
+          h('button', { type: 'button', class: 'btn btn-ghost btn-xs btn-square', 'aria-label': 'Remove this record', onclick: () => row.remove() }, icon('close', 12)));
+        rows.append(row);
+      };
+      (s.records.length ? s.records : [undefined]).forEach((r) => recRow(r));
+      const own = h('div', { class: 'cr-own' },
+        h('div', { class: 'cr-form-grid' }, h('label', { class: 'cr-field' }, h('span', {}, 'Address'), h('span', { class: 'cr-addr' }, local, '@', domain))),
+        h('h3', {}, 'DNS records for sending'),
+        h('p', { class: 'muted small' }, mail.postmarkApi
+          ? 'Save, then Get the records from Postmark. They add these at their registrar; then Check.'
+          : 'Copy the DKIM and Return-Path records from the email service (Postmark: Sender signatures → Domains) into these rows, save, and Check once they’re added at the registrar. Setting POSTMARK_ACCOUNT_TOKEN lets Dashi fetch them for you.'),
+        rows,
+        h('button', { type: 'button', class: 'btn btn-ghost btn-xs', onclick: () => recRow() }, icon('plus', 12), 'Add a record'),
+        checked ? h('ul', { class: 'cr-checks' }, checked.map((r) => h('li', { class: r.ok ? 'ok' : 'no' }, icon(r.ok ? 'check' : 'close', 12), `${r.type} ${r.name}`, r.ok ? '' : h('small', {}, r.found?.length ? ` found ${r.found.join(', ')}` : ' not found yet')))) : null);
+      const syncOwn = () => { own.hidden = mode.value !== 'own'; };
+      mode.addEventListener('change', syncOwn);
+      syncOwn();
+      const body = () => ({ fromName: fromName.value, replyTo: replyTo.value, mode: mode.value, local: local.value, domain: domain.value,
+        records: [...rows.querySelectorAll('.cr-record')].map((r) => Object.fromEntries([...r.querySelectorAll('[data-k]')].map((i) => [i.dataset.k, i.value]))) });
+      const statusChip = { none: chip('Dashi’s address', '#c9ced6'), pending: chip('Own domain: waiting on DNS', '#c7902a'), verified: chip('Own domain: verified', '#2f7d4f') }[s.status] ?? null;
+      return [
+        h('form', { class: 'cr-form', onsubmit: (e) => { e.preventDefault(); checked = null; show(() => call('PUT', `/api/admin/orgs/${orgId}/mail`, body())); } },
+          h('h3', {}, 'How their email reads'),
+          h('p', { class: 'muted small' }, 'Invitations to this organisation’s people go out under its name. Dashi’s own notices (passwords, billing) stay from Dashi.'),
+          h('div', { class: 'cr-form-grid' }, h('label', { class: 'cr-field' }, h('span', {}, 'Sender name'), fromName), h('label', { class: 'cr-field' }, h('span', {}, 'Replies go to'), replyTo), h('label', { class: 'cr-field' }, h('span', {}, 'Send from'), mode)),
+          own,
+          h('div', { class: 'cr-mail-now' }, statusChip, h('span', { class: 'small' }, 'Now: ', h('code', {}, mail.sender.from), mail.sender.replyTo ? [' · reply-to ', h('code', {}, mail.sender.replyTo)] : null)),
+          s.note ? h('p', { class: 'small muted' }, s.note) : null,
+          mail.sending ? null : h('p', { class: 'small muted' }, 'No email service is set up on this server, so emails are written to the server log instead.'),
+          h('div', { class: 'cr-form-actions' },
+            s.mode === 'own' && mail.postmarkApi ? h('button', { type: 'button', class: 'btn btn-sm btn-ghost', onclick: () => show(() => call('POST', `/api/admin/orgs/${orgId}/mail/setup`)) }, icon('download', 13), 'Get the records from Postmark') : null,
+            s.mode === 'own' && s.records.length ? h('button', { type: 'button', class: 'btn btn-sm btn-ghost', onclick: () => show(() => call('POST', `/api/admin/orgs/${orgId}/mail/check`)) }, icon('search', 13), 'Check DNS') : null,
+            h('button', { type: 'button', class: 'btn btn-sm btn-ghost', onclick: async () => {
+              try { const r = await call('POST', `/api/admin/orgs/${orgId}/mail/test`); uiAlert(r.logged ? `Written to the server log as from ${r.sender.from} (no email service here).` : `Sent to ${r.to} from ${r.sender.from}.`); } catch (err) { uiAlert(err.message); }
+            } }, icon('mail', 13), 'Send me a test'),
+            h('button', { type: 'submit', class: 'btn btn-sm btn-primary' }, icon('check', 14), 'Save'))),
+        WebDomains(web),
+      ];
+    }
+    function WebDomains(web) {
+      const host = h('input', { class: 'input input-sm', placeholder: 'www.theirorg.ca', 'aria-label': 'A domain for their site' });
+      return h('div', { class: 'cr-section' },
+        h('h3', {}, 'Web domains'),
+        h('p', { class: 'muted small' }, web.allowed ? `Their own addresses for Dashi. Each points at ${web.target}.` : `Their plan doesn’t include their own domain. You can still add one for a custom client; it points at ${web.target}.`),
+        web.domains.length ? h('ul', { class: 'cr-domains' }, web.domains.map((d) => h('li', {},
+          h('div', {}, h('strong', {}, d.host), ' ', chip(d.status, d.status === 'active' ? '#2f7d4f' : '#c7902a'), d.primary ? chip('primary', '#3d6b8f') : null,
+            d.note ? h('p', { class: 'small muted' }, d.note) : null,
+            d.records.length ? h('table', { class: 'table table-xs cr-dns' }, h('tbody', {}, d.records.map((r) => h('tr', {}, h('td', {}, r.type), h('td', {}, h('code', {}, r.name)), h('td', {}, h('code', {}, r.value)))))) : null),
+          h('div', { class: 'row-actions' },
+            d.status !== 'active' ? h('button', { type: 'button', class: 'btn btn-xs', onclick: () => show(() => call('POST', `/api/admin/domains/${d.host}/check`).then(() => call('GET', `/api/admin/orgs/${orgId}/mail`))) }, 'Check') : null,
+            d.status !== 'active' ? h('button', { type: 'button', class: 'btn btn-xs btn-ghost', title: 'Switch it on without the DNS check', onclick: () => save(() => call('POST', `/api/admin/domains/${d.host}/activate`), () => show()) }, 'Switch on') : null,
+            h('button', { type: 'button', class: 'btn btn-xs btn-ghost btn-error', onclick: async () => {
+              if (await uiConfirm(`Remove ${d.host} from ${rec.org.name}? Visitors to it stop reaching Dashi.`, { ok: 'Remove' })) save(() => call('DELETE', `/api/admin/domains/${d.host}`), () => show());
+            } }, 'Remove'))))) : h('p', { class: 'small muted' }, 'None yet.'),
+        h('form', { class: 'cr-form-actions cr-add-domain', onsubmit: (e) => { e.preventDefault(); if (host.value.trim()) save(() => call('POST', `/api/admin/orgs/${orgId}/domains`, { host: host.value }), () => show()); } },
+          host, h('button', { type: 'submit', class: 'btn btn-sm' }, icon('plus', 13), 'Add a domain')));
+    }
+    show();
+    return holder;
+  }
+
   function draw() {
-    const view = { overview: Overview, people: People, profile: Profile, timeline: Timeline, billing: Billing }[current]();
+    const view = { overview: Overview, people: People, profile: Profile, timeline: Timeline, billing: Billing, mail: Mail }[current]();
     drawer.setBody(h('div', { class: 'cr' }, tabs(), view));
     drawer.setActions([
       h('a', { class: 'btn btn-sm btn-ghost', href: open(rec.org), target: '_blank', rel: 'noopener' }, icon('globe', 14), 'Open the organisation'),
