@@ -1,0 +1,47 @@
+{
+  "id": "macro-meso-micro",
+  "name": "Micro / Meso / Macro (macro at the centre)",
+  "description": "The same three tiers after van Wijk et al. (2019), drawn the way Tamarack's mapping boards draw them: structural change at the centre beside the organisation, negotiated collaboration around it, individual practice at the edge.",
+  "palette": { "name": "systems", "order": ["green", "yellow", "red"] },
+  "layout": "rings",
+  "outward": true,
+  "center": {
+    "x": 0,
+    "y": 0
+  },
+  "regions": [
+    {
+      "id": "macro",
+      "label": "Macro / Us",
+      "hint": "Structural change: policy, budgets, strategic alignment",
+      "depth": [
+        0,
+        0.333
+      ],
+      "radius": 380,
+      "tint": "#e8eefc"
+    },
+    {
+      "id": "meso",
+      "label": "Meso / We",
+      "hint": "Norms, relationships, shared values",
+      "depth": [
+        0.333,
+        0.667
+      ],
+      "radius": 680,
+      "tint": "#eef6f0"
+    },
+    {
+      "id": "micro",
+      "label": "Micro / Me",
+      "hint": "Your own practice",
+      "depth": [
+        0.667,
+        1
+      ],
+      "radius": 1250,
+      "tint": "#fdf3e7"
+    }
+  ]
+}
