@@ -17,6 +17,7 @@ import { STATUS_LABELS, REVIEW_DEFAULT, KEEP_DAYS_DEFAULT, KEY_MODES, costOf, sc
 import { PACKS, PACK_TARGETS, VOCAB_NAMES, installPlan, uninstallPlan, packAllowed, packStatus } from './profiles.js';
 import { uiConfirm } from '../ui/dialog.js';
 import { cardsOf, mayLead, newFlag, digestOf, digestLines } from './rulecards.js';
+import { SLIPS, SLIP_KINDS, scoreSlips, GYM, gymScore, whyOf } from './gym.js';
 
 /**
  * AI (alpha 0.4, experimental): one home for AI at an organisation, where
@@ -65,6 +66,7 @@ const TABS = [
   { id: 'tools', label: 'AI tools', icon: 'plug' },
   { id: 'profiles', label: 'Profiles', icon: 'package' },
   { id: 'rules', label: 'Rule cards', icon: 'scales' },
+  { id: 'practice', label: 'Practice', icon: 'sec-learn' },
   { id: 'keys', label: 'Keys', icon: 'key', more: true },
   { id: 'proxy', label: 'Claude proxy', icon: 'flow', more: true },
 ];
@@ -89,12 +91,12 @@ function render() {
   drawSide(view);
   setCrumbs([]);
   if (proxy.list === null && !proxy.loading) loadProxy();
-  const pages = { home: Home, check: Check, log: Log, review: Review, tools: Tools, profiles: Profiles, rules: Rules, keys: Keys, proxy: Proxy };
+  const pages = { home: Home, check: Check, log: Log, review: Review, tools: Tools, profiles: Profiles, rules: Rules, practice: Practice, keys: Keys, proxy: Proxy };
   main.replaceChildren(h('div', { class: 'ai-page' }, PluginHeader('ai', { tabs: TABS, current: view }), pages[view]()));
 }
 
 function drawSide(view) {
-  const subs = { home: 'AI as a collaborator, people in charge', check: 'Look it over before it goes anywhere', log: n(Object.keys(doc.log).length + (proxy.list?.length ?? 0), 'prompt'), review: waiting().length + proxyHeld().length ? `${n(waiting().length + proxyHeld().length, 'prompt')} waiting` : 'Nothing waiting', tools: n(tools().length, 'tool'), profiles: Object.keys(doc.profiles ?? {}).length ? `${PACKS.filter((p) => doc.profiles?.[p.id]).map((p) => p.name).join(', ') || 'A pack'} installed` : 'Packs for your sector', rules: openFlags() ? `${n(openFlags(), 'flag')} to look at` : 'Who looks after each rule', keys: keyState ? keyState.label : 'Platform, turnkey or your own', proxy: 'Mocked until a key is added' };
+  const subs = { home: 'AI as a collaborator, people in charge', check: 'Look it over before it goes anywhere', log: n(Object.keys(doc.log).length + (proxy.list?.length ?? 0), 'prompt'), review: waiting().length + proxyHeld().length ? `${n(waiting().length + proxyHeld().length, 'prompt')} waiting` : 'Nothing waiting', tools: n(tools().length, 'tool'), profiles: Object.keys(doc.profiles ?? {}).length ? `${PACKS.filter((p) => doc.profiles?.[p.id]).map((p) => p.name).join(', ') || 'A pack'} installed` : 'Packs for your sector', rules: openFlags() ? `${n(openFlags(), 'flag')} to look at` : 'Who looks after each rule', practice: 'Prompt Gym and Spot the Slip', keys: keyState ? keyState.label : 'Platform, turnkey or your own', proxy: 'Mocked until a key is added' };
   side = swapSide(side, SideNav({ label: 'AI', sections: [
     { title: 'AI · experimental', items: TABS.map((t) => ({ label: t.label, sub: subs[t.id], icon: t.icon, href: `#${t.id}`, on: view === t.id, badge: t.id === 'review' && waiting().length + proxyHeld().length ? String(waiting().length + proxyHeld().length) : t.id === 'rules' && openFlags() && leading() ? String(openFlags()) : null })) },
     tools().length > 0 && { title: 'AI tools', items: tools().map((p) => ({ label: p.name, sub: p.short, icon: p.icon ?? 'plug', href: linkTo(p.id) })) },
@@ -274,6 +276,7 @@ function Answer(r) {
   return h('div', { class: `ai-answer st-${r.status}` },
     h('div', { class: 'ai-answer-head' }, h('b', {}, head[0]), r.engine?.includes('mocked') && h('span', { class: 'ai-chip' }, 'Mocked'), h('span', { class: 'muted small' }, head[1])),
     r.reply && h('pre', { class: 'ai-reply' }, r.reply),
+    r.status === 'answered' && r.reply && h('button', { type: 'button', class: 'btn btn-xs btn-ghost ai-whylink', onclick: () => openWhy(r) }, icon('help', 13), 'Why did it say that?'),
     ['blocked', 'held'].includes(r.status) && FlagRow(r.findings ?? [], r.text),
     r.usage?.inTok > 0 && h('p', { class: 'muted small' }, `About ${r.usage.inTok + r.usage.outTok} tokens (${r.usage.inTok} in, ${r.usage.outTok} out), roughly US$${costOf(r.usage.inTok, r.usage.outTok).toFixed(4)} on Claude.`));
 }
@@ -455,6 +458,84 @@ function Profiles() {
       h('p', { class: 'ai-soon' }, icon('info', 14), ' Profiles are Example packs: a strong start to adapt, not legal or clinical compliance.')),
     missing.length > 0 && h('p', { class: 'muted small ai-off' }, `Not switched on for you, so a profile skips them: ${missing.join(', ')}.`),
     h('div', { class: 'ai-packs' }, [...PACKS].sort((a, b) => Number(fits(b)) - Number(fits(a)) || Number(!!a.soon) - Number(!!b.soon)).map(card)));
+}
+
+/* ------------------------------------------------------------ practice */
+const sectorOk = (x) => x.sector === 'any' || x.sector === org.aiProfile || !org.aiProfile;
+const gym = { id: '', text: '' };
+const slip = { id: '', picked: /** @type {Set<number>} */ (new Set()), checked: false };
+function Practice() {
+  const scenarios = GYM.filter(sectorOk);
+  const rounds = SLIPS.filter(sectorOk);
+  gym.id ||= (scenarios.find((x) => x.sector === org.aiProfile) ?? scenarios[0]).id;
+  slip.id ||= (rounds.find((x) => x.sector === org.aiProfile) ?? rounds[0]).id;
+  return h('div', {},
+    h('div', { class: 'ai-intro' }, h('h2', {}, 'Practice'),
+      h('p', {}, 'Two short ways to get better with AI, using examples from your kind of work. Nothing here is sent anywhere or logged.')),
+    h('div', { class: 'ai-practice' }, GymBox(scenarios), SlipBox(rounds)));
+}
+function GymBox(scenarios) {
+  const sc = scenarios.find((x) => x.id === gym.id) ?? scenarios[0];
+  const policy = policyRules(loadDoc('plugin/ai-policy'));
+  const scores = h('div', { class: 'ai-gym-scores', 'aria-live': 'polite' });
+  const coach = h('ul', { class: 'ai-gym-coach' });
+  const draw = () => {
+    const r = gymScore(sc, gym.text, { policy, staffNames });
+    const bar = (label, v) => h('div', { class: 'ai-gym-score' }, h('span', {}, label), h('span', { class: 'ai-health-bar', 'aria-hidden': 'true' }, h('i', { style: `width:${v}%` })), h('b', {}, String(v)));
+    scores.replaceChildren(h('div', { class: 'ai-gym-total' }, h('strong', {}, String(r.total)), h('span', {}, r.blocked ? 'Stopped: fix the red item first' : r.total >= 85 ? 'Strong prompt' : r.total >= 60 ? 'Getting there' : 'Keep going')),
+      bar('Clarity', r.clarity), bar('Care', r.care), bar('Grounding', r.grounding));
+    coach.replaceChildren(...(r.coach.length ? r.coach.slice(0, 5).map((c) => h('li', {}, c.tip)) : [h('li', { class: 'is-done' }, 'Nothing to add. Try it through Check a prompt, or pick another scenario.')]));
+  };
+  const area = h('textarea', { class: 'textarea ai-text', rows: 7, name: 'ai-gym', 'aria-label': 'Your practice prompt', placeholder: 'Write your prompt here…', oninput: (e) => { gym.text = e.target.value; draw(); } }, gym.text);
+  draw();
+  return h('section', { class: 'ai-gym' },
+    h('h2', { class: 'ai-h2' }, 'Prompt Gym'),
+    h('div', { class: 'ai-gym-pick', role: 'group', 'aria-label': 'Scenario' }, scenarios.map((x) => h('button', { type: 'button', class: `ai-chip ai-chipbtn${x.id === sc.id ? ' is-on' : ''}`, 'aria-pressed': String(x.id === sc.id), onclick: () => { gym.id = x.id; gym.text = ''; render(); } }, x.title))),
+    h('p', { class: 'small' }, h('b', {}, 'Your task: '), sc.task),
+    sc.notes && h('p', { class: 'ai-gym-notes small' }, h('b', {}, 'Notes you can use: '), sc.notes),
+    area, scores, coach);
+}
+function SlipBox(rounds) {
+  const round = rounds.find((x) => x.id === slip.id) ?? rounds[0];
+  const res = slip.checked ? scoreSlips(round, [...slip.picked]) : null;
+  const pick = (i) => { if (slip.checked) return; if (slip.picked.has(i)) slip.picked.delete(i); else slip.picked.add(i); render(); };
+  const choose = (id) => { slip.id = id; slip.picked = new Set(); slip.checked = false; render(); };
+  return h('section', { class: 'ai-slip' },
+    h('h2', { class: 'ai-h2' }, 'Spot the Slip'),
+    h('div', { class: 'ai-gym-pick', role: 'group', 'aria-label': 'Round' }, rounds.map((x) => h('button', { type: 'button', class: `ai-chip ai-chipbtn${x.id === round.id ? ' is-on' : ''}`, 'aria-pressed': String(x.id === round.id), onclick: () => choose(x.id) }, x.title))),
+    h('p', { class: 'small' }, h('b', {}, 'Someone asked: '), round.ask),
+    h('p', { class: 'muted small' }, `AI’s answer has ${n(round.answer.filter((x) => x.slip).length, 'slip')} in it. Pick the sentences you wouldn’t trust.`),
+    h('ol', { class: 'ai-slip-lines' }, round.answer.map((x, i) => {
+      const state = !res ? (slip.picked.has(i) ? 'is-picked' : '') : x.slip ? (slip.picked.has(i) ? 'is-found' : 'is-missed') : slip.picked.has(i) ? 'is-doubted' : '';
+      return h('li', {}, h('button', { type: 'button', class: `ai-slip-line ${state}`, 'aria-pressed': String(slip.picked.has(i)), onclick: () => pick(i) },
+        h('span', {}, x.t),
+        res && x.slip && h('small', { class: 'ai-slip-why' }, h('b', {}, `${SLIP_KINDS[x.slip.kind].label}. `), x.slip.why),
+        res && !x.slip && slip.picked.has(i) && h('small', { class: 'ai-slip-why' }, 'This one was fine.')));
+    })),
+    h('div', { class: 'ai-actions' },
+      !res ? h('button', { type: 'button', class: 'btn btn-sm btn-primary', disabled: !slip.picked.size, onclick: () => { slip.checked = true; render(); } }, icon('check', 14), 'Check my picks')
+        : [h('b', { class: 'ai-slip-score' }, `${res.found.length} of ${res.total} found${res.doubted.length ? `, ${res.doubted.length} doubted that were fine` : ''}`),
+          h('button', { type: 'button', class: 'btn btn-sm', onclick: () => choose(rounds[(rounds.indexOf(round) + 1) % rounds.length].id) }, 'Next round')]),
+    res && h('ul', { class: 'ai-gym-coach' }, [...new Set([...res.found, ...res.missed].map((x) => x.slip.kind))].map((k) => h('li', {}, h('b', {}, `${SLIP_KINDS[k].label}: `), SLIP_KINDS[k].tip))));
+}
+
+/* ------------------------------------------------------------ why did it say that? */
+async function openWhy(r) {
+  const body = h('div', { class: 'ai-why' }, h('p', { class: 'muted small' }, 'Reading the answer…'));
+  Drawer({ title: 'Why did it say that?', sub: r.purpose || 'What shaped this answer', body });
+  const { SECTOR_PROFILES, CATALOGUE, indexPack, tagAll } = await import('./ontology.js');
+  const profile = SECTOR_PROFILES[org.aiProfile] ?? null;
+  const ids = profile?.packs ?? ['dpv-pd'];
+  const packs = (await Promise.all(ids.map(async (id) => { const e = CATALOGUE.find((c) => c.id === id); return e?.load ? indexPack(await e.load()) : null; }))).filter(Boolean);
+  const w = whyOf({ request: r, promptTags: tagAll(r.text ?? '', packs), answerTags: tagAll(r.reply ?? '', packs), profile });
+  const sec = (title, kids) => h('section', {}, h('h3', {}, title), kids);
+  body.replaceChildren(
+    w.mocked && h('p', { class: 'ai-soon small' }, icon('info', 13), ' This answer came from the labelled mock, not Claude: the card shows what would shape a real one.'),
+    sec('What went in', [h('pre', { class: 'ai-reply' }, w.wentIn), h('p', { class: 'small' }, w.removed.length ? `Taken out first: ${w.removed.join(', ').toLowerCase()}.` : 'Nothing personal needed taking out.')]),
+    sec('Rules that touched it', w.rules.length ? h('ul', {}, w.rules.map((x) => h('li', { class: `lv-${x.level}` }, x.title))) : h('p', { class: 'small' }, 'None: the checks and your policy let it through as it was.')),
+    sec('Your words it landed on', w.landed.length ? h('div', { class: 'ai-pack-vocab' }, w.landed.map((x) => h('span', { class: 'ai-chip', title: x.path.join(' › ') }, x.label))) : h('p', { class: 'small muted' }, profile ? 'None of your vocabulary’s words.' : 'Install a sector profile to see which of your field’s words a prompt lands on.')),
+    w.brought.length > 0 && sec('What the answer brought in', [h('p', { class: 'small' }, 'Words the answer used that the prompt didn’t: worth a look, since this is where an answer can drift.'), h('div', { class: 'ai-pack-vocab' }, w.brought.map((x) => h('span', { class: 'ai-chip' }, x.label)))]),
+    sec('What to check before you use it', w.check.length ? h('ul', { class: 'ai-why-check' }, w.check.map((x) => h('li', {}, h('q', {}, x.line), h('small', { class: 'muted' }, ` ${x.why}`)))) : h('p', { class: 'small' }, 'Nothing stood out, but a person still reads every line.')));
 }
 
 /* ------------------------------------------------------------ rule cards */

@@ -4,6 +4,13 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 
 
+## Unreleased: AI literacy tools (Practice, Why did it say that?)
+
+- New **AI › Practice** tab, for everyone, nothing sent or logged:
+  - **Prompt Gym**: pick a scenario (general ones plus your sector's), write a prompt, and get live scores for clarity, care and grounding, with coaching from the literacy check and your own AI policy. A prompt the checks would stop scores zero for care.
+  - **Spot the Slip**: an AI answer seeded with mistakes (a made-up source, a wrong date or figure, a leaked detail, an overreach). Pick the sentences you wouldn't trust, then see what you found, missed or doubted, and why each slip matters. Four rounds: a funder report, a law office note, a clinic handout, a school newsletter.
+- **Why did it say that?** on every answered prompt: what went in and what was taken out first, which rules touched it, which of your field's words it landed on, what the answer brought in that the prompt didn't, and which lines to check (figures, dates, sources, and anything your sector's scope check flags).
+
 ## Unreleased: Graph health
 
 - AI Home now has **Graph health**: the facts the NS AI tools give Claude (Rhizome's fact layer, over what the person can see), checked four ways, with one score out of 100 and a fix list.
