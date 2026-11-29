@@ -9,6 +9,9 @@ ENV NODE_ENV=production \
     TRUST_PROXY=true
 
 # Litestream copies the database to a bucket off the server (deploy/litestream.yml).
+# It is a Go program and checks the bucket's HTTPS certificate against the system's
+# certificate store, which node:22-slim leaves out, so add it.
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
 ARG LITESTREAM_VERSION=0.3.13
 ARG TARGETARCH=amd64
 ADD https://github.com/benbjohnson/litestream/releases/download/v${LITESTREAM_VERSION}/litestream-v${LITESTREAM_VERSION}-linux-${TARGETARCH}.tar.gz /tmp/litestream.tar.gz
