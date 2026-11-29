@@ -370,11 +370,37 @@ function SitePreview(s, { width = 320, page = null, mode = deviceMode(), tpl = n
   return DevicePreview({ src, title: `${s.name}, as visitors see it`, mode, width, aspect, url: s.url || `${org.name} · ${s.name}`, phoneHeight: 760 });
 }
 /** Tell open previews of the sites about a change, so they redraw without reloading. */
+/** @type {ReturnType<typeof setTimeout> | undefined} */
+let thumbsLater;
 function tellPreviews() {
-  for (const f of document.querySelectorAll('iframe')) {
-    if (!/site\.html/.test(f.getAttribute('src') ?? '')) continue;
-    try { f.contentWindow?.postMessage({ type: 'dashi:org', org: structuredClone(org) }, location.origin); } catch { /* not loaded yet: it reads the saved org */ }
-  }
+  const send = (f) => { try { f.contentWindow?.postMessage({ type: 'dashi:org', org: structuredClone(org) }, location.origin); } catch { /* not loaded yet: it reads the saved org */ } };
+  const frames = [...document.querySelectorAll('iframe')].filter((f) => /site\.html/.test(f.getAttribute('src') ?? ''));
+  // The big preview follows at once; the dozen template thumbnails catch up when the change settles,
+  // so a slider drag redraws one site, not thirteen.
+  frames.filter((f) => !f.closest('.lk-tpl')).forEach(send);
+  clearTimeout(thumbsLater);
+  thumbsLater = setTimeout(() => frames.filter((f) => f.closest('.lk-tpl') && f.isConnected).forEach(send), 450);
+}
+
+/**
+ * Template thumbnails are real sites in frames. Loading a dozen at once is
+ * heavy on a small server and a laptop alike, so they load one after another,
+ * the chosen template first, each showing a soft placeholder until it's drawn.
+ */
+function loadInTurn(frames) {
+  const queue = frames.map((f) => { const src = f.getAttribute('src'); f.removeAttribute('src'); return { f, src }; });
+  const next = () => {
+    const item = queue.shift();
+    if (!item || !item.f.isConnected) { if (item) next(); return; }
+    let done = false;
+    const go = () => { if (done) return; done = true; item.f.closest('.lk-tpl-shot')?.classList.remove('waiting'); next(); };
+    item.f.addEventListener('load', go, { once: true });
+    setTimeout(go, 4000); // a slow one doesn't hold up the rest
+    item.f.setAttribute('loading', 'eager');
+    item.f.setAttribute('src', item.src);
+  };
+  // The page puts the thumbnails on screen right after this; start once they're there.
+  setTimeout(() => { for (const { f } of queue) f.closest('.lk-tpl-shot')?.classList.add('waiting'); next(); }, 0);
 }
 
 const visLabel = (v) => ({ public: 'Public', unlisted: 'Unlisted', private: 'Members only' })[v] ?? v;
@@ -506,6 +532,8 @@ function Look(siteId) {
   const controls = h('div', { class: 'lk-controls' }, tplBox, rest);
   // The template renders are real iframes: drawn once, so changing other things never reloads them.
   const tplShots = Object.fromEntries(TEMPLATES.map((t) => [t.id, SitePreview(s, { width: 176, mode: 'desktop', tpl: t.id, aspect: 0.7 })]));
+  const chosen = siteDesign(org.sites[s.id]).template;
+  loadInTurn([chosen, ...TEMPLATES.map((t) => t.id).filter((id) => id !== chosen)].map((id) => tplShots[id]?.querySelector('iframe')).filter(Boolean));
   tplBox.append(
     h('div', { class: 'lk-box-head' }, h('h2', {}, 'Template'), h('span', { class: 'muted small' }, 'How every page is laid out')),
     h('div', { class: 'lk-tpls', role: 'radiogroup', 'aria-label': 'Template' }, COLLECTIONS.map((c) => [
