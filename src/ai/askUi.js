@@ -40,6 +40,7 @@ export function AskClaude({ prompt, purpose = '', plugin, task = 'ask', label = 
   }
   function Card(r, usage) {
     if (r.status === 'held') return h('div', { class: 'ask-card st-held' }, h('b', {}, 'Waiting for review'), h('p', {}, 'The checks flagged this, so it waits for someone who looks after AI here. Nothing has been sent. It’s in AI › Review.'));
+    if (r.status === 'failed') return h('div', { class: 'ask-card st-blocked' }, h('b', {}, 'Claude couldn’t answer'), h('p', {}, r.note ?? 'Try again in a minute.'));
     if (r.status === 'blocked') return h('div', { class: 'ask-card st-blocked' }, h('b', {}, 'Not sent'), h('p', {}, r.findings?.find((f) => f.level === 'block')?.note ?? 'The checks stopped this.'));
     const mocked = String(r.engine ?? '').includes('mocked');
     return h('div', { class: 'ask-card st-answered' },

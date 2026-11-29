@@ -31,5 +31,8 @@
     "globals": "^17.14.0",
     "playwright": "^1.63.0",
     "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.14.0"
   }
 }

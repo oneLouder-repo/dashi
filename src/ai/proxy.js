@@ -162,11 +162,10 @@ export const ENGINES = {
 };
 
 /**
- * Which engine an org's prompts go to. In alpha 0.7 always the mock, even
- * with a key in place: the real Claude engine joins in the Stripe and Claude
- * integration step, behind this same plug.
+ * Which engine an org's prompts go to: the mock, unless the server hands a
+ * real engine in (server/claude.js, once a key resolves).
  */
-export const engineFor = () => ENGINES.mock;
+export const engineFor = (real = null) => real ?? ENGINES.mock;
 
 /* ------------------------------------------------------------------ keys */
 
@@ -211,5 +210,5 @@ export function resolveKey({ platformOn = true, platformKey = false, mode = 'pla
 
 /** How a request's status reads. */
 export const STATUS_LABELS = {
-  answered: 'Answered', held: 'Waiting for review', declined: 'Declined', blocked: 'Not sent',
+  answered: 'Answered', held: 'Waiting for review', declined: 'Declined', blocked: 'Not sent', failed: 'Claude couldn’t answer',
 };
