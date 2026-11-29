@@ -9,6 +9,7 @@ import { loadDoc, saveDoc, session } from '../platform/storage.js';
 import { currentUser } from '../platform/session.js';
 import { uid } from '../core/ops.js';
 import { TOOL_VIEWS } from '../pluginViews/index.js';
+import { aiOn } from '../ai/askUi.js';
 
 /**
  * The page of a plugin installed from a package or made in the plugin
@@ -67,7 +68,7 @@ function toolCtx() {
   const coll = (cid) => (d.collections ?? []).find((c) => c.id === cid) ?? { id: cid, label: cid, fields: [] };
   const canEdit = !session() || session().canEdit;
   const ctx = {
-    id, org, me, canEdit, render,
+    id, org, me, canEdit, render, ai: aiOn(org),
     doc: (name) => docFor({ name }),
     save: (name) => saveDoc(docName({ name }), docFor({ name })),
     records: (cid) => Object.values(docFor(d).collections?.[cid] ?? {}).sort((a, b) => (a.createdAt ?? '').localeCompare(b.createdAt ?? '')),

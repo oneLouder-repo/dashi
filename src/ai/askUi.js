@@ -1,0 +1,54 @@
+import { h } from '../ui/dom.js';
+import { icon } from '../ui/icons.js';
+import { ask } from './ask.js';
+import { costOf } from './proxy.js';
+import { enabledPlugins } from '../plugins.js';
+import { session } from '../platform/storage.js';
+
+/** Can this person ask through the proxy here? Signed in to a hosted org, with the AI plugin on for them. */
+export const aiOn = (org) => !!session() && enabledPlugins(org).some((p) => p.id === 'ai');
+
+/**
+ * "Ask Claude" for any plugin (alpha 0.7, stage 4): one button and one answer
+ * card, so every AI feature in Dashi goes through the same proxy (checked,
+ * recorded, held for review, inside the allowance) and looks the same.
+ *
+ *   AskClaude({ prompt, purpose?, plugin, task?, label?, onAnswer? })
+ *     prompt     the text to send, or a function that returns it when pressed
+ *     onAnswer   (text) => void, for a plugin that wants to use the answer
+ *
+ * The answer is shown as text, never as HTML, and nothing happens with it
+ * unless a person presses something. Until a key is added, a labelled mock answers.
+ *
+ * @param {{ prompt: string | (() => string), purpose?: string | (() => string), plugin: string, task?: string, label?: string, onAnswer?: ((text: string) => void) | null }} p
+ */
+export function AskClaude({ prompt, purpose = '', plugin, task = 'ask', label = 'Ask Claude', onAnswer = null }) {
+  const out = h('div', { class: 'ask-out', 'aria-live': 'polite' });
+  const btn = h('button', { type: 'button', class: 'btn btn-xs ask-btn', onclick: go }, icon('sparkle', 12), label);
+  async function go() {
+    const text = String(typeof prompt === 'function' ? prompt() : prompt ?? '').trim();
+    if (!text) { out.replaceChildren(h('p', { class: 'ask-note' }, 'Write something first.')); return; }
+    btn.disabled = true;
+    out.replaceChildren(h('p', { class: 'ask-note' }, 'Checking on Dashi’s server…'));
+    try {
+      const { request: r, usage } = await ask({ prompt: text, purpose: typeof purpose === 'function' ? purpose() : purpose, plugin, task });
+      out.replaceChildren(Card(r, usage));
+    } catch (e) {
+      out.replaceChildren(h('p', { class: 'ask-note ask-err' }, e.message));
+    }
+    btn.disabled = false;
+  }
+  function Card(r, usage) {
+    if (r.status === 'held') return h('div', { class: 'ask-card st-held' }, h('b', {}, 'Waiting for review'), h('p', {}, 'The checks flagged this, so it waits for someone who looks after AI here. Nothing has been sent. It’s in AI › Review.'));
+    if (r.status === 'blocked') return h('div', { class: 'ask-card st-blocked' }, h('b', {}, 'Not sent'), h('p', {}, r.findings?.find((f) => f.level === 'block')?.note ?? 'The checks stopped this.'));
+    const mocked = String(r.engine ?? '').includes('mocked');
+    return h('div', { class: 'ask-card st-answered' },
+      h('div', { class: 'ask-head' }, h('b', {}, mocked ? 'Claude (mocked)' : 'Made with AI'), mocked && h('span', { class: 'ai-chip' }, 'Mocked'),
+        r.usage?.inTok > 0 && h('small', {}, `≈ ${r.usage.inTok + r.usage.outTok} tokens · US$${costOf(r.usage.inTok, r.usage.outTok).toFixed(4)}`)),
+      h('pre', { class: 'ask-reply' }, r.reply ?? ''),
+      onAnswer && h('button', { type: 'button', class: 'btn btn-xs', onclick: () => onAnswer(r.reply ?? '') }, icon('check', 12), 'Use this'),
+      usage?.level === 'warn' && h('p', { class: 'ask-note' }, usage.why),
+      h('p', { class: 'ask-note' }, 'Read it, check every name and figure, and decide what to keep.'));
+  }
+  return h('div', { class: 'ask' }, btn, out);
+}
