@@ -79,3 +79,4 @@
 .ai-err { color: #c0392b; font-size: 13px; }
 .ai-h2 { margin-top: 18px; }
 .ai-entry .textarea { width: 100%; }
+.ai-notice { display: flex; gap: 6px; align-items: flex-start; }

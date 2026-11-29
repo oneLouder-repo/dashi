@@ -65,6 +65,8 @@ export const config = {
     accountToken: env.POSTMARK_ACCOUNT_TOKEN || '',
   },
   /** Where new support tickets are announced; the platform admin's email if not set. */
+  // The platform's Claude key (alpha 0.7). The platform admin can also save one, sealed, in Platform › AI.
+  ai: { key: env.ANTHROPIC_API_KEY || '' },
   supportEmail: (env.SUPPORT_EMAIL || env.SUPER_ADMIN_EMAIL || 'admin@localhost').toLowerCase(),
   quietMail: env.NODE_ENV === 'test',
   /**

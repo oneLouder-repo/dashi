@@ -13,7 +13,7 @@ import { AI_TOOLS } from '../platform/pluginRegistry.js';
 import { uid } from '../core/ops.js';
 import { checkPrompt, LEVELS } from './literacy.js';
 import { ask, requests as listRequests, review as reviewRequest } from './ask.js';
-import { STATUS_LABELS, REVIEW_DEFAULT, KEEP_DAYS_DEFAULT } from './proxy.js';
+import { STATUS_LABELS, REVIEW_DEFAULT, KEEP_DAYS_DEFAULT, KEY_MODES } from './proxy.js';
 
 /**
  * AI (alpha 0.4, experimental): one home for AI at an organisation, where
@@ -89,7 +89,7 @@ function render() {
 }
 
 function drawSide(view) {
-  const subs = { home: 'AI as a collaborator, people in charge', check: 'Look it over before it goes anywhere', log: n(Object.keys(doc.log).length + (proxy.list?.length ?? 0), 'prompt'), review: waiting().length + proxyHeld().length ? `${n(waiting().length + proxyHeld().length, 'prompt')} waiting` : 'Nothing waiting', tools: n(tools().length, 'tool'), keys: 'Not connected yet', proxy: 'Mocked until a key is added' };
+  const subs = { home: 'AI as a collaborator, people in charge', check: 'Look it over before it goes anywhere', log: n(Object.keys(doc.log).length + (proxy.list?.length ?? 0), 'prompt'), review: waiting().length + proxyHeld().length ? `${n(waiting().length + proxyHeld().length, 'prompt')} waiting` : 'Nothing waiting', tools: n(tools().length, 'tool'), keys: keyState ? keyState.label : 'Platform, turnkey or your own', proxy: 'Mocked until a key is added' };
   side = swapSide(side, SideNav({ label: 'AI', sections: [
     { title: 'AI · experimental', items: TABS.map((t) => ({ label: t.label, sub: subs[t.id], icon: t.icon, href: `#${t.id}`, on: view === t.id, badge: t.id === 'review' && waiting().length + proxyHeld().length ? String(waiting().length + proxyHeld().length) : null })) },
     tools().length > 0 && { title: 'AI tools', items: tools().map((p) => ({ label: p.name, sub: p.short, icon: p.icon ?? 'plug', href: linkTo(p.id) })) },
@@ -167,7 +167,8 @@ function Check() {
   draw();
   return h('div', { class: 'ai-check' },
     h('section', { class: 'panel' }, h('h2', {}, 'Check a prompt before it goes anywhere'), area, purpose,
-      h('p', { class: 'muted small' }, 'Only the safer copy is logged: emails, phone numbers, ID numbers, postal codes and colleagues’ names come out first.')),
+      h('p', { class: 'muted small' }, 'Only the safer copy is logged: emails, phone numbers, ID numbers, postal codes and colleagues’ names come out first.'),
+      h('p', { class: 'muted small ai-notice' }, icon('shield', 13), ' Sent prompts are checked again on Dashi’s server and kept for ', String(doc.settings.keepDays ?? KEEP_DAYS_DEFAULT), ' days. You and the people who review AI here can read them; Dashi’s platform admin can’t. The checks help, but they can miss things: you are still the one who decides what goes in.')),
     h('section', { class: 'panel' }, out),
     h('section', { class: 'panel ai-tipsbox' }, h('h2', {}, 'Good prompts, briefly'),
       h('ol', {},
@@ -217,10 +218,15 @@ function openRequest(r) {
       Answer(r),
       r.reviewer && h('p', { class: 'small' }, `${r.status === 'declined' ? 'Declined' : 'Sent'} by ${r.reviewer}`, r.note ? `: ${r.note}` : ''),
       proxy.canReview && r.status === 'held' && h('label', { class: 'ai-field' }, h('span', {}, 'Review note'), note)),
-    actions: proxy.canReview && r.status === 'held' ? [
-      h('button', { class: 'btn btn-sm', onclick: () => decide('decline') }, 'Decline'),
-      h('button', { class: 'btn btn-sm btn-primary', onclick: () => decide('send') }, icon('check', 14), 'Send it'),
-    ] : [],
+    actions: [
+      r.mine && h('button', { class: 'btn btn-sm btn-ghost', onclick: async () => {
+        try { await askApi('DELETE', `/api/ai/requests/${encodeURIComponent(r.id)}`); proxy.list = (proxy.list ?? []).filter((x) => x.id !== r.id); toast('Deleted'); d.close(); render(); } catch (e) { toast(e.message); }
+      } }, icon('trash', 14), 'Delete my prompt'),
+      ...(proxy.canReview && r.status === 'held' ? [
+        h('button', { class: 'btn btn-sm', onclick: () => decide('decline') }, 'Decline'),
+        h('button', { class: 'btn btn-sm btn-primary', onclick: () => decide('send') }, icon('check', 14), 'Send it'),
+      ] : []),
+    ].filter(Boolean),
   });
 }
 
@@ -294,18 +300,38 @@ function Tools() {
 }
 
 /* ------------------------------------------------------------------ keys */
+let keyState = null;
 function Keys() {
-  return h('div', { class: 'ai-plan' },
-    h('div', { class: 'ai-intro' }, h('h2', {}, 'Connecting an AI provider'),
-      h('p', {}, 'Coming next. A key is a password for an AI service. It will live on Dashi’s server, never in a page or a document people can read, and Dashi will use it on your behalf through the proxy.')),
-    h('div', { class: 'ai-keys' },
-      h('div', { class: 'ai-key' }, icon('sparkle', 20), h('div', {}, h('b', {}, 'Claude (Anthropic)'), h('small', {}, 'First provider. For testing, the platform’s own key; later, each organisation brings its own.')), h('span', { class: 'badge badge-ghost' }, 'Not connected')),
-      h('div', { class: 'ai-key muted' }, icon('plug', 20), h('div', {}, h('b', {}, 'Other providers'), h('small', {}, 'The slot stays open; the checks and log work the same for any of them.')), h('span', { class: 'badge badge-ghost' }, 'Later'))),
-    h('section', { class: 'panel' }, h('h3', {}, 'What the connection will add'),
-      h('ul', { class: 'ai-list' },
-        h('li', {}, 'A monthly spending cap per organisation, and a count of what has been used.'),
-        h('li', {}, 'Who may send prompts, by role, like any plugin.'),
-        h('li', {}, 'A switch to turn it off at once.'))));
+  const box = h('div', { class: 'ai-plan' }, h('p', { class: 'muted' }, 'Loading…'));
+  const draw = (st) => {
+    keyState = st;
+    const key = h('input', { class: 'input input-sm', type: 'password', autocomplete: 'off', spellcheck: 'false', placeholder: 'sk-ant-…', name: 'ai-own-key', 'aria-label': 'Your Claude key' });
+    const put = async (method, body) => { try { draw(await askApi(method, '/api/ai/key', body)); toast('Saved'); } catch (e) { toast(e.message); } };
+    box.replaceChildren(
+      h('div', { class: 'ai-intro' }, h('h2', {}, 'Whose Claude key'),
+        h('p', {}, 'A key is a password for an AI service. Yours lives sealed on Dashi’s server, never in a page or a document, and nobody can read it back, not even here.')),
+      h('div', { class: 'ai-keys' },
+        h('div', { class: 'ai-key' }, icon('sparkle', 20),
+          h('div', {}, h('b', {}, st.label), h('small', {}, KEY_MODES.find((m) => m.id === st.mode)?.about ?? '')),
+          h('span', { class: `badge ${st.key.ok ? 'badge-success' : 'badge-ghost'} badge-soft` }, !st.key.ok ? 'No AI now' : 'Mock answers for now')),
+        (st.key.why || !st.key.ok) && h('p', { class: 'muted small' }, st.key.why),
+        st.hasKey && h('p', { class: 'muted small' }, `A key ending …${st.hint} is in place.`)),
+      st.mayAddOwn && h('form', { class: 'panel', onsubmit: (e) => { e.preventDefault(); if (key.value.trim()) put('PUT', { key: key.value.trim() }); } },
+        h('h3', {}, st.mode === 'own' ? 'Replace your own key' : 'Use your own Claude key'),
+        h('p', { class: 'muted small' }, 'From your Anthropic Console. Set a monthly spend limit there too. Prompts then go on your own bill.'),
+        h('div', { class: 'ai-actions' }, key, h('button', { type: 'submit', class: 'btn btn-sm btn-primary' }, icon('key', 14), 'Save the key'),
+          st.mode === 'own' && h('button', { type: 'button', class: 'btn btn-sm btn-ghost', onclick: () => put('DELETE') }, 'Go back to Dashi’s key'))),
+      h('p', { class: 'muted small' }, 'Questions about your key or allowance go to Dashi’s support. In this alpha a labelled mock answers every prompt; Claude itself is switched on later.'));
+  };
+  if (keyState) draw(keyState);
+  askApi('GET', '/api/ai/settings').then(draw, (e) => box.replaceChildren(h('p', { class: 'ai-err' }, e.message)));
+  return box;
+}
+async function askApi(method, url, body) {
+  const res = await fetch(url, { method, headers: { 'content-type': 'application/json', 'x-toolbox': '1' }, body: body && JSON.stringify(body) });
+  const out = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(out.error ?? `The server said ${res.status}`);
+  return out;
 }
 
 /* ----------------------------------------------------------------- proxy */

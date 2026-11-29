@@ -16,6 +16,7 @@ import { OrgPicker, recentIds } from './orgPicker.js';
 import { orgMatches } from '../platform/orgGroups.js';
 import { Federations } from './federationsAdmin.js';
 import { ClientDrawer, BillingLog } from './clientDrawer.js';
+import { PlatformAi } from './aiAdmin.js';
 
 /**
  * The platform's own site (the root domain): the organisations you can
@@ -123,7 +124,7 @@ async function render() {
   const hash = decodeURIComponent(location.hash.slice(1));
   const clientId = hash.startsWith('client/') ? hash.slice(7) : null;
   const route = clientId ? 'orgs' : hash.startsWith('support') ? 'support' : hash.startsWith('plugins') ? 'plugins' : hash.startsWith('legal') ? 'legal' : hash.startsWith('health') ? 'health'
-    : ['orgs', 'add', 'federations', 'people', 'plans', 'requests', 'site', 'security', 'data', 'email', 'payments', 'activity', 'billing'].includes(hash) ? hash : 'orgs';
+    : ['orgs', 'add', 'federations', 'people', 'plans', 'requests', 'site', 'security', 'data', 'email', 'payments', 'activity', 'billing', 'ai'].includes(hash) ? hash : 'orgs';
   const active = orgs.filter((o) => o.status === 'active').length;
   const stat = (label, value, hint) => h('div', { class: 'stat' }, h('div', { class: 'stat-title' }, label), h('div', { class: 'stat-value' }, value), hint && h('div', { class: 'stat-desc' }, hint));
   const byIdAll = new Map(session.orgs.map((o) => [o.id, o]));
@@ -147,6 +148,7 @@ async function render() {
       { label: 'Email', sub: 'Sending, DNS, the words', icon: 'mail', href: '#email', on: route === 'email' },
       { label: 'Payments', sub: 'Stripe, prices with tax', icon: 'tag', href: '#payments', on: route === 'payments' },
       { label: 'Billing log', sub: 'Every plan and payment change', icon: 'history', href: '#billing', on: route === 'billing' },
+      { label: 'AI and keys', sub: 'The platform key, each client’s key', icon: 'sparkle', href: '#ai', on: route === 'ai' },
       { label: 'Security', sub: 'Two-step, sessions, audit', icon: 'shield', href: '#security', on: route === 'security' },
       { label: 'Activity', sub: 'Who changed what', icon: 'history', href: '#activity', on: route === 'activity' },
       { label: 'Legal', sub: 'Terms, privacy, versions', icon: 'scales', href: '#legal', on: route === 'legal' },
@@ -174,6 +176,7 @@ async function render() {
   sections.email = () => Email({ call });
   sections.payments = () => Payments({ call });
   sections.billing = () => BillingLog({ call, orgs });
+  sections.ai = () => PlatformAi({ call, openClient: (id) => openClient(id) });
   sections.activity = () => Activity({ call });
   sections.legal = () => Legal({ call, sub: hash.split('/')[1] ?? null });
   sections.plans = () => Plans();
