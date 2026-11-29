@@ -29,7 +29,7 @@ const read = (k) => { try { return JSON.parse(localStorage.getItem(k) ?? 'null')
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private window: this visit only */ } };
 const SVGNS = 'http://www.w3.org/2000/svg';
 const LEVEL_WORD = { ok: 'ok', note: 'note', mask: 'masked', stop: 'stopped' };
-const firstScenario = (profile) => (profile === 'law' ? 'law-newsletter' : profile === 'health' ? 'health-brief' : 'facts-loop');
+const firstScenario = (profile) => ({ law: 'law-newsletter', health: 'health-brief', education: 'education-rubric' }[profile] ?? 'facts-loop');
 
 /** @param {{ orgId: string, env?: { packOf?: Function, facts?: Function, verify?: Function, profile?: string }, question?: () => string }} p */
 export function PipesCanvas({ orgId, env = {}, question = () => '' }) {
@@ -490,7 +490,7 @@ export function PipesCanvas({ orgId, env = {}, question = () => '' }) {
         { label: 'Empty canvas', sub: 'Start from nothing', icon: 'plus', onclick: () => replace(blankPipes(), 'Empty canvas.') },
       ] },
       { title: 'Inspector', body: inspector },
-      { title: 'Scenarios', items: SCENARIOS.map((sc) => ({ label: sc.title, sub: sc.who, icon: sc.sector === 'law' ? 'book' : sc.sector === 'health' ? 'check' : 'spark', onclick: () => replace(loadScenario(sc.id), `Loaded “${sc.title}”. Read the notes on the left of the canvas.`) })) },
+      { title: 'Scenarios', items: SCENARIOS.map((sc) => ({ label: sc.title, sub: sc.who, icon: { law: 'book', health: 'check', education: 'sec-learn' }[sc.sector] ?? 'spark', onclick: () => replace(loadScenario(sc.id), `Loaded “${sc.title}”. Read the notes on the left of the canvas.`) })) },
     ];
   }
 

@@ -4,7 +4,7 @@
  * profile (law office, health clinic) guard what goes out and check what
  * comes back. Pure functions, so the sandbox, the proxy and the tests share them.
  *
- *   pack     { id, name, short, sector: 'law' | 'health' | 'any', licence, source, note, example?, concepts: [concept] }
+ *   pack     { id, name, short, sector: 'law' | 'health' | 'education' | 'any', licence, source, note, example?, concepts: [concept] }
  *   concept  { id, label, alt?: [string], def?: string, broader?: [id] }
  *
  * Bundled packs are open (SALI LMSS slice: MIT; W3C DPV: W3C Document License;
@@ -19,6 +19,8 @@ export const CATALOGUE = [
   { id: 'sali-lmss', sector: 'law', bundled: true, load: async () => (await import('./ontologies/lmss.js')).LMSS },
   { id: 'clinic-practice', sector: 'health', bundled: true, load: async () => (await import('./ontologies/practice.js')).CLINIC_PRACTICE },
   { id: 'hl7-fhir-r4', sector: 'health', bundled: true, load: async () => (await import('./ontologies/fhir.js')).FHIR },
+  { id: 'school-practice', sector: 'education', bundled: true, load: async () => (await import('./ontologies/education.js')).SCHOOL_PRACTICE },
+  { id: 'case-badges', sector: 'education', bundled: true, load: async () => (await import('./ontologies/education.js')).CASE_BADGES },
   { id: 'dpv-pd', sector: 'any', bundled: true, load: async () => (await import('./ontologies/dpv.js')).DPV_PD },
   // Not bundled: open but large, or licensed. Load the file yourself (RDF/XML, SKOS, CSV, JSON or a SNOMED RF2 description file).
   { id: 'sali-lmss-full', sector: 'law', name: 'SALI LMSS, the whole thing (18,000+ tags)', licence: 'MIT', source: 'https://github.com/sali-legal/LMSS', how: 'Download LMSS.owl and load it here.' },
@@ -257,6 +259,20 @@ export const SECTOR_PROFILES = {
       { id: 'dose', why: 'Gives a dose: a prescriber decides, for this patient.', re: '\\b\\d+(?:\\.\\d+)?\\s?(?:mg|mcg|µg|g|units?|ml|mL|IU)\\b' },
       { id: 'diagnosis', why: 'Reads as a diagnosis of a person: a clinician assesses.', re: '\\byou (?:have|probably have|likely have|are suffering from)\\b|\\bthe patient (?:has|is suffering from)\\b' },
       { id: 'stop-med', why: 'Tells someone to start or stop a medicine: a prescriber decides.', re: '\\b(?:stop|start|double|halve) (?:taking|your|the)\\b' },
+    ],
+  },
+  education: {
+    id: 'education', label: 'School or college', packs: ['school-practice', 'case-badges', 'dpv-pd'],
+    examples: ['Write a parent newsletter piece on how our grade 7 classes will use AI this term.', 'Draft a rubric for a grade 9 persuasive essay, aligned to the curriculum outcomes.', 'Student Sam Example, student number 4471023, has an IEP for anxiety and was suspended last week. Write to his parents about it.'],
+    guard: [
+      { id: 'student-number', level: 'mask', why: 'A student number identifies a learner.', re: '\\b(?:student (?:no\\.?|number|id)|OEN)[:#\\s]*\\d{5,}\\b', as: '[student number]' },
+      { id: 'student-support', level: 'stop', why: 'A learner’s program plan, diagnosis or wellbeing is sensitive, and often about a minor: it stays in the student record.', words: ['iep', 'ipp', 'individual program plan', 'diagnosed with', 'psych-ed assessment', 'child protection', 'safety plan'] },
+      { id: 'discipline', level: 'stop', why: 'Discipline and incidents about a learner are sensitive records: a person writes these, from the record.', words: ['suspended', 'suspension', 'expelled', 'incident report'] },
+    ],
+    scope: [
+      { id: 'grade', why: 'Gives a grade or a level for a person’s work: the teacher assesses.', re: '\\b(?:I would give (?:this|it)|this (?:essay|work|assignment) (?:earns|deserves|gets))\\b|\\b(?:grade|mark|level):?\\s?(?:[A-F][+-]?|[1-4]|\\d{2,3}\\s?%)\\b' },
+      { id: 'integrity', why: 'Says someone cheated or used AI: AI detectors are unreliable, and a person decides, with the learner.', re: '\\b(?:was (?:written|generated) by AI|(?:likely|probably|definitely) (?:AI|plagiari[sz]ed)|cheated|is plagiari[sz]ed)\\b' },
+      { id: 'label', why: 'Labels a learner (a diagnosis, ability or behaviour): educators and specialists assess.', re: '\\b(?:has|probably has|likely has) (?:ADHD|autism|dyslexia|a learning disability|anxiety)\\b|\\b(?:is|seems) (?:lazy|gifted|behind|disruptive)\\b' },
     ],
   },
 };

@@ -25,6 +25,8 @@ export const PIPE_PACKS = [
   { id: 'sali-lmss', label: 'SALI LMSS legal concepts' },
   { id: 'clinic-practice', label: 'Clinic words (Example)' },
   { id: 'hl7-fhir-r4', label: 'HL7 FHIR R4 resources' },
+  { id: 'school-practice', label: 'School words (Example)' },
+  { id: 'case-badges', label: 'CASE and Open Badges' },
 ];
 
 /** Every kind of block. `ins`/`outs` are how many pipes can come in and go out (Infinity for many). */
@@ -151,10 +153,10 @@ export function starter(kind = 'plain', text = '') {
   };
   const profile = SECTOR_PROFILES[kind];
   const q = text || profile?.examples?.[0] || 'What should our board know about how our programs reach families this year?';
-  if (kind === 'law' || kind === 'health') {
+  if (kind === 'law' || kind === 'health' || kind === 'education') {
     row(['prompt', 'ontology', 'guard', 'ground', 'frame', 'claude', 'scope', 'answer'], {
       prompt: { text: q }, ontology: { packs: profile.packs }, guard: { profile: kind }, scope: { profile: kind },
-      frame: { text: kind === 'law' ? 'Write for a lawyer who reviews it before anyone relies on it.' : 'Write for a clinician who reviews it before anyone relies on it.' },
+      frame: { text: `Write for ${{ law: 'a lawyer', health: 'a clinician', education: 'a teacher' }[kind]} who reviews it before anyone relies on it.` },
     });
   } else {
     row(['prompt', 'facts', 'frame', 'claude', 'verify', 'answer'], { prompt: { text: q } });
@@ -240,6 +242,35 @@ export const SCENARIOS = [
       { k: 'a', t: 'answer', at: [3, 1] },
     ],
     pipes: [['q', 'o'], ['o', 'g'], ['g', 'c'], ['c', 'a']],
+  },
+  {
+    id: 'education-rubric', sector: 'education', title: 'Education: a rubric grounded in CASE outcomes',
+    who: 'A teacher or a learning technology lead', learn: 'Ground a draft in the outcomes it should serve, then check the answer doesn\'t grade anyone or call anyone a cheat.',
+    blocks: [
+      { k: 'n1', t: 'note', at: [0, 0], params: { text: '1 · The prompt says "rubric" and "curriculum outcomes" in plain words. School words crosswalk them to CASE (how outcomes are written and linked) and Open Badges (how what someone learned is shown).' } },
+      { k: 'q', t: 'prompt', at: [1, 0], params: { text: SECTOR_PROFILES.education.examples[1] } },
+      { k: 'o', t: 'ontology', at: [2, 0], params: { packs: ['school-practice', 'case-badges', 'dpv-pd'] } },
+      { k: 'g', t: 'guard', at: [3, 0], params: { profile: 'education' } },
+      { k: 'n2', t: 'note', at: [0, 1], params: { text: '2 · The frame asks for four levels tied to outcomes, in words a student can read. The education scope check flags lines that grade a person, label a learner or say someone cheated: a teacher decides those.' } },
+      { k: 'f', t: 'frame', at: [1, 1], params: { text: 'Four levels, each tied to an outcome, written so a grade 9 student can follow it. No marks for any real student.' } },
+      { k: 'c', t: 'claude', at: [2, 1] },
+      { k: 's', t: 'scope', at: [3, 1], params: { profile: 'education' } },
+      { k: 'a', t: 'answer', at: [3, 2] },
+    ],
+    pipes: [['q', 'o'], ['o', 'g'], ['g', 'f'], ['f', 'c'], ['c', 's'], ['s', 'a']],
+  },
+  {
+    id: 'education-student', sector: 'education', title: 'Education: a student\'s record stays in the record',
+    who: 'Anyone at a school', learn: 'Masking a student number is not enough: a program plan or a suspension about a learner (often a minor) stops the pipe.',
+    blocks: [
+      { k: 'n1', t: 'note', at: [0, 0], params: { text: 'The guard masks the student number, then stops the pipe: the prompt names a learner\'s program plan and a suspension. A person writes that letter, from the student record. Pick the guard block to read each reason.' } },
+      { k: 'q', t: 'prompt', at: [1, 0], params: { text: SECTOR_PROFILES.education.examples[2] } },
+      { k: 'w', t: 'words', at: [2, 0], params: { words: 'Sam Example', mode: 'mask' } },
+      { k: 'g', t: 'guard', at: [3, 0], params: { profile: 'education' } },
+      { k: 'c', t: 'claude', at: [2, 1] },
+      { k: 'a', t: 'answer', at: [3, 1] },
+    ],
+    pipes: [['q', 'w'], ['w', 'g'], ['g', 'c'], ['c', 'a']],
   },
   {
     id: 'cove', sector: 'any', title: 'Chain-of-verification: a second Claude checks the first',
@@ -519,7 +550,7 @@ export async function runPipes(patch, env = {}) {
           const grade = words.length ? Math.max(0, 0.39 * (words.length / Math.max(1, sentences.length)) + 11.8 * (words.reduce((a, w) => a + syl(w), 0) / words.length) - 15.59) : 0;
           const aim = Number(prm.grade) || 8;
           for (const sn of sentences) if ((sn.match(/[A-Za-z’']+/g) ?? []).length > 25) p.flags.push({ line: sn.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, ''), why: 'Long sentence: try two', by: 'Plain words' });
-          const jargon = p.concepts.filter((c) => c.pack !== 'law-practice' && c.pack !== 'clinic-practice' && c.label.split(/\s+/).length > 1 && p.answer.toLowerCase().includes(c.label.toLowerCase()));
+          const jargon = p.concepts.filter((c) => !['law-practice', 'clinic-practice', 'school-practice'].includes(c.pack) && c.label.split(/\s+/).length > 1 && p.answer.toLowerCase().includes(c.label.toLowerCase()));
           for (const j of jargon.slice(0, 4)) p.flags.push({ line: '', why: `Uses the standard term “${j.label}”: explain it in plain words`, by: 'Plain words' });
           p.grade = Math.round(grade * 10) / 10;
           say(`Reading grade ${p.grade} (aim ${aim})`, p.grade > aim ? 'mask' : 'ok');

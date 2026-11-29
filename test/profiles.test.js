@@ -128,3 +128,37 @@ test('an org’s own rule beside a profile’s rule shows once when its words ar
   assert.deepEqual(r.findings.filter((f) => f.id.startsWith('policy-')).map((f) => f.id), ['policy-pk']);
   assert.ok(!r.findings[0].note.includes('..'), 'no double full stop');
 });
+
+// Stage 4: education.
+import { EDUCATION } from '../src/ai/profiles.js';
+import { SECTOR_PROFILES, sectorGuard, scopeCheck } from '../src/ai/ontology.js';
+
+test('the education pack fits the tools, speaks CASE and Open Badges, and stops student records', async () => {
+  assert.ok(PACKS.includes(EDUCATION) && !EDUCATION.soon);
+  assert.equal(packAllowed(EDUCATION, 'standard'), true);
+  for (const it of EDUCATION.items) for (const f of fieldsOf(it.doc, it.collection)) {
+    if (f.options && it.value[f.id]) assert.ok(f.options.includes(it.value[f.id]), `${it.key}: ${f.id}`);
+  }
+  for (const v of EDUCATION.vocabularies) {
+    const entry = CATALOGUE.find((c) => c.id === v);
+    assert.ok(entry && VOCAB_NAMES[v], v);
+    if (entry.bundled) assert.ok((await entry.load()).concepts.length > 10, `${v} loads`);
+  }
+  const rules = policyRules(installPlan({}, EDUCATION).docs['plugin/ai-policy']);
+  const hit = (t) => policyHits(t, rules).map((r) => r.level).sort();
+  assert.deepEqual(hit('Write to the family: he was suspended and has an IEP'), ['block', 'block']);
+  assert.deepEqual(hit('Was this written by AI? Here is the essay.'), ['block']);
+  assert.deepEqual(hit('Write a letter to parents about the field trip'), ['stop']);
+  assert.deepEqual(hit('Draft a lesson plan on fractions for grade 5'), []);
+});
+
+test('the education guard masks student numbers and stops program plans; the scope check flags grades and cheating', () => {
+  const prof = SECTOR_PROFILES.education;
+  const g = sectorGuard(prof.examples[2], prof);
+  assert.ok(!g.safer.includes('4471023'), 'student number masked');
+  assert.ok(g.hits.some((x) => x.level === 'stop' && x.id === 'student-support'));
+  assert.ok(g.hits.some((x) => x.id === 'discipline'));
+  assert.equal(sectorGuard(prof.examples[0], prof).hits.filter((x) => x.level === 'stop').length, 0);
+  const flags = scopeCheck('This essay deserves a B+.\nIt was probably plagiarised.\nThe argument is clear.', prof).filter((l) => l.flags.length);
+  assert.equal(flags.length, 2);
+});

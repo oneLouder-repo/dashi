@@ -4,6 +4,13 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 
 
+## Unreleased: Education profile
+
+- **Education** pack on AI › Profiles (Organization plan and up, Example): student records, program plans, discipline and "did they cheat?" never sent; grading and letters to families held for a person; lesson plans, rubrics and newsletters fine. 3 principles, 8 use rules, 3 starter prompts (rubric tied to outcomes, lesson plan with adaptations, parent newsletter), 3 register entries.
+- Two new bundled vocabularies: school words (Example) and the core terms of 1EdTech CASE and Open Badges 3.0, with crosswalks between them.
+- NS AI Lab: an education sector profile (masks student numbers, stops program plans and discipline; the scope check flags grades, labels and cheating claims), and two Pipes scenarios: a rubric grounded in CASE outcomes, and a student record that stays in the record.
+- New Example test org: Driftwood Regional Centre for Education (made up), a small school board office with the education profile.
+
 ## Unreleased: Law office and Healthcare network profiles
 
 - Two sector packs on the AI › Profiles shelf (Organization plan and up, Example): **Law office** (privilege, trust records and legal advice to the public never sent; client matters, limitation dates and research held for a person; plain-language guides and clause spotting fine) and **Healthcare network** (patient details, doses, diagnoses and mental health about a person never sent; lab results and letter templates held; handouts and outreach planning fine). Each adds 3 principles, 8 use rules, 3 starter prompts and 3 register entries, and names the vocabularies it speaks (SALI LMSS, CUAD, LegalRuleML; FHIR, LOINC, ICD-10-CA and SNOMED CT with your own licence).

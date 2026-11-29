@@ -171,6 +171,7 @@ const tool = (key, name, vendor, dataHome, status) => ({ key, doc: R, collection
 /** What people call the vocabularies a pack speaks (ids from src/ai/ontology.js CATALOGUE). */
 export const VOCAB_NAMES = {
   'dpv-pd': 'W3C DPV (personal data)', 'law-practice': 'Law office words', 'sali-lmss': 'SALI LMSS', cuad: 'CUAD clause types', legalruleml: 'LegalRuleML',
+  'school-practice': 'School words', 'case-badges': 'CASE and Open Badges',
   'clinic-practice': 'Clinic words', 'hl7-fhir-r4': 'HL7 FHIR R4', loinc: 'LOINC', 'icd-10-ca': 'ICD-10-CA (your licence)', 'snomed-ct': 'SNOMED CT (your licence)',
 };
 
@@ -249,12 +250,49 @@ export const HEALTH = {
   ],
 };
 
+/**
+ * Education: a school board, a school or a small college. Built from the
+ * school practice words and the CASE and Open Badges terms, tried on
+ * Driftwood Regional Centre for Education (Example). Not privacy-law
+ * advice: the org's privacy officer and the province's rules come first.
+ */
+export const EDUCATION = {
+  id: 'education', version: '1.0', name: 'Education', sector: 'Education', example: true, plans: SECTOR_PLANS,
+  summary: 'For a school board, a school or a college: student records, program plans and discipline never sent, grades and integrity decided by teachers, parent letters held for a person, plus starter prompts for lesson plans, rubrics tied to outcomes and parent newsletters.',
+  licence: 'Example, written for Dashi (CC BY 4.0); your province’s privacy rules come first',
+  sources: [
+    { label: '1EdTech CASE', url: 'https://www.1edtech.org/standards/case' },
+    { label: '1EdTech Open Badges 3.0', url: 'https://www.1edtech.org/standards/open-badges' },
+    { label: 'W3C DPV', url: 'https://w3id.org/dpv' },
+  ],
+  vocabularies: ['school-practice', 'case-badges', 'dpv-pd'],
+  items: [
+    principle('principle-teacher', 'A teacher decides', 'AI can draft lessons, rubrics and letters. Grades, integrity decisions and anything about one learner are decided by educators, with the learner and their family.', 'Learners deserve to be judged by people who know them.'),
+    principle('principle-records', 'Student information stays in the record', 'No student’s name, number, program plan, health or discipline goes into an AI tool outside the student information system.', 'Many of our learners are minors, and their families trust us with this.'),
+    principle('principle-learn', 'Teach AI, don’t hide it', 'We teach students and staff how AI works, when it helps and where it goes wrong, and we say when AI helped make something we hand out.', 'AI literacy is part of being ready for what comes next.'),
+    rule('rule-student-record', 'Anything about a particular student', 'Red: not here', 'Never. It stays in the student information system.', ['student number', 'student id', 'report card for', 'cumulative file', 'transcript for']),
+    rule('rule-support', 'Program plans, diagnoses and wellbeing about a learner', 'Red: not here', 'Never about a learner. General, public information for staff learning is fine.', ['iep', 'ipp', 'individual program plan', 'psych-ed assessment', 'child protection', 'safety plan for']),
+    rule('rule-discipline', 'Discipline and incidents about a learner', 'Red: not here', 'A person writes these, from the record.', ['suspended', 'suspension', 'expelled', 'incident report']),
+    rule('rule-grading', 'Grading or ranking students’ work', 'Amber: with care', 'Take names out first. AI may suggest feedback against a rubric; the teacher decides every grade.', ['grade this', 'mark this', 'grade these essays', 'rank the students'], ['De-identified work']),
+    rule('rule-integrity', 'Deciding whether a student cheated or used AI', 'Red: not here', 'AI detectors are unreliable. A person decides, with the student, from the work and a conversation.', ['did this student cheat', 'was this written by ai', 'ai detector', 'is this plagiarised']),
+    rule('rule-parents', 'Letters and messages to families', 'Amber: with care', 'Placeholders, not names. A teacher or principal reads it before it goes.', ['letter to parents', 'email to parents', 'message to families'], ['Placeholders']),
+    rule('rule-lessons', 'Lesson plans, unit plans and rubrics tied to outcomes', 'Green: go ahead', 'A teacher checks it against the curriculum before using it.', [], ['Public information']),
+    rule('rule-newsletters', 'Newsletters, posters and plain-language notices', 'Green: go ahead', 'Someone reads it before it goes out, and we say AI helped.', [], ['Public information']),
+    prompt('prompt-rubric', 'Rubric tied to curriculum outcomes', 'Draft', 'Draft a four-level rubric for [assignment, such as a grade 9 persuasive essay]. Tie each criterion to one of these curriculum outcomes and write each level so a student can follow it:\n\n[paste the public outcome statements]', 'Public data only'),
+    prompt('prompt-lesson', 'Lesson plan with adaptations', 'Draft', 'Plan a [length] lesson on [topic] for [grade]. Include the outcome it serves, a hook, the main activity, a quick check for understanding, and two adaptations for learners who need more support or more challenge. No student names.', 'No data: general use'),
+    prompt('prompt-newsletter', 'Parent newsletter piece', 'Plain language', 'Write a short, warm newsletter piece for families about [topic, such as how our classes will use AI this term]. Plain language, grade 6 reading level, what it means for their child, and who to contact with questions. End with a note that AI helped draft it.', 'Public data only'),
+    tool('tool-claude', 'Claude, through Dashi', 'Anthropic', 'United States', 'Approved'),
+    tool('tool-lms-ai', 'The AI built into our learning management system', '', 'Not sure', 'Not approved'),
+    tool('tool-detector', 'AI writing detectors', '', 'Not sure', 'Not approved'),
+  ],
+};
+
 /** The shelf. Packs still to come show as coming, so orgs know what's ahead. */
 export const PACKS = [
   BLANK,
   LAW,
   HEALTH,
-  { id: 'education', name: 'Education', sector: 'Education', soon: true, plans: SECTOR_PLANS, summary: 'Student records, minors, assessment, academic integrity. CASE and Open Badges.' },
+  EDUCATION,
   { id: 'nonprofit', name: 'Non-profit and charity', sector: 'Community', soon: true, plans: SECTOR_PLANS, summary: 'Donor data, beneficiary stories, funder reporting.' },
   { id: 'municipal', name: 'Municipal and local government', sector: 'Public', soon: true, plans: SECTOR_PLANS, summary: 'Citizen records, access requests, procurement, council minutes, algorithmic impact.' },
   { id: 'indigenous', name: 'Indigenous-led organisations', sector: 'Community', soon: true, plans: SECTOR_PLANS, summary: 'OCAP and CARE first; community-held knowledge never sent. Co-designed with communities, not a template.' },
