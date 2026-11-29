@@ -124,3 +124,26 @@
 .ai-flags { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .ai-flags li { padding: 8px 10px; border: 1px solid var(--line-soft); border-radius: 8px; }
 .ai-digest ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; }
+
+/* Graph health (stage 5) */
+.ai-health { display: grid; gap: 10px; }
+.ai-health-top { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border: 1px solid var(--line-soft); border-radius: 12px; background: var(--panel); box-shadow: inset -4px 0 0 var(--hb, #2a8c5a); }
+.ai-health-top.is-fair { --hb: #c98a12; } .ai-health-top.is-poor { --hb: #c0392b; }
+.ai-health-top p { margin: 2px 0 0; }
+.ai-health-score { display: flex; flex-direction: column; align-items: center; min-width: 64px; }
+.ai-health-score strong { font-size: 30px; line-height: 1; color: var(--hb, #2a8c5a); }
+.ai-health-score span { font-size: 11px; color: var(--muted); }
+.ai-health-checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+.ai-health-check { display: grid; grid-template-rows: auto 6px auto; gap: 6px; text-align: left; padding: 10px 12px; border: 1px solid var(--line-soft); border-radius: 10px; background: var(--panel); color: var(--ink); cursor: pointer; }
+.ai-health-check:disabled { cursor: default; opacity: .85; }
+.ai-health-check:not(:disabled):hover { border-color: color-mix(in oklab, var(--color-primary) 40%, var(--line)); }
+.ai-health-label { display: flex; flex-direction: column; gap: 2px; }
+.ai-health-label small { font-size: 11.5px; line-height: 1.35; }
+.ai-health-bar { display: block; height: 6px; border-radius: 3px; background: var(--line-soft); overflow: hidden; }
+.ai-health-bar i { display: block; height: 100%; background: var(--color-primary); }
+.ai-health-n { font-size: 12px; color: var(--muted); }
+.ai-health-fixes { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 13px; }
+.ai-health-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.ai-health-list li { padding-bottom: 8px; border-bottom: 1px solid var(--line-soft); }
+.ai-health-list p { margin: 2px 0 0; }
+.ai-health-list .ai-chip { margin-left: 6px; }
