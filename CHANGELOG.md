@@ -4,6 +4,14 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 
 
+## Unreleased: podcast station show and episode pages refreshed
+
+- A show's public page (`site.html?show=…`): a calmer hero (cover, words, two actions, and RSS, download, share and listen-on as a quiet row of links instead of a stack of full-width buttons), the facts between hairlines, then the archive.
+- Seasons: an index down the side, newest first, each with its years and episode count; the season showing wears the colour bar on its right edge. On a phone it becomes a strip that scrolls sideways. The season and the newest/oldest order sit in the address (`&season=14&order=oldest`), so links and reloads keep them. Play a whole season; search the show across every season.
+- Episode rows: the episode number large and light, title, date and length, Dashi chips for topics (bar on the right), a play button. Descriptions that only repeat the show, season and title are left out.
+- An episode's page: eyebrow with season and episode, large title, date and length in words, Play episode and Play on from here; show notes beside who is in it, topics and the series; earlier and next episodes; more from its season.
+- The station's own archive (seasons layout) uses the same season index. Styles in `station.css`, which follow the Nordic tokens on a Nordic site and the app's own on a Classic one.
+
 ## Unreleased: AI governance, stage 1 (sector profiles)
 
 - AI › Profiles: a shelf of sector profile packs. A pack installs principles and use rules into AI Policy Studio (the Claude proxy enforces its red and amber rules straight away), tools into the AI Use Register and starter prompts into Prompt Commons, signed off by the org admin.
