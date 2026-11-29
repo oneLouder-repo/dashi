@@ -77,6 +77,23 @@ export const SECTOR_ORGS = [
       ],
     },
   },
+  {
+    id: 'org-saltbox', slug: 'saltbox-hardware', name: 'Saltbox Hardware and Supply', plan: 'standard', sector: 'business', profile: 'small-business', people: 7, color: '#c4622d', motif: 'house',
+    about: 'A family hardware store and lumber yard on Main Street in Kestrel Bay (made up): seven staff, a contractor desk, deliveries across the county, and an owner trying AI for posts, quotes and the books.',
+    titles: ['Owner', 'Store Manager', 'Bookkeeper', 'Sales Associate', 'Yard Lead', 'Delivery Driver', 'Paint Desk Lead'],
+    policy: {
+      principles: [
+        principle('p-customers', 'Customers first', 'We use AI to serve customers better, never to sell them something they don’t need.'),
+        principle('p-owner-signs', 'The owner signs the money', 'Every price, quote and tax number is checked by a person before it goes out.'),
+        principle('p-crew', 'Look after the crew', 'Staff details stay in the office files, and nobody is judged by an AI.'),
+      ],
+      rules: [
+        rule('r-contractor', 'Contractor account balances and credit limits', 'Red: not here', 'Never. They stay in the point-of-sale system.', ['contractor account', 'credit limit', 'account balance for', 'overdue account']),
+        rule('r-supplier-prices', 'Supplier price lists and our costs', 'Amber: with care', 'Our totals are fine; never paste a supplier’s confidential price list.', ['supplier price list', 'our cost on', 'wholesale price'], ['Totals']),
+        rule('r-tips', 'Project tips and how-to posts', 'Green: go ahead', 'A staff member checks safety advice before it’s posted.', [], ['Public information']),
+      ],
+    },
+  },
 ];
 
 /** One sector org's documents: the shared generator for the bulk, then shaped into a small office or clinic. */

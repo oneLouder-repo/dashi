@@ -25,6 +25,7 @@ test('the small business, non-profit and municipal packs are on the shelf and fi
   }
   assert.ok(!PACKS.some((p) => p.id === 'indigenous'), 'the Indigenous-led pack is left for co-design on its own terms');
   assert.equal(PACKS.find((p) => p.id === 'codesign').plans, 'all');
+  assert.ok(PACKS.find((p) => p.id === 'codesign').placeholder, 'the co-designed kit is a placeholder for now');
 });
 
 test('crosswalks from the small business words land on FIBO concepts', async () => {

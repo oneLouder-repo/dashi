@@ -405,7 +405,8 @@ export const PACKS = [
   NONPROFIT,
   MUNICIPAL,
   SMALL_BUSINESS,
-  { id: 'codesign', name: 'Starter kits, co-designed', sector: 'Community', soon: true, plans: 'all', summary: 'Kits written with equity-seeking groups, paid for their time and owned by them. Each names the group that made it and is signed off by them.' },
+  // A placeholder (d, 2026-11-29): no group or timeline yet; the co-design process is written up, and waits.
+  { id: 'codesign', name: 'Starter kits, co-designed', sector: 'Community', soon: true, placeholder: true, plans: 'all', summary: 'A placeholder for kits written with equity-seeking groups, paid for their time and owned by them. Each will name the group that made it and be signed off by them. Nothing is planned yet.' },
 ];
 
 /**

@@ -16,6 +16,7 @@
  *   tidemark-law.<base>    Tidemark Law (made up): a six-person law office, for the law NS AI profile; see sectorOrgs.js
  *   fernhill-health.<base> Fernhill Community Health Clinic (made up): a nine-person clinic, for the health profile
  *   driftwood-rce.<base>   Driftwood Regional Centre for Education (made up): a small school board office, for the education profile
+ *   saltbox-hardware.<base> Saltbox Hardware and Supply (made up): a small hardware store, for the small business (FIBO) profile
  *
  * Each builder is a pure function of public sources, so the server seeds
  * the same documents every time. See docs/INTAKE.md for turning this into

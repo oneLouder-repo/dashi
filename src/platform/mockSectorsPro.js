@@ -1,7 +1,7 @@
 /**
  * Three professional sectors for the NS AI sector profiles (d, 2026-11-29):
  * a small law office, a small community health clinic and (stage 4) a small
- * regional school board office. Everything here
+ * regional school board office, and (stage 8) a small hardware store. Everything here
  * is made up: the firms, the people, the findings and the titles. They
  * exist so the law and health ontologies and guards in the NS AI sandbox
  * have a realistic place to be tried. Nothing here is legal or medical advice.
@@ -97,5 +97,34 @@ export const PRO_SECTORS = {
     docs: ['Student services handbook', 'Privacy policy', 'AI use guidelines (draft)', 'Family engagement plan'],
     files: ['Rubric template', 'Lesson plan template', 'Family newsletter template', 'Program plan template', 'Privacy breach checklist', 'AI literacy unit outline'],
     folders: ['Curriculum', 'Student services', 'Policies', 'Family resources'],
+  },
+  business: {
+    ...common,
+    mission: 'The tools, the know-how and a friendly word for every project in Kestrel Bay.',
+    vision: 'A main street where people can get what they need, close to home.',
+    values: 'Know our customers · Fair prices · Local first · Look after the crew',
+    titles: ['Owner', 'Store Manager', 'Bookkeeper', 'Sales Associate', 'Yard Lead', 'Delivery Driver', 'Paint Desk Lead'],
+    teams: [['Store', '#c4622d'], ['Yard and delivery', '#1d7a46'], ['Office', '#59607a']],
+    actors: [['Customers', 'community'], ['Contractors', 'community'], ['Wholesale co-op', 'resource'], ['Local suppliers', 'resource'], ['Credit union', 'resource'], ['Accountant', 'ally'], ['Chamber of commerce', 'ally'], ['Town business licensing', 'gatekeeper'], ['CRA', 'gatekeeper'], ['Big-box stores', 'other'], ['Online marketplaces', 'other'], ['Community groups', 'ally']],
+    tags: ['inventory', 'pricing', 'cash flow', 'HST', 'payroll', 'suppliers', 'contractor accounts', 'social posts', 'customer privacy', 'workplace safety', 'financing', 'seasonal sales'],
+    facets: { Area: ['store', 'yard', 'office', 'online'], Season: ['spring', 'summer', 'fall', 'winter'], Use: ['customers', 'staff', 'suppliers', 'internal'] },
+    topic: ['spring paint sale', 'contractor accounts', 'a slow January', 'pricing against the big-box store', 'safe ladder use', 'a line of credit for winter stock'],
+    place: ['Kestrel Bay', 'the county', 'Main Street'],
+    finding: ['contractor accounts make up a third of sales', 'a monthly cash-flow check catches slow months early', 'posts with a staff tip get twice the replies', 'most returns come from paint colour mix-ups'],
+    why: ['it is the supplier terms we work from', 'it explains the HST rule in plain words', 'it is the safety guide we train on'],
+    journals: ['Main Street Retail Notes', 'Hardware Trade Monthly', 'Small Business Quarterly'],
+    publishers: ['Saltbox Hardware and Supply', 'Kestrel Bay Chamber of Commerce (made up)', 'Main Street Press'],
+    refTitles: ['Cash flow for small shops', 'Pricing against the big box', 'Contractor accounts that pay on time', 'Social posts that sell', 'Safe yard practices', 'Inventory without the guesswork', 'HST for small retailers', 'Hiring your first manager', 'Customer privacy at the till', 'Winter stock and credit'],
+    objectives: [
+      { title: 'A steady year', measures: [['Months with positive cash flow', 'months', 12, 7, 9], ['Days of stock on hand', 'days', 60, 95, 74]], goals: ['A cash-flow check every month', 'A line of credit in place before winter'] },
+      { title: 'Customers come back', measures: [['Repeat customers', '%', 60, 41, 52], ['Contractor accounts paid on time', '%', 95, 70, 84]], goals: ['A contractor desk with a named person', 'Weekly tips on our social pages'] },
+      { title: 'A safe, trained crew', measures: [['Staff with safety training up to date', '%', 100, 60, 86]], goals: ['Yearly safety training for everyone', 'A plain-language customer privacy notice at the till'] },
+    ],
+    tasks: ['Spring sale planning', 'Monthly cash-flow check', 'Contractor account review', 'Safety training', 'Stock count', 'HST filing with the accountant', 'Social posts for the week', 'Supplier price review', 'Line of credit renewal', 'Year-end with the accountant'],
+    shows: [['Saltbox Shop Talk', 'Tips from the Saltbox crew on projects big and small.']],
+    episodes: ['Picking the right paint', 'Deck season, done right', 'Winterize your home', 'Tool care basics', 'Ask the yard crew'],
+    docs: ['Staff handbook', 'Customer privacy notice', 'AI use guidelines (draft)', 'Supplier terms summary'],
+    files: ['Quote template', 'Contractor account form', 'Monthly cash-flow sheet', 'Safety checklist', 'Social post calendar', 'Returns policy'],
+    folders: ['Store', 'Office', 'Safety', 'Marketing'],
   },
 };
