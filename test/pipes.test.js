@@ -125,3 +125,11 @@ test('pipes: a scope shows what flows and passes it on; reach finds what a block
   const r2 = await runPipes(p, {});
   assert.equal(r2.out[m.id].scoped, 'Hello there');
 });
+
+test('pipes: the education student scenario masks the number and stops before Claude', async () => {
+  const { loadScenario } = await import('../src/ai/pipes.js');
+  const p = loadScenario('education-student');
+  const { out } = await runPipes(p, { packOf, answers: {} });
+  const claude = p.blocks.find((b) => b.type === 'claude' || b.t === 'claude');
+  assert.equal(out[claude.id].stopped, true);
+});

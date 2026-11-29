@@ -97,11 +97,11 @@ test('the picture places prompt and answer concepts with their branches', async 
   assert.deepEqual(ontologyPicture(fhir, [], []), { nodes: [], edges: [] });
 });
 
-test('the law office and the clinic are made-up client orgs with their profile and an enforced AI policy', () => {
+test('the law office, the clinic and the school board are made-up client orgs with their profile and an enforced AI policy', () => {
   for (const c of SECTOR_CLIENTS) {
     assert.ok(CLIENT_ORGS.some((o) => o.id === c.id));
     const { docs } = c.bundle();
-    assert.ok(['law', 'health'].includes(docs.org.aiProfile));
+    assert.ok(['law', 'health', 'education'].includes(docs.org.aiProfile));
     assert.ok(docs.org.plugins.ai && docs.org.plugins.rhizome);
     assert.match(docs.org.description, /made up/);
     assert.ok(Object.values(docs.org.staff).every((s) => s.email.endsWith('.example')));

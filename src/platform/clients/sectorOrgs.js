@@ -1,11 +1,13 @@
 /**
- * Two small professional orgs for trying the NS AI sector profiles
+ * Three small professional orgs for trying the NS AI sector profiles
  * (d, 2026-11-29). Both are made up, in the made-up town of Kestrel Bay:
  *
  *   tidemark-law     Tidemark Law: a six-person general practice (wills and estates,
  *                    real estate, family, non-profits and small business). Law profile.
  *   fernhill-health  Fernhill Community Health Clinic: a nine-person team-care clinic
  *                    (primary care, diabetes, mental health, outreach). Health profile.
+ *   driftwood-rce    Driftwood Regional Centre for Education: a small regional school board
+ *                    office (eight schools, primary to grade 12). Education profile (stage 4).
  *
  * Each has the AI tools on, Rhizome for the sandbox's facts, a starter AI
  * policy whose words the proxy enforces, and `aiProfile` so the NS AI
@@ -55,6 +57,23 @@ export const SECTOR_ORGS = [
         rule('r-templates', 'Letter and form templates, with placeholders', 'Amber: with care', 'Placeholders only; the clinician fills them in the EMR.', ['referral letter', 'consent form'], ['Placeholders']),
         rule('r-patient', 'Anything about a particular patient', 'Red: not here', 'Never. It stays in the EMR.', ['health card', 'chart number', 'date of birth', 'diagnosed with']),
         rule('r-dosing', 'Medication doses for a particular patient', 'Red: not here', 'A prescriber decides, with the patient, from the clinical references.', ['what dose', 'how much should', 'dosage for']),
+      ],
+    },
+  },
+  {
+    id: 'org-driftwood', slug: 'driftwood-rce', name: 'Driftwood Regional Centre for Education', plan: 'standard', sector: 'education', profile: 'education', people: 8, color: '#2f6fb0', motif: 'star',
+    about: 'A small regional school board office in Kestrel Bay (made up): eight schools from primary to grade 12, an adult learning centre, and a learning technology team piloting AI with teachers.',
+    titles: ['Regional Executive Director', 'Director of Programs', 'Learning Technology Lead', 'Principal, Kestrel Bay High', 'Resource Teacher', 'Guidance Counsellor', 'Grade 7 Teacher', 'Privacy and Records Officer'],
+    policy: {
+      principles: [
+        principle('p-students-first', 'Students first', 'We use AI where it helps students learn, and never where it would decide something about a student.'),
+        principle('p-families', 'Families know', 'Families hear in plain words how AI is used in their child’s classroom.'),
+        principle('p-staff-learn', 'Staff learn together', 'Teachers try AI in our learning community first, and share what worked and what didn’t.'),
+      ],
+      rules: [
+        rule('r-planning', 'School improvement planning with whole-school numbers', 'Green: go ahead', 'Totals and percentages only, never a student or a class small enough to point to one.', [], ['Aggregate data']),
+        rule('r-translate', 'Translating notices for families', 'Amber: with care', 'A fluent speaker checks it before it goes home.', ['translate this notice', 'translate for families'], ['Public information']),
+        rule('r-photos', 'Student photos, artwork or voices', 'Red: not here', 'Never. They stay in our own systems, with consent on file.', ['student photo', 'photos of students', 'student artwork', 'recording of students']),
       ],
     },
   },

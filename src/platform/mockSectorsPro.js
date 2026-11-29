@@ -1,6 +1,7 @@
 /**
- * Two professional sectors for the NS AI sector profiles (d, 2026-11-29):
- * a small law office and a small community health clinic. Everything here
+ * Three professional sectors for the NS AI sector profiles (d, 2026-11-29):
+ * a small law office, a small community health clinic and (stage 4) a small
+ * regional school board office. Everything here
  * is made up: the firms, the people, the findings and the titles. They
  * exist so the law and health ontologies and guards in the NS AI sandbox
  * have a realistic place to be tried. Nothing here is legal or medical advice.
@@ -68,5 +69,33 @@ export const PRO_SECTORS = {
     docs: ['Clinic procedures manual', 'Privacy policy', 'Consent forms (templates)', 'AI use policy (draft)'],
     files: ['Referral letter template', 'Consent form template', 'Diabetes care plan template', 'Privacy breach checklist', 'Immunization clinic checklist', 'Front desk script'],
     folders: ['Templates', 'Policies', 'Training', 'Public guides'],
+  },  education: {
+    ...common,
+    mission: 'Every learner in the Driftwood region known, supported and ready for what comes next.',
+    vision: 'Schools where every student belongs and learns to think for themselves.',
+    values: 'Belonging · Equity · Curiosity · Privacy · Families as partners',
+    titles: ['Principal', 'Vice-Principal', 'Classroom Teacher', 'Resource Teacher', 'Guidance Counsellor', 'Educational Assistant', 'Learning Technology Lead', 'School Administrative Assistant'],
+    teams: [['Programs and Curriculum', '#2f6fb0'], ['Student Services', '#7a5cff'], ['Learning Technology', '#1d7a46'], ['Schools', '#e3a33b'], ['Records and Privacy', '#59607a']],
+    actors: [['Students', 'community'], ['Families', 'community'], ['Provincial education department', 'gatekeeper'], ['Teachers’ union', 'other'], ['School advisory councils', 'ally'], ['Community college', 'resource'], ['Public library', 'ally'], ['Mi’kmaw education partners', 'community'], ['Youth services', 'ally'], ['Ed-tech vendors', 'other']],
+    tags: ['curriculum outcomes', 'assessment', 'inclusive education', 'student wellbeing', 'AI literacy', 'academic integrity', 'family engagement', 'attendance', 'program plans', 'privacy', 'micro-credentials', 'transitions'],
+    facets: { Level: ['primary', 'middle', 'high school', 'adult learning'], Area: ['curriculum', 'student services', 'technology', 'operations'], Use: ['classroom', 'staff', 'families', 'public'] },
+    topic: ['AI literacy in grade 7', 'rubrics tied to outcomes', 'inclusive classrooms', 'attendance after the pandemic', 'family newsletters in plain language', 'micro-credentials for adult learners'],
+    place: ['Kestrel Bay', 'the Driftwood region', 'the province'],
+    finding: ['students who co-write rubrics hand in stronger work', 'a weekly family note lifts attendance', 'teachers trust AI more after a shared practice session', 'most integrity worries ease after a conversation with the student'],
+    why: ['it is the curriculum outcome we teach to', 'it shows how other boards handle AI', 'it explains student privacy in plain words'],
+    journals: ['Classroom Practice Notes', 'Inclusive Schools Review', 'Learning Technology Quarterly'],
+    publishers: ['Driftwood Regional Centre for Education', 'Atlantic Teachers’ Collective (made up)', 'Schoolhouse Press'],
+    refTitles: ['Rubrics students can read', 'AI in the grade 7 classroom', 'Program plans that follow the student', 'Family notes that get read', 'Attendance, gently', 'Integrity without detectors', 'Micro-credentials for adult learners', 'Universal design for learning', 'Privacy in a small school', 'Transitions to high school'],
+    objectives: [
+      { title: 'Every learner belongs', measures: [['Students with a trusted adult at school', '%', 95, 70, 84], ['Program plans reviewed on time', '%', 100, 75, 91]], goals: ['A trusted adult for every student', 'Program plans reviewed with families each term'] },
+      { title: 'AI literacy for all', measures: [['Teachers in the AI learning community', 'teachers', 120, 10, 64], ['Classes with an AI literacy unit', 'classes', 80, 0, 35]], goals: ['An AI literacy unit in every grade 7 class', 'A shared AI guide for families'] },
+      { title: 'Privacy families can trust', measures: [['Staff privacy training up to date', '%', 100, 60, 88]], goals: ['Yearly privacy training for all staff', 'A plain-language privacy notice for families'] },
+    ],
+    tasks: ['AI literacy unit pilot', 'Rubric workshop', 'Program plan reviews', 'Family newsletter', 'Privacy training', 'Attendance follow-up', 'School advisory council meeting', 'Adult learning micro-credential', 'Records audit', 'Annual report'],
+    shows: [['Driftwood Learns', 'Teachers and students across the region on learning, plainly.']],
+    episodes: ['How we use AI in class', 'Rubrics, explained', 'Belonging at school', 'Reading with your child', 'Your child’s record and your privacy'],
+    docs: ['Student services handbook', 'Privacy policy', 'AI use guidelines (draft)', 'Family engagement plan'],
+    files: ['Rubric template', 'Lesson plan template', 'Family newsletter template', 'Program plan template', 'Privacy breach checklist', 'AI literacy unit outline'],
+    folders: ['Curriculum', 'Student services', 'Policies', 'Family resources'],
   },
 };
