@@ -1611,7 +1611,7 @@ export function createApp(db, options = {}) {
         return json(res, r.ok ? 200 : 502, r.ok ? { ok: true, logged: !!r.logged } : { error: r.error });
       }
       if (path === '/api/admin/email/dns' && method === 'GET') {
-        return json(res, 200, await checkMailDns(mailDomain(), { selector: String(url.searchParams.get('selector') ?? '').replace(/[^\w-]/g, ''), resolver: options.resolver?.resolveTxt ? options.resolver : undefined }));
+        return json(res, 200, await checkMailDns(mailDomain(), { selector: String(url.searchParams.get('selector') ?? '').trim().replace(/\._domainkey.*$/i, '').replace(/[^\w-]/g, ''), resolver: options.resolver?.resolveTxt ? options.resolver : undefined }));
       }
       if (path === '/api/admin/email/templates' && method === 'PUT') {
         const body = await readJson(req, 50_000);
