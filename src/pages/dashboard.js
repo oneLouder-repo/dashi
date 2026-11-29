@@ -8,7 +8,7 @@ import { statusById } from '../platform/strategy.js';
 import { addDays, short, today } from '../strategy/dates.js';
 import { libraryTags } from '../platform/library.js';
 import { MiniMap } from '../ui/MiniMap.js';
-import { SideNav } from '../ui/SideNav.js';
+import { SideNav, swapSide } from '../ui/SideNav.js';
 import { PluginHeader } from '../ui/PluginHeader.js';
 import { CommandBox } from '../ui/CommandBox.js';
 import { orgIndex, helpIndex } from '../ui/SearchBox.js';
@@ -213,18 +213,32 @@ let lab = null;
 async function showLab() {
   if (!lab) {
     const { NsLab } = await import('../ai/sandbox.js');
-    lab = NsLab({ ctx: askContext, profile: org.aiProfile ?? '', orgId: org.id });
+    lab = NsLab({ ctx: askContext, profile: org.aiProfile ?? '', orgId: org.id, onSide: (sections) => setSide(sections) });
     labView.append(lab.el);
     lab.show();
   }
   const typed = /** @type {HTMLInputElement | null} */ (ask.querySelector('.cb-input'))?.value.trim();
   if (typed) lab.setQuestion(typed);
+  setSide(lab.side());
+}
+
+/* The side nav: Home's own, or (in the Lab's Pipes) the editor's tools, scenarios and Inspector, like the mapper's panel. */
+let side = null;
+let sideIsLab = false;
+function setSide(sections) {
+  if (!sections && !sideIsLab) return;
+  const next = sections
+    ? SideNav({ label: 'NS AI Lab', sections: [{ title: 'Home', items: [{ label: 'Overview', sub: 'Back to your organisation today', icon: 'home', href: '#overview' }] }, ...sections] })
+    : HomeNav();
+  side = swapSide(side, next);
+  sideIsLab = !!sections;
 }
 
 const app = document.querySelector('#app');
 app.classList.add('frame', 'home-app');
+side = HomeNav();
 app.replaceChildren(
-  HomeNav(),
+  side,
   h('section', { class: 'palette-main home-col' },
     PluginHeader('home', { title: org.name, tabs: labOn ? [{ id: 'overview', label: 'Overview', href: '#overview' }, { id: 'lab', label: 'NS AI Lab', href: '#lab' }] : undefined, current: 'overview' }),
     labView,
@@ -259,7 +273,7 @@ function route() {
     if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
   app.classList.toggle('home-on-lab', onLab);
-  if (onLab) showLab();
+  if (onLab) showLab(); else setSide(null);
 }
 addEventListener('hashchange', route);
 route();

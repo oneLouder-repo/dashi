@@ -71,3 +71,39 @@ test('pipes: word filter masks or stops; facts and frames reach the prompt', asy
   const again = await runPipes(p, {});
   assert.equal(again.out[c.id].stopped, true);
 });
+
+test('pipes: every scenario loads, runs without errors, and keeps blocks clear of each other', async () => {
+  const { SCENARIOS, loadScenario } = await import('../src/ai/pipes.js');
+  for (const sc of SCENARIOS) {
+    const p = loadScenario(sc.id);
+    assert.equal(p.pipes.length, sc.pipes.length, `${sc.id}: every pipe joins`);
+    const spots = new Set(p.blocks.map((b) => `${b.x},${b.y}`));
+    assert.equal(spots.size, p.blocks.length, `${sc.id}: no two blocks on one spot`);
+    const { summary } = await runPipes(p, { packOf, answers: {} });
+    assert.ok(!Object.values(summary).some((x) => /Couldn’t run/.test(x.text)), `${sc.id} runs`);
+  }
+});
+
+test('pipes: concept ladder, triples, must cover, plain words and self-check', async () => {
+  const p = blankPipes();
+  const q = addBlock(p, 'prompt', 0, 0, { text: 'Draft a retainer letter for a will and power of attorney.' });
+  const o = addBlock(p, 'ontology', 0, 0, { packs: ['law-practice', 'sali-lmss'] });
+  const x = addBlock(p, 'expand'), t = addBlock(p, 'triples'), c = addBlock(p, 'claude');
+  const mc = addBlock(p, 'cover', 0, 0, { terms: 'fees', fromConcepts: false });
+  const pw = addBlock(p, 'plain', 0, 0, { grade: 8 });
+  const cv = addBlock(p, 'cove');
+  const c2 = addBlock(p, 'claude');
+  for (const [a, z] of [[q, o], [o, x], [x, t], [t, c], [c, mc], [mc, pw], [pw, cv], [cv, c2]]) assert.equal(pipe(p, a.id, z.id), true);
+  const first = await runPipes(p, { packOf, answers: {} });
+  assert.match(first.out[c.id].prompt, /Where these words sit/);
+  assert.match(first.out[c.id].prompt, /prompt \| mentions \|/);
+  const reply = 'A retainer letter sets out the work, the fees and who is the client.\nThe limitation period in Nova Scotia is 2 years under the Limitation of Actions Act, which the lawyer should confirm before the client relies on it in any way at all for their matter.';
+  const { out, summary } = await runPipes(p, { packOf, answers: { [c.id]: { prompt: first.out[c.id].prompt, status: 'answered', text: reply } } });
+  assert.match(summary[mc.id].text, /Covers all 1/);
+  assert.ok(out[pw.id].flags.some((f) => /Long sentence/.test(f.why)));
+  assert.ok(out[pw.id].grade > 8);
+  assert.match(out[cv.id].text, /^Check each statement/);
+  assert.match(out[cv.id].text, /2 years/);
+  assert.equal(out[cv.id].answer, null, 'the second Claude gets questions, not the old answer');
+  assert.match(out[c2.id].prompt, /true, false or not sure/);
+});

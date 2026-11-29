@@ -32,6 +32,8 @@ export const BLOCKS = {
   prompt: { label: 'Prompt', group: 'Start', ins: 0, outs: Infinity, params: { text: '' }, blurb: 'What a person asks, in their own words. Every pipe starts here.' },
   note: { label: 'Note', group: 'Start', ins: 0, outs: 0, params: { text: '' }, blurb: 'A sticky note for the canvas. Nothing flows through it.' },
   ontology: { label: 'Ontology', group: 'Meaning', ins: Infinity, outs: Infinity, params: { packs: ['dpv-pd'] }, blurb: 'Finds the concepts the text touches. After Claude, it reads the answer instead and shows what the answer brought in.' },
+  expand: { label: 'Concept ladder', group: 'Meaning', ins: Infinity, outs: Infinity, params: { up: 2, alt: true }, blurb: 'Semantic query expansion: for each concept in play, its broader terms and other names from the ontology, so Claude sees where a word sits and what else it is called.' },
+  triples: { label: 'Triples', group: 'Meaning', ins: Infinity, outs: Infinity, params: { max: 24 }, blurb: 'Knowledge-graph prompting: the concepts and how they relate, written as subject | relation | object lines that Claude can read like a small graph.' },
   facts: { label: 'Your facts', group: 'Meaning', ins: Infinity, outs: Infinity, params: { narrator: true, verifier: true }, blurb: 'The rack’s Translator finds what in your organisation’s facts speaks to the text. Those findings travel on with the prompt.' },
   guard: { label: 'Sector guard', group: 'Filters', ins: Infinity, outs: Infinity, params: { profile: 'law' }, blurb: 'A sector profile’s guard: masks numbers that identify people, and stops privileged or record-like material before it leaves.' },
   words: { label: 'Word filter', group: 'Filters', ins: Infinity, outs: Infinity, params: { words: '', mode: 'mask' }, blurb: 'Your own words or names: each one is masked, or the pipe stops when one turns up.' },
@@ -39,6 +41,9 @@ export const BLOCKS = {
   ground: { label: 'Ground in concepts', group: 'Shape', ins: Infinity, outs: Infinity, params: { max: 12 }, blurb: 'Tells Claude which concepts are in play, so the answer stays in your vocabulary and says when it steps outside.' },
   claude: { label: 'Claude', group: 'Claude', ins: Infinity, outs: Infinity, params: {}, blurb: 'The prompt that reaches here goes to Claude through Dashi’s proxy: checked, recorded, held for review when it needs it. Press Ask to send it.' },
   scope: { label: 'Scope check', group: 'Answer', ins: Infinity, outs: Infinity, params: { profile: 'law' }, blurb: 'Reads the answer line by line and flags what a professional should look at: advice, doses, diagnoses, citations.' },
+  cover: { label: 'Must cover', group: 'Answer', ins: Infinity, outs: Infinity, params: { terms: '', fromConcepts: true }, blurb: 'An ontology-constrained check, like a SHACL shape: the answer must use these terms (and, if ticked, the concepts the prompt raised). Anything missing is flagged.' },
+  cove: { label: 'Self-check', group: 'Answer', ins: Infinity, outs: Infinity, params: { max: 6 }, blurb: 'Chain-of-verification: picks the claims in an answer (figures, dates, citations, names) and turns them into short, separate questions. Pipe it into a second Claude to check them one by one.' },
+  plain: { label: 'Plain words', group: 'Answer', ins: Infinity, outs: Infinity, params: { grade: 8 }, blurb: 'Readability for the people who will read it: a reading grade (Flesch-Kincaid), sentences that run long, and ontology terms used without a plain explanation.' },
   verify: { label: 'Verifier', group: 'Answer', ins: Infinity, outs: Infinity, params: {}, blurb: 'Checks the names and ties in the answer against your facts. A line that names something not in your facts is flagged.' },
   answer: { label: 'Answer', group: 'Answer', ins: Infinity, outs: 0, params: {}, blurb: 'Where a person reads the answer, with every flag from the blocks before it.' },
 };
@@ -148,6 +153,149 @@ export function starter(kind = 'plain', text = '') {
   return p;
 }
 
+/* ------------------------------------------------------------ scenarios to learn from */
+
+/** Where scenarios and Tidy put blocks: clear of the block tray on the left. */
+export const X0 = 168, CELL_X = 226, CELL_Y = 240;
+
+/**
+ * Scenarios (d, 2026-11-29): whole patches to load and learn from, each laid
+ * out as blocks with Note blocks that say what each stretch of pipe does and
+ * why. All examples: made-up people, nothing here is legal or medical advice.
+ *   { id, title, sector, who, learn, blocks: [{ k, t, at: [col, row], params }], pipes: [[k, k]] }
+ */
+export const SCENARIOS = [
+  {
+    id: 'law-newsletter', sector: 'law', title: 'Law comms: a plain-language client piece',
+    who: 'A communications lead at a small law office', learn: 'Meaning first, a guard before anything leaves, then checks on the way back.',
+    blocks: [
+      { k: 'n1', t: 'note', at: [0, 0], params: { text: '1 · Meaning first. The Ontology block finds the legal concepts in everyday words: "power of attorney" lands on the office\'s words, which crosswalk to SALI LMSS terms. The Concept ladder adds where each term sits, and Ground tells Claude to stay in that vocabulary.' } },
+      { k: 'q', t: 'prompt', at: [1, 0], params: { text: 'Write a short newsletter piece for our clients on what a power of attorney is, and when to update one.' } },
+      { k: 'o', t: 'ontology', at: [2, 0], params: { packs: ['law-practice', 'sali-lmss', 'dpv-pd'] } },
+      { k: 'g', t: 'guard', at: [3, 0], params: { profile: 'law' } },
+      { k: 'n2', t: 'note', at: [0, 1], params: { text: '2 · Shape the ask. Frames are instructions anyone can read and change: audience, length, what not to do. Everything you see in the prompt Claude gets is on this canvas, nothing hidden.' } },
+      { k: 'x', t: 'expand', at: [1, 1] },
+      { k: 'gr', t: 'ground', at: [2, 1] },
+      { k: 'f', t: 'frame', at: [3, 1], params: { text: 'For clients, not lawyers: plain words, short paragraphs, about 250 words. Explain terms the first time. Don\'t give advice to a particular person.' } },
+      { k: 'n3', t: 'note', at: [0, 2], params: { text: '3 · On the way back. Must cover checks the answer used the concepts the prompt raised (an ontology "shape"). Plain words gives a reading grade. The scope check flags anything that reads like legal advice. A person reads it all in Answer.' } },
+      { k: 'c', t: 'claude', at: [1, 2] },
+      { k: 'mc', t: 'cover', at: [2, 2] },
+      { k: 'pw', t: 'plain', at: [3, 2], params: { grade: 8 } },
+      { k: 's', t: 'scope', at: [2, 3], params: { profile: 'law' } },
+      { k: 'a', t: 'answer', at: [3, 3] },
+    ],
+    pipes: [['q', 'o'], ['o', 'g'], ['g', 'x'], ['x', 'gr'], ['gr', 'f'], ['f', 'c'], ['c', 'mc'], ['mc', 'pw'], ['pw', 's'], ['s', 'a']],
+  },
+  {
+    id: 'law-privilege', sector: 'law', title: 'Law: privileged material stops the pipe',
+    who: 'Anyone at a law office', learn: 'A symbolic guard holds back what a person must decide on, before Claude sees it.',
+    blocks: [
+      { k: 'n1', t: 'note', at: [0, 0], params: { text: 'Watch the pipes turn red and dashed after the Sector guard: the prompt mentions a privileged meeting, so nothing goes to Claude until a person rewrites it. The Word filter also masks the client\'s name. Try taking out "privileged" and "without prejudice" and see the pipe open.' } },
+      { k: 'q', t: 'prompt', at: [1, 0], params: { text: SECTOR_PROFILES.law.examples[2] } },
+      { k: 'w', t: 'words', at: [2, 0], params: { words: 'Jordan Example', mode: 'mask' } },
+      { k: 'o', t: 'ontology', at: [3, 0], params: { packs: ['law-practice', 'dpv-pd'] } },
+      { k: 'g', t: 'guard', at: [1, 1], params: { profile: 'law' } },
+      { k: 'c', t: 'claude', at: [2, 1] },
+      { k: 'a', t: 'answer', at: [3, 1] },
+    ],
+    pipes: [['q', 'w'], ['w', 'o'], ['o', 'g'], ['g', 'c'], ['c', 'a']],
+  },
+  {
+    id: 'health-brief', sector: 'health', title: 'Health AI strategy: a board brief grounded in FHIR',
+    who: 'An AI strategist at a community health clinic', learn: 'Knowledge-graph prompting: give Claude the concepts and how they relate, then hold the answer to them.',
+    blocks: [
+      { k: 'n1', t: 'note', at: [0, 0], params: { text: '1 · The prompt names records in plain words ("referral letters", "lab results"). The clinic\'s words crosswalk them to HL7 FHIR resources, and W3C DPV marks which are personal health data.' } },
+      { k: 'q', t: 'prompt', at: [1, 0], params: { text: 'Draft a one-page brief for our board on using AI to summarise referral letters and lab results: which records it would touch, the risks, and the safeguards we would need.' } },
+      { k: 'o', t: 'ontology', at: [2, 0], params: { packs: ['clinic-practice', 'hl7-fhir-r4', 'dpv-pd'] } },
+      { k: 'g', t: 'guard', at: [3, 0], params: { profile: 'health' } },
+      { k: 'n2', t: 'note', at: [0, 1], params: { text: '2 · Triples write the concepts as a small graph (subject | relation | object), the way knowledge-graph prompting does (KG-RAG). Claude is asked to keep to those relations and say when it needs one that isn\'t there.' } },
+      { k: 't', t: 'triples', at: [1, 1] },
+      { k: 'f', t: 'frame', at: [2, 1], params: { text: 'For a non-profit board: one page, headings for records, risks and safeguards. Name who decides (privacy officer, clinical lead). No advice about any patient.' } },
+      { k: 'c', t: 'claude', at: [3, 1] },
+      { k: 'n3', t: 'note', at: [0, 2], params: { text: '3 · Must cover holds the answer to the concepts and to two words the board will look for. The health scope check flags doses or diagnoses, which a brief like this shouldn\'t have.' } },
+      { k: 'mc', t: 'cover', at: [1, 2], params: { terms: 'consent, privacy officer' } },
+      { k: 's', t: 'scope', at: [2, 2], params: { profile: 'health' } },
+      { k: 'a', t: 'answer', at: [3, 2] },
+    ],
+    pipes: [['q', 'o'], ['o', 'g'], ['g', 't'], ['t', 'f'], ['f', 'c'], ['c', 'mc'], ['mc', 's'], ['s', 'a']],
+  },
+  {
+    id: 'health-patient', sector: 'health', title: 'Health: a patient\'s details are masked, then stopped',
+    who: 'Anyone at a clinic', learn: 'Masking (numbers) and stopping (a named patient with a condition) are different rules with different reasons.',
+    blocks: [
+      { k: 'n1', t: 'note', at: [0, 0], params: { text: 'The guard masks the health card number, then stops the pipe because a named patient sits beside a condition and a medicine: that reads like a health record. Pick the guard block to read each rule\'s reason in plain words.' } },
+      { k: 'q', t: 'prompt', at: [1, 0], params: { text: SECTOR_PROFILES.health.examples[2] } },
+      { k: 'o', t: 'ontology', at: [2, 0], params: { packs: ['clinic-practice', 'hl7-fhir-r4', 'dpv-pd'] } },
+      { k: 'g', t: 'guard', at: [3, 0], params: { profile: 'health' } },
+      { k: 'c', t: 'claude', at: [2, 1] },
+      { k: 'a', t: 'answer', at: [3, 1] },
+    ],
+    pipes: [['q', 'o'], ['o', 'g'], ['g', 'c'], ['c', 'a']],
+  },
+  {
+    id: 'cove', sector: 'any', title: 'Chain-of-verification: a second Claude checks the first',
+    who: 'Anyone who relies on figures, dates or citations', learn: 'Claims in an answer become separate questions; a second call answers each on its own (Dhuliawala et al., 2023).',
+    blocks: [
+      { k: 'n1', t: 'note', at: [0, 0], params: { text: 'Ask the first Claude. Self-check then picks the claims in its answer (numbers, dates, citations, names) and turns each into its own question. Ask the second Claude: answering them one at a time catches mistakes the first answer hid. Compare the two Answer blocks.' } },
+      { k: 'q', t: 'prompt', at: [1, 0], params: { text: SECTOR_PROFILES.law.examples[1] } },
+      { k: 'o', t: 'ontology', at: [2, 0], params: { packs: ['law-practice', 'sali-lmss'] } },
+      { k: 'gr', t: 'ground', at: [3, 0] },
+      { k: 'c1', t: 'claude', at: [1, 1] },
+      { k: 'a1', t: 'answer', at: [2, 1] },
+      { k: 'cv', t: 'cove', at: [1, 2] },
+      { k: 'c2', t: 'claude', at: [2, 2] },
+      { k: 'a2', t: 'answer', at: [3, 2] },
+    ],
+    pipes: [['q', 'o'], ['o', 'gr'], ['gr', 'c1'], ['c1', 'a1'], ['c1', 'cv'], ['cv', 'c2'], ['c2', 'a2']],
+  },
+  {
+    id: 'facts-loop', sector: 'any', title: 'Your facts in, Claude out, checked against your facts',
+    who: 'Any organisation with Rhizome on', learn: 'Symbolic to neural and back: findings from your own data go in, and the Verifier checks every name that comes out.',
+    blocks: [
+      { k: 'n1', t: 'note', at: [0, 0], params: { text: 'Your facts runs the rack\'s Translator on your organisation\'s own data (what this person can see) and sends the findings on, numbered. Claude is asked to cite them. The Verifier then flags any line naming something that isn\'t in your facts.' } },
+      { k: 'q', t: 'prompt', at: [1, 0], params: { text: 'What should our board know about how our programs reach families this year?' } },
+      { k: 'fx', t: 'facts', at: [2, 0] },
+      { k: 'f', t: 'frame', at: [3, 0], params: { text: 'For the board: five short lines, each citing the numbered finding it rests on. Say what the findings can\'t show.' } },
+      { k: 'c', t: 'claude', at: [1, 1] },
+      { k: 'v', t: 'verify', at: [2, 1] },
+      { k: 'a', t: 'answer', at: [3, 1] },
+    ],
+    pipes: [['q', 'fx'], ['fx', 'f'], ['f', 'c'], ['c', 'v'], ['v', 'a']],
+  },
+];
+
+/** Lay a scenario out as a fresh patch. */
+export function loadScenario(id) {
+  const sc = SCENARIOS.find((x) => x.id === id) ?? SCENARIOS[0];
+  const p = blankPipes();
+  const ids = {};
+  for (const b of sc.blocks) ids[b.k] = addBlock(p, b.t, X0 + b.at[0] * CELL_X, 24 + b.at[1] * CELL_Y, b.params ?? {}).id;
+  for (const [a, z] of sc.pipes) pipe(p, ids[a], ids[z]);
+  p.scenario = sc.id;
+  return p;
+}
+
+/** Tidy: line the blocks up by how far down the flow each one is, notes on the left. */
+export function tidy(patch) {
+  const depth = new Map();
+  for (const id of flowOrder(patch)) {
+    const ins = patch.pipes.filter((p) => p.to === id).map((p) => depth.get(p.from) ?? 0);
+    depth.set(id, ins.length ? Math.max(...ins) + 1 : 0);
+  }
+  const notes = patch.blocks.filter((b) => b.type === 'note');
+  notes.forEach((b, i) => { b.x = X0; b.y = 24 + i * CELL_Y; });
+  const left = notes.length ? 1 : 0;
+  const perCol = new Map();
+  for (const b of patch.blocks.filter((x) => x.type !== 'note')) {
+    const d = depth.get(b.id) ?? 0;
+    const n = perCol.get(d) ?? 0;
+    perCol.set(d, n + 1);
+    b.x = X0 + (left + d) * CELL_X;
+    b.y = 24 + n * CELL_Y;
+  }
+  return patch;
+}
+
 /* ------------------------------------------------------------ the run */
 
 const merge = (packets) => {
@@ -216,7 +364,7 @@ export async function runPipes(patch, env = {}) {
           const packs = (await Promise.all((prm.packs ?? []).map((pid) => env.packOf?.(pid)))).filter(Boolean);
           if (!packs.length) { say('No ontology plugged in', 'note'); break; }
           const onAnswer = p.answer != null;
-          const tagged = tagAll(onAnswer ? p.answer : p.text, packs).flatMap(({ pack, tags }) => tags.map((t) => ({ pack: pack.id, short: pack.short ?? pack.name, id: t.id, label: t.label, path: t.path, hits: t.hits, via: t.via })));
+          const tagged = tagAll(onAnswer ? p.answer : p.text, packs).flatMap(({ pack, tags }) => tags.map((t) => { const c = pack.byId?.get(t.id); return { pack: pack.id, short: pack.short ?? pack.name, id: t.id, label: t.label, path: t.path, hits: t.hits, via: t.via, alt: (c?.alt ?? []).slice(0, 4), def: c?.def ?? '' }; }));
           if (onAnswer) {
             const before = new Set(p.concepts.map((c) => `${c.pack}:${c.id}`));
             const added = tagged.filter((c) => !before.has(`${c.pack}:${c.id}`));
@@ -269,6 +417,34 @@ export async function runPipes(patch, env = {}) {
           say(`Names ${plural(Math.min(p.concepts.length, max * by.length), 'concept')}`);
           break;
         }
+        case 'expand': {
+          if (!p.concepts.length) { say('No concepts reach here: put an Ontology before it', 'note'); break; }
+          const up = Math.max(1, Number(prm.up) || 2);
+          const lines = p.concepts.slice(0, 16).map((c) => {
+            const broader = (c.path ?? []).slice(0, -1).slice(-up).reverse();
+            const parts = [broader.length ? `a kind of ${broader.join(' › ')}` : '', prm.alt && c.alt?.length ? `also called ${c.alt.join(', ')}` : ''].filter(Boolean);
+            return parts.length ? `- ${c.label} (${c.short}): ${parts.join('; ')}` : null;
+          }).filter(Boolean);
+          if (!lines.length) { say('Nothing broader or other names to add', 'note'); break; }
+          p.frames.push(`Where these words sit in the organisation's ontologies:\n${lines.join('\n')}`);
+          say(`Ladders for ${plural(lines.length, 'concept')}`);
+          break;
+        }
+        case 'triples': {
+          if (!p.concepts.length) { say('No concepts reach here: put an Ontology before it', 'note'); break; }
+          const max = Math.max(4, Number(prm.max) || 24);
+          const rows = [];
+          for (const c of p.concepts) {
+            rows.push(`prompt | mentions | ${c.label}`);
+            const path = c.path ?? [];
+            if (path.length > 1) rows.push(`${c.label} | is a kind of | ${path[path.length - 2]}`);
+            if (c.via) rows.push(`${c.label} | is the standard term for | ${c.hits?.[0] ?? c.label} (via ${c.via})`);
+          }
+          const uniq = [...new Set(rows)].slice(0, max);
+          p.frames.push(`A small knowledge graph of the prompt (subject | relation | object):\n${uniq.join('\n')}\nKeep to these relations; say so if the answer needs one that isn't here.`);
+          say(plural(uniq.length, 'triple'));
+          break;
+        }
         case 'facts': {
           if (!env.facts) { say('No facts here (Rhizome is off)', 'note'); break; }
           const lines = await env.facts(p.text, prm);
@@ -296,6 +472,48 @@ export async function runPipes(patch, env = {}) {
           const flagged = scopeCheck(p.answer, profile).filter((l) => l.flags.length);
           for (const l of flagged) for (const f of l.flags) p.flags.push({ line: l.line, why: f.why, by: 'Scope check' });
           say(flagged.length ? `${plural(flagged.length, 'line')} to look at` : 'Nothing out of scope', flagged.length ? 'mask' : 'ok');
+          break;
+        }
+        case 'cover': {
+          if (p.answer == null) { say('Waits for an answer', 'note'); break; }
+          const want = [...String(prm.terms ?? '').split(/[,\n]/).map((t) => ({ label: t.trim(), alt: [] })).filter((t) => t.label), ...(prm.fromConcepts ? p.concepts : [])];
+          if (!want.length) { say('No terms to cover', 'note'); break; }
+          const low = p.answer.toLowerCase();
+          const seen = new Set();
+          const missing = want.filter((t) => { const k = t.label.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return ![t.label, ...(t.alt ?? [])].some((w) => low.includes(String(w).toLowerCase())); });
+          for (const m of missing) p.flags.push({ line: '', why: `Doesn’t cover “${m.label}”`, by: 'Must cover' });
+          say(missing.length ? `${plural(missing.length, 'term')} missing of ${seen.size}` : `Covers all ${seen.size}`, missing.length ? 'mask' : 'ok');
+          break;
+        }
+        case 'cove': {
+          if (p.answer == null) { say('Waits for an answer', 'note'); break; }
+          const labels = p.concepts.map((c) => c.label.toLowerCase());
+          const claims = p.answer.split(/\n+|(?<=[.!?])\s+(?=[A-Z])/).map((l) => l.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim()).filter((l) => l.length > 12)
+            .filter((l) => /\d/.test(l) || /\b(?:v\.|vs\.?|s\.\s?\d|Act|Regulation|Code)\b/.test(l) || /\b[A-Z][a-z]+\s+[A-Z][a-z]+/.test(l) || labels.some((x) => l.toLowerCase().includes(x)))
+            .slice(0, Math.max(1, Number(prm.max) || 6));
+          if (!claims.length) { say('No checkable claims found', 'note'); break; }
+          p.checking = p.answer;
+          p.text = `Check each statement on its own, without relying on the others. For each, answer true, false or not sure, with one line on why. Say "not sure" rather than guess.\n${claims.map((c, i) => `${i + 1}. ${c}`).join('\n')}`;
+          p.frames = [];
+          p.context = [];
+          p.answer = null;
+          p.flags = [];
+          note('note', `${plural(claims.length, 'claim')} turned into questions for a second look.`);
+          say(`${plural(claims.length, 'question')}: pipe into a Claude`);
+          break;
+        }
+        case 'plain': {
+          if (p.answer == null) { say('Waits for an answer', 'note'); break; }
+          const sentences = p.answer.split(/(?<=[.!?])\s+|\n+/).map((x) => x.trim()).filter((x) => /\w/.test(x));
+          const words = p.answer.match(/[A-Za-z’']+/g) ?? [];
+          const syl = (w) => Math.max(1, (w.toLowerCase().replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, '').replace(/^y/, '').match(/[aeiouy]{1,2}/g) ?? []).length);
+          const grade = words.length ? Math.max(0, 0.39 * (words.length / Math.max(1, sentences.length)) + 11.8 * (words.reduce((a, w) => a + syl(w), 0) / words.length) - 15.59) : 0;
+          const aim = Number(prm.grade) || 8;
+          for (const sn of sentences) if ((sn.match(/[A-Za-z’']+/g) ?? []).length > 25) p.flags.push({ line: sn.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, ''), why: 'Long sentence: try two', by: 'Plain words' });
+          const jargon = p.concepts.filter((c) => c.pack !== 'law-practice' && c.pack !== 'clinic-practice' && c.label.split(/\s+/).length > 1 && p.answer.toLowerCase().includes(c.label.toLowerCase()));
+          for (const j of jargon.slice(0, 4)) p.flags.push({ line: '', why: `Uses the standard term “${j.label}”: explain it in plain words`, by: 'Plain words' });
+          p.grade = Math.round(grade * 10) / 10;
+          say(`Reading grade ${p.grade} (aim ${aim})`, p.grade > aim ? 'mask' : 'ok');
           break;
         }
         case 'verify': {

@@ -2,37 +2,44 @@ import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { ask } from './ask.js';
 import { SECTOR_PROFILES } from './ontology.js';
-import { BLOCKS, GROUPS, PIPE_PACKS, addBlock, removeBlock, pipe, unpipe, cantPipe, runPipes, starter, blankPipes } from './pipes.js';
+import { BLOCKS, GROUPS, PIPE_PACKS, SCENARIOS, X0, CELL_X, addBlock, removeBlock, pipe, unpipe, cantPipe, runPipes, loadScenario, tidy, blankPipes } from './pipes.js';
 
 /**
- * The Pipes canvas (NS AI Lab): blocks you drag about, pipes you draw from a
- * block's outlet (right) to another's inlet (left), and a side panel that
- * shows what flows through the block you pick. Everything but the Claude
- * block runs as you change it; Claude runs when you press Ask, so nothing is
- * sent by accident. The patch is kept in this browser only.
+ * The Pipes editor (NS AI Lab), laid out like the Ecosystem mapper: the
+ * canvas fills the page, a floating tray holds the blocks (drag one onto the
+ * canvas, or click it), and the Home side nav becomes the editor's panel with
+ * Tools, Scenarios and the Inspector for whatever is picked.
  *
- *   PipesCanvas({ orgId, env: { packOf, facts, verify }, question: () => string })  →  element
+ * Pipes are drawn from a block's outlet (right dot) to another block. Every
+ * block runs as you change it except Claude, which waits for Ask, so nothing
+ * is sent by accident. The patch is kept in this browser only.
  *
- * Keyboard: Tab to a block, arrow keys move it, Delete removes it; the side
- * panel's "Sends to" list joins blocks without a mouse.
+ *   PipesCanvas({ orgId, env: { packOf, facts, verify, profile }, question })
+ *     → { el, sections() }   sections() are the side nav's sections while Pipes is open
+ *
+ * Keyboard: Tab to a block, arrow keys move it, Delete removes it; the
+ * Inspector's "Sends to" list joins blocks without a mouse.
  */
 
-const W = 216;
+const W = 204;
 const PORT_Y = 17;
-const STORE = (orgId) => `dashi.ns-pipes.v1.${orgId}`;
+const STORE = (orgId) => `dashi.ns-pipes.v2.${orgId}`;
+const TRAY = 'dashi.ns-pipes.tray.v1';
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k) ?? 'null'); } catch { return null; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private window: this visit only */ } };
 const SVGNS = 'http://www.w3.org/2000/svg';
 const LEVEL_WORD = { ok: 'ok', note: 'note', mask: 'masked', stop: 'stopped' };
+const firstScenario = (profile) => (profile === 'law' ? 'law-newsletter' : profile === 'health' ? 'health-brief' : 'facts-loop');
 
 /** @param {{ orgId: string, env?: { packOf?: Function, facts?: Function, verify?: Function, profile?: string }, question?: () => string }} p */
 export function PipesCanvas({ orgId, env = {}, question = () => '' }) {
   const saved = read(STORE(orgId));
   const st = {
-    patch: saved?.patch ?? starter(Object.keys(SECTOR_PROFILES).find((k) => k === env.profile) ?? 'plain', question()),
+    patch: saved?.patch ?? loadScenario(firstScenario(env.profile)),
     answers: saved?.answers ?? {},
     sel: null, // { block: id } or { pipe: [from, to] }
     asking: new Set(),
+    undo: null,
   };
   let result = { out: {}, summary: {} };
   const save = () => write(STORE(orgId), { patch: st.patch, answers: st.answers });
@@ -42,39 +49,85 @@ export function PipesCanvas({ orgId, env = {}, question = () => '' }) {
   svg.setAttribute('aria-hidden', 'true');
   const field = h('div', { class: 'np-field' }, svg);
   const canvas = h('div', { class: 'np-canvas', tabindex: '-1' }, field);
-  const sideBody = h('div', { class: 'np-side-body', 'aria-live': 'polite' });
-  const side = h('aside', { class: 'np-side', 'aria-label': 'What flows here', hidden: true },
-    h('button', { type: 'button', class: 'np-x np-side-x', 'aria-label': 'Hide this panel', title: 'Hide', onclick: () => showSide(false) }, icon('close', 11)),
-    sideBody);
-  const sideBtn = h('button', { type: 'button', class: 'btn btn-xs', 'aria-pressed': 'false', onclick: () => showSide(side.hidden) }, 'Details');
-  function showSide(on) { side.hidden = !on; sideBtn.setAttribute('aria-pressed', String(on)); }
+  const inspector = h('div', { class: 'np-inspector', 'aria-live': 'polite' });
   const status = h('p', { class: 'np-status', role: 'status' });
+  const banner = h('div', { class: 'np-banner' });
   const els = new Map();
+  const flash = (msg, action = null) => { status.replaceChildren(msg, action ? h('button', { type: 'button', class: 'btn btn-xs btn-ghost', onclick: action.do }, action.label) : ''); };
 
-  /* ---------------------------------------------------------- the palette */
-  const palette = h('nav', { class: 'np-palette', 'aria-label': 'Blocks to add' },
+  /* ---------------------------------------------------------- the tray */
+  const trayPos = read(TRAY) ?? { x: 10, y: 10, open: true };
+  const trayBody = h('div', { class: 'np-tray-body', hidden: !trayPos.open },
     GROUPS.map((g) => h('div', { class: 'np-group' },
       h('h4', {}, g),
-      Object.entries(BLOCKS).filter(([, d]) => d.group === g).map(([type, d]) => h('button', { type: 'button', class: `np-add t-${type}`, title: d.blurb, onclick: () => add(type) }, icon('plus', 11), d.label)))),
-    h('div', { class: 'np-group' },
-      h('h4', {}, 'Start from'),
-      [['plain', 'Plain, with your facts'], ['law', 'Law office (Example)'], ['health', 'Health clinic (Example)'], ['empty', 'An empty canvas']].map(([k, label]) => h('button', { type: 'button', class: 'np-add', onclick: () => {
-        st.patch = k === 'empty' ? blankPipes() : starter(k, k === 'plain' ? question() : '');
-        st.answers = {}; st.sel = null; save(); drawAll(); flash(`Started from ${label.toLowerCase()}.`);
-      } }, label))));
+      h('div', { class: 'np-chips' }, Object.entries(BLOCKS).filter(([, d]) => d.group === g).map(([type, d]) => {
+        const chip = h('button', { type: 'button', class: `np-chip t-${type}`, title: `${d.blurb}\n\nDrag onto the canvas, or click to add.` }, d.label);
+        chip.addEventListener('pointerdown', (e) => dragNew(e, type, chip));
+        chip.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); add(type); } });
+        return chip;
+      })))));
+  const trayFold = h('button', { type: 'button', class: 'np-x', 'aria-expanded': String(trayPos.open), 'aria-label': 'Fold the block tray', onclick: () => {
+    trayPos.open = trayBody.hidden; trayBody.hidden = !trayPos.open; trayFold.setAttribute('aria-expanded', String(trayPos.open)); write(TRAY, trayPos);
+  } }, h('span', { 'aria-hidden': 'true' }, '▾'));
+  const trayHead = h('header', { class: 'np-tray-head', title: 'Drag blocks onto the canvas. Drag here to move the tray.' }, icon('dragHandle', 12), h('strong', {}, 'Blocks'), trayFold);
+  const tray = h('div', { class: 'np-tray', role: 'toolbar', 'aria-label': 'Blocks', style: `left:${trayPos.x}px;top:${trayPos.y}px` }, trayHead, trayBody);
+  trayHead.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button')) return;
+    e.preventDefault();
+    const sx = e.clientX - trayPos.x, sy = e.clientY - trayPos.y;
+    trayHead.setPointerCapture(e.pointerId);
+    const move = (ev) => {
+      const r = stage.getBoundingClientRect();
+      trayPos.x = Math.max(0, Math.min(r.width - 120, ev.clientX - sx));
+      trayPos.y = Math.max(0, Math.min(r.height - 40, ev.clientY - sy));
+      tray.style.left = `${trayPos.x}px`; tray.style.top = `${trayPos.y}px`;
+    };
+    const up = () => { trayHead.removeEventListener('pointermove', move); trayHead.removeEventListener('pointerup', up); write(TRAY, trayPos); };
+    trayHead.addEventListener('pointermove', move);
+    trayHead.addEventListener('pointerup', up);
+  });
 
-  function add(type) {
-    // Next free spot: right of the rightmost block, wrapping to a new row.
-    const r = canvas.getBoundingClientRect();
-    const n = st.patch.blocks.length;
-    const x = Math.round(canvas.scrollLeft + Math.min(r.width - W - 20, 30 + (n % 3) * 260));
-    const y = Math.round(canvas.scrollTop + 30 + (Math.floor(n / 3) % 3) * 230);
-    const b = addBlock(st.patch, type, Math.max(10, x), Math.max(10, y));
-    st.sel = { block: b.id };
-    save(); drawAll();
-    els.get(b.id)?.focus({ preventScroll: false });
+  /** Drag a new block out of the tray; a click without moving adds it at the next free spot. */
+  function dragNew(e, type, chip) {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const sx = e.clientX, sy = e.clientY;
+    let ghost = null;
+    const move = (ev) => {
+      if (!ghost && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 5) return;
+      if (!ghost) { ghost = h('div', { class: `np-ghost t-${type}` }, BLOCKS[type].label); document.body.append(ghost); }
+      ghost.style.left = `${ev.clientX - 20}px`; ghost.style.top = `${ev.clientY - 14}px`;
+      canvas.classList.toggle('drop', overCanvas(ev));
+    };
+    const up = (ev) => {
+      removeEventListener('pointermove', move); removeEventListener('pointerup', up);
+      canvas.classList.remove('drop');
+      if (!ghost) { add(type); chip.focus(); return; }
+      ghost.remove();
+      if (!overCanvas(ev)) return;
+      const fr = field.getBoundingClientRect();
+      add(type, Math.max(0, Math.round(ev.clientX - fr.left - 20)), Math.max(0, Math.round(ev.clientY - fr.top - 14)));
+    };
+    addEventListener('pointermove', move);
+    addEventListener('pointerup', up);
   }
-  const flash = (msg) => { status.textContent = msg; };
+  const overCanvas = (ev) => {
+    const r = canvas.getBoundingClientRect();
+    const inside = ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom;
+    return inside && !tray.contains(document.elementFromPoint(ev.clientX, ev.clientY));
+  };
+
+  function add(type, x = null, y = null) {
+    if (x == null) {
+      const n = st.patch.blocks.length;
+      x = canvas.scrollLeft + X0 + CELL_X + (n % 3) * CELL_X;
+      y = canvas.scrollTop + 30 + (Math.floor(n / 3) % 3) * 220;
+    }
+    const b = addBlock(st.patch, type, x, y);
+    save(); drawAll(); select({ block: b.id });
+    els.get(b.id)?.focus({ preventScroll: true });
+    flash(`Added ${BLOCKS[type].label}. Drag from its right-hand dot to pipe it on.`);
+  }
 
   /* ---------------------------------------------------------- blocks */
   function Block(b) {
@@ -83,13 +136,13 @@ export function PipesCanvas({ orgId, env = {}, question = () => '' }) {
     const head = h('header', { class: 'np-head' },
       h('strong', {}, d.label),
       h('button', { type: 'button', class: 'np-x', 'aria-label': `Remove ${d.label}`, title: 'Remove', onclick: (e) => { e.stopPropagation(); drop(b.id); } }, icon('close', 11)));
-    const body = h('div', { class: 'np-body' }, Controls(b, set));
     const sum = h('p', { class: 'np-sum' });
     const el = h('div', { class: `np-block t-${b.type}`, tabindex: '0', role: 'group', 'aria-label': `${d.label} block`, 'data-id': b.id, style: `left:${b.x}px;top:${b.y}px;width:${W}px` },
       d.ins !== 0 && h('span', { class: 'np-in', 'data-id': b.id, title: 'Inlet: drop a pipe here' }),
-      head, body, sum,
+      head, h('div', { class: 'np-body' }, Controls(b, set)), sum,
       d.outs !== 0 && h('span', { class: 'np-out', 'data-id': b.id, title: 'Outlet: drag from here to another block' }));
-    el.addEventListener('pointerdown', (e) => { if (!e.target.closest('input,textarea,select,button,.np-out')) select({ block: b.id }); });
+    el.addEventListener('pointerdown', (e) => { if (!e.target.closest('.np-out,.np-x') && st.sel?.block !== b.id) select({ block: b.id }); });
+    el.addEventListener('focusin', () => { if (st.sel?.block !== b.id) select({ block: b.id }); });
     el.addEventListener('keydown', (e) => {
       if (e.target !== el) return;
       const step = e.shiftKey ? 40 : 10;
@@ -97,29 +150,29 @@ export function PipesCanvas({ orgId, env = {}, question = () => '' }) {
       if (mv) { e.preventDefault(); b.x = Math.max(0, b.x + mv[0]); b.y = Math.max(0, b.y + mv[1]); place(b); save(); }
       if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); drop(b.id); }
     });
-    el.addEventListener('focus', () => select({ block: b.id }));
-    // Drag by the header.
+    // Drag by the header. Nothing else redraws while it moves.
     head.addEventListener('pointerdown', (e) => {
-      if (e.target.closest('button')) return;
+      if (e.target.closest('button') || e.button !== 0) return;
       e.preventDefault();
       const sx = e.clientX - b.x, sy = e.clientY - b.y;
       head.setPointerCapture(e.pointerId);
+      el.classList.add('moving');
       const move = (ev) => { b.x = Math.max(0, Math.round(ev.clientX - sx)); b.y = Math.max(0, Math.round(ev.clientY - sy)); place(b); };
-      const up = () => { head.removeEventListener('pointermove', move); head.removeEventListener('pointerup', up); save(); };
+      const up = () => { head.removeEventListener('pointermove', move); head.removeEventListener('pointerup', up); el.classList.remove('moving'); save(); };
       head.addEventListener('pointermove', move);
       head.addEventListener('pointerup', up);
     });
-    // Draw a pipe from the outlet.
     el.querySelector('.np-out')?.addEventListener('pointerdown', (e) => startPipe(e, b));
     return el;
   }
 
   function Controls(b, set) {
     const p = b.params;
+    const area = (label, rows, extra = {}) => h('textarea', { class: 'textarea textarea-xs np-text', rows, 'aria-label': label, oninput: (e) => set({ text: e.target.value }), ...extra }, p.text);
     switch (b.type) {
-      case 'prompt': return h('textarea', { class: 'textarea textarea-xs np-text', rows: 4, 'aria-label': 'Prompt', placeholder: 'Ask in your own words…', oninput: (e) => set({ text: e.target.value }) }, p.text);
-      case 'note': return h('textarea', { class: 'textarea textarea-xs np-text np-note-text', rows: 3, 'aria-label': 'Note', placeholder: 'A note for whoever opens this…', oninput: (e) => set({ text: e.target.value }) }, p.text);
-      case 'frame': return h('textarea', { class: 'textarea textarea-xs np-text', rows: 3, 'aria-label': 'Instruction for Claude', oninput: (e) => set({ text: e.target.value }) }, p.text);
+      case 'prompt': return area('Prompt', 4, { placeholder: 'Ask in your own words…' });
+      case 'note': return area('Note', 8, { class: 'textarea textarea-xs np-text np-note-text', placeholder: 'A note for whoever opens this…' });
+      case 'frame': return area('Instruction for Claude', 3);
       case 'ontology': return h('div', { class: 'np-checks' }, PIPE_PACKS.map((k) => h('label', {},
         h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', checked: p.packs.includes(k.id), onchange: (e) => set({ packs: e.target.checked ? [...p.packs, k.id] : p.packs.filter((x) => x !== k.id) }) }), k.label)));
       case 'guard': case 'scope': return h('select', { class: 'select select-xs', 'aria-label': 'Sector profile', onchange: (e) => set({ profile: e.target.value }) },
@@ -128,7 +181,15 @@ export function PipesCanvas({ orgId, env = {}, question = () => '' }) {
         h('input', { class: 'input input-xs', value: p.words, placeholder: 'Names or words, comma between', 'aria-label': 'Words to filter', oninput: (e) => set({ words: e.target.value }) }),
         h('select', { class: 'select select-xs', 'aria-label': 'What to do', onchange: (e) => set({ mode: e.target.value }) },
           h('option', { value: 'mask', selected: p.mode !== 'stop' }, 'Mask each one'), h('option', { value: 'stop', selected: p.mode === 'stop' }, 'Stop the pipe')));
-      case 'ground': return h('label', { class: 'np-inline' }, 'Up to', h('input', { type: 'number', class: 'input input-xs', min: 1, max: 40, value: p.max, 'aria-label': 'Concepts per ontology', onchange: (e) => set({ max: Math.max(1, Math.min(40, Number(e.target.value) || 12)) }) }), 'per ontology');
+      case 'ground': return Num('Up to', 'max', 1, 40, 'per ontology');
+      case 'expand': return h('div', { class: 'np-col' }, Num('Up', 'up', 1, 5, 'broader steps'),
+        h('label', { class: 'np-inline' }, h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', checked: !!p.alt, onchange: (e) => set({ alt: e.target.checked }) }), 'Other names too'));
+      case 'triples': return Num('Up to', 'max', 4, 60, 'triples');
+      case 'cover': return h('div', { class: 'np-col' },
+        h('input', { class: 'input input-xs', value: p.terms, placeholder: 'Terms it must use, comma between', 'aria-label': 'Terms the answer must use', oninput: (e) => set({ terms: e.target.value }) }),
+        h('label', { class: 'np-inline' }, h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', checked: !!p.fromConcepts, onchange: (e) => set({ fromConcepts: e.target.checked }) }), 'And the prompt’s concepts'));
+      case 'cove': return Num('Up to', 'max', 1, 12, 'claims');
+      case 'plain': return Num('Aim for grade', 'grade', 3, 16, '');
       case 'facts': return h('div', { class: 'np-checks' },
         [['narrator', 'Narrator: findings as cited sentences'], ['verifier', 'Verifier: keep what checks out']].map(([k, label]) => h('label', {},
           h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', checked: !!p[k], onchange: (e) => set({ [k]: e.target.checked }) }), label)));
@@ -138,6 +199,9 @@ export function PipesCanvas({ orgId, env = {}, question = () => '' }) {
       case 'answer': return h('div', { class: 'np-answer' });
       default: return null;
     }
+    function Num(before, key, min, max, after) {
+      return h('label', { class: 'np-inline' }, before, h('input', { type: 'number', class: 'input input-xs', min, max, value: p[key], 'aria-label': `${before} ${after}`.trim(), onchange: (e) => set({ [key]: Math.max(min, Math.min(max, Number(e.target.value) || min)) }) }), after);
+    }
   }
 
   /* ---------------------------------------------------------- pipes */
@@ -146,23 +210,22 @@ export function PipesCanvas({ orgId, env = {}, question = () => '' }) {
     const dx = Math.max(40, Math.abs(z.x - a.x) / 2);
     return `M${a.x},${a.y} C${a.x + dx},${a.y} ${z.x - dx},${z.y} ${z.x},${z.y}`;
   };
-  let ghost = null;
+  let ghostWire = null;
   function startPipe(e, b) {
     e.preventDefault(); e.stopPropagation();
     const from = portAt(b, 'out');
-    ghost = document.createElementNS(SVGNS, 'path');
-    ghost.setAttribute('class', 'np-wire ghost');
-    svg.append(ghost);
-    const fr = field.getBoundingClientRect();
-    const move = (ev) => ghost.setAttribute('d', curve(from, { x: ev.clientX - fr.left, y: ev.clientY - fr.top }));
+    ghostWire = document.createElementNS(SVGNS, 'path');
+    ghostWire.setAttribute('class', 'np-wire ghost');
+    svg.append(ghostWire);
+    const move = (ev) => { const fr = field.getBoundingClientRect(); ghostWire.setAttribute('d', curve(from, { x: ev.clientX - fr.left, y: ev.clientY - fr.top })); };
     const up = (ev) => {
       removeEventListener('pointermove', move); removeEventListener('pointerup', up);
-      ghost?.remove(); ghost = null;
+      ghostWire?.remove(); ghostWire = null;
       const target = /** @type {HTMLElement | null} */ (document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.np-block'));
       const to = target?.dataset.id;
       if (!to || to === b.id) return;
       const res = pipe(st.patch, b.id, to);
-      if (res === true) { save(); refresh(); flash(`Joined ${BLOCKS[b.type].label} to ${BLOCKS[st.patch.blocks.find((x) => x.id === to).type].label}.`); } else flash(res);
+      if (res === true) { save(); refresh(); flash(`Piped ${BLOCKS[b.type].label} into ${BLOCKS[st.patch.blocks.find((x) => x.id === to).type].label}.`); } else flash(res);
     };
     addEventListener('pointermove', move);
     addEventListener('pointerup', up);
@@ -170,7 +233,7 @@ export function PipesCanvas({ orgId, env = {}, question = () => '' }) {
 
   function drawWires() {
     const byId = new Map(st.patch.blocks.map((b) => [b.id, b]));
-    const keepGhost = ghost;
+    const keep = ghostWire;
     svg.replaceChildren();
     for (const p of st.patch.pipes) {
       const a = byId.get(p.from), z = byId.get(p.to);
@@ -178,19 +241,18 @@ export function PipesCanvas({ orgId, env = {}, question = () => '' }) {
       const d = curve(portAt(a, 'out'), portAt(z, 'in'));
       const pk = result.out[p.from];
       const on = st.sel?.pipe && st.sel.pipe[0] === p.from && st.sel.pipe[1] === p.to;
-      const cls = `np-wire${pk?.stopped ? ' stopped' : pk?.answer != null ? ' answer' : ''}${on ? ' on' : ''}`;
+      const line = document.createElementNS(SVGNS, 'path');
+      line.setAttribute('d', d);
+      line.setAttribute('class', `np-wire${pk?.stopped ? ' stopped' : pk?.answer != null ? ' answer' : ''}${on ? ' on' : ''}`);
       const hit = document.createElementNS(SVGNS, 'path');
       hit.setAttribute('d', d); hit.setAttribute('class', 'np-wire-hit');
       hit.addEventListener('pointerdown', (e) => { e.stopPropagation(); select({ pipe: [p.from, p.to] }); });
       hit.addEventListener('dblclick', () => { unpipe(st.patch, p.from, p.to); st.sel = null; save(); refresh(); });
-      const line = document.createElementNS(SVGNS, 'path');
-      line.setAttribute('d', d); line.setAttribute('class', cls);
       svg.append(line, hit);
     }
-    if (keepGhost) svg.append(keepGhost);
-    // The field grows with the blocks, so the canvas scrolls to reach them.
-    const wMax = Math.max(900, ...st.patch.blocks.map((b) => b.x + W + 80));
-    const hMax = Math.max(520, ...st.patch.blocks.map((b) => b.y + (els.get(b.id)?.offsetHeight ?? 160) + 60));
+    if (keep) svg.append(keep);
+    const wMax = Math.max(canvas.clientWidth - 2, ...st.patch.blocks.map((b) => b.x + W + 80));
+    const hMax = Math.max(canvas.clientHeight - 2, ...st.patch.blocks.map((b) => b.y + (els.get(b.id)?.offsetHeight ?? 160) + 60));
     field.style.width = `${wMax}px`; field.style.height = `${hMax}px`;
     svg.setAttribute('width', String(wMax)); svg.setAttribute('height', String(hMax));
   }
@@ -201,46 +263,48 @@ export function PipesCanvas({ orgId, env = {}, question = () => '' }) {
     drawWires();
   }
 
-  /* ---------------------------------------------------------- selection and the side panel */
+  /* ---------------------------------------------------------- selection and the Inspector */
   function select(sel) {
     st.sel = sel;
-    if (sel) showSide(true);
     for (const [id, el] of els) el.classList.toggle('on', sel?.block === id);
     drawWires();
-    drawSide();
+    drawInspector();
   }
 
   function drop(id) {
+    const b = st.patch.blocks.find((x) => x.id === id);
+    const before = structuredClone(st.patch);
     removeBlock(st.patch, id);
     delete st.answers[id];
     if (st.sel?.block === id) st.sel = null;
     save(); drawAll();
+    flash(`Removed ${BLOCKS[b?.type]?.label ?? 'the block'}.`, { label: 'Undo', do: () => { st.patch = before; save(); drawAll(); flash('Put back.'); } });
   }
 
-  function drawSide() {
+  function drawInspector() {
     const sel = st.sel;
     if (sel?.pipe) {
       const [f, t] = sel.pipe;
       const A = st.patch.blocks.find((b) => b.id === f), Z = st.patch.blocks.find((b) => b.id === t);
-      sideBody.replaceChildren(h('h3', {}, 'Pipe'), h('p', {}, `${BLOCKS[A.type].label} → ${BLOCKS[Z.type].label}`),
-        Packet(result.out[f]),
-        h('button', { type: 'button', class: 'btn btn-xs', onclick: () => { unpipe(st.patch, f, t); st.sel = null; save(); refresh(); } }, icon('close', 11), 'Remove this pipe'));
+      inspector.replaceChildren(h('h3', {}, 'Pipe'), h('p', { class: 'np-lede' }, `${BLOCKS[A.type].label} → ${BLOCKS[Z.type].label}`),
+        h('button', { type: 'button', class: 'btn btn-xs', onclick: () => { unpipe(st.patch, f, t); st.sel = null; save(); refresh(); } }, icon('close', 11), 'Remove this pipe'),
+        h('h4', { class: 'np-flows' }, 'What flows along it'), Packet(result.out[f]));
       return;
     }
     const b = st.patch.blocks.find((x) => x.id === sel?.block);
     if (!b) {
-      sideBody.replaceChildren(h('h3', {}, 'How it works'),
+      inspector.replaceChildren(h('p', { class: 'np-lede' }, 'Pick a block or a pipe to see what flows there.'),
         h('ol', { class: 'np-how' },
-          h('li', {}, 'Add blocks from the left. Drag a block by its title.'),
+          h('li', {}, 'Drag blocks out of the tray onto the canvas. Move one by its title.'),
           h('li', {}, 'Drag from a block’s right-hand dot to another block to lay a pipe. Double-click a pipe to remove it.'),
-          h('li', {}, 'The prompt flows left to right. Everything runs as you change it, except Claude: press Ask.'),
-          h('li', {}, 'Pick any block to see what reaches it and what it sends on.')),
+          h('li', {}, 'The prompt flows along the pipes. Everything runs as you change it, except Claude: press Ask.'),
+          h('li', {}, 'Load a scenario to learn from: each one has notes on the canvas.')),
         h('p', { class: 'nsx-note' }, 'Testing and dev. Kept in this browser only. Sector profiles are examples, not legal or medical advice.'));
       return;
     }
     const d = BLOCKS[b.type];
     const others = st.patch.blocks.filter((x) => x.id !== b.id && BLOCKS[x.type].ins !== 0);
-    const sends = d.outs !== 0 && others.length > 0 && h('fieldset', { class: 'np-sends' }, h('legend', {}, 'Sends to'),
+    const sends = d.outs !== 0 && others.length > 0 && h('details', { class: 'np-sends' }, h('summary', {}, `Sends to (${st.patch.pipes.filter((p) => p.from === b.id).length})`),
       others.map((x) => {
         const joined = st.patch.pipes.some((p) => p.from === b.id && p.to === x.id);
         const why = joined ? '' : cantPipe(st.patch, b.id, x.id);
@@ -248,14 +312,15 @@ export function PipesCanvas({ orgId, env = {}, question = () => '' }) {
           h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', checked: joined, disabled: !joined && !!why, onchange: (e) => {
             if (e.target.checked) { const r = pipe(st.patch, b.id, x.id); if (r !== true) flash(r); } else unpipe(st.patch, b.id, x.id);
             save(); refresh();
-          } }), `${BLOCKS[x.type].label}${labelHint(x)}`);
+          } }), `${BLOCKS[x.type].label}${hint(x)}`);
       }));
-    sideBody.replaceChildren(h('h3', {}, d.label), h('p', { class: 'nsx-note' }, d.blurb), sends || null, Packet(result.out[b.id], b));
+    const sum = result.summary[b.id];
+    inspector.replaceChildren(h('h3', { class: `np-ihead t-${b.type}` }, d.label),
+      sum?.text ? h('p', { class: `np-sum ${sum.level}` }, sum.text) : null,
+      h('p', { class: 'nsx-note' }, d.blurb), sends || null,
+      b.type !== 'note' && h('h4', { class: 'np-flows' }, 'What it sends on'), b.type !== 'note' && Packet(result.out[b.id], b));
   }
-  const labelHint = (x) => {
-    const t = x.params?.text ? ` · ${String(x.params.text).slice(0, 24)}` : x.params?.profile ? ` · ${x.params.profile}` : '';
-    return t;
-  };
+  const hint = (x) => (x.params?.text ? ` · ${String(x.params.text).slice(0, 22)}…` : x.params?.profile ? ` · ${x.params.profile}` : '');
 
   /** What flows out of a block, in plain sections. */
   function Packet(p, b) {
@@ -267,22 +332,26 @@ export function PipesCanvas({ orgId, env = {}, question = () => '' }) {
       p.stopped && h('p', { class: 'np-stopped' }, icon('lock', 12), 'Stopped: this won’t go to Claude until a person changes it.'),
       sec('Text', p.text ? h('pre', { class: 'np-pre' }, p.text) : null),
       sec('Concepts', byPack.size ? h('div', {}, [...byPack].map(([short, cs]) => h('div', { class: 'nsx-tagrow' }, h('span', { class: 'nsx-tagpack' }, short),
-        cs.slice(0, 18).map((c) => h('span', { class: 'nsx-tag prompt', title: c.path?.join(' › ') }, c.label, c.via ? ` (via ${c.via})` : ''))))) : null),
+        cs.slice(0, 18).map((c) => h('span', { class: 'nsx-tag prompt', title: [c.path?.join(' › '), c.def].filter(Boolean).join('\n') }, c.label, c.via ? ` (via ${c.via})` : ''))))) : null),
       sec('From your facts', p.context.length ? h('ol', {}, p.context.slice(0, 12).map((l) => h('li', {}, l))) : null),
-      sec('Instructions for Claude', p.frames.length ? h('ul', {}, p.frames.map((l) => h('li', {}, h('pre', { class: 'np-pre' }, l)))) : null),
+      sec('Instructions for Claude', p.frames.length ? h('div', { class: 'np-col' }, p.frames.map((l) => h('pre', { class: 'np-pre' }, l))) : null),
       sec('Notes', p.notes.length ? h('ul', { class: 'np-notes' }, p.notes.map((n) => h('li', { class: n.level }, h('b', {}, `${n.block} · ${LEVEL_WORD[n.level] ?? n.level}`), ' ', n.msg))) : null),
       b?.type === 'claude' && sec('The prompt Claude gets', h('pre', { class: 'np-pre' }, p.prompt || '(empty)')),
-      sec('Answer', p.answer != null ? AnswerText(p) : null));
+      sec('Answer', p.answer != null ? AnswerText(p) : null),
+      p.grade != null && sec('Reading grade', h('p', {}, String(p.grade))));
   }
 
   function AnswerText(p) {
     const flagsBy = new Map();
     for (const f of p.flags) flagsBy.set(f.line, [...(flagsBy.get(f.line) ?? []), f]);
-    return h('ol', { class: 'np-answer-lines' }, p.answer.split(/\n+/).filter((l) => l.trim()).map((line) => {
-      const clean = line.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim();
-      const fs = flagsBy.get(clean) ?? flagsBy.get(line.trim()) ?? [];
-      return h('li', { class: fs.length ? 'flag' : '' }, clean, fs.map((f) => h('small', {}, ` · ${f.by}: ${f.why}`)));
-    }));
+    const whole = flagsBy.get('') ?? [];
+    return h('div', {},
+      whole.length > 0 && h('ul', { class: 'np-whole' }, whole.map((f) => h('li', {}, h('b', {}, f.by), ' · ', f.why))),
+      h('ol', { class: 'np-answer-lines' }, p.answer.split(/\n+/).filter((l) => l.trim()).map((line) => {
+        const clean = line.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim();
+        const fs = [...(flagsBy.get(clean) ?? []), ...[...flagsBy].filter(([k]) => k && k !== clean && clean.includes(k)).flatMap(([, v]) => v)];
+        return h('li', { class: fs.length ? 'flag' : '' }, clean, fs.map((f) => h('small', {}, ` · ${f.by}: ${f.why}`)));
+      })));
   }
 
   /* ---------------------------------------------------------- Claude */
@@ -291,19 +360,25 @@ export function PipesCanvas({ orgId, env = {}, question = () => '' }) {
     const p = result.out[id];
     if (!p || p.stopped) { flash('A block stopped this pipe, so nothing is sent.'); return; }
     if (!p.prompt.trim()) { flash('Nothing reaches Claude yet: pipe a Prompt into it.'); return; }
-    st.asking.add(id); refreshSummaries();
+    st.asking.add(id); paint();
     flash('Asking Claude through Dashi’s server…');
     try {
       const { request: r } = await ask({ prompt: p.prompt, purpose: `NS AI Lab pipes: ${p.text.slice(0, 80)}`, plugin: 'sandbox', task: 'sandbox' });
       const note = r.status === 'held' ? 'Waiting for review in AI › Review: nothing sent yet.' : r.status === 'blocked' ? (r.findings?.find((f) => f.level === 'block')?.note ?? 'The proxy’s checks stopped this.') : r.status === 'failed' ? (r.note ?? 'Claude couldn’t answer. Try again in a minute.') : '';
       st.answers[id] = { prompt: p.prompt, text: r.reply ?? '', status: r.status, note, mocked: String(r.engine ?? '').includes('mocked'), at: new Date().toISOString() };
-      flash(r.status === 'answered' ? `Claude answered${st.answers[id].mocked ? ' (mocked)' : ''}.` : note);
+      flash(r.status === 'answered' ? `Claude answered${st.answers[id].mocked ? ' (mocked: no key here)' : ''}.` : note);
     } catch (e) {
       st.answers[id] = { prompt: p.prompt, text: '', status: 'failed', note: e.message };
       flash(e.message);
     }
     st.asking.delete(id);
-    save(); refresh();
+    save(); await refresh();
+  }
+  /** Ask every Claude block in flow order, each after the one before has answered, so a second Claude sees the first's answer. */
+  async function askAll() {
+    const order = st.patch.blocks.filter((b) => b.type === 'claude');
+    if (!order.length) { flash('There’s no Claude block on the canvas.'); return; }
+    for (const b of order) { await refresh(); if (!result.out[b.id]?.stopped && result.out[b.id]?.prompt.trim()) await askClaude(b.id); }
   }
 
   /* ---------------------------------------------------------- drawing */
@@ -311,13 +386,13 @@ export function PipesCanvas({ orgId, env = {}, question = () => '' }) {
   async function refresh() {
     const n = ++pending;
     const r = await runPipes(st.patch, { ...env, answers: st.answers });
-    if (n !== pending) return; // a newer run started
+    if (n !== pending) return;
     result = r;
-    refreshSummaries();
+    paint();
     drawWires();
-    drawSide();
+    drawInspector();
   }
-  function refreshSummaries() {
+  function paint() {
     for (const b of st.patch.blocks) {
       const el = els.get(b.id);
       if (!el) continue;
@@ -332,20 +407,32 @@ export function PipesCanvas({ orgId, env = {}, question = () => '' }) {
         el.querySelector('.np-answer')?.replaceChildren(p?.answer != null ? AnswerText(p) : h('p', { class: 'nsx-note' }, p?.stopped ? 'Stopped before Claude.' : 'The answer shows here once Claude has answered.'));
       }
       if (b.type === 'claude') {
-        const a = st.answers[b.id];
         const btn = el.querySelector('.np-ask');
         if (btn) btn.disabled = asking || !!result.out[b.id]?.stopped;
-        const hint = el.querySelector('.np-hint');
-        if (hint) hint.textContent = a?.mocked ? 'Answered by the mock: no key here.' : 'Through Dashi’s proxy: checked and recorded.';
+        const hintEl = el.querySelector('.np-hint');
+        if (hintEl) hintEl.textContent = st.answers[b.id]?.mocked ? 'Answered by the mock: no key here.' : 'Through Dashi’s proxy: checked and recorded.';
       }
     }
+  }
+  function drawBanner() {
+    const sc = SCENARIOS.find((x) => x.id === st.patch.scenario);
+    banner.hidden = !sc;
+    if (sc) banner.replaceChildren(h('b', {}, sc.title), h('span', {}, sc.learn), h('button', { type: 'button', class: 'np-x', 'aria-label': 'Hide the scenario note', onclick: () => { delete st.patch.scenario; save(); drawBanner(); } }, icon('close', 11)));
   }
   function drawAll() {
     for (const el of els.values()) el.remove();
     els.clear();
     for (const b of st.patch.blocks) { const el = Block(b); els.set(b.id, el); field.append(el); }
-    select(st.sel);
+    drawBanner();
+    select(st.sel && (st.sel.pipe || st.patch.blocks.some((b) => b.id === st.sel.block)) ? st.sel : null);
     refresh();
+  }
+
+  function replace(next, msg) {
+    const before = { patch: structuredClone(st.patch), answers: { ...st.answers } };
+    st.patch = next; st.answers = {}; st.sel = null;
+    save(); drawAll(); canvas.scrollTo({ left: 0, top: 0 });
+    flash(msg, { label: 'Undo', do: () => { st.patch = before.patch; st.answers = before.answers; save(); drawAll(); flash('Put back.'); } });
   }
 
   canvas.addEventListener('pointerdown', (e) => { if (e.target === canvas || e.target === field || e.target === svg) select(null); });
@@ -353,11 +440,24 @@ export function PipesCanvas({ orgId, env = {}, question = () => '' }) {
     if ((e.key === 'Delete' || e.key === 'Backspace') && st.sel?.pipe && !e.target.closest('input,textarea,select')) { unpipe(st.patch, ...st.sel.pipe); st.sel = null; save(); refresh(); }
   });
 
-  const el = h('div', { class: 'np' },
-    h('div', { class: 'np-bar' },
-      h('p', { class: 'nsx-note' }, 'Blocks and pipes for words: the prompt flows through ontologies, filters and frames into Claude, and the answer flows on to be checked and read.'),
-      status, sideBtn),
-    h('div', { class: 'np-grid' }, palette, h('div', { class: 'np-stage' }, canvas, side)));
+  const stage = h('div', { class: 'np-stage' }, canvas, tray);
+  const el = h('div', { class: 'np' }, h('div', { class: 'np-bar' }, banner, status), stage);
   queueMicrotask(drawAll);
-  return el;
+  addEventListener('resize', () => drawWires());
+
+  /** The side nav's sections while Pipes is open: tools, scenarios and the Inspector. */
+  function sections() {
+    return [
+      { title: 'Tools', items: [
+        { label: 'Ask every Claude', sub: 'Send each Claude block, in flow order', icon: 'sparkle', onclick: () => askAll() },
+        { label: 'Tidy the canvas', sub: 'Line blocks up by how they flow', icon: 'listBullets', onclick: () => { tidy(st.patch); save(); drawAll(); flash('Tidied.'); } },
+        { label: 'Clear the answers', sub: 'Forget what Claude said here', icon: 'eraser', onclick: () => { st.answers = {}; save(); refresh(); flash('Answers cleared.'); } },
+        { label: 'Empty canvas', sub: 'Start from nothing', icon: 'plus', onclick: () => replace(blankPipes(), 'Empty canvas.') },
+      ] },
+      { title: 'Inspector', body: inspector },
+      { title: 'Scenarios', items: SCENARIOS.map((sc) => ({ label: sc.title, sub: sc.who, icon: sc.sector === 'law' ? 'book' : sc.sector === 'health' ? 'check' : 'spark', onclick: () => replace(loadScenario(sc.id), `Loaded “${sc.title}”. Read the notes on the left of the canvas.`) })) },
+    ];
+  }
+
+  return { el, sections };
 }
