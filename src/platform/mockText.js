@@ -3,6 +3,7 @@
  * a seeded random generator, names, lorem ipsum, annotation-like prose,
  * and SVG portraits and logos as data URLs. Everything is fictional.
  */
+import { mark } from '../ui/avatars.js';
 
 /** A seeded random number generator (mulberry32), so test orgs are the same every time. */
 export function rng(seedText) {
@@ -84,15 +85,13 @@ export function annotationText(r, vocab, { kind = 'study', tags = [], minWords =
 const svgUrl = (svg) => `data:image/svg+xml;base64,${typeof btoa === 'function' ? btoa(unescape(encodeURIComponent(svg))) : globalThis.Buffer.from(svg).toString('base64')}`;
 
 /**
- * A stand-in profile photo: one of 24 hand-drawn ink portraits (Notionists
- * by Zoish, CC0; see vendor/avatars/LICENSE.md). Served as files, so the
- * org document only holds a short path.
+ * A stand-in profile photo: the person's Bauhaus mark (a disc, a block and
+ * a black rule in a wheel triad; see src/ui/avatars.js), as a data URL.
  */
-export function portrait(r) {
-  const n = r.int(1, 24);
+export function portrait(r, name = '') {
   // The old clip-art faces took seven draws; keep the count so every seeded test org stays the same.
-  for (let i = 0; i < 6; i++) r();
-  return `/vendor/avatars/sketch/${String(n).padStart(2, '0')}.svg`;
+  for (let i = 0; i < 7; i++) r();
+  return mark(name);
 }
 
 /** A logo mark: a shape in the org's colour with its initials or a motif. */

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { hashName, monogramColours, contrast, markSvg } from '../src/ui/avatars.js';
-import { isOldPortrait, sketchFor } from '../src/platform/org.js';
+import { hashName, monogramColours, contrast, markSvg, mark } from '../src/ui/avatars.js';
+import { isOldPortrait } from '../src/platform/org.js';
 import { portrait, rng, FIRST, LAST } from '../src/platform/mockText.js';
 
 test('monograms are stable per name and always readable', () => {
@@ -18,10 +18,10 @@ test('marks are valid little SVGs', () => {
   assert.equal(svg, markSvg('Hana Kim'));
 });
 
-test('test people get ink sketch files, and old clip-art faces are swapped', () => {
-  assert.match(portrait(rng('x')), /^\/vendor\/avatars\/sketch\/(0[1-9]|1\d|2[0-4])\.svg$/);
+test('test people get Bauhaus marks, and old clip-art faces are swapped', () => {
+  assert.equal(portrait(rng('x'), 'Owen Tremblay'), mark('Owen Tremblay'));
+  assert.ok(mark('Owen Tremblay').startsWith('data:image/svg+xml;base64,'));
   const old = `data:image/svg+xml;base64,${Buffer.from('<svg viewBox="0 0 100 100"><path d="M14 100 Q16 74 50 72 Q84 74 86 100Z"/></svg>').toString('base64')}`;
   assert.ok(isOldPortrait(old));
   assert.ok(!isOldPortrait('data:image/png;base64,AAAA'));
-  assert.equal(sketchFor('Owen Tremblay'), sketchFor('Owen Tremblay'));
 });

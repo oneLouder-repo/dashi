@@ -19,7 +19,7 @@
  *            look: { hero: 'band' | 'soft' | 'plain', type: 'sans' | 'serif' } }   how its pages are dressed (Web)
  *   A private site is a members-only portal (the board, funders): anyone in the org who signs in sees it, board directors and guests included.
  */
-import { hashName } from '../ui/avatars.js';
+import { mark } from '../ui/avatars.js';
 export const SITE_HEROES = [
   { id: 'band', label: 'Colour band', blurb: 'A band in your main colour behind the title' },
   { id: 'soft', label: 'Soft wash', blurb: 'A light tint that fades into the page' },
@@ -149,7 +149,7 @@ export function migrateOrg(org) {
     s.teamIds ??= [];
     s.interests ??= [];
     s.avatar ??= null;
-    if (isOldPortrait(s.avatar)) s.avatar = sketchFor(s.name);
+    if (isOldPortrait(s.avatar)) s.avatar = mark(s.name);
     s.email ??= '';
   }
   return org;
@@ -162,8 +162,6 @@ export function isOldPortrait(url) {
   const text = typeof atob === 'function' ? atob(b64) : globalThis.Buffer.from(b64, 'base64').toString();
   return text.includes('M14 100 Q16 74 50 72');
 }
-/** One of the 24 ink sketch stand-ins, the same one for the same name. */
-export const sketchFor = (name) => `/vendor/avatars/sketch/${String((hashName(name) % 24) + 1).padStart(2, '0')}.svg`;
 
 export const pluginOn = (org, id) => !org.platform?.paused?.[id] && org.plugins?.[id] !== false;
 export const initials = (name = '?') => name.split(/\s+/).map((p) => p[0]).slice(0, 2).join('').toUpperCase();
