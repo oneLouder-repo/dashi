@@ -12,6 +12,7 @@ import { SideNav } from '../ui/SideNav.js';
 import { PluginHeader } from '../ui/PluginHeader.js';
 import { CommandBox } from '../ui/CommandBox.js';
 import { orgIndex, helpIndex } from '../ui/SearchBox.js';
+import { aiOn } from '../ai/askUi.js';
 
 /**
  * The organisation's home: what needs you, what's moving, where the
@@ -191,6 +192,31 @@ const { GRAPH_INTENTS, LAB_INTENTS, GRAPH_EXAMPLES } = graph ? await import('../
 // Lab commands (">") first, then the network questions, then the plain ones.
 const ask = CommandBox({ ctx: askContext, empty: () => MyWork(), orgId: org.id, extra: [...LAB_INTENTS, ...GRAPH_INTENTS], examples: GRAPH_EXAMPLES });
 
+/*
+ * The NS AI sandbox (testing and dev): a switch under the command box, for
+ * people who can ask Claude here. When it's on, "Try in the sandbox" takes
+ * what's typed in the box into a draggable window with the rack's tools.
+ * The switch is remembered in this browser only.
+ */
+function SandboxBar() {
+  if (!aiOn(org)) return null;
+  const KEY = `dashi.ns-sandbox.on.${org.id}`;
+  const isOn = () => { try { return localStorage.getItem(KEY) === '1'; } catch { return false; } };
+  let box = null;
+  const openIt = async () => {
+    if (!box) { const { Sandbox } = await import('../ai/sandbox.js'); box = Sandbox({ ctx: askContext }); }
+    box.open(/** @type {HTMLInputElement | null} */ (ask.querySelector('.cb-input'))?.value.trim() ?? '');
+  };
+  const tryBtn = h('button', { type: 'button', class: 'btn btn-xs', hidden: !isOn(), onclick: openIt }, icon('sparkle', 12), 'Try in the sandbox');
+  const sw = h('input', { type: 'checkbox', class: 'toggle toggle-xs', checked: isOn(), onchange: (e) => {
+    const on = e.target.checked;
+    try { localStorage.setItem(KEY, on ? '1' : '0'); } catch { /* private window */ }
+    tryBtn.hidden = !on;
+    if (!on) box?.close();
+  } });
+  return h('div', { class: 'nsx-bar' }, h('label', {}, sw, 'NS AI sandbox', h('small', {}, 'testing and dev')), tryBtn);
+}
+
 const app = document.querySelector('#app');
 app.classList.add('frame', 'home-app');
 app.replaceChildren(
@@ -199,6 +225,7 @@ app.replaceChildren(
     PluginHeader('home', { title: org.name, blurb: org.mission || 'Your organisation today: what needs you, what’s moving, where the plan stands and who is around.' }),
     h('div', { class: 'page home' },
       ask,
+      SandboxBar(),
       h('div', { class: 'home-grid' },
         h('div', { class: 'home-main' }, Moving(), Strategy()),
         h('div', { class: 'home-side' }, Ecosystem(), Team(), Reading(), Sites())),

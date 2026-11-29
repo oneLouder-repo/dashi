@@ -3645,3 +3645,43 @@ body.site-page.tpl-field { background: color-mix(in oklab, var(--color-primary) 
 .cr-steps li.next { box-shadow: inset -3px 0 0 #c7902a; background: color-mix(in oklab, #c7902a 7%, transparent); }
 .cr-steps li.optional em { color: var(--muted); font-style: normal; }
 .cr-steps li p { grid-column: 1 / -1; margin: 0 0 0 26px; }
+
+/* NS AI sandbox (testing and dev): a switch under Home's command box and a draggable window. */
+.nsx-bar { display: flex; align-items: center; gap: 10px; margin: -4px 0 4px; font-size: 12px; color: var(--muted); }
+.nsx-bar label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.nsx-bar small { opacity: .7; }
+.nsx { position: fixed; z-index: 60; max-height: min(82vh, 900px); min-width: 320px; max-width: calc(100vw - 16px); resize: horizontal; overflow: hidden; display: flex; flex-direction: column; background: var(--panel, #fff); border: 1px solid var(--ink, #111); border-radius: 6px; box-shadow: 0 12px 40px rgba(0,0,0,.18); }
+.nsx[hidden] { display: none; }
+.nsx-head { display: flex; align-items: center; gap: 6px; padding: 6px 8px 6px 12px; border-bottom: 1px solid var(--line-soft); cursor: grab; user-select: none; touch-action: none; }
+.nsx-head:active { cursor: grabbing; }
+.nsx-head small { color: var(--muted); }
+.nsx-head .spacer { flex: 1; }
+.nsx-body { overflow: auto; padding: 10px 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.nsx-q { width: 100%; }
+.nsx-actions { display: flex; gap: 6px; }
+.nsx-tools-wrap > summary, .nsx-claude details > summary { cursor: pointer; font-size: 12px; font-weight: 600; }
+.nsx-tools { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; margin-top: 6px; }
+.nsx-tool { position: relative; padding: 6px 14px 6px 8px; border: 1px solid var(--line-soft); border-radius: 3px; background: var(--panel); opacity: .72; }
+.nsx-tool::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: 4px; border-radius: 0 3px 3px 0; background: var(--line-soft); }
+.nsx-tool.on { opacity: 1; }
+.nsx-tool.on::after { background: #7a5cff; }
+.nsx-tool.on.chain::after { background: #1f8a70; }
+.nsx-tool-head { display: flex; align-items: center; gap: 6px; font-size: 12px; cursor: pointer; }
+.nsx-tool-head small { margin-left: auto; color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .04em; }
+.nsx-tool .nsx-note { margin: 3px 0 0; }
+.nsx-ctl { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; font-size: 11px; }
+.nsx-ctl .input { width: 100%; }
+.nsx-range { display: inline-flex; align-items: center; gap: 4px; }
+.nsx-range input { width: 80px; }
+.nsx-seats label { display: inline-flex; align-items: center; gap: 3px; }
+.nsx-note { font-size: 11px; color: var(--muted); margin: 0; }
+.nsx-results { display: flex; flex-direction: column; gap: 6px; }
+.nsx-out { position: relative; padding: 6px 14px 6px 10px; border: 1px solid var(--line-soft); border-radius: 3px; }
+.nsx-out::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: 4px; border-radius: 0 3px 3px 0; background: #1f8a70; }
+.nsx-out h4, .nsx-claude h4 { margin: 0 0 4px; font-size: 12px; }
+.nsx-out ol, .nsx-checked ol { margin: 0; padding-left: 18px; font-size: 12px; }
+.nsx-claude { border-top: 1px solid var(--line-soft); padding-top: 8px; }
+.nsx-prompt { white-space: pre-wrap; font-size: 11px; max-height: 220px; overflow: auto; background: var(--bg, #f6f6f4); padding: 6px 8px; border-radius: 3px; }
+.nsx-checked li.ok::marker { color: #1f8a70; }
+.nsx-checked li.flag { color: #a8321e; }
+.nsx-checked small { color: var(--muted); }

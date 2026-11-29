@@ -1,5 +1,6 @@
 import { HttpError, json, readJson } from './http.js';
 import { allowanceOf, costOf } from '../src/ai/proxy.js';
+import { claudeEngine, realEngineAllowed, whyFailed } from './claude.js';
 import { scanPrompt, policyRules, decide, heldOf, engineFor, resolveKey, keyLooksRight, hintOf, mayHaveOwnKey, keyModeLabel, KEY_MODES, REVIEW_DEFAULT, KEEP_DAYS_DEFAULT, MAX_PROMPT } from '../src/ai/proxy.js';
 
 /**
@@ -107,12 +108,22 @@ export function aiRoutes({ q, now, newId, readDoc, mayAsk, mayReview, bump, audi
   const reviewer = (a) => !outsider(a) && mayReview(a);
   const get = (orgId, id) => q('SELECT * FROM ai_requests WHERE id = ? AND org_id = ?').get(id, orgId);
 
-  /** Give a request to the engine and keep the answer. */
+  /** The real engine for a request, when its key resolves and the server may call out; otherwise the mock. */
+  function engineOf(row) {
+    if (!realEngineAllowed()) return engineFor();
+    const key = row.key_source === 'platform' ? keyOf('platform') : row.key_source === 'turnkey' || row.key_source === 'own' ? keyOf(row.org_id) : null;
+    return engineFor(key ? claudeEngine(key) : null);
+  }
   async function answer(row) {
-    const engine = engineFor();
-    const out = await engine.reply(row.text, { task: row.task, purpose: row.purpose ?? '' });
-    q('UPDATE ai_requests SET status = ?, engine = ?, reply = ?, in_tok = ?, out_tok = ?, answered_at = ? WHERE id = ?').run(
-      'answered', engine.label, String(out.text).slice(0, 40_000), out.inTok | 0, out.outTok | 0, now(), row.id);
+    const engine = engineOf(row);
+    try {
+      const out = await engine.reply(row.text, { task: row.task, purpose: row.purpose ?? '' });
+      q('UPDATE ai_requests SET status = ?, engine = ?, reply = ?, in_tok = ?, out_tok = ?, answered_at = ? WHERE id = ?').run(
+        'answered', engine.label, String(out.text).slice(0, 40_000), out.inTok | 0, out.outTok | 0, now(), row.id);
+    } catch (err) {
+      // Nothing is charged for a failed call; the request keeps the reason, never the key or the raw error.
+      q('UPDATE ai_requests SET status = ?, engine = ?, note = ?, answered_at = ? WHERE id = ?').run('failed', engine.label, whyFailed(err), now(), row.id);
+    }
   }
 
   function prune(orgId, keepDays) {
