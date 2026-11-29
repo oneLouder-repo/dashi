@@ -1,16 +1,14 @@
-# Dependabot watches the Docker base image (Node) for security updates, and the
-# development tools (lint, type check, accessibility) in package.json. Dashi
-# itself has no runtime npm packages.
+# Dependabot watches the Docker base image (Node) only. Dashi has no runtime
+# npm packages, and the dev tools (lint, type check, a11y) are updated by hand.
+# Major Node jumps (22 -> 26) are ignored: those are planned, not automatic.
+# The floating 22-slim tag already picks up Node 22 security fixes on each build.
 version: 2
 updates:
   - package-ecosystem: docker
     directory: /
+    target-branch: dev
     schedule:
       interval: weekly
-  - package-ecosystem: npm
-    directory: /
-    schedule:
-      interval: monthly
-    groups:
-      dev-tools:
-        dependency-type: development
+    ignore:
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
