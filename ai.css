@@ -85,3 +85,13 @@
 .ai-usage h3 { margin: 0 0 4px; }
 .ai-meter { height: 8px; border-radius: 4px; background: color-mix(in oklab, var(--color-base-content) 8%, transparent); overflow: hidden; margin: 6px 0; }
 .ai-meter > span { display: block; height: 100%; background: var(--lv); }
+/* Sector profiles (AI governance stage 1) */
+.ai-packs { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; align-items: start; }
+.ai-pack { display: flex; flex-direction: column; gap: 6px; padding: 14px; border: 1px solid var(--line-soft); border-radius: 12px; background: var(--panel); }
+.ai-pack.is-on { border-color: color-mix(in oklab, var(--color-primary) 45%, var(--line)); }
+.ai-pack.is-soon { opacity: .72; }
+.ai-pack p { margin: 0; line-height: 1.45; }
+.ai-pack-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ai-pack-head > svg { color: var(--color-primary); }
+.ai-pack-head b { font-size: 15px; margin-right: auto; }
+.ai-chip { font-size: 11.5px; padding: 1px 10px 1px 7px; border-radius: 3px; background: var(--panel); border: 1px solid var(--line-soft); box-shadow: inset -3px 0 0 var(--color-primary); color: var(--muted); }

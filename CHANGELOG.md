@@ -3,6 +3,14 @@
 Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and so on). Each point version (0.2, 0.3…) is one major platform feature; 0.2.1-alpha, 0.2.2-alpha… are fixes and polish from testing. While the first number is 0, anything can change between versions. "alpha" means not yet feature complete and still likely to have bugs, but versioned, hosted and ready for invited testers. The version shows on the **alpha** badge in the header and at `/version`.
 
 
+
+## Unreleased: AI governance, stage 1 (sector profiles)
+
+- AI › Profiles: a shelf of sector profile packs. A pack installs principles and use rules into AI Policy Studio (the Claude proxy enforces its red and amber rules straight away), tools into the AI Use Register and starter prompts into Prompt Commons, signed off by the org admin.
+- Blank (on every plan): three principles, three use rules, two starter prompts and Claude in the register. Sector packs (Organization and up) show as coming: law office, healthcare network, education, non-profit, municipal, Indigenous-led (co-designed).
+- Records carry where they came from (`fromPack` with a fingerprint), so upgrades update untouched records, keep the ones the org changed, and drop what a new version dropped. Taking a pack out keeps changed records as the org's own.
+- `src/ai/profiles.js` (pure) and `test/profiles.test.js`.
+
 ## Unreleased: Stripe checkout fix
 
 - Checkout sessions now use Stripe API `2026-04-22.dahlia` and send `managed_payments[enabled]`, so accounts with Managed Payments switched on no longer refuse them ("Managed Payments is not supported on API version 2024-06-20"). Other Stripe calls keep `2024-06-20`.
