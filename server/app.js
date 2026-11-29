@@ -41,6 +41,8 @@ import { socialRoutes } from './social.js';
 import { networkRoutes, liveLinks, linkOrgs } from './network.js';
 import { conveneRoutes } from './convene.js';
 import { lyceumRoutes } from './lyceum.js';
+import { clientRoutes, logBilling } from './clients.js';
+import { limitsNote } from '../src/platform/clientRecord.js';
 import { blankHub, buildFederation, checkLevels, federationSummary, isHubDoc, parseOffices } from '../src/platform/federation.js';
 import { networksOf } from '../src/platform/orgGroups.js';
 import { textFor as socialText } from '../src/platform/social.js';
@@ -432,6 +434,16 @@ export function createApp(db, options = {}) {
     mayUse: (a, pluginId) => { const orgDoc = readDoc(a.org.id, 'org'); return canUse(accessPlugins(), orgDoc, pluginId, whoOf(a, orgDoc)); },
   });
   // The Lyceum (server/lyceum.js): the platform's shelf of open carts, read by anyone, shared from Teach.
+  /** One org as the platform admin's lists and drawer show it. */
+  function orgSummary(o, nets = networksOf(q('SELECT * FROM orgs').all(), liveLinks(q))) {
+    const members = o.members ?? q('SELECT COUNT(*) AS n FROM memberships WHERE org_id = ?').get(o.id).n;
+    const paused = JSON.parse(o.paused_plugins || '{}');
+    const chosen = readDoc(o.id, 'org')?.plugins ?? {};
+    return { ...o, members, paused_plugins: undefined, network: nets.get(o.id), limits: JSON.parse(o.limits || '{}'), included: orgPlan(o).plugins, paused, chosen, url: urlFor(hostOf(o), '/'),
+      usage: { ...usageOf(readDocs(o.id)), storageMb: Math.round(storageUsed(o.id) / 1048576) }, domains: q('SELECT host, status FROM domains WHERE org_id = ?').all(o.id) };
+  }
+  const clients = clientRoutes({ q, now, newId, orgById, orgPlan, readDocs, storageUsed: (id) => storageUsed(id), summary: (o) => orgSummary(o) });
+  const billingLog = (entry) => { try { logBilling(q, now, entry); } catch (err) { console.error('Billing log:', err.message); } };
   const lyceum = lyceumRoutes({ q, now, newId, orgById, readDoc, bump: (key, max) => bump(key, max), audit, mayShare: (a) => modeOf(a, 'teach') === 'write' });
   let sweeping = false;
   setInterval(async () => {
@@ -502,7 +514,12 @@ export function createApp(db, options = {}) {
     const org = orgById(change.orgId);
     q('UPDATE stripe_events SET org_id = ? WHERE id = ?').run(org.id, String(event.id));
     q('UPDATE orgs SET billing = ? WHERE id = ?').run(JSON.stringify(change.billing), org.id);
+    const amount = event.data?.object?.amount_paid ?? event.data?.object?.amount_total;
+    if (event.type === 'invoice.paid' || event.type === 'checkout.session.completed') billingLog({ org, kind: 'payment', amountCents: Number.isFinite(amount) ? amount : null, currency: event.data?.object?.currency ?? null, note: event.type });
+    if (change.notify?.kind === 'payment_failed') billingLog({ org, kind: 'payment_failed', amountCents: Math.round((change.notify.amount ?? 0) * 100), note: event.type });
+    if (/^customer\.subscription\./.test(event.type)) billingLog({ org, kind: 'subscription', to: change.billing?.status ?? null, note: event.type });
     if (change.plan && change.plan !== org.plan) {
+      billingLog({ org, kind: 'plan', from: org.plan, to: change.plan, note: `Stripe: ${event.type}` });
       q('UPDATE orgs SET plan = ? WHERE id = ?').run(change.plan, org.id);
       audit(null, 'Plan changed by a payment', org.name, { from: org.plan, to: change.plan, event: event.type });
       announce(org.id, 'org', null);
@@ -1136,17 +1153,12 @@ export function createApp(db, options = {}) {
       needSuper();
       // On a live server, platform admins switch on two-step sign-in before anything else.
       if (config.adminTwoStep && !a.user.totp_on && !['/api/admin/health'].includes(path)) throw new HttpError(403, 'Switch on two-step sign-in first: Platform admin → Security.');
+      if ((/^\/api\/admin\/orgs\/[\w-]+\/(record|profile|notes)(\/|$)/.test(path) || path === '/api/admin/billing-log') && (await clients.handle(req, res, a, path, url)) !== false) return;
       if (path === '/api/admin/orgs' && method === 'GET') {
         const all = q('SELECT o.*, (SELECT COUNT(*) FROM memberships m WHERE m.org_id = o.id) AS members FROM orgs o ORDER BY o.name').all();
         // Which network each org sits in, so the home page can fold linked orgs into one group.
         const nets = networksOf(all, liveLinks(q));
-        return json(res, 200, all
-          .map((o) => {
-            const paused = JSON.parse(o.paused_plugins || '{}');
-            const chosen = readDoc(o.id, 'org')?.plugins ?? {};
-            return { ...o, paused_plugins: undefined, network: nets.get(o.id), limits: JSON.parse(o.limits || '{}'), included: orgPlan(o).plugins, paused, chosen, url: urlFor(hostOf(o), '/'),
-              usage: { ...usageOf(readDocs(o.id)), storageMb: Math.round(storageUsed(o.id) / 1048576) }, domains: q('SELECT host, status FROM domains WHERE org_id = ?').all(o.id) };
-          }));
+        return json(res, 200, all.map((o) => orgSummary(o, nets)));
       }
       if (path === '/api/admin/orgs' && method === 'POST') {
         const body = await readJson(req, 10_000);
@@ -1229,6 +1241,12 @@ export function createApp(db, options = {}) {
           if (body.plan && !PLAN_IDS.includes(body.plan)) throw new HttpError(400, 'No such plan');
           // A new address follows the same rules as the org admin's (and the old one redirects).
           if (body.slug && String(body.slug).toLowerCase() !== org.slug) changeSlug(org, body.slug);
+          const nextPlan = body.plan ?? org.plan;
+          const nextStatus = ['active', 'suspended'].includes(body.status) ? body.status : org.status;
+          const nextLimits = body.limits && typeof body.limits === 'object' ? JSON.stringify(body.limits) : org.limits;
+          if (nextPlan !== org.plan) billingLog({ org, kind: 'plan', from: org.plan, to: nextPlan, who: a.user });
+          if (nextStatus !== org.status) billingLog({ org, kind: 'status', from: org.status, to: nextStatus, who: a.user });
+          if (nextLimits !== org.limits) billingLog({ org, kind: 'limits', note: limitsNote(JSON.parse(nextLimits || '{}')), who: a.user });
           q('UPDATE orgs SET name = ?, plan = ?, status = ?, limits = ? WHERE id = ?').run(
             body.name ?? org.name, body.plan ?? org.plan, ['active', 'suspended'].includes(body.status) ? body.status : org.status,
             body.limits && typeof body.limits === 'object' ? JSON.stringify(body.limits) : org.limits, org.id);
@@ -1613,6 +1631,9 @@ export function createApp(db, options = {}) {
         if ('alphaSupporter' in body) b.alphaSupporter = !!body.alphaSupporter;
         if ('compNote' in body) b.compNote = String(body.compNote ?? '').slice(0, 300);
         if ('compUntil' in body) b.compUntil = /^\d{4}-\d\d-\d\d$/.test(body.compUntil ?? '') ? body.compUntil : null;
+        const was = JSON.parse(org.billing || '{}');
+        if (!!was.comp !== !!b.comp || (b.comp && (was.compUntil ?? null) !== (b.compUntil ?? null))) billingLog({ org, kind: 'comp', from: was.comp ? 'on' : 'off', to: b.comp ? `on${b.compUntil ? ` until ${b.compUntil}` : ''}` : 'off', note: b.compNote || null, who: a.user });
+        if (!!was.alphaSupporter !== !!b.alphaSupporter) billingLog({ org, kind: 'supporter', from: was.alphaSupporter ? 'yes' : 'no', to: b.alphaSupporter ? 'yes' : 'no', who: a.user });
         q('UPDATE orgs SET billing = ? WHERE id = ?').run(JSON.stringify(b), org.id);
         return json(res, 200, b);
       }

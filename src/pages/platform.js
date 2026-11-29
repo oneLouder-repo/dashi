@@ -15,13 +15,14 @@ import { Health, Data, Email, Payments, TwoStep, Sessions, Activity, Legal } fro
 import { OrgPicker, recentIds } from './orgPicker.js';
 import { orgMatches } from '../platform/orgGroups.js';
 import { Federations } from './federationsAdmin.js';
+import { ClientDrawer, BillingLog } from './clientDrawer.js';
 
 /**
  * The platform's own site (the root domain): the organisations you can
  * open and, for the platform admin, the console to add organisations,
  * set their plan, suspend or remove them, and manage people's sign-in.
  * The console uses the same sidebar as the plugins, one section at a time:
- * #orgs (default), #add, #federations, #people, #plans, #requests, #support (tickets; #support/<id> one), #site (the sales site's words),
+ * #orgs (default), #client/<org id> (the org's client record, in a drawer over #orgs), #billing (the billing log), #add, #federations, #people, #plans, #requests, #support (tickets; #support/<id> one), #site (the sales site's words),
  * and the control centre (controlCentre.js): #health, #data, #email, #payments, #security (two-step sign-in, sessions, the audit), #activity, #legal.
  */
 const app = document.querySelector('#app');
@@ -120,8 +121,9 @@ async function render() {
   const act = async (fn) => { try { await fn(); await reload(); } catch (err) { uiAlert(err.message); } };
 
   const hash = decodeURIComponent(location.hash.slice(1));
-  const route = hash.startsWith('support') ? 'support' : hash.startsWith('plugins') ? 'plugins' : hash.startsWith('legal') ? 'legal' : hash.startsWith('health') ? 'health'
-    : ['orgs', 'add', 'federations', 'people', 'plans', 'requests', 'site', 'security', 'data', 'email', 'payments', 'activity'].includes(hash) ? hash : 'orgs';
+  const clientId = hash.startsWith('client/') ? hash.slice(7) : null;
+  const route = clientId ? 'orgs' : hash.startsWith('support') ? 'support' : hash.startsWith('plugins') ? 'plugins' : hash.startsWith('legal') ? 'legal' : hash.startsWith('health') ? 'health'
+    : ['orgs', 'add', 'federations', 'people', 'plans', 'requests', 'site', 'security', 'data', 'email', 'payments', 'activity', 'billing'].includes(hash) ? hash : 'orgs';
   const active = orgs.filter((o) => o.status === 'active').length;
   const stat = (label, value, hint) => h('div', { class: 'stat' }, h('div', { class: 'stat-title' }, label), h('div', { class: 'stat-value' }, value), hint && h('div', { class: 'stat-desc' }, hint));
   const byIdAll = new Map(session.orgs.map((o) => [o.id, o]));
@@ -144,6 +146,7 @@ async function render() {
       { label: 'Data and backups', sub: 'Storage, exports, restores', icon: 'database', href: '#data', on: route === 'data' },
       { label: 'Email', sub: 'Sending, DNS, the words', icon: 'mail', href: '#email', on: route === 'email' },
       { label: 'Payments', sub: 'Stripe, prices with tax', icon: 'tag', href: '#payments', on: route === 'payments' },
+      { label: 'Billing log', sub: 'Every plan and payment change', icon: 'history', href: '#billing', on: route === 'billing' },
       { label: 'Security', sub: 'Two-step, sessions, audit', icon: 'shield', href: '#security', on: route === 'security' },
       { label: 'Activity', sub: 'Who changed what', icon: 'history', href: '#activity', on: route === 'activity' },
       { label: 'Legal', sub: 'Terms, privacy, versions', icon: 'scales', href: '#legal', on: route === 'legal' },
@@ -170,6 +173,7 @@ async function render() {
   sections.data = () => Data({ call, orgs });
   sections.email = () => Email({ call });
   sections.payments = () => Payments({ call });
+  sections.billing = () => BillingLog({ call, orgs });
   sections.activity = () => Activity({ call });
   sections.legal = () => Legal({ call, sub: hash.split('/')[1] ?? null });
   sections.plans = () => Plans();
@@ -182,6 +186,22 @@ async function render() {
     return holder;
   };
   window.onhashchange = () => render();
+  /** The client record drawer; its address (#client/<id>) can be shared with another platform admin. */
+  function openClient(id) {
+    if (location.hash !== `#client/${id}`) history.replaceState(null, '', `#client/${id}`);
+    ClientDrawer({ orgId: id, call, open, onChange: () => { needsReload = true; } }).then((d) => {
+      // A link inside the drawer to another section (the billing log, payments) closes it.
+      const away = () => { if (location.hash !== `#client/${id}`) d.close(); };
+      window.addEventListener('hashchange', away);
+      d.el.addEventListener('close', () => {
+        window.removeEventListener('hashchange', away);
+        if (location.hash === `#client/${id}`) history.replaceState(null, '', '#orgs');
+        if (needsReload) { needsReload = false; reload(); }
+      });
+    });
+  }
+  let needsReload = false;
+  if (clientId && !document.querySelector('.drawer-panel[open]')) setTimeout(() => openClient(clientId), 0);
 
   const addOrg = h('section', { class: 'card card-border bg-base-100 platform-card' }, h('div', { class: 'card-body' },
       h('h2', { class: 'card-title' }, 'Add an organisation'),
@@ -219,7 +239,7 @@ async function render() {
       h('div', { class: 'table-scroll' }, h('table', { class: 'table table-sm orgs-table' },
         h('thead', {}, h('tr', {}, ['Name', 'Address', 'Plan', 'Plugins', 'Use', 'Status', ''].map((t) => h('th', {}, t)))),
         h('tbody', {}, orgs.map((o) => h('tr', { 'data-org': o.id },
-          h('td', {}, h('strong', {}, o.name)),
+          h('td', {}, h('button', { type: 'button', class: 'link-button org-record-open', title: 'Open the client record', onclick: () => openClient(o.id) }, h('strong', {}, o.name))),
           h('td', {}, h('a', { href: open(o) }, o.url.replace(/^https?:\/\//, '')),
             (o.domains ?? []).filter((d) => d.status !== 'active').map((d) => h('div', { class: 'small muted' }, `${d.host} (${d.status}) `,
               h('button', { class: 'btn btn-xs btn-ghost', title: 'Switch this domain on without the DNS check', onclick: () => act(() => call('POST', `/api/admin/domains/${d.host}/activate`)) }, 'Switch on')))),
