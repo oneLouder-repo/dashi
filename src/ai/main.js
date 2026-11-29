@@ -436,7 +436,7 @@ function Profiles() {
     const newer = inst && pack.version && inst.version !== pack.version;
     return h('article', { class: `ai-pack${inst ? ' is-on' : ''}${pack.soon ? ' is-soon' : ''}` },
       h('div', { class: 'ai-pack-head' }, icon(pack.soon ? 'package' : 'seal', 18), h('b', {}, pack.name),
-        h('span', { class: 'ai-chip' }, pack.soon ? 'Coming' : inst ? `Installed ${inst.version}` : `Version ${pack.version}`),
+        h('span', { class: 'ai-chip' }, pack.soon ? (pack.placeholder ? 'Placeholder' : 'Coming') : inst ? `Installed ${inst.version}` : `Version ${pack.version}`),
         pack.example && h('span', { class: 'ai-chip' }, 'Example'),
         fits(pack) && h('span', { class: 'ai-chip is-fit' }, `Fits ${org.name}`)),
       h('p', { class: 'small' }, pack.summary),

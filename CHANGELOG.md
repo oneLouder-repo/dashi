@@ -4,6 +4,11 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 
 
+## Unreleased: Saltbox Hardware test org; co-designed kit as a placeholder
+
+- New made-up test org **Saltbox Hardware and Supply** (`saltbox-hardware`), a family hardware store in Kestrel Bay with seven staff and its own three rules, fitted to the small business (FIBO) profile.
+- The "Starter kits, co-designed" card on the Profiles shelf is now marked **Placeholder**: nothing is planned yet.
+
 ## Unreleased: small business (FIBO), non-profit and municipal profiles; profiles as assets
 
 - **Three new sector profiles** on the Profiles shelf (Organization plan and up, all marked Example):
