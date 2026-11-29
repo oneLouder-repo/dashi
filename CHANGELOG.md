@@ -2,6 +2,22 @@
 
 Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and so on). Each point version (0.2, 0.3…) is one major platform feature; 0.2.1-alpha, 0.2.2-alpha… are fixes and polish from testing. While the first number is 0, anything can change between versions. "alpha" means not yet feature complete and still likely to have bugs, but versioned, hosted and ready for invited testers. The version shows on the **alpha** badge in the header and at `/version`.
 
+## 0.6.0-alpha (2026-11-29): super admin
+
+Alpha 0.6 gives the platform admin what it takes to look after real clients. The Stripe sync check is set aside for the Stripe and Claude integration that follows 0.7. 0.6.x is fixes and polish.
+
+- **Client record:** in Platform admin, click an organisation's name (or open `#client/<id>`) for a drawer with everything about it:
+  - **Overview:** stage, plan, status, free-account, alpha-supporter and Stripe chips, tags, a renewal countdown, address, people, last sign-in, domains, main contact, and use against the plan.
+  - **People:** roles and last sign-in.
+  - **Profile:** stage, renewal date, source, tags, about and contacts (the people you deal with, who may never sign in). Only platform admins see it.
+  - **Notes and timeline:** notes, calls, emails and meetings, merged with billing changes, admin actions, requests, tickets and payments.
+  - **Billing:** its billing state and log.
+  - **Email and domains:** below.
+- **Billing log:** plan, status, own-limit, free-account and alpha-supporter changes, and Stripe payments, failures, subscription and plan changes, logged as they happen. **Platform admin → Billing log** filters by organisation and kind and downloads a CSV (safe to open in a spreadsheet).
+- **Email for custom clients:** each organisation can have its own sender name and reply-to. Invitations to its people go out as "Org via Dashi" from Dashi's address, or from the org's own domain once verified. Dashi's own notices stay from Dashi.
+  - **Own sending domain:** paste the DKIM and Return-Path records from the email service, or set `POSTMARK_ACCOUNT_TOKEN` and get them from Postmark. **Check DNS** looks each up (and asks Postmark to verify); **Send me a test** shows how it reads.
+- **Web domains from the drawer:** add a domain for a custom client, check it, switch it on, or remove it.
+
 ## 0.5.0-alpha (2026-11-29): knowledge that travels
 
 Alpha 0.5 is Mobilize, the Lyceum, linked organisations and the EoViz ocean studio, released together with the 0.4.1 quality checks. 0.5.x is fixes and polish from testing; the next feature version is 0.6 (super admin). Help gains a **New in alpha 0.5** section with a guide to the Lyceum.
