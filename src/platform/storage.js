@@ -37,6 +37,8 @@ if (inBrowser) setLocalMode(!hosted);
 // The platform admin's plugin registry: names, looks, statuses and installed plugins.
 applyRegistry(hosted?.plugins);
 export const session = () => hosted;
+// Idle sign-out (alpha 0.7.x): every signed-in page watches for a person, and signs out after the platform's limit.
+if (inBrowser && hosted?.user && hosted.idleMinutes > 0) import('./idle.js').then((m) => m.watchIdle(hosted.idleMinutes)).catch(() => { /* the server still signs idle sessions out */ });
 export const isHosted = () => !!hosted;
 /** May this page save a document? Hosted, the server says per document (platform/access.js); local, always. */
 export const docModeOf = (name) => hosted?.docModes?.[name] ?? 'write';

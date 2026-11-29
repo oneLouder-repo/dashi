@@ -695,3 +695,26 @@ test('alpha 0.2: the server enforces plugin access on every document', async () 
   await putOrg((o) => { o.plugins = original.plugins; o.pluginRoles = original.pluginRoles; delete o.pluginPeople; });
   assert.equal((await call(EX, 'PUT', '/api/docs/dashboards', { body: dash, cookie: amara })).status, 200);
 });
+
+test('idle sign-out: a session unused past the limit ends on the server; the platform admin sets the limit', async () => {
+  const amara = await signIn('amara@example.org');
+  const me = await call(EX, 'GET', '/api/session', { cookie: amara });
+  assert.equal(me.json.idleMinutes, 30, 'the default');
+  assert.equal((await call(EX, 'POST', '/api/auth/ping', { cookie: amara })).status, 200);
+  // Pretend Amara left 31 minutes ago.
+  srv.db.prepare('UPDATE sessions SET last_seen = ?').run(Date.now() - 31 * 60_000);
+  assert.equal((await call(EX, 'GET', '/api/session', { cookie: amara })).json.user, null, 'signed out');
+  assert.equal((await call(EX, 'POST', '/api/auth/ping', { cookie: amara })).status, 401);
+
+  const admin = await signIn('admin@localhost', 'localhost');
+  assert.equal((await call('localhost', 'PUT', '/api/admin/settings', { cookie: admin, body: { idleMinutes: 2 } })).status, 400, 'at least 5 minutes, or 0');
+  assert.equal((await call('localhost', 'PUT', '/api/admin/settings', { cookie: admin, body: { idleMinutes: 60 } })).json.minutes, 60);
+  const s = await call('localhost', 'GET', '/api/admin/settings', { cookie: admin });
+  assert.equal(s.json.idle.source, 'admin');
+  assert.ok(s.json.settings.some((x) => x.env === 'ANTHROPIC_API_KEY' && x.secret && ['set', 'not set'].includes(x.value)));
+  const ben = await signIn('ben@example.org');
+  srv.db.prepare('UPDATE sessions SET last_seen = ?').run(Date.now() - 31 * 60_000);
+  assert.ok((await call(EX, 'GET', '/api/session', { cookie: ben })).json.user, 'still signed in under a 60-minute limit');
+  assert.equal((await call(EX, 'GET', '/api/admin/settings', { cookie: ben })).status, 403);
+  assert.equal((await call('localhost', 'PUT', '/api/admin/settings', { cookie: admin, body: { idleMinutes: null } })).json.minutes, 30, 'back to the server’s setting');
+});

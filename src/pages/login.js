@@ -38,6 +38,8 @@ app.replaceChildren(h('div', { class: 'login-wrap' },
   h('div', { class: 'login-box card' },
     h('p', { class: 'eyebrow' }, Wordmark(20)),
     h('h1', {}, options.org ? `Sign in to ${options.org.name}` : 'Sign in'),
+    // Signed out for being idle (src/platform/idle.js): say why, kindly.
+    new URLSearchParams(location.search).get('idle') === '1' && h('p', { class: 'login-note', role: 'status' }, 'You were signed out because nobody had used Dashi here for a while. It keeps your organisation’s information safe on a shared or forgotten screen. Sign in to carry on where you were.'),
     (options.providers ?? []).map((p) => h('a', { class: `btn w-full provider-btn provider-${p.id}`, href: `/auth/${p.id}?next=${encodeURIComponent(safeNext)}` },
       h('span', { class: 'provider-mark', 'aria-hidden': 'true' }, MARKS[p.id] ?? p.label[0]), `Continue with ${p.label}`)),
     options.providers?.length > 0 && h('div', { class: 'divider' }, 'or'),
@@ -112,10 +114,10 @@ function DevLogin(options, next) {
   }
   const byRole = (people) => ORDER.map((r) => {
     const group = people.filter((p) => p.role === r).sort((a, b) => a.u.name.localeCompare(b.u.name));
-    return group.length && [h('li', { class: 'dev-role' }, `${ROLE_LABEL[r]} (${group.length})`), group.map((p) => person(p.u, r))];
+    return group.length > 0 && [h('li', { class: 'dev-role' }, `${ROLE_LABEL[r]} (${group.length})`), group.map((p) => person(p.u, r))];
   });
   const sections = [
-    supers.length && h('ul', { class: 'dev-users' }, supers.map((u) => person(u))),
+    supers.length > 0 && h('ul', { class: 'dev-users' }, supers.map((u) => person(u))),
     here && orgs.has(here) && h('details', { class: 'dev-org', open: true },
       h('summary', {}, `${orgs.get(here).name}, here`), h('ul', { class: 'dev-users' }, byRole(orgs.get(here).people))),
     [...orgs].filter(([id]) => id !== here).sort((a, b) => a[1].name.localeCompare(b[1].name)).map(([, o]) =>

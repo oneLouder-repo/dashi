@@ -1,0 +1,46 @@
+# dashi.toml: Dashi's startup settings, as a file.
+#
+# Copy this to dashi.toml next to package.json, or into the data folder
+# (/data on Fly, so it lives on the volume), or point DASHI_CONFIG at it.
+# Restart the server after a change. The platform admin sees every setting,
+# and where it came from, in Platform admin > Server settings.
+#
+# An environment variable (a Fly secret) always wins over this file, and
+# this file wins over the built-in default. Each setting below names its
+# environment variable.
+#
+# Secrets never go here (keys, tokens, passwords): the server ignores them
+# in this file and says so. Set them as Fly secrets:
+#   fly secrets set ANTHROPIC_API_KEY=... SOCIAL_SECRET_KEY=... STRIPE_SECRET_KEY=...
+
+[platform]
+# base_domain = "dashiapp.ca"        # BASE_DOMAIN: orgs live on its subdomains
+# https = true                       # HTTPS
+# trust_proxy = true                 # TRUST_PROXY: behind Fly's proxy
+# dns_target = ""                    # DNS_TARGET: where orgs' own domains point (CNAME)
+# open_signup = true                 # OPEN_SIGNUP: anyone can sign up for a Free org
+# staging = false                    # STAGING: the test server banner
+# dev_login = false                  # DEV_LOGIN: sign in as anyone (never on a live server)
+# seed_examples = false              # SEED_EXAMPLES: create the example orgs
+
+[security]
+idle_minutes = 30                    # IDLE_MINUTES: sign out after this long unused (0 = never; the admin can change it)
+# session_days = 30                  # SESSION_DAYS: the longest a sign-in lasts
+# admin_two_step = true              # ADMIN_TWO_STEP: platform admins need an authenticator code
+
+[admin]
+# email = "admin@example.org"        # SUPER_ADMIN_EMAIL
+# name = "Platform admin"            # SUPER_ADMIN_NAME
+# support_email = ""                 # SUPPORT_EMAIL: where support tickets go
+
+[storage]
+# backup_days = 14                   # BACKUP_DAYS: daily snapshots kept
+# org_storage_mb = 20480             # ORG_STORAGE_MB: media each org can keep
+# max_upload_mb = 700                # MAX_UPLOAD_MB: largest single upload
+
+[mail]
+# provider = "postmark"              # MAIL_PROVIDER
+# from = "Dashi <hello@dashiapp.ca>" # MAIL_FROM
+
+[ai]
+# engine = "mock"                    # AI_ENGINE: "mock" keeps the labelled mock even with a key

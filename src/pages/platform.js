@@ -11,7 +11,7 @@ import { salesPage } from './sales.js';
 import { PLAN_IDS, PLAN_PLUGINS, LIMITS, FEATURES, amount } from '../platform/plans.js';
 import { statusBadge, when, KIND_LABEL, TicketThread } from '../help/support.js';
 import { uiAlert, uiConfirm, uiPrompt } from '../ui/dialog.js';
-import { Health, Data, Email, Payments, TwoStep, Sessions, Activity, Legal } from './controlCentre.js';
+import { Health, Data, Email, Payments, TwoStep, Sessions, Activity, Legal, IdleSignOut, ServerSettings } from './controlCentre.js';
 import { OrgPicker, recentIds } from './orgPicker.js';
 import { orgMatches } from '../platform/orgGroups.js';
 import { Federations } from './federationsAdmin.js';
@@ -124,7 +124,7 @@ async function render() {
   const hash = decodeURIComponent(location.hash.slice(1));
   const clientId = hash.startsWith('client/') ? hash.slice(7) : null;
   const route = clientId ? 'orgs' : hash.startsWith('support') ? 'support' : hash.startsWith('plugins') ? 'plugins' : hash.startsWith('legal') ? 'legal' : hash.startsWith('health') ? 'health'
-    : ['orgs', 'add', 'federations', 'people', 'plans', 'requests', 'site', 'security', 'data', 'email', 'payments', 'activity', 'billing', 'ai'].includes(hash) ? hash : 'orgs';
+    : ['orgs', 'add', 'federations', 'people', 'plans', 'requests', 'site', 'security', 'data', 'email', 'payments', 'activity', 'billing', 'ai', 'settings'].includes(hash) ? hash : 'orgs';
   const active = orgs.filter((o) => o.status === 'active').length;
   const stat = (label, value, hint) => h('div', { class: 'stat' }, h('div', { class: 'stat-title' }, label), h('div', { class: 'stat-value' }, value), hint && h('div', { class: 'stat-desc' }, hint));
   const byIdAll = new Map(session.orgs.map((o) => [o.id, o]));
@@ -150,6 +150,7 @@ async function render() {
       { label: 'Billing log', sub: 'Every plan and payment change', icon: 'history', href: '#billing', on: route === 'billing' },
       { label: 'AI and keys', sub: 'The platform key, each client’s key', icon: 'sparkle', href: '#ai', on: route === 'ai' },
       { label: 'Security', sub: 'Two-step, sessions, audit', icon: 'shield', href: '#security', on: route === 'security' },
+      { label: 'Server settings', sub: 'Idle sign-out, dashi.toml', icon: 'sliders', href: '#settings', on: route === 'settings' },
       { label: 'Activity', sub: 'Who changed what', icon: 'history', href: '#activity', on: route === 'activity' },
       { label: 'Legal', sub: 'Terms, privacy, versions', icon: 'scales', href: '#legal', on: route === 'legal' },
     ] },
@@ -170,8 +171,9 @@ async function render() {
   sections.add = () => addOrg;
   sections.federations = () => Federations({ call, plans: PLANS, open, done: reload });
   sections.people = () => people;
-  sections.security = () => h('div', {}, h('h2', {}, 'Security'), h('p', { class: 'muted small cc-lede' }, 'Your two-step sign-in, everyone signed in now, and the security audit.'), h('div', { class: 'cc-grid cc-security' }, TwoStep({ call }), Sessions({ call })), Security());
+  sections.security = () => h('div', {}, h('h2', {}, 'Security'), h('p', { class: 'muted small cc-lede' }, 'Your two-step sign-in, everyone signed in now, and the security audit.'), h('div', { class: 'cc-grid cc-security' }, TwoStep({ call }), Sessions({ call }), IdleSignOut({ call })), Security());
   sections.health = () => Health({ call });
+  sections.settings = () => ServerSettings({ call });
   sections.data = () => Data({ call, orgs });
   sections.email = () => Email({ call });
   sections.payments = () => Payments({ call });

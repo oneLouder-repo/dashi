@@ -475,3 +475,59 @@ function LegalEditor(kind, x, call, reload) {
           h('a', { class: 'small', href: `/legal.html?doc=${kind.id}&v=${v.v}`, target: '_blank' }, 'Read'))))),
     ));
 }
+
+/* -------------------------------------------------------------- settings */
+/** Idle sign-out: how long a session may sit unused before it ends, for everyone on the platform. */
+export function IdleSignOut({ call }) {
+  const box = card('Idle sign-out', loading());
+  const load = async () => {
+    const x = await call('GET', '/api/admin/settings');
+    const input = h('input', { type: 'number', class: 'input input-sm', min: 0, max: 1440, step: 5, value: x.idle.minutes, style: 'width:6rem', 'aria-label': 'Minutes idle before sign-out' });
+    const saved = h('span', { class: 'muted small', role: 'status' });
+    const from = { admin: 'set here', file: 'from dashi.toml', environment: 'from IDLE_MINUTES', default: 'the default' }[x.idle.source] ?? x.idle.source;
+    const save = async (minutes) => {
+      try { const r = await call('PUT', '/api/admin/settings', { idleMinutes: minutes }); saved.textContent = r.minutes ? `Saved: ${r.minutes} minutes.` : 'Saved: never signs out for being idle.'; load(); } catch (err) { saved.textContent = err.message; }
+    };
+    fill(box, h('h3', {}, 'Idle sign-out'),
+      h('p', { class: 'muted small' }, 'Anyone signed in who hasn’t used Dashi for this long is signed out, in every tab, with a warning two minutes before. The server checks too, so a forgotten screen can’t stay signed in. 0 means never.'),
+      h('div', { class: 'inline-form' }, input, h('span', { class: 'small' }, 'minutes'),
+        h('button', { class: 'btn btn-sm btn-primary', onclick: () => save(Number(input.value)) }, 'Save'),
+        x.idle.source === 'admin' && h('button', { class: 'btn btn-sm', onclick: () => save(null) }, `Use the server’s setting (${x.idle.fromConfig})`), saved),
+      h('p', { class: 'muted small' }, `Now ${x.idle.minutes ? `${x.idle.minutes} minutes` : 'off'}, ${from}. Changes apply to the next check; people already past the new limit are signed out on their next click.`));
+  };
+  load().catch(fail(box));
+  return box;
+}
+
+/** Every server setting, its value and where it came from: dashi.toml, the environment (a Fly secret), or the default. */
+export function ServerSettings({ call }) {
+  const box = h('div', {}, loading());
+  const SRC = { file: ['ok', 'dashi.toml'], environment: ['ok', 'Environment'], default: ['off', 'Default'] };
+  const load = async () => {
+    const x = await call('GET', '/api/admin/settings');
+    const f = x.file;
+    fill(box,
+      ...head('Server settings', 'How this server was started. Environment variables (Fly secrets) win over dashi.toml, which wins over the defaults. Secrets only ever come from the environment: this page shows whether each is set, never its value.'),
+      h('div', { class: 'cc-grid' },
+        IdleSignOut({ call }),
+        card('dashi.toml',
+          f.path ? kv([['File', h('code', {}, f.path)], ['Settings it gave', f.applied.length ? f.applied.map(envName) : 'None (the environment set them all)']]) : h('p', { class: 'muted small' }, 'No dashi.toml on this server. Copy dashi.example.toml to dashi.toml next to package.json, or to the data folder (/data on Fly), or point DASHI_CONFIG at it, then restart.'),
+          f.error && h('p', { class: 'text-error small' }, f.error),
+          f.refused.length > 0 && h('p', { class: 'text-error small' }, `Ignored, because secrets don’t belong in a file: ${f.refused.join(', ')}. Set them as Fly secrets and take them out of the file.`),
+          f.unknown.length > 0 && h('p', { class: 'muted small' }, `Not settings Dashi knows: ${f.unknown.join(', ')}.`))),
+      h('section', { class: 'cc-card' }, h('h3', {}, 'Every setting'),
+        h('table', { class: 'table table-sm cc-settings' },
+          h('thead', {}, h('tr', {}, h('th', {}, 'Setting'), h('th', {}, 'Value'), h('th', {}, 'From'), h('th', {}, 'In dashi.toml'), h('th', {}, 'Environment'))),
+          h('tbody', {}, x.settings.map((s) => {
+            const [state, label] = s.secret ? [s.value === 'set' ? 'ok' : 'off', 'Secret'] : SRC[s.source] ?? ['off', s.source];
+            return h('tr', {},
+              h('td', {}, s.label),
+              h('td', {}, s.secret ? light(s.value === 'set' ? 'ok' : 'off', s.value === 'set' ? 'Set' : 'Not set') : s.value == null ? h('span', { class: 'muted' }, '(default)') : h('code', {}, s.value)),
+              h('td', {}, light(state, label)),
+              h('td', {}, s.secret ? h('span', { class: 'muted small' }, 'never') : h('code', { class: 'small' }, s.key)),
+              h('td', {}, envName(s.env)));
+          })))));
+  };
+  load().catch(fail(box));
+  return box;
+}
