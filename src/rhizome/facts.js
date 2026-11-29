@@ -152,7 +152,7 @@ export function buildFacts(docs = {}, { plugins = null } = {}) {
     const cards = gatherAssets(hub, docs, { plugins });
     for (const c of cards) {
       if (c.missing) continue;
-      const attrs = { abcd: c.abcd ?? null, tags: [...(c.tags ?? []), ...(c.tagsFrom ?? [])], assetSource: c.source, sensitivity: c.sensitivity ?? 'internal', collections: c.collectionIds ?? [] };
+      const attrs = { abcd: c.abcd ?? null, tags: [...(c.tags ?? []), ...(c.tagsFrom ?? [])], assetSource: c.source, sensitivity: c.sensitivity ?? 'internal', collections: c.collectionIds ?? [], updatedAt: /** @type {any} */ (c).updatedAt ?? null };
       // A location noted on the asset itself; a person's never comes in this way (privacy).
       const geo = c.source === 'staff' ? null : cleanGeo(c.item?.geo);
       if (geo) attrs.geo = geo;
@@ -169,7 +169,7 @@ export function buildFacts(docs = {}, { plugins = null } = {}) {
     for (const n of Object.values(nodes)) {
       ent(`node:${n.id}`, n.type, n.title || (n.type === 'framework' ? 'Strategic framework' : 'Untitled'), 'strategy', {
         start: n.start ?? null, end: n.end ?? null, status: n.type === 'task' ? n.status ?? 'planned' : null,
-        measures: (n.measures ?? []).length, staff: (n.staffIds ?? n.assigneeIds ?? []).length, draft: !!n.draft,
+        measures: (n.measures ?? []).length, staff: (n.staffIds ?? n.assigneeIds ?? []).length, draft: !!n.draft, updatedAt: n.updatedAt ?? n.createdAt ?? null,
       });
     }
     for (const n of Object.values(nodes)) {

@@ -4,6 +4,16 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 
 
+## Unreleased: Graph health
+
+- AI Home now has **Graph health**: the facts the NS AI tools give Claude (Rhizome's fact layer, over what the person can see), checked four ways, with one score out of 100 and a fix list.
+  - **Shape**: Rhizome's shapes (an actor tied to nothing, a task with no workplan, a person with no title). An asset nobody has used yet isn't counted as broken.
+  - **Integrity**: the same thing twice (actors and groups per map, assets per kind, a plan's parts per parent), dates that end before they start, ties to things that aren't there, loose ends.
+  - **Provenance and freshness**: assets written in by hand on a plan with no record behind them, and facts untouched for a year.
+  - **Leak check** (a first, simple one): held knowledge from Mobilize named in the facts, with what sits next to it, and restricted assets tied into a plan where an answer could give them away.
+- Each check opens a drawer with every finding and what to do about it; leaks lead the fix list.
+- Rhizome's facts now carry `updatedAt` for assets and plan items, so freshness can be checked.
+
 ## Unreleased: Education profile
 
 - **Education** pack on AI › Profiles (Organization plan and up, Example): student records, program plans, discipline and "did they cheat?" never sent; grading and letters to families held for a person; lesson plans, rubrics and newsletters fine. 3 principles, 8 use rules, 3 starter prompts (rubric tied to outcomes, lesson plan with adaptations, parent newsletter), 3 register entries.

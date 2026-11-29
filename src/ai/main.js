@@ -116,7 +116,58 @@ function Home() {
       Card('handshake', 'Human in the loop', 'Prompts the checks flag wait here for a person to read, note and clear.', '#review'),
       Card('history', 'Prompt log', 'What the org asks AI, without names, emails or numbers in it.', '#log'),
       Card('flow', 'Claude through Dashi', 'The plan: prompts recorded, checked and scanned on Dashi’s server before they go to Claude, and answers shown back here.', '#proxy')),
+    GraphHealth(),
     tools().length > 0 && h('section', {}, h('h2', { class: 'ai-h2' }, 'AI tools'), ToolList()));
+}
+
+/* ----------------------------------------------------------- graph health */
+let health = null;
+/** The facts the NS AI tools give Claude (Rhizome's fact layer, over what this person can see), checked. */
+async function loadHealth() {
+  const [{ loadAssets, loadMaps, loadLibrary, loadPodcasts, loadStrategy, loadStudio }, { loadAllMaps }, { buildFacts }, { graphHealth }, { heldOf }] = await Promise.all([
+    import('../platform/docs.js'), import('../platform/maps.js'), import('../rhizome/facts.js'), import('./graphHealth.js'), import('./proxy.js'), import('../rhizome/adapters.js'),
+  ]);
+  const on = plugins;
+  const maps = on.has('mapper') ? loadMaps() : null;
+  const facts = buildFacts({
+    org, maps, mapContents: maps ? loadAllMaps(maps) : {},
+    assets: on.has('assets') ? loadAssets() : null, library: on.has('library') ? loadLibrary() : null, podcasts: on.has('podcasts') ? loadPodcasts() : null,
+    strategy: on.has('strategy') ? loadStrategy() : null, studio: on.has('studio') ? loadStudio() : null, place: on.has('place') ? loadDoc('place') : null,
+  }, { plugins: on });
+  return graphHealth(facts, { held: heldOf(on.has('mobilize') ? loadDoc('mobilize') : null) });
+}
+const GRADE_WORD = { good: 'In good shape', fair: 'Some weeding to do', poor: 'Needs attention' };
+function GraphHealth() {
+  const box = h('section', { class: 'ai-health', 'aria-live': 'polite' }, h('h2', { class: 'ai-h2' }, 'Graph health'),
+    h('p', { class: 'muted small' }, 'The NS AI tools ground Claude in your own facts, so the facts need weeding like a garden. Checking…'));
+  if (!plugins.has('rhizome')) {
+    box.replaceChildren(h('h2', { class: 'ai-h2' }, 'Graph health'), h('p', { class: 'muted small' }, 'Switch on Rhizome to give the NS AI tools your facts; Dashi then checks them here.'));
+    return box;
+  }
+  const draw = (hh) => box.replaceChildren(
+    h('h2', { class: 'ai-h2' }, 'Graph health'),
+    h('p', { class: 'muted small' }, 'The NS AI tools ground Claude in your own facts (maps, assets, plans and people, as you can see them), so the facts need weeding like a garden.'),
+    h('div', { class: `ai-health-top is-${hh.grade}` },
+      h('div', { class: 'ai-health-score' }, h('strong', {}, String(hh.score)), h('span', {}, 'out of 100')),
+      h('div', {}, h('b', {}, GRADE_WORD[hh.grade]), h('p', { class: 'small muted' }, `${n(hh.entities, 'fact')} checked. ${hh.fixes.length ? 'Start with the first few fixes; leaks come first.' : 'Nothing to fix right now.'}`))),
+    h('div', { class: 'ai-health-checks' }, hh.checks.map((c) => h('button', { type: 'button', class: 'ai-health-check', onclick: () => openHealth(c), disabled: !c.findings.length },
+      h('span', { class: 'ai-health-label' }, h('b', {}, c.label), h('small', { class: 'muted' }, c.about)),
+      h('span', { class: 'ai-health-bar', 'aria-hidden': 'true' }, h('i', { style: `width:${c.score}%` })),
+      h('span', { class: 'ai-health-n' }, c.findings.length ? n(c.findings.length, 'to fix', 'to fix') : 'All clear')))),
+    hh.fixes.length > 0 && h('ol', { class: 'ai-health-fixes' }, hh.fixes.slice(0, 5).map((f) => h('li', {}, h('b', {}, f.name || 'Something'), ` · ${f.why} `, h('span', { class: 'muted' }, f.fix)))));
+  if (health) draw(health);
+  else loadHealth().then((hh) => { health = hh; draw(hh); }).catch(() => box.replaceChildren(h('h2', { class: 'ai-h2' }, 'Graph health'), h('p', { class: 'muted small' }, 'Couldn’t read the facts just now.')));
+  return box;
+}
+function openHealth(c) {
+  Drawer({
+    title: c.label, sub: `${c.score} out of 100 · ${n(c.findings.length, 'thing', 'things')} to fix`,
+    body: h('div', {}, h('p', { class: 'small' }, c.about),
+      h('ul', { class: 'ai-health-list' }, c.findings.slice(0, 200).map((f) => h('li', {},
+        h('b', {}, f.name || 'Something'), f.type && h('span', { class: 'ai-chip' }, f.type),
+        h('p', { class: 'small' }, f.why), h('p', { class: 'small muted' }, f.fix)))),
+      c.findings.length > 200 && h('p', { class: 'muted small' }, `And ${c.findings.length - 200} more.`)),
+  });
 }
 const Stat = (v, label) => h('div', { class: 'ai-stat' }, h('strong', {}, String(v)), h('span', {}, label));
 const Card = (ic, title, text, href) => h('a', { class: 'ai-card', href }, icon(ic, 20), h('b', {}, title), h('span', {}, text));
