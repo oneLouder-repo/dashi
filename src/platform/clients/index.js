@@ -13,6 +13,8 @@
  *                    offices and their local offices; see federations.js
  *   neighbours-hq.<base>   Good Neighbours Service Clubs of Canada (made up, alpha 0.6): a service-club federation,
  *                    national, districts, zones (groupings only) and clubs, with a shared-cost subsidy program
+ *   tidemark-law.<base>    Tidemark Law (made up): a six-person law office, for the law NS AI profile; see sectorOrgs.js
+ *   fernhill-health.<base> Fernhill Community Health Clinic (made up): a nine-person clinic, for the health profile
  *
  * Each builder is a pure function of public sources, so the server seeds
  * the same documents every time. See docs/INTAKE.md for turning this into
@@ -28,6 +30,7 @@ import { mapEntry, mapDocName } from '../maps.js';
 import { kestrelBundle } from './kestrel.js';
 import { coalitionDocs } from './coalition.js';
 import { HALCYON_CLIENTS, HALCYON_LINKS } from './halcyon.js';
+import { SECTOR_CLIENTS } from './sectorOrgs.js';
 import { FEDERATION_CLIENTS, FEDERATION_LINKS, CONVENE_SEED } from './federations.js';
 import { seedKestrelEco } from '../../eoviz/kestrel.js';
 import { actuaMobilize, addMobilizeGoals } from '../../mobilize/actua.js';
@@ -115,6 +118,7 @@ export const CLIENT_ORGS = [
   { id: 'org-coalition', slug: 'coalition', name: 'Shared Ground Canada', plan: 'custom', docs: coalitionDocs },
   ...HALCYON_CLIENTS,
   ...FEDERATION_CLIENTS,
+  ...SECTOR_CLIENTS,
 ];
 
 /** Linked organisations among the client orgs: [hub, member], made active when either org is first seeded. */
