@@ -143,6 +143,9 @@ const SCHEMA = [
    ALTER TABLE domains ADD COLUMN https_note TEXT;`,
   // Idle sign-out: when each session was last used (ms). A session idle longer than the platform's limit ends.
   'ALTER TABLE sessions ADD COLUMN last_seen INTEGER;',
+  // Stripe billing: the platform's own secrets pasted in Platform admin (the Stripe card), sealed under
+  // SOCIAL_SECRET_KEY; only the last four characters (hint) are ever shown. A Fly secret wins over these.
+  'CREATE TABLE platform_secrets (name TEXT PRIMARY KEY, sealed TEXT NOT NULL, hint TEXT, set_at TEXT NOT NULL, set_by TEXT);',
 ];
 
 export function openDb(dataDir) {

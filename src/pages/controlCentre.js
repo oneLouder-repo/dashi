@@ -15,8 +15,9 @@ import { taxInsideOf } from '../platform/plans.js';
  *   #activity  the audit log: who changed what
  *   #legal     terms, privacy, accessibility, data processing: edit, publish a version, see acceptances
  *
- * Secrets (API keys) are never shown or stored here: they are server
- * settings (Fly secrets). Each panel shows whether a key is set and working.
+ * Secrets (API keys) are never shown here. Most are server settings (Fly
+ * secrets); Stripe's two can also be pasted into the Stripe card, which seals
+ * them on the server and shows only their last four. A Fly secret wins.
  */
 const size = (n) => (n == null ? '—' : n > 1073741824 ? `${(n / 1073741824).toFixed(1)} GB` : n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.ceil(n / 1024)} KB`);
 const when = (iso) => (iso ? new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '—');
@@ -258,12 +259,7 @@ export function Payments({ call }) {
     fill(box, 
       ...head('Payments', 'Organisations pay by card on Stripe’s own page; Stripe tells Dashi, and Dashi sets the plan. Every price includes tax. Card details never reach this server.'),
       h('div', { class: 'cc-grid' },
-        card('Stripe', kv([
-          ['Connection', x.stripe.connected ? light(x.stripe.mode === 'live' ? 'ok' : 'warn', x.stripe.mode === 'live' ? 'Live' : 'Test mode: no real charges') : light('off', 'Not connected')],
-          ['Webhook', x.stripe.webhook ? light('ok', 'Secret set') : light(x.stripe.connected ? 'bad' : 'off', 'No secret: payments won’t change plans')],
-          ['Webhook address', h('code', { class: 'cc-dns' }, x.stripe.webhookUrl)],
-          ['Settings', h('span', {}, envName('STRIPE_SECRET_KEY'), ' ', envName('STRIPE_WEBHOOK_SECRET'))],
-        ]), h('p', { class: 'muted small' }, 'Send these events to the webhook: checkout.session.completed, customer.subscription.created, customer.subscription.updated, customer.subscription.deleted, invoice.paid, invoice.payment_failed.')),
+        StripeCard({ call, x, reload: load }),
         card('Tax', h('p', { class: 'muted small' }, 'Prices include tax. For a price of $113 with 13% HST, the customer pays $113 and the receipt shows $13 of HST.'),
           h('div', { class: 'cc-form' },
             h('label', {}, h('span', {}, 'Tax name'), f.taxLabel), h('label', {}, h('span', {}, 'Rate shown, %'), f.taxRate),
@@ -302,10 +298,94 @@ export function Payments({ call }) {
                 try { await call('PATCH', `/api/admin/orgs/${o.id}/billing`, { comp: e.target.checked, compNote: note }); await load(); } catch (err) { uiAlert(err.message); }
               } }), b.comp && b.compNote ? h('span', { class: 'muted' }, b.compNote) : null)));
           }))))),
+      SyncCheck({ call, connected: x.stripe.connected }),
       x.events.length ? card('Latest from Stripe', h('ul', { class: 'cc-events' }, x.events.map((e) => h('li', {}, h('span', { class: 'muted small' }, when(e.at)), ' ', h('code', {}, e.type), e.org ? ` · ${e.org}` : '')))) : null);
   };
   load().catch(fail(box));
   return box;
+}
+
+/**
+ * The Stripe card: the secret key and the webhook signing secret, pasted here
+ * and sealed on the server (only the last four come back), or set as Fly
+ * secrets, which win. Shows test or live, and whether the webhook is signed.
+ */
+const SOURCE = { env: 'Fly secret', saved: 'Saved here' };
+function StripeCard({ call, x, reload }) {
+  const st = x.stripe;
+  const secretIn = h('input', { class: 'input input-sm cc-wide', type: 'password', autocomplete: 'off', spellcheck: 'false', placeholder: 'sk_test_…', 'aria-label': 'Stripe secret key' });
+  const signingIn = h('input', { class: 'input input-sm cc-wide', type: 'password', autocomplete: 'off', spellcheck: 'false', placeholder: 'whsec_…', 'aria-label': 'Webhook signing secret' });
+  const said = h('div', { class: 'small', role: 'status' });
+  const put = async (body) => { try { await call('PUT', '/api/admin/billing/keys', body); await reload(); } catch (err) { said.textContent = err.message; said.className = 'small text-error'; } };
+  const save = async (e) => {
+    e.preventDefault();
+    const body = { secretKey: secretIn.value.trim() || undefined, webhookSecret: signingIn.value.trim() || undefined };
+    if (!body.secretKey && !body.webhookSecret) { said.textContent = 'Paste a key or a signing secret first.'; return; }
+    if (body.secretKey?.startsWith('sk_live_') || body.secretKey?.startsWith('rk_live_')) {
+      if (!await uiConfirm('This is a live key: real cards will be charged once card payments are on. Save it?', { ok: 'Save the live key' })) return;
+    }
+    put(body);
+  };
+  const remove = (name, label) => async () => { if (await uiConfirm(`Remove the saved ${label}?`, { ok: 'Remove' })) put({ clear: name }); };
+  const check = async () => {
+    said.className = 'small'; said.textContent = 'Asking Stripe…';
+    try {
+      const r = await call('POST', '/api/admin/billing/keys/check');
+      said.replaceChildren(r.ok ? light('ok', `The key works: ${r.name ?? r.account}${r.country ? ` (${r.country})` : ''}, ${r.mode} mode`) : light('bad', r.problem));
+    } catch (err) { said.textContent = err.message; }
+  };
+  const row = (info, label) => [
+    info.source ? light('ok', `…${info.hint} · ${SOURCE[info.source]}`) : info.unreadable ? light('bad', 'Saved, but it can’t be opened: SOCIAL_SECRET_KEY changed. Paste it again.') : light('off', 'Not set'),
+    info.shadowed && h('div', { class: 'muted small' }, `A saved ${label} is kept, but the Fly secret ${info.env} is used.`),
+  ];
+  return h('form', { class: 'cc-card', onsubmit: save },
+    h('h3', {}, 'Stripe'),
+    kv([
+      ['Mode', st.connected ? light(st.mode === 'live' ? 'ok' : 'warn', st.mode === 'live' ? 'Live: real charges' : 'Test mode: no real charges') : light('off', 'Not connected')],
+      ['Secret key', h('span', {}, ...row(st.secret, 'secret key').filter(Boolean))],
+      ['Webhook', h('span', {}, ...row(st.signing, 'signing secret').filter(Boolean), !st.webhook && st.connected ? h('div', { class: 'small text-error' }, 'Not signed: payments won’t change plans.') : null)],
+      ['Webhook address', h('code', { class: 'cc-dns' }, x.stripe.webhookUrl)],
+    ]),
+    h('label', { class: 'cr-field' }, h('span', { class: 'small' }, st.secret.source ? 'Swap the secret key' : 'Secret key (Stripe › Developers › API keys)'), secretIn),
+    h('label', { class: 'cr-field' }, h('span', { class: 'small' }, st.signing.source ? 'Swap the webhook signing secret' : 'Webhook signing secret (from the webhook endpoint)'), signingIn),
+    h('p', { class: 'muted small' }, 'Sealed on the server with SOCIAL_SECRET_KEY and never shown again, only the last four. The Fly secrets ', envName('STRIPE_SECRET_KEY'), ' and ', envName('STRIPE_WEBHOOK_SECRET'), ' win over these. Send these events to the webhook: checkout.session.completed, customer.subscription.created, customer.subscription.updated, customer.subscription.deleted, invoice.paid, invoice.payment_failed.'),
+    h('div', { class: 'inline-form' },
+      h('button', { type: 'submit', class: 'btn btn-sm btn-primary' }, icon('check', 14), 'Save'),
+      h('button', { type: 'button', class: 'btn btn-sm', disabled: !st.connected, onclick: check }, 'Check the key'),
+      st.secret.saved && h('button', { type: 'button', class: 'btn btn-sm btn-ghost btn-error', onclick: remove('stripe_secret', 'secret key') }, 'Remove key'),
+      st.signing.saved && h('button', { type: 'button', class: 'btn btn-sm btn-ghost btn-error', onclick: remove('stripe_webhook', 'signing secret') }, 'Remove secret')),
+    said);
+}
+
+/** The Stripe sync check: each org's Dashi plan beside its Stripe subscription, and every mismatch. */
+const SYNC_KIND = { plan: 'Plan differs', status: 'Status out of date', 'no-subscription': 'Nothing paid', missing: 'Subscription not found', 'charging-free': 'Free account charged', 'unknown-price': 'Unknown price', orphan: 'No organisation' };
+function SyncCheck({ call, connected }) {
+  const out = h('div', {});
+  const run = async () => {
+    fill(out, h('p', { class: 'muted small' }, 'Asking Stripe for every subscription…'));
+    let r;
+    try { r = await call('POST', '/api/admin/billing/sync'); } catch (err) { fill(out, h('p', { class: 'small text-error' }, err.message)); return; }
+    const use = (i) => async (e) => {
+      e.target.disabled = true;
+      try { await call('POST', '/api/admin/billing/sync/apply', { orgId: i.orgId }); await run(); } catch (err) { uiAlert(err.message); e.target.disabled = false; }
+    };
+    fill(out,
+      h('p', { class: 'small' }, light(r.issues.length ? 'warn' : 'ok', r.issues.length ? `${r.issues.length} to look at` : 'Everything matches'),
+        ` · ${r.matched} of ${r.checked} organisations match · ${r.subscriptions} subscriptions in Stripe (${r.mode} mode) · ${when(r.at)}`),
+      r.issues.length && h('div', { class: 'table-scroll' }, h('table', { class: 'table table-sm' },
+        h('thead', {}, h('tr', {}, ['Organisation', 'What', 'Dashi', 'Stripe', ''].map((t) => h('th', {}, t)))),
+        h('tbody', {}, r.issues.map((i) => h('tr', {},
+          h('td', {}, h('strong', {}, i.name)),
+          h('td', {}, light(i.fix ? 'warn' : 'bad', SYNC_KIND[i.kind] ?? i.kind), h('div', { class: 'small muted' }, i.text)),
+          h('td', { class: 'small' }, i.dashi ?? '—'),
+          h('td', { class: 'small' }, i.stripe, i.subscriptionId ? h('div', {}, h('code', { class: 'cc-dns' }, i.subscriptionId)) : null),
+          h('td', {}, i.fix && i.orgId ? h('button', { class: 'btn btn-xs', onclick: use(i), title: 'Set the plan and billing record from Stripe, and note it in the billing log' }, 'Use Stripe’s') : null)))))));
+  };
+  return h('section', { class: 'cc-card' },
+    h('h3', {}, 'Stripe sync check'),
+    h('p', { class: 'muted small' }, 'Compares each organisation’s plan in Dashi with its subscription in Stripe and lists where they disagree. “Use Stripe’s” sets the plan and billing record the way a webhook would, and notes it in the billing log. Free accounts keep their plan.'),
+    h('div', { class: 'inline-form' }, h('button', { class: 'btn btn-sm', disabled: !connected, onclick: run }, 'Run the sync check')),
+    out);
 }
 
 /* --------------------------------------------- your two-step sign-in, sessions */
