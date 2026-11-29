@@ -6,21 +6,22 @@ import { measureFacts } from '../rhizome/measures.js';
 import { verify, SEATS } from '../rhizome/neuro.js';
 
 /**
- * The NS AI tool sandbox (testing and dev, after alpha 0.7): a draggable
- * window on Home where a question runs through the rack's neuro-symbolic
+ * The NS AI Lab (testing and dev, after alpha 0.7): a tab on Home where a question runs through the rack's neuro-symbolic
  * tools, on the facts this person can see, and then through Claude by way of
  * Dashi's proxy. Each tool can be switched on and off and tuned, so we can
  * try them, compare, and work out where they belong before they move into
  * the plugins. Claude's answer comes back through the Verifier, so a name
  * that isn't in the facts is flagged.
  *
- *   Sandbox({ ctx: () => Promise<ctx>, profile?: 'law' | 'health' })  →  { open(question?), close(), el }
+ *   NsLab({ ctx: () => Promise<ctx>, profile?: 'law' | 'health', orgId })  →  { el, setQuestion(text), show() }
  *
- * Two tabs: the NS AI tools (the rack's chain), and the ontology bench
+ * Three sub-tabs: the NS AI tools (the rack's chain), the ontology bench
  * (src/ai/bench.js), where ontologies plug in and a sector profile guards
- * the prompt and checks the answer.
+ * the prompt and checks the answer, and Pipes (src/ai/pipesUi.js), a free
+ * canvas of blocks and pipes that carry a prompt through to Claude.
+ * (Until 2026-11-29 this was a draggable window; d asked for a stable tab.)
  *
- * Its place, size and settings are remembered in this browser only.
+ * Its settings are remembered in this browser only.
  */
 
 const STORE = 'dashi.ns-sandbox.v1';
@@ -71,14 +72,41 @@ export function sandboxPatch(question, tools) {
 
 const linesOf = (sig) => (!sig ? [] : sig.kind === 'findings' ? sig.findings.map((f) => f.text) : (sig.rows ?? []).map((r) => r.name));
 
-export function Sandbox({ ctx, profile = '' }) {
+/**
+ * What the Lab's tools borrow from Rhizome: the facts this person can see,
+ * a way to ask them a question (the Translator's chain) and the Verifier.
+ * Built once, on first use. → { context(), facts(text, params), verify(lines) }
+ */
+export function factsKit(ctx) {
+  let rctx = null, tried = false;
+  async function context() {
+    if (tried) return rctx;
+    tried = true;
+    const c = await ctx();
+    if (!c.facts) return null;
+    c.measures ??= measureFacts(c.facts, { today: c.today });
+    rctx = { facts: c.facts, measures: c.measures, calibration: c.rhizome?.calibration ?? c.measures.calibration, profile: c.rhizome?.profile, plugins: new Set((c.plugins ?? []).map((p) => p.id ?? p)), customRules: c.rhizome?.ownRules ?? {}, custom: {} };
+    return rctx;
+  }
+  async function facts(text, params = {}) {
+    const c = await context();
+    if (!c) return null;
+    const built = sandboxPatch(String(text ?? '').trim() || CLAUDE_QUESTION, { narrator: { on: !!params.narrator }, verifier: { on: !!params.verifier } });
+    const run = runPatch(built.patch, c);
+    return linesOf(run.signals[built.tail.m]?.[built.tail.port]).slice(0, 20);
+  }
+  const check = (lines) => (rctx ? verify(lines.map((t) => ({ text: t, rows: [] })), rctx) : null);
+  return { context, facts, verify: check };
+}
+
+export function NsLab({ ctx, profile = '', orgId = 'org' }) {
   const saved = load();
   const st = {
-    x: saved.x ?? Math.max(16, window.innerWidth - 520), y: saved.y ?? 96, w: saved.w ?? 480,
     question: saved.question ?? '', tab: saved.tab ?? (profile ? 'bench' : 'tools'),
     tools: Object.fromEntries(SANDBOX_TOOLS.map((t) => [t.id, { on: saved.tools?.[t.id]?.on ?? !!DEFAULT_ON[t.id], params: { ...(t.params ?? {}), ...(saved.tools?.[t.id]?.params ?? {}) } }])),
   };
-  const save = () => keep({ x: st.x, y: st.y, w: st.w, question: st.question, tools: st.tools, tab: st.tab });
+  const save = () => keep({ question: st.question, tools: st.tools, tab: st.tab });
+  const kit = factsKit(ctx);
   let rctx = null, run = null, built = null;
 
   const qBox = h('textarea', { class: 'textarea textarea-sm nsx-q', rows: 2, placeholder: CLAUDE_QUESTION, 'aria-label': 'Your question', oninput: (e) => { st.question = e.target.value; save(); } }, st.question);
@@ -86,25 +114,16 @@ export function Sandbox({ ctx, profile = '' }) {
   const claudeBox = h('div', { class: 'nsx-claude' });
   const toolsBox = h('div', { class: 'nsx-tools' });
 
-  async function context() {
-    if (rctx) return rctx;
-    const c = await ctx();
-    if (!c.facts) return null;
-    c.measures ??= measureFacts(c.facts, { today: c.today });
-    rctx = { facts: c.facts, measures: c.measures, calibration: c.rhizome?.calibration ?? c.measures.calibration, profile: c.rhizome?.profile, plugins: new Set((c.plugins ?? []).map((p) => p.id ?? p)), customRules: c.rhizome?.ownRules ?? {}, custom: {} };
-    return rctx;
-  }
-
   async function runTools() {
     const question = st.question.trim() || CLAUDE_QUESTION;
-    const c = await context();
+    rctx = await kit.context();
     built = sandboxPatch(question, st.tools);
-    run = c ? runPatch(built.patch, c) : null;
-    drawResults(question, !!c);
+    run = rctx ? runPatch(built.patch, rctx) : null;
+    drawResults(!!rctx);
     drawClaude(question);
   }
 
-  function drawResults(question, hasFacts) {
+  function drawResults(hasFacts) {
     if (!hasFacts) { results.replaceChildren(h('p', { class: 'nsx-note' }, 'Switch on Rhizome for this organisation to give the tools your facts. Claude still works with the question alone.')); return; }
     const tr = run.traces, sig = run.signals, id = built.ids;
     const block = (tid, title, body) => (id[tid] ? h('section', { class: 'nsx-out' }, h('h4', {}, title), body) : null);
@@ -133,7 +152,7 @@ export function Sandbox({ ctx, profile = '' }) {
     claudeBox.replaceChildren(
       h('h4', {}, 'Claude, through Dashi’s proxy'),
       h('details', {}, h('summary', {}, `The prompt (${linesOf(into).length} items from the chain)`), h('pre', { class: 'nsx-prompt' }, prompt)),
-      AskClaude({ prompt, purpose: `NS AI sandbox: ${question.slice(0, 80)}`, plugin: 'sandbox', task: 'sandbox', label: 'Ask Claude',
+      AskClaude({ prompt, purpose: `NS AI Lab: ${question.slice(0, 80)}`, plugin: 'sandbox', task: 'sandbox', label: 'Ask Claude',
         onAnswer: (text) => {
           // Neural back to symbolic: Claude's answer goes through the Verifier against your facts.
           if (!rctx) { checked.replaceChildren(h('p', { class: 'nsx-note' }, 'No facts to check the answer against.')); return; }
@@ -174,67 +193,59 @@ export function Sandbox({ ctx, profile = '' }) {
     return h('select', { class: 'select select-xs', 'aria-label': label, onchange: (e) => on(e.target.value) }, options.map((o) => h('option', { value: o, selected: o === value }, o)));
   }
 
-  const toolsPane = h('div', { class: 'nsx-pane' },
+  const toolsPane = h('div', { class: 'nsx-pane', role: 'tabpanel', 'aria-label': 'NS AI tools' },
     h('div', { class: 'nsx-actions' }, h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: () => runTools() }, icon('play', 13), 'Run the tools')),
     h('details', { class: 'nsx-tools-wrap', open: true }, h('summary', {}, 'Tools'), toolsBox),
     results,
     claudeBox);
-  const benchPane = h('div', { class: 'nsx-pane' });
-  let bench = null;
+  const benchPane = h('div', { class: 'nsx-pane', role: 'tabpanel', 'aria-label': 'Ontology bench' });
+  const pipesPane = h('div', { class: 'nsx-pane', role: 'tabpanel', 'aria-label': 'Pipes' });
+  let bench = null, pipes = null, ranTools = false;
   async function showBench() {
     if (bench) return;
     const { OntologyBench } = await import('./bench.js');
     bench = OntologyBench({ question: () => st.question, setQuestion: (q) => { st.question = q; qBox.value = q; save(); }, profile });
     benchPane.append(bench);
   }
-  const tabs = [['tools', 'NS AI tools'], ['bench', 'Ontology bench']];
-  const tabBar = h('div', { class: 'nsx-tabs', role: 'tablist' }, tabs.map(([id, label]) => h('button', { type: 'button', role: 'tab', 'data-tab': id, onclick: () => setTab(id) }, label)));
+  async function showPipes() {
+    if (pipes) return;
+    const [{ PipesCanvas }, { CATALOGUE, indexPack }] = await Promise.all([import('./pipesUi.js'), import('./ontology.js')]);
+    const packs = new Map();
+    const packOf = async (id) => {
+      if (!packs.has(id)) { const e = CATALOGUE.find((c) => c.id === id); packs.set(id, e?.load ? indexPack(await e.load()) : null); }
+      return packs.get(id);
+    };
+    pipes = PipesCanvas({ orgId, env: { packOf, facts: kit.facts, verify: (lines) => kit.verify(lines), profile }, question: () => st.question });
+    // The Verifier needs the facts loaded; start that now so it's ready when an answer comes.
+    kit.context();
+    pipesPane.append(pipes);
+  }
+  const tabs = [['tools', 'NS AI tools'], ['bench', 'Ontology bench'], ['pipes', 'Pipes']];
+  const tabBar = h('div', { class: 'nsx-tabs', role: 'tablist', 'aria-label': 'NS AI Lab' }, tabs.map(([id, label]) => h('button', { type: 'button', role: 'tab', 'data-tab': id, onclick: () => setTab(id) }, label)));
   function setTab(id) {
     st.tab = id; save();
     for (const b of tabBar.children) b.setAttribute('aria-selected', String(b.dataset.tab === id));
     toolsPane.hidden = id !== 'tools';
     benchPane.hidden = id !== 'bench';
+    pipesPane.hidden = id !== 'pipes';
+    // Pipes has its own Prompt block, so the shared question box steps aside there.
+    qBox.hidden = id === 'pipes';
     if (id === 'bench') showBench();
+    if (id === 'pipes') showPipes();
+    if (id === 'tools' && !ranTools) { ranTools = true; runTools(); }
   }
 
-  const head = h('header', { class: 'nsx-head' },
-    icon('sparkle', 14), h('strong', {}, 'NS AI sandbox'), h('small', {}, 'testing and dev'),
-    h('span', { class: 'spacer' }),
-    h('button', { type: 'button', class: 'btn btn-xs btn-ghost', 'aria-label': 'Close the sandbox', onclick: () => close() }, icon('close', 13)));
-  const el = h('div', { class: 'nsx', role: 'dialog', 'aria-label': 'NS AI sandbox', hidden: true, style: `left:${st.x}px;top:${st.y}px;width:${st.w}px` },
-    head,
-    h('div', { class: 'nsx-body' },
-      qBox,
-      tabBar,
-      toolsPane,
-      benchPane));
-
-  // Drag by the header, kept on screen; the place is remembered.
-  head.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('button')) return;
-    const sx = e.clientX - st.x, sy = e.clientY - st.y;
-    head.setPointerCapture(e.pointerId);
-    const move = (ev) => {
-      st.x = Math.max(0, Math.min(window.innerWidth - 120, ev.clientX - sx));
-      st.y = Math.max(0, Math.min(window.innerHeight - 40, ev.clientY - sy));
-      el.style.left = `${st.x}px`; el.style.top = `${st.y}px`;
-    };
-    const up = () => { head.removeEventListener('pointermove', move); head.removeEventListener('pointerup', up); save(); };
-    head.addEventListener('pointermove', move);
-    head.addEventListener('pointerup', up);
-  });
-  el.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  const el = h('div', { class: 'nsx-lab' },
+    h('div', { class: 'nsx-lab-head' }, tabBar, h('small', {}, 'testing and dev')),
+    qBox,
+    toolsPane,
+    benchPane,
+    pipesPane);
 
   drawTools();
-  setTab(st.tab);
-  document.body.append(el);
-
-  function open(question = '') {
-    if (question) { st.question = question; qBox.value = question; save(); }
-    el.hidden = false;
-    if (st.tab === 'tools') runTools();
-    qBox.focus();
-  }
-  function close() { el.hidden = true; }
-  return { open, close, el };
+  return {
+    el,
+    show() { setTab(st.tab); },
+    setQuestion(q) { if (q && q !== st.question) { st.question = q; qBox.value = q; save(); ranTools = false; if (st.tab === 'tools') { ranTools = true; runTools(); } } },
+  };
 }
