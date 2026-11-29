@@ -4,6 +4,13 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 
 
+## Unreleased: AI literacy path, near misses and the board briefing
+
+- **Your AI literacy path** at the top of AI › Practice: pick your role (staff, team lead, board, AI lead), say Yes, Partly or Not yet to a few plain statements, and see the gaps and the courses that fill them. Answers stay with you.
+- **Four AI literacy courses for Teach**, offered to everyone: Asking well, Keeping people safe, Checking what comes back, and **Our AI rules**, built from your own rules (each in a plain sentence, with a short quiz). Each ends in a badge whose description is shaped as an Open Badges 3.0 Achievement, aligned to its competencies (signing and issuing come later). The admin adds them from the path with one button, and can refresh "Our AI rules" when the rules change.
+- **Near misses**: anyone can report something that nearly went wrong with AI (or did) from Rule cards: what happened, which rule it touches, who caught it, and any harm. It goes to the rule's owner or the AI leads, shows on the rule card, and is counted in the monthly digest. No prompt text is kept.
+- **Board briefing** tab: one page with the AI tools in use, the rules, what happened this month, near misses, AI literacy progress and graph health. Counts and plain sentences only, no prompts and no names; prints cleanly or saves as PDF.
+
 ## Unreleased: AI literacy tools (Practice, Why did it say that?)
 
 - New **AI › Practice** tab, for everyone, nothing sent or logged:
