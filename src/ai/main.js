@@ -6,7 +6,7 @@ import { PluginHeader } from '../ui/PluginHeader.js';
 import { setCrumbs } from '../ui/crumbs.js';
 import { Drawer } from '../ui/drawer.js';
 import { loadDoc, saveDoc, canWriteDoc, session } from '../platform/storage.js';
-import { loadOrg } from '../platform/docs.js';
+import { loadOrg, loadTeach, loadLearn } from '../platform/docs.js';
 import { currentUser } from '../platform/session.js';
 import { PLUGINS, enabledPlugins, linkTo } from '../plugins.js';
 import { AI_TOOLS } from '../platform/pluginRegistry.js';
@@ -16,7 +16,9 @@ import { ask, requests as listRequests, review as reviewRequest } from './ask.js
 import { STATUS_LABELS, REVIEW_DEFAULT, KEEP_DAYS_DEFAULT, KEY_MODES, costOf, scanPrompt, policyRules } from './proxy.js';
 import { PACKS, PACK_TARGETS, VOCAB_NAMES, installPlan, uninstallPlan, packAllowed, packStatus } from './profiles.js';
 import { uiConfirm } from '../ui/dialog.js';
-import { cardsOf, mayLead, newFlag, digestOf, digestLines } from './rulecards.js';
+import { cardsOf, mayLead, newFlag, digestOf, digestLines, newNearMiss, CAUGHT, HARM } from './rulecards.js';
+import { ROLES, SELF_CHECK, ANSWERS, pathFor, withAiLiteracy, literacyOf, LITERACY_PACK } from './path.js';
+import { briefingOf, monthName } from './briefing.js';
 import { SLIPS, SLIP_KINDS, scoreSlips, GYM, gymScore, whyOf } from './gym.js';
 
 /**
@@ -67,6 +69,7 @@ const TABS = [
   { id: 'profiles', label: 'Profiles', icon: 'package' },
   { id: 'rules', label: 'Rule cards', icon: 'scales' },
   { id: 'practice', label: 'Practice', icon: 'sec-learn' },
+  { id: 'briefing', label: 'Board briefing', icon: 'doc' },
   { id: 'keys', label: 'Keys', icon: 'key', more: true },
   { id: 'proxy', label: 'Claude proxy', icon: 'flow', more: true },
 ];
@@ -91,12 +94,12 @@ function render() {
   drawSide(view);
   setCrumbs([]);
   if (proxy.list === null && !proxy.loading) loadProxy();
-  const pages = { home: Home, check: Check, log: Log, review: Review, tools: Tools, profiles: Profiles, rules: Rules, practice: Practice, keys: Keys, proxy: Proxy };
+  const pages = { home: Home, check: Check, log: Log, review: Review, tools: Tools, profiles: Profiles, rules: Rules, practice: Practice, briefing: Briefing, keys: Keys, proxy: Proxy };
   main.replaceChildren(h('div', { class: 'ai-page' }, PluginHeader('ai', { tabs: TABS, current: view }), pages[view]()));
 }
 
 function drawSide(view) {
-  const subs = { home: 'AI as a collaborator, people in charge', check: 'Look it over before it goes anywhere', log: n(Object.keys(doc.log).length + (proxy.list?.length ?? 0), 'prompt'), review: waiting().length + proxyHeld().length ? `${n(waiting().length + proxyHeld().length, 'prompt')} waiting` : 'Nothing waiting', tools: n(tools().length, 'tool'), profiles: Object.keys(doc.profiles ?? {}).length ? `${PACKS.filter((p) => doc.profiles?.[p.id]).map((p) => p.name).join(', ') || 'A pack'} installed` : 'Packs for your sector', rules: openFlags() ? `${n(openFlags(), 'flag')} to look at` : 'Who looks after each rule', practice: 'Prompt Gym and Spot the Slip', keys: keyState ? keyState.label : 'Platform, turnkey or your own', proxy: 'Mocked until a key is added' };
+  const subs = { home: 'AI as a collaborator, people in charge', check: 'Look it over before it goes anywhere', log: n(Object.keys(doc.log).length + (proxy.list?.length ?? 0), 'prompt'), review: waiting().length + proxyHeld().length ? `${n(waiting().length + proxyHeld().length, 'prompt')} waiting` : 'Nothing waiting', tools: n(tools().length, 'tool'), profiles: Object.keys(doc.profiles ?? {}).length ? `${PACKS.filter((p) => doc.profiles?.[p.id]).map((p) => p.name).join(', ') || 'A pack'} installed` : 'Packs for your sector', rules: openFlags() ? `${n(openFlags(), 'flag')} to look at` : 'Who looks after each rule', practice: 'Your learning path, Prompt Gym, Spot the Slip', briefing: 'One page for the board', keys: keyState ? keyState.label : 'Platform, turnkey or your own', proxy: 'Mocked until a key is added' };
   side = swapSide(side, SideNav({ label: 'AI', sections: [
     { title: 'AI · experimental', items: TABS.map((t) => ({ label: t.label, sub: subs[t.id], icon: t.icon, href: `#${t.id}`, on: view === t.id, badge: t.id === 'review' && waiting().length + proxyHeld().length ? String(waiting().length + proxyHeld().length) : t.id === 'rules' && openFlags() && leading() ? String(openFlags()) : null })) },
     tools().length > 0 && { title: 'AI tools', items: tools().map((p) => ({ label: p.name, sub: p.short, icon: p.icon ?? 'plug', href: linkTo(p.id) })) },
@@ -471,8 +474,66 @@ function Practice() {
   slip.id ||= (rounds.find((x) => x.sector === org.aiProfile) ?? rounds[0]).id;
   return h('div', {},
     h('div', { class: 'ai-intro' }, h('h2', {}, 'Practice'),
-      h('p', {}, 'Two short ways to get better with AI, using examples from your kind of work. Nothing here is sent anywhere or logged.')),
+      h('p', {}, 'A short self-check that points you to the courses worth taking, and two ways to practise with examples from your kind of work. Nothing here is sent anywhere or logged.')),
+    PathBox(),
     h('div', { class: 'ai-practice' }, GymBox(scenarios), SlipBox(rounds)));
+}
+/* -------------------------------------------------------- literacy path */
+const pathState = { role: /** @type {string | null} */ (null), answers: /** @type {Record<string, string> | null} */ (null) };
+const teachOn = () => plugins.has('teach') && plugins.has('learn');
+function PathBox() {
+  doc.selfCheck ??= {};
+  const mine = (me?.id && doc.selfCheck[me.id]) || {};
+  pathState.role ??= mine.role ?? (leading() ? 'ai-lead' : me?.roleId === 'board' ? 'board' : 'staff');
+  pathState.answers ??= { ...(mine.answers ?? {}) };
+  const p = pathFor(pathState.role, pathState.answers);
+  const teach = teachOn() ? loadTeach() : null;
+  const learn = teachOn() ? loadLearn() : null;
+  const there = !!teach && (teach.packs ?? []).includes(LITERACY_PACK);
+  const box = h('section', { class: 'panel ai-path', 'aria-labelledby': 'ai-path-h' });
+  const keep = () => {
+    if (me?.id && canEdit) { doc.selfCheck[me.id] = { role: pathState.role, answers: { ...pathState.answers }, at: new Date().toISOString() }; saveDoc('ai', doc); }
+    box.replaceWith(PathBox());
+  };
+  const statements = SELF_CHECK.filter((st) => p.role.needs.includes(st.cmp));
+  const answered = statements.filter((st) => pathState.answers?.[st.id]).length;
+  const courseRow = (c) => {
+    const crt = teach?.cartridges?.[c.id];
+    const e = learn?.people?.[me?.id ?? '']?.enrolments?.[c.id];
+    const href = crt && linkTo('learn', e ? `#play/${c.id}` : '#catalogue');
+    return h('li', { class: 'ai-path-course' }, icon('graduation', 16),
+      h('span', {}, h('b', {}, c.title), h('small', { class: 'muted' }, `Fills: ${c.fills.join(', ')} · ends in a badge`)),
+      href ? h('a', { class: 'btn btn-xs', href }, e ? 'Carry on' : 'Open in Learn') : h('span', { class: 'ai-chip' }, 'Not in Teach yet'));
+  };
+  const addCourses = () => {
+    const policy = loadDoc('plugin/ai-policy');
+    const rules = Object.values(policy?.collections?.rules ?? {});
+    saveDoc('teach', withAiLiteracy(loadTeach(), org, { rules, by: me?.id ?? null }));
+    toast(there ? 'Our AI rules course is up to date with your rules' : 'The AI literacy courses are in Teach, offered to everyone');
+    box.replaceWith(PathBox());
+  };
+  box.append(
+    h('h2', { class: 'ai-h2', id: 'ai-path-h' }, icon('seal', 16), ' Your AI literacy path'),
+    h('p', { class: 'muted small' }, 'Say how sure you feel about each of these. Your answers stay with you; the path shows the courses that fill the gaps, each ending in a badge.'),
+    h('label', { class: 'ai-field ai-path-role' }, h('span', {}, 'I’m answering as'),
+      h('select', { class: 'select select-sm', name: 'ai-path-role', onchange: (ev) => { pathState.role = ev.target.value; keep(); } },
+        ROLES.map((r) => h('option', { value: r.id, selected: r.id === p.role.id }, r.label)))),
+    h('ol', { class: 'ai-path-check' }, statements.map((st) => h('li', {},
+      h('span', { id: `ai-st-${st.id}` }, st.text),
+      h('span', { class: 'ai-seg', role: 'group', 'aria-labelledby': `ai-st-${st.id}` }, ANSWERS.map((a) => h('button', {
+        type: 'button', class: `ai-seg-btn${pathState.answers?.[st.id] === a.id ? ' is-on' : ''}`, 'aria-pressed': String(pathState.answers?.[st.id] === a.id),
+        onclick: () => { pathState.answers = { ...pathState.answers, [st.id]: a.id }; keep(); },
+      }, a.label)))))),
+    h('div', { class: 'ai-path-out', 'aria-live': 'polite' },
+      answered < statements.length && h('p', { class: 'small muted' }, `${answered} of ${statements.length} answered. Anything left blank counts as a gap.`),
+      p.ready ? h('p', {}, h('b', {}, 'You’re set for your role.'), ' The courses are still there if you’d like the badges.')
+        : h('div', {}, h('p', {}, h('b', {}, `${n(p.gaps.length, 'gap')} to fill: `), p.gaps.join(', '), '.'),
+          h('ul', { class: 'ai-path-courses' }, p.courses.map(courseRow))),
+      teachOn() && isAdmin() && canWriteDoc('teach') && h('p', { class: 'ai-path-admin' },
+        h('button', { type: 'button', class: 'btn btn-sm', onclick: addCourses }, icon(there ? 'refresh' : 'plus', 14), there ? 'Refresh “Our AI rules” from the rules' : 'Add the AI literacy courses to Teach'),
+        h('small', { class: 'muted' }, there ? ' The other three courses stay as you’ve edited them.' : ' Four short courses, offered to everyone; the last is built from your own rules.')),
+      !teachOn() && h('p', { class: 'muted small' }, 'Switch on Teach and Learn to take these courses here.')));
+  return box;
 }
 function GymBox(scenarios) {
   const sc = scenarios.find((x) => x.id === gym.id) ?? scenarios[0];
@@ -594,6 +655,7 @@ function Rules() {
   const people = Object.values(org.staff ?? {}).sort((a, b) => a.name.localeCompare(b.name));
   const flags = Object.values(doc.flags).sort((a, b) => b.at.localeCompare(a.at));
   const open = flags.filter((f) => f.status !== 'done');
+  const misses = Object.values(doc.nearMisses ?? {}).filter((x) => x.status !== 'done').sort((a, b) => b.at.localeCompare(a.at));
   const due = cards.filter((c) => c.due);
   const month = today.slice(0, 7);
   const digest = digestOf({ policy, ai: doc, requests: (proxy.list ?? []).filter((r) => String(r.at).startsWith(month)), month, today });
@@ -610,13 +672,18 @@ function Rules() {
     h('span', { class: 'ai-rule-tags' },
       c.pack && h('span', { class: 'ai-chip' }, `From ${c.pack}`),
       c.due && h('span', { class: 'ai-chip is-due' }, 'Review due'),
-      c.open > 0 && h('span', { class: 'ai-chip is-flag' }, `${n(c.open, 'flag')}`)));
+      c.open > 0 && h('span', { class: 'ai-chip is-flag' }, `${n(c.open, 'flag')}`),
+      c.missesOpen > 0 && h('span', { class: 'ai-chip is-flag' }, `${n(c.missesOpen, 'near miss', 'near misses')}`)));
   const policyCards = cards.filter((c) => c.kind === 'policy');
   return h('div', {},
     h('div', { class: 'ai-intro' }, h('h2', {}, 'Rule cards'),
-      h('p', {}, 'Every rule that can stop or hold a prompt, in one plain sentence, with the person who looks after it and when it is next reviewed. Anyone a rule stops can say it got it wrong; the note goes to the rule’s owner.')),
-    h('div', { class: 'ai-stats' }, Stat(cards.length, 'rules'), Stat(open.length, 'open flags'), Stat(due.length, 'reviews due'), Stat(policyCards.filter((c) => c.level !== 'go' && !c.owner).length, 'policy rules with no owner')),
+      h('p', {}, 'Every rule that can stop or hold a prompt, in one plain sentence, with the person who looks after it and when it is next reviewed. Anyone a rule stops can say it got it wrong; the note goes to the rule’s owner.'),
+      canEdit && h('p', {}, h('button', { type: 'button', class: 'btn btn-sm', onclick: () => reportNearMiss() }, icon('flag', 14), 'Report a near miss'), h('small', { class: 'muted' }, ' Something nearly went wrong with AI, or did? It helps the rules get better.'))),
+    h('div', { class: 'ai-stats' }, Stat(cards.length, 'rules'), Stat(open.length, 'open flags'), Stat(misses.length, 'near misses to look at'), Stat(due.length, 'reviews due'), Stat(policyCards.filter((c) => c.level !== 'go' && !c.owner).length, 'policy rules with no owner')),
     leadsBox,
+    misses.length > 0 && (lead || misses.some((x) => x.by === me?.id)) && h('section', {}, h('h2', { class: 'ai-h2' }, 'Near misses to look at'),
+      h('ul', { class: 'ai-log' }, misses.filter((x) => lead || x.by === me?.id).map((x) => h('li', { class: 'ai-row' }, h('button', { type: 'button', onclick: () => openNearMiss(x) },
+        icon('warn', 14), h('span', { class: 'ai-row-text' }, h('b', {}, x.what.slice(0, 90) || 'A near miss'), h('small', {}, `${nameOf(x.by)} · ${when(x.at)} · ${CAUGHT.find((c) => c.id === x.caught)?.label ?? ''}`))))))),
     open.length > 0 && h('section', {}, h('h2', { class: 'ai-h2' }, 'Flags to look at'),
       h('ul', { class: 'ai-log' }, open.map((f) => h('li', { class: 'ai-row' }, h('button', { type: 'button', onclick: () => openFlag(f) },
         icon('flag', 14), h('span', { class: 'ai-row-text' }, h('b', {}, f.title), h('small', {}, `${nameOf(f.by)} · ${when(f.at)}${f.note ? ` · “${f.note.slice(0, 80)}”` : ''}`))))))),
@@ -636,6 +703,7 @@ function openCard(c, policy) {
   const reviewBy = h('input', { class: 'input input-sm', type: 'date', name: 'ai-card-review', value: c.reviewBy, disabled: !lead });
   const sentence = h('textarea', { class: 'textarea', rows: 3, name: 'ai-card-sentence', disabled: !lead }, c.sentence);
   const mine = Object.values(doc.flags ?? {}).filter((f) => f.ruleId === c.ruleId).sort((a, b) => b.at.localeCompare(a.at));
+  const misses = Object.values(doc.nearMisses ?? {}).filter((x) => x.ruleId === c.ruleId).sort((a, b) => b.at.localeCompare(a.at));
   const rule = c.kind === 'policy' ? policy?.collections?.rules?.[c.ruleId] : null;
   const d = Drawer({
     title: c.title, sub: `${LEVEL_WORD[c.level]}${c.pack ? ` · from the ${c.pack} profile` : c.kind === 'check' ? ' · one of Dashi’s own checks' : ' · your own rule'}`,
@@ -647,7 +715,12 @@ function openCard(c, policy) {
       h('h3', { class: 'ai-h2' }, mine.length ? `Flags (${mine.length})` : 'No flags yet'),
       mine.length > 0 && h('ul', { class: 'ai-flags' }, mine.map((f) => h('li', {}, h('b', {}, `${nameOf(f.by)} · ${when(f.at)}`), f.status === 'done' && h('span', { class: 'ai-chip' }, 'Done'),
         f.note && h('p', { class: 'small' }, f.note), f.prompt && h('pre', {}, f.prompt), f.reply && h('p', { class: 'small' }, h('i', {}, `Reply: ${f.reply}`)),
-        lead && f.status !== 'done' && h('button', { type: 'button', class: 'btn btn-xs', onclick: () => { d.close(); openFlag(f); } }, 'Answer'))))),
+        lead && f.status !== 'done' && h('button', { type: 'button', class: 'btn btn-xs', onclick: () => { d.close(); openFlag(f); } }, 'Answer')))),
+      misses.length > 0 && h('h3', { class: 'ai-h2' }, `Near misses (${misses.length})`),
+      misses.length > 0 && h('ul', { class: 'ai-flags' }, misses.map((x) => h('li', {}, h('b', {}, `${nameOf(x.by)} · ${when(x.at)}`), x.status === 'done' && h('span', { class: 'ai-chip' }, 'Looked at'),
+        h('p', { class: 'small' }, x.what), x.reply && h('p', { class: 'small' }, h('i', {}, `Reply: ${x.reply}`)),
+        lead && x.status !== 'done' && h('button', { type: 'button', class: 'btn btn-xs', onclick: () => { d.close(); openNearMiss(x); } }, 'Answer')))),
+      canEdit && h('p', {}, h('button', { type: 'button', class: 'btn btn-xs btn-ghost', onclick: () => { d.close(); reportNearMiss(c.ruleId); } }, icon('flag', 13), 'Report a near miss on this rule'))),
     actions: lead ? [h('button', { class: 'btn btn-sm btn-primary', onclick: () => {
       doc.cards[c.ruleId] = { owner: owner.value || null, reviewBy: reviewBy.value || null, sentence: sentence.value.trim() && sentence.value.trim() !== c.sentence ? sentence.value.trim() : (doc.cards[c.ruleId]?.sentence ?? null) };
       save('Saved'); d.close(); render();
@@ -671,6 +744,78 @@ function openFlag(f) {
       } }, icon('check', 14), 'Mark it done'),
     ] : [],
   });
+}
+
+/* ------------------------------------------------------------ near misses */
+function reportNearMiss(ruleId = null) {
+  doc.nearMisses ??= {};
+  const cards = cardsOf({ policy: loadDoc('plugin/ai-policy'), ai: doc });
+  const what = h('textarea', { class: 'textarea', rows: 4, name: 'ai-miss-what', placeholder: 'What happened, in a few sentences. Leave out names and personal details.' });
+  const rule = h('select', { class: 'select select-sm', name: 'ai-miss-rule' }, h('option', { value: '' }, 'Not sure, or no rule covers it'),
+    cards.map((c) => h('option', { value: c.ruleId, selected: c.ruleId === ruleId }, c.title)));
+  const caught = h('select', { class: 'select select-sm', name: 'ai-miss-caught' }, CAUGHT.map((c) => h('option', { value: c.id, selected: c.id === 'person' }, c.label)));
+  const harm = h('select', { class: 'select select-sm', name: 'ai-miss-harm' }, HARM.map((x) => h('option', { value: x.id }, x.label)));
+  const d = Drawer({
+    title: 'Report a near miss', sub: 'Something that nearly went wrong with AI, or did',
+    body: h('div', { class: 'ai-entry' },
+      h('p', { class: 'small' }, 'Near misses help the rules get better. It goes to whoever looks after the rule, or to the AI leads. No prompt text is kept, and nobody is in trouble for reporting.'),
+      h('label', { class: 'ai-field' }, h('span', {}, 'What happened'), what),
+      h('label', { class: 'ai-field' }, h('span', {}, 'Which rule it touches'), rule),
+      h('label', { class: 'ai-field' }, h('span', {}, 'Who caught it'), caught),
+      h('label', { class: 'ai-field' }, h('span', {}, 'Any harm'), harm)),
+    actions: [h('button', { class: 'btn btn-sm btn-primary', onclick: () => {
+      if (!what.value.trim()) { what.focus(); return; }
+      const id = uid('nm');
+      doc.nearMisses[id] = newNearMiss({ id, by: me?.id ?? null, what: what.value, ruleId: rule.value || null, caught: caught.value, harm: harm.value });
+      save('Thank you. It’s with the person who looks after the rule.'); d.close(); render();
+    } }, icon('check', 14), 'Send it')],
+  });
+}
+function openNearMiss(x) {
+  const lead = leading() && canEdit;
+  const reply = h('textarea', { class: 'textarea', rows: 3, name: 'ai-miss-reply', placeholder: 'What changed because of it' }, x.reply ?? '');
+  const rule = x.ruleId ? cardsOf({ policy: loadDoc('plugin/ai-policy'), ai: doc }).find((c) => c.ruleId === x.ruleId) : null;
+  const d = Drawer({
+    title: 'Near miss', sub: `${nameOf(x.by)} · ${when(x.at)}`,
+    body: h('div', { class: 'ai-entry' },
+      h('p', {}, x.what || 'No details.'),
+      h('p', { class: 'small muted' }, `${CAUGHT.find((c) => c.id === x.caught)?.label ?? ''} · ${HARM.find((c) => c.id === x.harm)?.label ?? ''}${rule ? ` · touches “${rule.title}”` : ''}`),
+      x.reply && !lead && h('p', { class: 'small' }, h('i', {}, `Reply: ${x.reply}`)),
+      lead && h('label', { class: 'ai-field' }, h('span', {}, 'Your reply'), reply)),
+    actions: lead && x.status !== 'done' ? [h('button', { class: 'btn btn-sm btn-primary', onclick: () => {
+      Object.assign(doc.nearMisses[x.id], { status: 'done', reply: reply.value.trim(), doneBy: me?.id ?? null, doneAt: new Date().toISOString() });
+      save('Done'); d.close(); render();
+    } }, icon('check', 14), 'Mark it looked at')] : [],
+  });
+}
+
+/* --------------------------------------------------------- board briefing */
+function Briefing() {
+  const today = new Date().toISOString().slice(0, 10);
+  const month = today.slice(0, 7);
+  const policy = loadDoc('plugin/ai-policy');
+  const inputs = {
+    org: org.name, month, register: loadDoc('plugin/ai-register'), cards: cardsOf({ policy, ai: doc, today }),
+    digest: digestOf({ policy, ai: doc, requests: (proxy.list ?? []).filter((r) => String(r.at).startsWith(month)), month, today }),
+    nearMisses: Object.values(doc.nearMisses ?? {}), literacy: teachOn() ? literacyOf(loadTeach(), loadLearn(), org) : null,
+  };
+  const page = h('article', { class: 'ai-brief', 'aria-labelledby': 'ai-brief-h' });
+  const draw = (hh) => {
+    const b = briefingOf({ ...inputs, health: hh });
+    page.replaceChildren(
+      h('header', { class: 'ai-brief-head' },
+        h('div', {}, h('h2', { id: 'ai-brief-h' }, b.title), h('p', { class: 'muted small' }, `${monthName(month)} so far · counts and plain sentences, no prompts and no names`)),
+        h('button', { type: 'button', class: 'btn btn-sm no-print', onclick: () => window.print() }, icon('download', 14), 'Print or save as PDF')),
+      h('div', { class: 'ai-brief-stats' }, b.headline.map((x) => h('div', { class: 'ai-brief-stat' }, h('strong', {}, x.value), h('span', {}, x.label)))),
+      h('div', { class: 'ai-brief-grid' }, b.sections.map((sec) => h('section', { class: `ai-brief-sec${sec.empty ? ' is-empty' : ''}` },
+        h('h3', {}, sec.title), h('ul', {}, sec.lines.map((l) => h('li', {}, l)))))),
+      h('p', { class: 'muted small ai-brief-foot' }, `Made in Dashi on ${today}. The figures come from the AI Use Register, the rule cards, Dashi’s checks, near-miss reports, Teach and Learn, and graph health.`));
+  };
+  draw(health);
+  if (!health && plugins.has('rhizome')) loadHealth().then((hh) => { health = hh; draw(hh); }).catch(() => {});
+  return h('div', {},
+    h('div', { class: 'ai-intro no-print' }, h('p', {}, 'One page for the board: what AI is in use, the rules, what happened this month, near misses, AI literacy and the health of the facts AI is grounded in.')),
+    page);
 }
 
 /* ------------------------------------------------------------------ keys */

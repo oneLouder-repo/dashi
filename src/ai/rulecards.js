@@ -10,6 +10,8 @@
  *   settings.leads = [staffId]                    AI leads: sign off packs, own rules by default, get the digest
  *   cards[ruleId]  = { owner, reviewBy, sentence } what people set on a card (all optional)
  *   flags[id]      = { id, at, by, ruleId, title, note, prompt, status: 'open' | 'done', reply, doneBy, doneAt }
+ *   nearMisses[id] = { id, at, by, what, ruleId | null, caught: 'checks' | 'person' | 'nobody', harm: 'none' | 'small' | 'real',
+ *                      status: 'open' | 'done', reply, doneBy, doneAt }   (stage 7: something that nearly went wrong, or did)
  *
  * Rule ids: a policy rule's own id; a built-in check's id prefixed 'check:'.
  * A proxy finding names its rule: 'policy-<id>' for policy rules, the check id otherwise.
@@ -66,12 +68,14 @@ export function cardsOf({ policy = null, ai = null, today = new Date().toISOStri
     const m = meta[base.ruleId] ?? {};
     const reviewBy = m.reviewBy || addMonths(base.since ?? today, REVIEW_MONTHS);
     const mine = flags.filter((f) => f.ruleId === base.ruleId);
+    const misses = Object.values(ai?.nearMisses ?? {}).filter((x) => x.ruleId === base.ruleId);
     return {
       ...base,
       sentence: String(m.sentence || base.sentence),
       owner: m.owner || base.owner || leads[0] || null,
       reviewBy, due: reviewBy <= today, soon: reviewBy > today && (Date.parse(reviewBy) - Date.parse(today)) <= 30 * DAY,
       flags: mine.length, open: mine.filter((f) => f.status !== 'done').length,
+      nearMisses: misses.length, missesOpen: misses.filter((x) => x.status !== 'done').length,
     };
   };
   const rules = Object.values(policy?.collections?.rules ?? {}).filter((r) => r && r.id).map((r) => card({
@@ -90,6 +94,21 @@ export function newFlag({ id, at = new Date().toISOString(), by = null, findingI
   return { id, at, by, ruleId: ruleOfFinding(findingId), title: String(title).slice(0, 200), note: String(note ?? '').trim().slice(0, 1000), prompt: prompt ? String(prompt).slice(0, 4000) : null, status: 'open', reply: '' };
 }
 
+export const CAUGHT = [{ id: 'checks', label: 'Dashi’s checks caught it' }, { id: 'person', label: 'A person caught it' }, { id: 'nobody', label: 'Nobody caught it in time' }];
+export const HARM = [{ id: 'none', label: 'No harm done' }, { id: 'small', label: 'A little harm' }, { id: 'real', label: 'Real harm' }];
+
+/**
+ * A near miss, ready to store: something that nearly went wrong with AI (or did), told in the reporter's words.
+ * It goes to the owner of the rule it names, or to the AI leads when it names none. No prompt text is kept.
+ */
+export function newNearMiss({ id, at = new Date().toISOString(), by = null, what = '', ruleId = null, caught = 'person', harm = 'none' }) {
+  return {
+    id, at, by, what: String(what ?? '').trim().slice(0, 2000), ruleId: ruleId || null,
+    caught: CAUGHT.some((c) => c.id === caught) ? caught : 'person', harm: HARM.some((x) => x.id === harm) ? harm : 'none',
+    status: 'open', reply: '',
+  };
+}
+
 /**
  * The monthly digest for the AI leads: what fired, what people flagged, which reviews are due.
  * `requests` are the month's proxy requests ({ findings: [{ id }] }); only counts leave here, never prompt text.
@@ -104,6 +123,7 @@ export function digestOf({ policy = null, ai = null, requests = [], month, today
     fired.set(id, (fired.get(id) ?? 0) + 1);
   }
   const flags = Object.values(ai?.flags ?? {}).filter((f) => String(f.at ?? '').startsWith(month));
+  const misses = Object.values(ai?.nearMisses ?? {}).filter((x) => String(x.at ?? '').startsWith(month));
   return {
     month,
     prompts: requests.length,
@@ -112,6 +132,8 @@ export function digestOf({ policy = null, ai = null, requests = [], month, today
     open: Object.values(ai?.flags ?? {}).filter((f) => f.status !== 'done').length,
     due: cards.filter((c) => c.due || c.soon).map((c) => ({ ruleId: c.ruleId, title: c.title, reviewBy: c.reviewBy, due: c.due })),
     unowned: cards.filter((c) => c.kind === 'policy' && c.level !== 'go' && !c.owner).length,
+    nearMisses: misses.length,
+    missedByAll: misses.filter((x) => x.caught === 'nobody').length,
   };
 }
 
@@ -122,6 +144,7 @@ export function digestLines(d, { org = 'your organisation' } = {}) {
   if (d.fired.length) lines.push(`Rules that stopped or held prompts: ${d.fired.slice(0, 6).map((f) => `${f.title} (${f.n})`).join(', ')}.`);
   if (d.flagged || d.open) lines.push(`People said a rule got it wrong ${d.flagged} time${d.flagged === 1 ? '' : 's'} this month; ${d.open} flag${d.open === 1 ? ' is' : 's are'} still open.`);
   if (d.due.length) lines.push(`Reviews due: ${d.due.slice(0, 6).map((c) => `${c.title} (${c.due ? 'overdue' : `by ${c.reviewBy}`})`).join(', ')}.`);
+  if (d.nearMisses) lines.push(`${d.nearMisses} near miss${d.nearMisses === 1 ? ' was' : 'es were'} reported${d.missedByAll ? `, ${d.missedByAll} that nobody caught in time` : ''}.`);
   if (d.unowned) lines.push(`${d.unowned} policy rule${d.unowned === 1 ? ' has' : 's have'} no owner yet.`);
   return lines;
 }
