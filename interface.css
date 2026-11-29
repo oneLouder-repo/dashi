@@ -412,6 +412,11 @@ body.mapper-page > main { box-shadow: var(--lift-sheet); }
 .lk-tpls { display: grid; grid-template-columns: 1fr; gap: 8px; }
 .lk-tpl { display: grid; grid-template-columns: 176px 1fr; gap: 12px; align-items: center; padding: 6px; }
 .lk-tpl-shot { display: block; border-radius: 6px; overflow: hidden; pointer-events: none; }
+/* Waiting its turn to load: a quiet shimmer instead of a blank frame. */
+.lk-tpl-shot.waiting .dv-view { background: linear-gradient(100deg, var(--surface-2, #f1f1f3) 30%, var(--surface, #fff) 50%, var(--surface-2, #f1f1f3) 70%) 0 0 / 300% 100%; animation: lk-wait 1.4s linear infinite; }
+.lk-tpl-shot.waiting iframe { visibility: hidden; }
+@keyframes lk-wait { to { background-position: -150% 0; } }
+@media (prefers-reduced-motion: reduce) { .lk-tpl-shot.waiting .dv-view { animation: none; } }
 .lk-tpl-shot .dv-desktop { box-shadow: 0 0 0 1px var(--rule); border-radius: 6px; }
 .lk-tpl-shot .dv-bar { height: 12px; } .lk-tpl-shot .dv-bar i { width: 4px; height: 4px; } .lk-tpl-shot .dv-bar span { display: none; }
 .lk-tpl-text { display: flex; flex-direction: column; gap: 2px; }
