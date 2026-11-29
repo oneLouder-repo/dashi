@@ -5,7 +5,7 @@ import { SideNav, swapSide } from '../ui/SideNav.js';
 import { PluginHeader } from '../ui/PluginHeader.js';
 import { setCrumbs } from '../ui/crumbs.js';
 import { Drawer } from '../ui/drawer.js';
-import { loadDoc, saveDoc, canWriteDoc } from '../platform/storage.js';
+import { loadDoc, saveDoc, canWriteDoc, session } from '../platform/storage.js';
 import { loadOrg } from '../platform/docs.js';
 import { currentUser } from '../platform/session.js';
 import { PLUGINS, enabledPlugins, linkTo } from '../plugins.js';
@@ -14,6 +14,8 @@ import { uid } from '../core/ops.js';
 import { checkPrompt, LEVELS } from './literacy.js';
 import { ask, requests as listRequests, review as reviewRequest } from './ask.js';
 import { STATUS_LABELS, REVIEW_DEFAULT, KEEP_DAYS_DEFAULT, KEY_MODES, costOf } from './proxy.js';
+import { PACKS, PACK_TARGETS, installPlan, uninstallPlan, packAllowed, packStatus } from './profiles.js';
+import { uiConfirm } from '../ui/dialog.js';
 
 /**
  * AI (alpha 0.4, experimental): one home for AI at an organisation, where
@@ -60,6 +62,7 @@ const TABS = [
   { id: 'log', label: 'Prompt log', icon: 'history' },
   { id: 'review', label: 'Review', icon: 'handshake' },
   { id: 'tools', label: 'AI tools', icon: 'plug' },
+  { id: 'profiles', label: 'Profiles', icon: 'package' },
   { id: 'keys', label: 'Keys', icon: 'key', more: true },
   { id: 'proxy', label: 'Claude proxy', icon: 'flow', more: true },
 ];
@@ -84,12 +87,12 @@ function render() {
   drawSide(view);
   setCrumbs([]);
   if (proxy.list === null && !proxy.loading) loadProxy();
-  const pages = { home: Home, check: Check, log: Log, review: Review, tools: Tools, keys: Keys, proxy: Proxy };
+  const pages = { home: Home, check: Check, log: Log, review: Review, tools: Tools, profiles: Profiles, keys: Keys, proxy: Proxy };
   main.replaceChildren(h('div', { class: 'ai-page' }, PluginHeader('ai', { tabs: TABS, current: view }), pages[view]()));
 }
 
 function drawSide(view) {
-  const subs = { home: 'AI as a collaborator, people in charge', check: 'Look it over before it goes anywhere', log: n(Object.keys(doc.log).length + (proxy.list?.length ?? 0), 'prompt'), review: waiting().length + proxyHeld().length ? `${n(waiting().length + proxyHeld().length, 'prompt')} waiting` : 'Nothing waiting', tools: n(tools().length, 'tool'), keys: keyState ? keyState.label : 'Platform, turnkey or your own', proxy: 'Mocked until a key is added' };
+  const subs = { home: 'AI as a collaborator, people in charge', check: 'Look it over before it goes anywhere', log: n(Object.keys(doc.log).length + (proxy.list?.length ?? 0), 'prompt'), review: waiting().length + proxyHeld().length ? `${n(waiting().length + proxyHeld().length, 'prompt')} waiting` : 'Nothing waiting', tools: n(tools().length, 'tool'), profiles: Object.keys(doc.profiles ?? {}).length ? `${PACKS.find((p) => doc.profiles?.[p.id])?.name ?? 'A pack'} installed` : 'Packs for your sector', keys: keyState ? keyState.label : 'Platform, turnkey or your own', proxy: 'Mocked until a key is added' };
   side = swapSide(side, SideNav({ label: 'AI', sections: [
     { title: 'AI · experimental', items: TABS.map((t) => ({ label: t.label, sub: subs[t.id], icon: t.icon, href: `#${t.id}`, on: view === t.id, badge: t.id === 'review' && waiting().length + proxyHeld().length ? String(waiting().length + proxyHeld().length) : null })) },
     tools().length > 0 && { title: 'AI tools', items: tools().map((p) => ({ label: p.name, sub: p.short, icon: p.icon ?? 'plug', href: linkTo(p.id) })) },
@@ -298,6 +301,67 @@ function Tools() {
     h('p', { class: 'muted ai-lead' }, 'The AI tools live inside this plugin. Each keeps its own records and settings.'),
     tools().length ? ToolList() : h('div', { class: 'card empty-card' }, h('p', {}, 'No AI tools are switched on for you yet.')),
     off.length > 0 && h('p', { class: 'muted small ai-off' }, `Not switched on here: ${off.map((p) => p.name).join(', ')}. An admin can switch them on in `, linkTo('org', '#plugins') ? h('a', { href: linkTo('org', '#plugins') }, 'Organisation → Plugins') : 'Organisation → Plugins', '.'));
+}
+
+/* -------------------------------------------------------------- profiles */
+/** The AI tools' documents as they stand, for the installer. */
+const targetDocs = () => Object.fromEntries(Object.keys(PACK_TARGETS).map((name) => [name, loadDoc(name)]).filter(([, d]) => d));
+/** Org admins install profiles (d, 2026-11-29; an AI lead role later). Offline (no server), the page's own user. */
+const isAdmin = () => (session() ? !!session().canAdmin : me?.roleId === 'admin');
+function Profiles() {
+  doc.profiles ??= {};
+  const tier = org.platform?.tier ?? 'free';
+  const docs = targetDocs();
+  const writable = Object.keys(PACK_TARGETS).filter((name) => canWriteDoc(name));
+  const missing = Object.entries(PACK_TARGETS).filter(([name]) => !writable.includes(name)).map(([, label]) => label);
+  const apply = (plan) => { for (const [name, d] of Object.entries(plan.docs)) saveDoc(name, d); };
+  const install = async (pack) => {
+    const installed = doc.profiles[pack.id] ?? null;
+    const scoped = { ...pack, items: (pack.items ?? []).filter((i) => writable.includes(i.doc)) };
+    const ok = await uiConfirm(`${installed ? 'Update to' : 'Install'} ${pack.name} ${pack.version}? It adds ${n(scoped.items.length, 'record')} to your AI tools, and you sign it off as ${me?.name ?? 'the admin'}. Anything you’ve changed from the pack stays as you left it.`, { title: installed ? 'Update the profile' : 'Install the profile', ok: installed ? 'Update' : 'Install and sign off' });
+    if (!ok) return;
+    const plan = installPlan(docs, scoped, { by: me?.id ?? null, signedBy: me?.id ?? null, installed });
+    apply(plan);
+    doc.profiles[pack.id] = plan.record;
+    save(`${pack.name}: ${n(plan.added.length, 'record')} added${plan.updated.length ? `, ${plan.updated.length} updated` : ''}${plan.kept.length ? `, ${plan.kept.length} of yours kept` : ''}`);
+    render();
+  };
+  const remove = async (pack) => {
+    if (!(await uiConfirm(`Take ${pack.name} out? Its records leave your AI tools, except the ones you changed: those stay, as your own.`, { title: 'Take the profile out', ok: 'Take it out', danger: true }))) return;
+    const plan = uninstallPlan(docs, doc.profiles[pack.id]);
+    apply(plan);
+    delete doc.profiles[pack.id];
+    save(`${pack.name} taken out${plan.kept.length ? `; ${n(plan.kept.length, 'record')} you changed stayed` : ''}`);
+    render();
+  };
+  const card = (pack) => {
+    const inst = doc.profiles[pack.id];
+    const allowed = packAllowed(pack, tier);
+    const st = inst ? packStatus(docs, inst) : null;
+    const newer = inst && pack.version && inst.version !== pack.version;
+    return h('article', { class: `ai-pack${inst ? ' is-on' : ''}${pack.soon ? ' is-soon' : ''}` },
+      h('div', { class: 'ai-pack-head' }, icon(pack.soon ? 'package' : 'seal', 18), h('b', {}, pack.name),
+        h('span', { class: 'ai-chip' }, pack.soon ? 'Coming' : inst ? `Installed ${inst.version}` : `Version ${pack.version}`),
+        pack.example && h('span', { class: 'ai-chip' }, 'Example')),
+      h('p', { class: 'small' }, pack.summary),
+      inst && h('p', { class: 'muted small' }, `Signed off by ${nameOf(inst.signedBy)} on ${when(inst.at)}. `,
+        Object.entries(st.per).map(([d, c]) => `${PACK_TARGETS[d]}: ${c}`).join(' · '),
+        st.changed ? ` · ${n(st.changed, 'record')} changed by you` : ''),
+      pack.sources?.length > 0 && h('p', { class: 'muted small' }, 'Built on ', pack.sources.map((s, i) => [i ? ', ' : '', h('a', { href: s.url, target: '_blank', rel: 'noopener' }, s.label)]), '. ', pack.licence, '.'),
+      !pack.soon && h('div', { class: 'ai-actions' },
+        !allowed ? h('span', { class: 'muted small' }, 'Sector packs come with the Organization plan and up.')
+          : !isAdmin() || !canEdit ? h('span', { class: 'muted small' }, 'Your organisation’s admin installs profiles.')
+            : [
+              (!inst || newer) && h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: () => install(pack) }, icon('download', 14), inst ? `Update to ${pack.version}` : 'Install'),
+              inst && h('button', { type: 'button', class: 'btn btn-sm btn-ghost', onclick: () => remove(pack) }, 'Take it out'),
+            ]));
+  };
+  return h('div', {},
+    h('div', { class: 'ai-intro' }, h('h2', {}, 'Sector profiles'),
+      h('p', {}, 'A profile sets up AI here for your kind of organisation: principles and use rules in AI Policy Studio (the Claude proxy enforces the red and amber ones), tools in the AI Use Register, and starter prompts in Prompt Commons. Everything it adds is yours to change; Dashi marks what you changed and never overwrites it.'),
+      h('p', { class: 'ai-soon' }, icon('info', 14), ' Profiles are Example packs: a strong start to adapt, not legal or clinical compliance.')),
+    missing.length > 0 && h('p', { class: 'muted small ai-off' }, `Not switched on for you, so a profile skips them: ${missing.join(', ')}.`),
+    h('div', { class: 'ai-packs' }, PACKS.map(card)));
 }
 
 /* ------------------------------------------------------------------ keys */
