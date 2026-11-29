@@ -18,6 +18,7 @@ import { PLACE_HELP } from '../place/help.js';
 import { EOVIZ_HELP } from '../eoviz/help.js';
 import { MOBILIZE_HELP } from '../mobilize/help.js';
 import { NEW_04_HELP } from './new04.js';
+import { NEW_05_HELP } from './new05.js';
 
 /** The screenshots tutorials can show, by id, with their captions. Files are in media/help/. */
 export const HELP_SHOTS = {
@@ -61,17 +62,18 @@ export const HELP_SHOTS = {
   'rhizome-rack': 'The twin racks: controls on the left, screens and engines on the right, cabled together.',
 };
 // Place took 7, Teach and Learn 8, New in alpha 0.4 9, Mobilize 10.
-export const HELP_VERSION = 10;
+export const HELP_VERSION = 11;
 
 /**
  * Sections added since a version: a saved (edited) library that is older
  * gets them too, at the top, so new guides reach every server.
  */
-export const HELP_ADDED = { alpha: 2, 'new-in-0-2': 3, 'new-in-0-2-planning': 4, 'asset-graph': 5, rhizome: 6, place: 7, learning: 8, 'new-in-0-4': 9, mobilize: 10 };
+export const HELP_ADDED = { alpha: 2, 'new-in-0-2': 3, 'new-in-0-2-planning': 4, 'asset-graph': 5, rhizome: 6, place: 7, learning: 8, 'new-in-0-4': 9, mobilize: 10, 'new-in-0-5': 11 };
 
 export const HELP_SEED = {
   version: HELP_VERSION,
   sections: [
+    NEW_05_HELP,
     MOBILIZE_HELP,
     NEW_04_HELP,
     LEARNING_HELP,

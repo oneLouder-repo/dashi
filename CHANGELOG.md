@@ -2,9 +2,24 @@
 
 Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and so on). Each point version (0.2, 0.3…) is one major platform feature; 0.2.1-alpha, 0.2.2-alpha… are fixes and polish from testing. While the first number is 0, anything can change between versions. "alpha" means not yet feature complete and still likely to have bugs, but versioned, hosted and ready for invited testers. The version shows on the **alpha** badge in the header and at `/version`.
 
-## 0.5.0-alpha (in progress): Mobilize, linked organisations, the EoViz ocean studio
+## 0.5.0-alpha (2026-11-29): knowledge that travels
 
-Stage 1 of the alpha 0.5 feature, built on the same branch as 0.4.1 and merged with it.
+Alpha 0.5 is Mobilize, the Lyceum, linked organisations and the EoViz ocean studio, released together with the 0.4.1 quality checks. 0.5.x is fixes and polish from testing; the next feature version is 0.6 (super admin). Help gains a **New in alpha 0.5** section with a guide to the Lyceum.
+
+- **Lyceum** (experimental, every plan, Seed too): an open shelf of learning carts shared from Teach under open licences (CC BY, BY-SA, BY-NC, BY-NC-SA, CC0).
+  - **Shelf:** search by title, organisation or competency; filter by level and subject. Each cart has a page with its outline week by week, licence, TASL credit and family.
+  - **Learning graph:** carts linked by *adapted from*, *follows on to* and *teaches the same competencies*.
+  - **Open courseware** (`courseware.html?id=…`): any shared cart, readable without signing in, with its licence and credit. Quizzes show their answers; nothing is recorded about readers.
+  - **Teach:** share a cartridge (licence, level, up to four subjects, what it follows on to), share new versions, take it down. **Copy into Teach** makes a draft that keeps its licence and credit. Teacher-only blocks, links and private media stay home; a cart adapted from a share-alike one keeps its licence.
+  - The server reads what's shared from the org's own Teach document and checks Teach permission; the public list shows open carts from active orgs only.
+  - **Example carts** (client test platform, all marked Example): water lab courses from the Halcyon ocean network (one adapted by another lab), head office to regional courses for the two made-up federations, and three open AI literacy courses from the Actua test org.
+- **Version beside the badge:** the version number (0.5.0) now shows beside the **alpha** badge in the header.
+- **Networks, built and paused** (experimental; paused on 2026-11-28 along with Stripe group billing): the federation model (named levels, billing split and subsidy programs, publish down and adopt, brand kit), two made-up federations on the client platform (Office of Shared Futures Canada, Good Neighbours Service Clubs of Canada), the **Hub** plugin, campaign kits in Social, a roll-up of the measures offices share up, a super admin Federations page, and a first slice of **Convene** (events for many orgs, guest seats).
+- **Six Nordic site looks** for Web and the Listen station (Fjord, Atelier, Linen, Birch, Stream, Echo). Their hero enters once per page load, never in previews; Look and feel thumbnails load one at a time.
+- **Mobilize academic stream and funder pack:** calls with abstract word limits, CRediT authorship and a ready-to-send check (held knowledge waits for its holders' sign-off); key dates as yellow signs on the Plan roadmap, with a sign key and road book; a quarterly funder pack as a Plan designer starter.
+- **People avatars:** Bauhaus marks for the test people, and wheel monograms.
+- **Listen:** long episode lists fold by season; chips, not pills. **Platform admin** finds organisations among dozens.
+- **Deploy:** the Docker image has CA certificates so Litestream can reach its bucket; Dependabot watches only the Node base image, no major jumps, with PRs onto dev.
 
 - **Actua's mapping-session board, rebuilt** (client test platform): the FigJam "Actua Ecosystem Map" from the 2026 Tamarack sessions is a second map in Strategic AI at Actua. All 105 stickies from d's export, verbatim, each in its corner (key allies, problem makers, resource providers, others) and its ring, with who wrote it and its sticky colour on the card. The board had no relationships, so 17 strong ones are added as speculative links on their own layer, including the board's one arrow (MPs → party in power, "?") and the actors that appear twice in different corners (school boards, federal government, AI institutes, social media), the tensions the report says to work with. A top-up adds it to an Actua set up before it.
 - **New lens: Micro / Meso / Macro (macro at the centre)**: the same three tiers on the same depth scale, drawn the way Tamarack's boards draw them, with structural change at the centre and individual practice at the edge (a roomier outer ring). Rings lenses can now say `"outward": true`. Switching between the two keeps every actor in its tier.
@@ -47,7 +62,7 @@ Stage 1 of the alpha 0.5 feature, built on the same branch as 0.4.1 and merged w
   - **3D studio** (three.js r170, vendored): the windows switched on, together: a bottle cloud and a curtain along the cruise line, float ribbons, and a helix per mooring that turns once a year. Depth stretch, reset, save a picture.
   - Data shared by linked orgs shows up on Ocean data and in every window, cited to the org that holds it.
 
-## 0.4.1-alpha (unreleased): quality checks
+## 0.4.1-alpha (2026-11-29, released with 0.5.0): quality checks
 
 Fixes and tooling only, no new features. Dashi stays plain JavaScript with no build step and no runtime packages; these tools are for development only and the app never loads them.
 
