@@ -18,7 +18,9 @@ import { verify, SEATS } from '../rhizome/neuro.js';
  * Three sub-tabs: the NS AI tools (the rack's chain), the ontology bench
  * (src/ai/bench.js), where ontologies plug in and a sector profile guards
  * the prompt and checks the answer, and Pipes (src/ai/pipesUi.js), a free
- * canvas of blocks and pipes that carry a prompt through to Claude.
+ * canvas of blocks and pipes that carry a prompt through to Claude. While
+ * Pipes is open, `onSide` hands the page its tools, scenarios and Inspector
+ * for the side nav (like the Ecosystem mapper's panel).
  * (Until 2026-11-29 this was a draggable window; d asked for a stable tab.)
  *
  * Its settings are remembered in this browser only.
@@ -99,7 +101,8 @@ export function factsKit(ctx) {
   return { context, facts, verify: check };
 }
 
-export function NsLab({ ctx, profile = '', orgId = 'org' }) {
+/** @param {{ ctx: () => Promise<any>, profile?: string, orgId?: string, onSide?: (sections: any[] | null) => void }} p */
+export function NsLab({ ctx, profile = '', orgId = 'org', onSide = () => {} }) {
   const saved = load();
   const st = {
     question: saved.question ?? '', tab: saved.tab ?? (profile ? 'bench' : 'tools'),
@@ -218,7 +221,7 @@ export function NsLab({ ctx, profile = '', orgId = 'org' }) {
     pipes = PipesCanvas({ orgId, env: { packOf, facts: kit.facts, verify: (lines) => kit.verify(lines), profile }, question: () => st.question });
     // The Verifier needs the facts loaded; start that now so it's ready when an answer comes.
     kit.context();
-    pipesPane.append(pipes);
+    pipesPane.append(pipes.el);
   }
   const tabs = [['tools', 'NS AI tools'], ['bench', 'Ontology bench'], ['pipes', 'Pipes']];
   const tabBar = h('div', { class: 'nsx-tabs', role: 'tablist', 'aria-label': 'NS AI Lab' }, tabs.map(([id, label]) => h('button', { type: 'button', role: 'tab', 'data-tab': id, onclick: () => setTab(id) }, label)));
@@ -231,7 +234,8 @@ export function NsLab({ ctx, profile = '', orgId = 'org' }) {
     // Pipes has its own Prompt block, so the shared question box steps aside there.
     qBox.hidden = id === 'pipes';
     if (id === 'bench') showBench();
-    if (id === 'pipes') showPipes();
+    if (id === 'pipes') showPipes().then(() => { if (st.tab === 'pipes') onSide(pipes.sections()); });
+    else onSide(null);
     if (id === 'tools' && !ranTools) { ranTools = true; runTools(); }
   }
 
@@ -246,6 +250,8 @@ export function NsLab({ ctx, profile = '', orgId = 'org' }) {
   return {
     el,
     show() { setTab(st.tab); },
+    /** The side nav sections for the open sub-tab, or null for the page's own nav. */
+    side() { return st.tab === 'pipes' && pipes ? pipes.sections() : null; },
     setQuestion(q) { if (q && q !== st.question) { st.question = q; qBox.value = q; save(); ranTools = false; if (st.tab === 'tools') { ranTools = true; runTools(); } } },
   };
 }
