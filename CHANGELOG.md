@@ -12,6 +12,15 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 - An episode's page: eyebrow with season and episode, large title, date and length in words, Play episode and Play on from here; show notes beside who is in it, topics and the series; earlier and next episodes; more from its season.
 - The station's own archive (seasons layout) uses the same season index. Styles in `station.css`, which follow the Nordic tokens on a Nordic site and the app's own on a Classic one.
 
+
+## Unreleased: AI governance, stage 2 (rule cards and AI leads)
+
+- AI › Rule cards: every rule that can stop or hold a prompt (the org's AI policy and Dashi's own checks) as a card with one plain sentence, who looks after it, and a review date (a year on by default). Leads can edit the sentence, owner and date.
+- AI leads: the admin names people as AI leads. Leads (and the admin) sign off profiles, own rules nobody else owns, answer flags, and get the monthly digest.
+- "This was wrong": on Check a prompt and on stopped or held proxy answers, people can flag the rule to its owner, with a note and, only if they choose, the safer copy of their prompt. Flags show on the cards and in a list to answer and mark done.
+- Monthly digest email (first week of each month, once): rules that fired, flags, reviews due and unowned rules, counts only, to the AI leads or else the admins. New table `ai_digests`; new email template "Monthly AI rules digest".
+- `src/ai/rulecards.js` (pure), `test/rulecards.test.js`, `test/aiDigest.test.js`.
+
 ## Unreleased: AI governance, stage 1 (sector profiles)
 
 - AI › Profiles: a shelf of sector profile packs. A pack installs principles and use rules into AI Policy Studio (the Claude proxy enforces its red and amber rules straight away), tools into the AI Use Register and starter prompts into Prompt Commons, signed off by the org admin.
