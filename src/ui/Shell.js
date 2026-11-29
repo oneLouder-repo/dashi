@@ -3,6 +3,7 @@ import { icon } from './icons.js';
 import { RippleMark } from './Wordmark.js';
 import { enabledPlugins, orderPlugins, canOpen, orgUses, currentWho, toneFor, topOf, PLUGINS } from '../plugins.js';
 import { ROLES, initials } from '../platform/org.js';
+import { monogramColours } from './avatars.js';
 import { FeedbackButton, version } from './Support.js';
 import { NetLight } from './netlight.js';
 import { toast } from './toast.js';
@@ -220,12 +221,15 @@ function conflictBanner({ why }) {
     h('button', { class: 'btn btn-sm', onclick: () => location.reload() }, 'Reload')));
 }
 
-/** A person's picture, or their initials. */
+/**
+ * A person's picture, or their initials as a monogram: deep type on a pale
+ * wheel tint picked by name (always at least 4.5:1, see src/ui/avatars.js).
+ */
 export function Avatar(person, size = 28) {
-  const style = `width:${size}px;height:${size}px;font-size:${Math.round(size * 0.4)}px`;
-  return person?.avatar
-    ? h('img', { class: 'avatar-img', src: person.avatar, alt: '', width: size, height: size, decoding: 'async', style })
-    : h('span', { class: 'avatar-initials', style, 'aria-hidden': 'true' }, initials(person?.name));
+  const style = `width:${size}px;height:${size}px;font-size:${Math.round(size * 0.38)}px`;
+  if (person?.avatar) return h('img', { class: 'avatar-img', src: person.avatar, alt: '', width: size, height: size, decoding: 'async', style });
+  const c = monogramColours(person?.name ?? '');
+  return h('span', { class: 'avatar-initials', style: `${style};background:${c.bg};color:${c.fg};--avatar-ring:${c.ring}`, 'aria-hidden': 'true' }, initials(person?.name));
 }
 
 /** The org's logo, or its initials in a square. */

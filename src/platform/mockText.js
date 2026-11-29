@@ -3,6 +3,7 @@
  * a seeded random generator, names, lorem ipsum, annotation-like prose,
  * and SVG portraits and logos as data URLs. Everything is fictional.
  */
+import { mark } from '../ui/avatars.js';
 
 /** A seeded random number generator (mulberry32), so test orgs are the same every time. */
 export function rng(seedText) {
@@ -80,32 +81,17 @@ export function annotationText(r, vocab, { kind = 'study', tags = [], minWords =
   return text;
 }
 
-const SKIN = ['#f6d7c3', '#eac0a2', '#d9a27e', '#c68a62', '#a86b45', '#8a5234', '#6b3d25', '#4f2c1b'];
-const HAIR = ['#1f1a17', '#3b2a20', '#5a3b26', '#8a5a33', '#b07a45', '#d8b26e', '#9a9a9a', '#e8e1d5', '#7a2f1f', '#2d2340'];
-const BG = ['#dbe7f8', '#f8e1d6', '#d9f0e6', '#f6ecd0', '#e8def5', '#f3dbe6', '#dcecef', '#e9e9e2'];
-const SHIRT = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#6a4fb5', '#c43c6b', '#2f4858', '#8a8a8a', '#0f7c8c', '#b5523b'];
 
 const svgUrl = (svg) => `data:image/svg+xml;base64,${typeof btoa === 'function' ? btoa(unescape(encodeURIComponent(svg))) : globalThis.Buffer.from(svg).toString('base64')}`;
 
-/** A simple head-and-shoulders portrait, as a profile photo stand-in. */
-export function portrait(r) {
-  const skin = r.pick(SKIN);
-  const hair = r.pick(HAIR);
-  const style = r.int(0, 5);
-  const hairPath = [
-    'M30 44 Q30 18 50 17 Q70 18 70 44 Q66 30 50 29 Q34 30 30 44Z',
-    'M27 52 Q24 16 50 15 Q76 16 73 52 Q72 66 68 74 L66 46 Q60 30 50 30 Q40 30 34 46 L32 74 Q28 66 27 52Z',
-    'M31 40 Q33 20 50 19 Q67 20 69 40 Q60 33 50 34 Q40 33 31 40Z',
-    'M29 46 Q27 14 50 14 Q73 14 71 46 Q69 28 50 26 Q31 28 29 46Z M44 13 Q50 4 57 13Z',
-    'M30 42 Q31 22 50 21 Q69 22 70 42 Q50 28 30 42Z',
-    'M25 48 Q22 12 50 12 Q78 12 75 48 Q78 60 72 70 Q70 52 66 40 Q50 24 34 40 Q30 52 28 70 Q22 60 25 48Z',
-  ][style];
-  const glasses = r.chance(0.25) ? '<g fill="none" stroke="#2b2b2b" stroke-width="1.6"><circle cx="43" cy="46" r="5.5"/><circle cx="57" cy="46" r="5.5"/><path d="M48.5 46h3"/></g>' : '';
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="${r.pick(BG)}"/>`
-    + `<path d="M14 100 Q16 74 50 72 Q84 74 86 100Z" fill="${r.pick(SHIRT)}"/><rect x="44" y="58" width="12" height="16" rx="5" fill="${skin}"/>`
-    + `<ellipse cx="50" cy="45" rx="17" ry="20" fill="${skin}"/><path d="${hairPath}" fill="${hair}"/>`
-    + `<circle cx="43.5" cy="46" r="1.6" fill="#2b2b2b"/><circle cx="56.5" cy="46" r="1.6" fill="#2b2b2b"/><path d="M45 55 Q50 ${r.chance(0.7) ? 59 : 57} 55 55" stroke="#6b3a2a" stroke-width="1.6" fill="none" stroke-linecap="round"/>${glasses}</svg>`;
-  return svgUrl(svg);
+/**
+ * A stand-in profile photo: the person's Bauhaus mark (a disc, a block and
+ * a black rule in a wheel triad; see src/ui/avatars.js), as a data URL.
+ */
+export function portrait(r, name = '') {
+  // The old clip-art faces took seven draws; keep the count so every seeded test org stays the same.
+  for (let i = 0; i < 7; i++) r();
+  return mark(name);
 }
 
 /** A logo mark: a shape in the org's colour with its initials or a motif. */
