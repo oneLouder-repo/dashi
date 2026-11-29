@@ -64,7 +64,7 @@ import { docMode, orgHas, canUse } from '../src/platform/access.js';
 import { buildGraph, EXPORTS as GRAPH_EXPORTS } from '../src/platform/graph.js';
 import { cleanResponse, migrateFeedback } from '../src/platform/feedback.js';
 import { newSecret, checkCode, otpauthUrl } from './totp.js';
-import { billingSettings, stripeReady, stripeMode, stripe, verifySignature, eventChange, checkoutParams, BILLING_DEFAULTS } from './billing.js';
+import { billingSettings, stripeReady, stripeMode, stripe, verifySignature, eventChange, checkoutParams, BILLING_DEFAULTS, STRIPE_SECRETS, secretProblem, secretHint, syncReport, currentSubOf } from './billing.js';
 import { recordError, checkMailDns, mailDomain, litestreamStatus, serverHealth } from './ops.js';
 import { LEGAL_KINDS, COMPANY_DEFAULTS, versionsOf, currentVersion, fillLegal, publishLegal, dueFor, securityTxt } from '../src/platform/legal.js';
 import { mailEnabled } from './mail.js';
@@ -468,6 +468,47 @@ export function createApp(db, options = {}) {
     mayAsk: (a) => { const orgDoc = readDoc(a.org.id, 'org'); return canUse(accessPlugins(), orgDoc, 'ai', whoOf(a, orgDoc)); },
     mayReview: (a) => modeOf(a, 'ai') === 'write',
   });
+  /*
+   * Stripe's two secrets: a Fly secret (STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET) wins; otherwise the one
+   * pasted into the Stripe card in Payments, sealed with the same box as Claude keys. Never sent to a browser.
+   */
+  const ENV_SECRET = { stripe_secret: () => config.stripe.secretKey, stripe_webhook: () => config.stripe.webhookSecret };
+  const savedSecret = (name) => {
+    const r = q('SELECT sealed, hint, set_at, set_by FROM platform_secrets WHERE name = ?').get(name);
+    if (!r) return null;
+    let value = null;
+    try { value = social.sealer.open(r.sealed).v ?? null; } catch { /* sealed under another SOCIAL_SECRET_KEY */ }
+    return { value, hint: r.hint, setAt: r.set_at, setBy: r.set_by };
+  };
+  const secretOf = (name) => ENV_SECRET[name]() || savedSecret(name)?.value || '';
+  const stripeKeys = () => ({ secretKey: secretOf('stripe_secret'), webhookSecret: secretOf('stripe_webhook') });
+  /** What the Stripe card shows about one secret: where it comes from and its last four, never the secret. */
+  const secretInfo = (name) => {
+    const env = ENV_SECRET[name]();
+    const saved = savedSecret(name);
+    return { env: STRIPE_SECRETS[name].env, source: env ? 'env' : saved?.value ? 'saved' : null, hint: env ? secretHint(env) : saved?.value ? saved.hint : null,
+      saved: !!saved, unreadable: !!saved && !saved.value, shadowed: !!(env && saved), setAt: saved?.setAt ?? null, setBy: saved?.setBy ?? null };
+  };
+  const stripeInfo = () => {
+    const k = stripeKeys();
+    return { connected: stripeReady(k.secretKey), mode: stripeMode(k.secretKey), webhook: !!k.webhookSecret,
+      secret: secretInfo('stripe_secret'), signing: secretInfo('stripe_webhook') };
+  };
+  /** One call to Stripe with whichever secret key is in force. */
+  const callStripe = (path, params = null, opts = {}) => stripe(path, params, { ...opts, key: stripeKeys().secretKey, ...(options.stripeFetch && { fetcher: options.stripeFetch }) });
+  /** Every subscription on the Stripe account (any status), a page of 100 at a time. */
+  async function allSubscriptions() {
+    const out = [];
+    let after = null;
+    for (let page = 0; page < 50; page++) {
+      const r = await callStripe(`subscriptions?status=all&limit=100${after ? `&starting_after=${encodeURIComponent(after)}` : ''}`);
+      out.push(...(r.data ?? []));
+      if (!r.has_more || !r.data?.length) break;
+      after = r.data.at(-1).id;
+    }
+    return out;
+  }
+
   let sweeping = false;
   setInterval(async () => {
     if (sweeping) return;
@@ -527,7 +568,7 @@ export function createApp(db, options = {}) {
   /** Stripe's webhook: check the signature, handle each event once, set the org's plan. */
   async function stripeWebhook(req, res) {
     const raw = (await readBody(req, 1_000_000)).toString('utf8');
-    if (!verifySignature(raw, req.headers['stripe-signature'], config.stripe.webhookSecret)) throw new HttpError(400, 'Bad signature');
+    if (!verifySignature(raw, req.headers['stripe-signature'], stripeKeys().webhookSecret)) throw new HttpError(400, 'Bad signature');
     const event = JSON.parse(raw);
     const fresh = q('INSERT OR IGNORE INTO stripe_events (id, type, at) VALUES (?, ?, ?)').run(String(event.id), String(event.type), now()).changes;
     if (!fresh) return json(res, 200, { ok: true, repeat: true });
@@ -538,15 +579,24 @@ export function createApp(db, options = {}) {
     if (!change) return json(res, 200, { ok: true, ignored: true });
     const org = orgById(change.orgId);
     q('UPDATE stripe_events SET org_id = ? WHERE id = ?').run(org.id, String(event.id));
+    await applyStripeChange(org, change, event);
+    return json(res, 200, { ok: true });
+  }
+  /**
+   * What a Stripe event changes, written down: the org's billing record, the billing log, its plan, and
+   * an email to its admins when a payment failed. The webhook and the sync check's "Use Stripe's" both use it.
+   */
+  async function applyStripeChange(org, change, event, who = null) {
     q('UPDATE orgs SET billing = ? WHERE id = ?').run(JSON.stringify(change.billing), org.id);
     const amount = event.data?.object?.amount_paid ?? event.data?.object?.amount_total;
     if (event.type === 'invoice.paid' || event.type === 'checkout.session.completed') billingLog({ org, kind: 'payment', amountCents: Number.isFinite(amount) ? amount : null, currency: event.data?.object?.currency ?? null, note: event.type });
     if (change.notify?.kind === 'payment_failed') billingLog({ org, kind: 'payment_failed', amountCents: Math.round((change.notify.amount ?? 0) * 100), note: event.type });
-    if (/^customer\.subscription\./.test(event.type)) billingLog({ org, kind: 'subscription', to: change.billing?.status ?? null, note: event.type });
+    const why = who ? 'Stripe sync check' : `Stripe: ${event.type}`;
+    if (/^customer\.subscription\./.test(event.type)) billingLog({ org, kind: 'subscription', to: change.billing?.status ?? null, note: who ? why : event.type, who });
     if (change.plan && change.plan !== org.plan) {
-      billingLog({ org, kind: 'plan', from: org.plan, to: change.plan, note: `Stripe: ${event.type}` });
+      billingLog({ org, kind: 'plan', from: org.plan, to: change.plan, note: why, who });
       q('UPDATE orgs SET plan = ? WHERE id = ?').run(change.plan, org.id);
-      audit(null, 'Plan changed by a payment', org.name, { from: org.plan, to: change.plan, event: event.type });
+      audit(who ? { user: who } : null, who ? 'Plan set from Stripe (sync check)' : 'Plan changed by a payment', org.name, { from: org.plan, to: change.plan, event: event.type });
       announce(org.id, 'org', null);
     }
     if (change.notify?.kind === 'payment_failed') {
@@ -554,7 +604,6 @@ export function createApp(db, options = {}) {
       const admins = q("SELECT u.* FROM users u JOIN memberships m ON m.user_id = u.id WHERE m.org_id = ? AND m.role = 'admin'").all(org.id);
       for (const u of admins) await sendTemplate('paymentFailed', u.email, { name: u.name, org: org.name, amount: change.notify.amount.toFixed(2) }, { link: change.notify.url ?? urlFor(hostOf(org), '/org.html#plan') });
     }
-    return json(res, 200, { ok: true });
   }
   const domains = domainRoutes({ q, planOf: orgPlan, announce: (...x) => announce(...x), resolver: options.resolver, log: (entry) => billingLog(entry), ...(options.fetcher ? { fetcher: options.fetcher } : {}), ...(options.certs ? { certs: options.certs } : {}) });
   setInterval(() => domains.sweep().catch(() => {}), 3600_000).unref();
@@ -1125,7 +1174,7 @@ export function createApp(db, options = {}) {
       if (!a.canAdmin) throw new HttpError(403, 'Only the organisation’s admin can see its billing');
       const settings = billing();
       const own = JSON.parse(a.org.billing || '{}');
-      const online = stripeReady() && settings.checkoutOn;
+      const online = stripeReady(stripeKeys().secretKey) && settings.checkoutOn;
       if (path === '/api/billing' && method === 'GET') {
         const prices = Object.fromEntries(Object.entries(settings.prices).map(([plan, p]) => [plan, { month: !!p?.month, year: !!p?.year }]));
         return json(res, 200, { online, prices, taxLabel: settings.taxLabel, taxRate: settings.taxRate, trialDays: own.hadTrial ? 0 : settings.trialDays,
@@ -1149,14 +1198,14 @@ export function createApp(db, options = {}) {
         let params;
         try { params = checkoutParams({ settings, org: a.org, billing: own, user: a.user, plan, interval, returnUrl, currency: currency === 'usd' ? 'usd' : 'cad', grassrootsPlans: GRASSROOTS.plans }); } catch (err) { throw new HttpError(400, err.message); }
         try {
-          const session = await stripe('checkout/sessions', params);
+          const session = await callStripe('checkout/sessions', params);
           return json(res, 200, { url: session.url });
         } catch (err) { throw new HttpError(502, `Stripe: ${err.message}`); }
       }
       if (path === '/api/billing/portal' && method === 'POST') {
         if (!own.customerId) throw new HttpError(409, 'There’s no billing account yet');
         try {
-          const session = await stripe('billing_portal/sessions', { customer: own.customerId, return_url: returnUrl });
+          const session = await callStripe('billing_portal/sessions', { customer: own.customerId, return_url: returnUrl });
           return json(res, 200, { url: session.url });
         } catch (err) { throw new HttpError(502, `Stripe: ${err.message}`); }
       }
@@ -1439,7 +1488,7 @@ export function createApp(db, options = {}) {
           return json(res, 200, { ok: true });
         }
       }
-      if (path === '/api/admin/audit' && method === 'GET') return json(res, 200, runAudit(db, { req, cookieName: COOKIE }));
+      if (path === '/api/admin/audit' && method === 'GET') return json(res, 200, runAudit(db, { req, cookieName: COOKIE, stripe: stripeKeys() }));
       if (path === '/api/admin/backups' && method === 'GET') return json(res, 200, listBackups());
       if (path === '/api/admin/backups' && method === 'POST') return json(res, 201, backupNow(db));
       if (path === '/api/admin/users' && method === 'GET') {
@@ -1473,7 +1522,7 @@ export function createApp(db, options = {}) {
           ...serverHealth(db),
           litestream: await litestreamStatus(),
           mail: { provider: config.mail.provider || null, enabled: mailEnabled(), from: config.mail.from },
-          stripe: { connected: stripeReady(), mode: stripeMode(), webhook: !!config.stripe.webhookSecret, checkoutOn: settings.checkoutOn },
+          stripe: { ...stripeInfo(), checkoutOn: settings.checkoutOn },
           twoStep: { required: config.adminTwoStep, admins: admins.map((x) => ({ email: x.email, on: !!x.totp_on })), you: !!a.user.totp_on },
           banner: opsDoc().banner ?? null,
           https: config.https, baseDomain: config.baseDomain, openSignup: config.openSignup, devLogin: config.devLogin,
@@ -1580,7 +1629,7 @@ export function createApp(db, options = {}) {
         const settings = billing();
         const orgsBilling = q("SELECT id, name, slug, plan, billing FROM orgs ORDER BY name").all().map((o) => ({ id: o.id, name: o.name, slug: o.slug, plan: o.plan, billing: JSON.parse(o.billing || '{}') }));
         return json(res, 200, { settings, defaults: BILLING_DEFAULTS, plans: allPlans(planOverrides()),
-          stripe: { connected: stripeReady(), mode: stripeMode(), webhook: !!config.stripe.webhookSecret, webhookUrl: urlFor(config.baseDomain, '/api/stripe/webhook') },
+          stripe: { ...stripeInfo(), webhookUrl: urlFor(config.baseDomain, '/api/stripe/webhook') },
           orgs: orgsBilling, events: q('SELECT e.*, o.name AS org FROM stripe_events e LEFT JOIN orgs o ON o.id = e.org_id ORDER BY e.at DESC LIMIT 20').all() });
       }
       if (path === '/api/admin/billing' && method === 'PUT') {
@@ -1618,7 +1667,7 @@ export function createApp(db, options = {}) {
           for (const interval of ['month', 'year']) {
             if (!p?.[interval]) continue;
             try {
-              const pr = await stripe(`prices/${p[interval]}?expand[]=currency_options`);
+              const pr = await callStripe(`prices/${p[interval]}?expand[]=currency_options`);
               const amount = (pr.unit_amount ?? 0) / 100;
               const problems = [];
               if (pr.tax_behavior !== 'inclusive') problems.push(`Its tax behaviour is “${pr.tax_behavior ?? 'unspecified'}”. Prices must include tax: make a new price with “Include tax in price” set.`);
@@ -1644,14 +1693,14 @@ export function createApp(db, options = {}) {
         if (!PAID_PLANS.includes(plan)) throw new HttpError(400, 'Which plan?');
         const settings = billing();
         try {
-          const product = await stripe('products', { name: `Dashi ${plans[plan].label}`, description: plans[plan].tagline, metadata: { plan }, tax_code: 'txcd_10103001' });
+          const product = await callStripe('products', { name: `Dashi ${plans[plan].label}`, description: plans[plan].tagline, metadata: { plan }, tax_code: 'txcd_10103001' });
           const made = {};
           const usdOf = { month: usdMonth ?? plans[plan].price?.usdMonthly, year: usdYear ?? plans[plan].price?.usdYearly };
           for (const [interval, dollars] of [['month', month], ['year', year]]) {
             const cents = Math.round(Number(dollars) * 100);
             if (!cents) continue;
             const usdCents = Math.round(Number(usdOf[interval]) * 100);
-            const price = await stripe('prices', { product: product.id, currency: settings.currency, unit_amount: cents, tax_behavior: 'inclusive', recurring: { interval }, lookup_key: `dashi_${plan}_${interval}`, transfer_lookup_key: true, metadata: { plan },
+            const price = await callStripe('prices', { product: product.id, currency: settings.currency, unit_amount: cents, tax_behavior: 'inclusive', recurring: { interval }, lookup_key: `dashi_${plan}_${interval}`, transfer_lookup_key: true, metadata: { plan },
               ...(usdCents > 0 && { currency_options: { usd: { unit_amount: usdCents, tax_behavior: 'inclusive' } } }) });
             made[interval] = price.id;
           }
@@ -1666,16 +1715,66 @@ export function createApp(db, options = {}) {
         const { kind } = await readJson(req, 500).catch(() => ({}));
         try {
           if (kind === 'alpha') {
-            const coupon = await stripe('coupons', { percent_off: ALPHA_SUPPORTER.percent, duration: 'repeating', duration_in_months: ALPHA_SUPPORTER.months, name: `Alpha supporter (${ALPHA_SUPPORTER.percent}% off the first year)`, metadata: { dashi: 'alpha' } });
+            const coupon = await callStripe('coupons', { percent_off: ALPHA_SUPPORTER.percent, duration: 'repeating', duration_in_months: ALPHA_SUPPORTER.months, name: `Alpha supporter (${ALPHA_SUPPORTER.percent}% off the first year)`, metadata: { dashi: 'alpha' } });
             settings.alphaCoupon = coupon.id;
             savePlatformDoc('billing', settings);
             return json(res, 201, { coupon: coupon.id });
           }
-          const coupon = await stripe('coupons', { percent_off: GRASSROOTS.percent, duration: 'forever', name: `Grassroots rate (${GRASSROOTS.percent}% off)`, metadata: { dashi: 'grassroots' } });
+          const coupon = await callStripe('coupons', { percent_off: GRASSROOTS.percent, duration: 'forever', name: `Grassroots rate (${GRASSROOTS.percent}% off)`, metadata: { dashi: 'grassroots' } });
           settings.grassrootsCoupon = coupon.id;
           savePlatformDoc('billing', settings);
           return json(res, 201, { coupon: coupon.id });
         } catch (err) { throw new HttpError(502, `Stripe: ${err.message}`); }
+      }
+      // The Stripe card: paste, swap or remove the secret key and the webhook signing secret (sealed; last four shown).
+      if (path === '/api/admin/billing/keys' && method === 'PUT') {
+        const body = await readJson(req, 4000);
+        const who = a.user.name || a.user.email;
+        for (const [name, field] of [['stripe_secret', 'secretKey'], ['stripe_webhook', 'webhookSecret']]) {
+          if (body?.clear === name || body?.clear === field) {
+            if (q('DELETE FROM platform_secrets WHERE name = ?').run(name).changes) audit(a, `Stripe ${STRIPE_SECRETS[name].label.toLowerCase()} removed`, null, {}, req);
+            continue;
+          }
+          if (body?.[field] == null || body[field] === '') continue;
+          const problem = secretProblem(name, body[field]);
+          if (problem) throw new HttpError(400, problem);
+          const v = String(body[field]).trim();
+          q(`INSERT INTO platform_secrets (name, sealed, hint, set_at, set_by) VALUES (?, ?, ?, ?, ?)
+             ON CONFLICT (name) DO UPDATE SET sealed = excluded.sealed, hint = excluded.hint, set_at = excluded.set_at, set_by = excluded.set_by`)
+            .run(name, social.sealer.seal({ v }), secretHint(v), now(), who);
+          audit(a, `Stripe ${STRIPE_SECRETS[name].label.toLowerCase()} saved`, null, { hint: secretHint(v), ...(name === 'stripe_secret' && { mode: stripeMode(v) }) }, req);
+        }
+        return json(res, 200, { stripe: stripeInfo() });
+      }
+      // Ask Stripe who the key belongs to: proves the key works without changing anything.
+      if (path === '/api/admin/billing/keys/check' && method === 'POST') {
+        try {
+          const acct = await callStripe('account');
+          return json(res, 200, { ok: true, account: acct.id ?? null, name: acct.settings?.dashboard?.display_name || acct.business_profile?.name || acct.email || null, country: acct.country ?? null, mode: stripeMode(stripeKeys().secretKey) });
+        } catch (err) { return json(res, 200, { ok: false, problem: err.message }); }
+      }
+      // The Stripe sync check: each org's plan beside its Stripe subscription, and where they disagree.
+      if (path === '/api/admin/billing/sync' && method === 'POST') {
+        const orgsNow = q('SELECT id, name, slug, plan, billing FROM orgs ORDER BY name').all().map((o) => ({ ...o, billing: JSON.parse(o.billing || '{}') }));
+        let subs;
+        try { subs = await allSubscriptions(); } catch (err) { throw new HttpError(502, `Stripe: ${err.message}`); }
+        return json(res, 200, { at: now(), mode: stripeMode(stripeKeys().secretKey), subscriptions: subs.length, ...syncReport({ orgs: orgsNow, subs, settings: billing() }) });
+      }
+      // "Use Stripe's": make one org's billing record and plan what its Stripe subscription says (as a webhook would).
+      if (path === '/api/admin/billing/sync/apply' && method === 'POST') {
+        const { orgId } = await readJson(req, 500);
+        const org = orgById(String(orgId ?? ''));
+        if (!org) throw new HttpError(404, 'No such organisation');
+        let subs;
+        try { subs = await allSubscriptions(); } catch (err) { throw new HttpError(502, `Stripe: ${err.message}`); }
+        const sub = currentSubOf({ ...org, billing: JSON.parse(org.billing || '{}') }, subs);
+        if (!sub) throw new HttpError(409, 'Stripe has no subscription for this organisation, so there is nothing to copy. Set its plan by hand.');
+        const event = { id: `sync_${Date.now()}`, type: sub.status === 'canceled' ? 'customer.subscription.deleted' : 'customer.subscription.updated', data: { object: sub } };
+        const change = eventChange(event, { settings: billing(), findOrg: () => org });
+        if (!change) throw new HttpError(409, 'Nothing to change');
+        await applyStripeChange(org, change, event, a.user);
+        const after = orgById(org.id);
+        return json(res, 200, { ok: true, plan: after.plan, billing: JSON.parse(after.billing || '{}') });
       }
       // A free account for a pilot partner, or a note: payments then never change its plan.
       if ((m = path.match(/^\/api\/admin\/orgs\/([\w-]+)\/billing$/)) && method === 'PATCH') {

@@ -3730,3 +3730,16 @@ body.site-page.tpl-field { background: color-mix(in oklab, var(--color-primary) 
 /* Idle sign-out warning (src/platform/idle.js) */
 .idle-warn { position: fixed; z-index: 200; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 10px 14px; max-width: calc(100vw - 32px); background: var(--panel, #fff); border: 1px solid var(--ink, #111); border-radius: 6px; box-shadow: 0 10px 30px rgba(0,0,0,.18); font-size: 14px; }
 .idle-warn[hidden] { display: none; }
+/* Home: the org's sites, one tidy row each (name and address, then a chip with its colour bar on the right). */
+.home-sites-sum { margin: -4px 0 6px; font-size: 12px; color: var(--muted); }
+.home-sites { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.home-sites li + li { border-top: 1px solid var(--line-soft, var(--line)); }
+.home-site { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 7px 2px; color: inherit; text-decoration: none; }
+.home-site:hover strong { text-decoration: underline; }
+.home-site-text { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; text-align: left; }
+.home-site-text strong, .home-site-text small { max-width: 100%; margin: 0; }
+.home-site-text strong { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-site-text small { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-site-chip { --bar: #8a919c; display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; padding: 1px 9px 1px 6px; border: 1px solid var(--line); border-radius: 3px; box-shadow: inset -3px 0 0 var(--bar); background: var(--panel, #fff); white-space: nowrap; min-width: 76px; box-sizing: border-box; }
+.home-site-chip.public { --bar: #1d7a46; }
+.home-site-chip.private { --bar: #b4542a; }

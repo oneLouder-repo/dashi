@@ -23,9 +23,10 @@ import { importPodBeam } from './podBeam.js';
 import { seedTrialShows } from './trialShows.js';
 import { fileURLToPath } from 'node:url';
 
-export async function start({ port = config.port, quiet = false, resolver } = {}) {
+/** @param {{ port?: number, quiet?: boolean, resolver?: any, stripeFetch?: typeof fetch }} [opts] */
+export async function start({ port = config.port, quiet = false, resolver, stripeFetch } = {}) {
   const db = openDb(config.dataDir);
-  const app = createApp(db, { resolver });
+  const app = createApp(db, { resolver, ...(stripeFetch && { stripeFetch }) });
   const log = quiet ? () => {} : (...a) => console.log(...a);
 
   // The platform admin: you.

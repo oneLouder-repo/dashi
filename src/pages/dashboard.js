@@ -130,10 +130,20 @@ function Reading() {
 function Sites() {
   const sites = Object.values(org.sites ?? {});
   if (!sites.length) return null;
-  return Card('Public sites', 'globe', { more: { href: linkTo('pages'), label: 'Web →' }, toneId: 'pages' },
+  const pub = sites.filter((s) => s.visibility === 'public').length;
+  const address = (u) => String(u ?? '').replace(/^https?:\/\//, '').replace(/\/$/, '');
+  // One row per site: its name and address, what's live on it, and who can see it.
+  return Card('Sites', 'globe', { more: { href: linkTo('pages'), label: 'Web →' }, toneId: 'pages' },
+    h('p', { class: 'home-sites-sum' }, `${pub} public · ${sites.length - pub} private`),
     h('ul', { class: 'home-sites' }, sites.map((s) => {
-      const live = Object.values(dashboards.dashboards).filter((d) => d.siteId === s.id && d.visibility === 'public').length;
-      return h('li', {}, h('a', { href: `site.html?site=${s.id}`, target: '_blank' }, s.name), h('span', { class: `badge badge-sm ${s.visibility}` }, s.visibility), h('small', {}, live ? `${live} live dashboard${live > 1 ? 's' : ''}` : ''));
+      const live = Object.values(dashboards.dashboards ?? {}).filter((d) => d.siteId === s.id && d.visibility === 'public').length;
+      const open = s.visibility === 'public';
+      return h('li', {},
+        h('a', { class: 'home-site', href: `site.html?site=${s.id}`, target: '_blank', rel: 'noopener', title: `Open ${s.name}` },
+          h('span', { class: 'home-site-text' },
+            h('strong', {}, s.name),
+            h('small', {}, [address(s.url), live ? `${live} live dashboard${live > 1 ? 's' : ''}` : null].filter(Boolean).join(' · ') || 'No address yet')),
+          h('span', { class: `home-site-chip ${open ? 'public' : 'private'}` }, icon(open ? 'globe' : 'lock', 11), open ? 'Public' : 'Private')));
     })));
 }
 

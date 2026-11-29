@@ -3,8 +3,10 @@
  * own checkout page; Stripe tells Dashi what happened (the webhook), and
  * Dashi sets the org's plan. Card details never touch this server.
  *
- * Secrets live in the server's environment (Fly secrets), never in the
- * database or the admin pages:
+ * The two secrets come from the server's environment (Fly secrets) or, when
+ * those aren't set, from the Stripe card in Platform admin → Payments, which
+ * seals them in the database (platform_secrets, under SOCIAL_SECRET_KEY) and
+ * only ever shows their last four characters. A Fly secret always wins:
  *
  *   STRIPE_SECRET_KEY       sk_live_… (or sk_test_… while testing)
  *   STRIPE_WEBHOOK_SECRET   whsec_…   from the webhook endpoint in Stripe
@@ -49,8 +51,26 @@ export const BILLING_DEFAULTS = {
 
 export const billingSettings = (stored = {}) => ({ ...BILLING_DEFAULTS, ...stored, prices: { ...(stored.prices ?? {}) } });
 
-export const stripeReady = () => !!config.stripe.secretKey;
-export const stripeMode = () => (config.stripe.secretKey.startsWith('sk_live_') || config.stripe.secretKey.startsWith('rk_live_') ? 'live' : config.stripe.secretKey ? 'test' : null);
+export const stripeReady = (key = config.stripe.secretKey) => !!key;
+export const stripeMode = (key = config.stripe.secretKey) => (!key ? null : /^(sk|rk)_live_/.test(key) ? 'live' : 'test');
+
+/** The two secrets the Stripe card takes, and what each must look like. */
+export const STRIPE_SECRETS = {
+  stripe_secret: { env: 'STRIPE_SECRET_KEY', label: 'Secret key', pattern: /^(sk|rk)_(test|live)_[A-Za-z0-9]{8,}$/, example: 'sk_test_…' },
+  stripe_webhook: { env: 'STRIPE_WEBHOOK_SECRET', label: 'Webhook signing secret', pattern: /^whsec_[A-Za-z0-9+/=]{8,}$/, example: 'whsec_…' },
+};
+/** Why a pasted secret won't do, or null when it looks right. */
+export function secretProblem(name, value) {
+  const spec = STRIPE_SECRETS[name];
+  if (!spec) return 'Which secret?';
+  const v = String(value ?? '').trim();
+  if (!v) return 'Paste the secret first';
+  if (name === 'stripe_secret' && /^pk_/.test(v)) return 'That is the publishable key (pk_…). Dashi needs the secret key (sk_…) from Developers › API keys.';
+  if (!spec.pattern.test(v)) return `That doesn’t look like a Stripe ${spec.label.toLowerCase()} (${spec.example})`;
+  return null;
+}
+/** The last four characters, the only part of a secret that is ever shown. */
+export const secretHint = (v) => (v ? String(v).trim().slice(-4) : null);
 
 /** Stripe's form encoding: nested objects and arrays become a[b][0]=c. */
 export function form(params, prefix = '', out = new URLSearchParams()) {
@@ -64,11 +84,11 @@ export function form(params, prefix = '', out = new URLSearchParams()) {
 }
 
 /** One call to Stripe's API. Throws with Stripe's own message when it says no. */
-export async function stripe(path, params = null, { method = params ? 'POST' : 'GET', fetcher = fetch } = {}) {
-  if (!stripeReady()) throw new Error('Stripe isn’t connected: set STRIPE_SECRET_KEY');
+export async function stripe(path, params = null, { method = params ? 'POST' : 'GET', fetcher = fetch, key = config.stripe.secretKey } = {}) {
+  if (!stripeReady(key)) throw new Error('Stripe isn’t connected: add the secret key in Payments, or set STRIPE_SECRET_KEY');
   const res = await fetcher(`https://api.stripe.com/v1/${path}`, {
     method,
-    headers: { authorization: `Bearer ${config.stripe.secretKey}`, 'content-type': 'application/x-www-form-urlencoded', 'stripe-version': '2024-06-20' },
+    headers: { authorization: `Bearer ${key}`, 'content-type': 'application/x-www-form-urlencoded', 'stripe-version': '2024-06-20' },
     body: params && method !== 'GET' ? form(params).toString() : undefined,
     signal: AbortSignal.timeout(15_000),
   });
@@ -184,4 +204,60 @@ export function checkoutParams({ settings, org, billing, user, plan, interval, r
     success_url: returnUrl.includes('#') ? returnUrl.replace('#', '?paid=1#') : `${returnUrl}?paid=1`,
     cancel_url: returnUrl,
   };
+}
+
+/**
+ * The one subscription that speaks for an org in Stripe: one that names the
+ * org (metadata.org_id) or belongs to its customer; a paying one first, then
+ * the newest.
+ */
+export function currentSubOf(org, subs) {
+  const b = org.billing ?? {};
+  const mine = subs.filter((s) => s.metadata?.org_id === org.id || (b.customerId && s.customer === b.customerId) || (b.subscriptionId && s.id === b.subscriptionId));
+  return mine.sort((x, y) => (Number(PAYING.has(y.status)) - Number(PAYING.has(x.status))) || ((y.created ?? 0) - (x.created ?? 0)))[0] ?? null;
+}
+
+const SELF_SET = new Set(['free', 'custom']);
+/**
+ * The Stripe sync check: each org's Dashi plan beside its Stripe
+ * subscription, and every place they disagree. `orgs` carry their billing
+ * as an object; `subs` are Stripe subscription objects (status=all).
+ * Returns { checked, matched, issues: [{ kind, orgId?, name, dashi, stripe, text, fix }] };
+ * `fix` means "Use Stripe’s" can set it right (the same change a webhook would make).
+ */
+export function syncReport({ orgs, subs, settings }) {
+  const issues = [];
+  const claimed = new Set();
+  let matched = 0;
+  for (const org of orgs) {
+    const b = org.billing ?? {};
+    const sub = currentSubOf(org, subs);
+    if (sub) for (const s of subs) if (s.metadata?.org_id === org.id || (b.customerId && s.customer === b.customerId)) claimed.add(s.id);
+    const paying = !!sub && PAYING.has(sub.status);
+    const priceId = sub?.items?.data?.[0]?.price?.id;
+    const found = sub ? planOfPrice(settings, priceId) : null;
+    const stripePlan = !sub ? null : paying ? found?.plan ?? null : 'free';
+    const base = { orgId: org.id, name: org.name, dashi: org.plan, stripe: sub ? `${stripePlan ?? 'unknown price'} (${sub.status})` : 'no subscription', subscriptionId: sub?.id ?? null };
+    const before = issues.length;
+    if (!sub) {
+      if (b.subscriptionId) issues.push({ ...base, kind: 'missing', text: `Dashi remembers subscription ${b.subscriptionId}, but Stripe has no such subscription for this key. Was it made in the other mode (test or live)?`, fix: false });
+      else if (!SELF_SET.has(org.plan) && !b.comp) issues.push({ ...base, kind: 'no-subscription', text: `On ${org.plan} in Dashi, but nothing is being paid in Stripe. Make it a free account, set the plan by hand, or ask them to pay.`, fix: false });
+    } else if (b.comp) {
+      if (paying) issues.push({ ...base, kind: 'charging-free', text: 'A free account, but Stripe is still charging them. Cancel the subscription in Stripe, or turn the free account off.', fix: false });
+    } else if (paying && !found) {
+      issues.push({ ...base, kind: 'unknown-price', text: `Paying for price ${priceId ?? '?'}, which isn’t one of the plan prices in Payments.`, fix: false });
+    } else if (stripePlan !== org.plan && !(stripePlan === 'free' && org.plan === 'custom')) {
+      issues.push({ ...base, kind: 'plan', text: paying ? `Paying for ${stripePlan} in Stripe, but on ${org.plan} in Dashi.` : `The subscription is ${sub.status} in Stripe, but the org is still on ${org.plan} in Dashi.`, fix: true });
+    }
+    if (sub && issues.length === before && (b.status ?? null) !== sub.status) {
+      issues.push({ ...base, kind: 'status', text: `Dashi has the subscription as ${b.status ?? 'unknown'}; Stripe says ${sub.status}.`, fix: true });
+    }
+    if (issues.length === before) matched++;
+  }
+  for (const s of subs) {
+    if (claimed.has(s.id) || !PAYING.has(s.status)) continue;
+    issues.push({ kind: 'orphan', orgId: null, name: s.metadata?.org_id ? `Unknown org ${s.metadata.org_id}` : `Customer ${s.customer}`, dashi: null, stripe: `${planOfPrice(settings, s.items?.data?.[0]?.price?.id)?.plan ?? 'unknown price'} (${s.status})`, subscriptionId: s.id,
+      text: 'Stripe is charging for this subscription, but it belongs to no Dashi organisation.', fix: false });
+  }
+  return { checked: orgs.length, matched, issues };
 }

@@ -42,7 +42,7 @@ const found = (text) => SECRETS.filter(([, test]) => (typeof test === 'function'
  * Run every check. `req` (optional) is the admin's own request: with it, the
  * audit proves on their own session that the database holds only its hash.
  */
-export function runAudit(db, { req, cookieName = 'tb_session' } = {}) {
+export function runAudit(db, { req, cookieName = 'tb_session', stripe = config.stripe } = {}) {
   const q = (sql) => db.prepare(sql);
   const out = [];
   const add = (area, title, status, detail, fix) => out.push({ area, title, status, detail, ...(fix && { fix }) });
@@ -175,10 +175,10 @@ export function runAudit(db, { req, cookieName = 'tb_session' } = {}) {
   add('Running', 'Email', config.mail.apiKey ? 'pass' : prod ? 'fail' : 'info',
     config.mail.apiKey ? `Sent through ${config.mail.provider} from ${config.mail.from}.` : 'No email key: password resets and invitations only reach the server log.',
     config.mail.apiKey ? null : 'Set MAIL_PROVIDER, MAIL_API_KEY and MAIL_FROM.');
-  if (config.stripe.secretKey) {
-    add('Running', 'Payments', config.stripe.webhookSecret ? 'pass' : 'fail',
-      config.stripe.webhookSecret ? `Stripe is connected in ${config.stripe.secretKey.includes('_live_') ? 'live' : 'test'} mode and its webhook is signed.` : 'Stripe is connected, but without STRIPE_WEBHOOK_SECRET payments can’t change plans (and unsigned calls are refused).',
-      config.stripe.webhookSecret ? null : 'Add the webhook in Stripe and set STRIPE_WEBHOOK_SECRET.');
+  if (stripe.secretKey) {
+    add('Running', 'Payments', stripe.webhookSecret ? 'pass' : 'fail',
+      stripe.webhookSecret ? `Stripe is connected in ${stripe.secretKey.includes('_live_') ? 'live' : 'test'} mode and its webhook is signed.` : 'Stripe is connected, but without a webhook signing secret payments can’t change plans (and unsigned calls are refused).',
+      stripe.webhookSecret ? null : 'Add the webhook in Stripe, then paste its signing secret in Payments (or set STRIPE_WEBHOOK_SECRET).');
   }
   out.sort((a, b) => AREAS.indexOf(a.area) - AREAS.indexOf(b.area));
   const count = (s) => out.filter((c) => c.status === s).length;
