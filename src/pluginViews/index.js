@@ -89,11 +89,12 @@ const STARTER_RULES = [
   ['Drafting a first version of a newsletter or post', 'Green: go ahead', 'Public information only. A person edits and checks every fact.'],
   ['Plain-language rewrites of our own public pages', 'Green: go ahead', 'Check the meaning stayed the same.'],
   ['Summarising a long public report', 'Green: go ahead', 'Read the parts you quote.'],
-  ['Summarising notes from a meeting with partners', 'Amber: with care', 'Remove names first, and ask partners if they mind.'],
-  ['Analysing survey answers', 'Amber: with care', 'Only anonymous answers. Check themes against the raw data.'],
-  ['Anything with youth participants’ personal details', 'Red: not here', 'Never. Use our own systems.'],
-  ['Decisions about funding, hiring or who gets a service', 'Red: not here', 'People decide, with reasons they can explain.'],
+  ['Summarising notes from a meeting with partners', 'Amber: with care', 'Remove names first, and ask partners if they mind.', ['meeting notes', 'minutes']],
+  ['Analysing survey answers', 'Amber: with care', 'Only anonymous answers. Check themes against the raw data.', ['survey answers', 'survey responses']],
+  ['Anything with youth participants’ personal details', 'Red: not here', 'Never. Use our own systems.', ['youth participant', 'youth participants', 'date of birth']],
+  ['Decisions about funding, hiring or who gets a service', 'Red: not here', 'People decide, with reasons they can explain.', ['job applicant', 'job applicants', 'who gets funded', 'hiring decision']],
 ];
+const words = (r) => (Array.isArray(r.words) ? r.words : String(r.words ?? '').split(',')).map((w) => String(w).trim()).filter(Boolean);
 function AiPolicy(ctx) {
   const principles = ctx.records('principles');
   const rules = ctx.records('rules');
@@ -103,7 +104,7 @@ function AiPolicy(ctx) {
     h('p', {}, 'Start from a draft written for community organisations, then make it yours.'),
     h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: () => {
       for (const [title, statement] of STARTER_PRINCIPLES) ctx.put('principles', { title, statement }, { quiet: true });
-      for (const [useCase, light, safeguards] of STARTER_RULES) ctx.put('rules', { useCase, light, safeguards }, { quiet: true });
+      for (const [useCase, light, safeguards, words] of STARTER_RULES) ctx.put('rules', { useCase, light, safeguards, ...(words ? { words } : {}) }, { quiet: true });
       ctx.render();
     } }, icon('sparkle', 14), 'Add the starter principles and uses'));
   const policy = [
@@ -130,8 +131,10 @@ function AiPolicy(ctx) {
       h('div', { class: 'panel-head' }, h('h2', {}, 'Which uses are fine'), h('span', { class: 'spacer' }), ctx.canEdit && h('button', { class: 'btn btn-xs', onclick: () => ctx.edit('rules') }, icon('plus', 13), 'Use')),
       h('div', { class: 'ap-board' }, LIGHTS.map(([value, light, label]) => h('div', { class: `ap-col l-${light}` },
         h('header', {}, h('span', { class: `sw-wp-light l-${light}` }), h('strong', {}, label), h('span', { class: 'muted small' }, String(rules.filter((r) => r.light === value).length))),
-        rules.filter((r) => r.light === value).map((r) => h('article', { class: 'ap-rule', onclick: () => ctx.canEdit && ctx.edit('rules', r) }, h('b', {}, r.useCase), r.safeguards && h('p', { class: 'muted small' }, r.safeguards))),
+        rules.filter((r) => r.light === value).map((r) => h('article', { class: 'ap-rule', onclick: () => ctx.canEdit && ctx.edit('rules', r) }, h('b', {}, r.useCase), r.safeguards && h('p', { class: 'muted small' }, r.safeguards),
+          value !== LIGHTS[0][0] && words(r).length > 0 && h('p', { class: 'ap-words small', title: 'The Claude proxy looks for these in every prompt' }, icon('eye', 11), ' ', words(r).join(' · ')))),
         ctx.canEdit && h('button', { class: 'board-add', onclick: () => ctx.edit('rules', { light: value }) }, icon('plus', 13), 'Add'))))),
+      ctx.ai && h('p', { class: 'muted small' }, 'Give an amber or red use some “words that flag it”, and the Claude proxy enforces it: prompts with those words wait for review (amber) or aren’t sent (red).'),
     h('section', { class: 'panel' },
       h('div', { class: 'panel-head' }, h('h2', {}, 'The policy, in plain words'), h('span', { class: 'spacer' }),
         h('button', { class: 'btn btn-xs', onclick: () => copy(policy, 'The policy is copied') }, icon('copy', 13), 'Copy'),

@@ -369,7 +369,7 @@ export const SCAFFOLDS = [
     ],
     dataModel: { docs: [{ name: 'plugin/ai-policy', label: 'AI policy', description: 'Principles, use rules and reviews.', collections: [
       { id: 'principles', label: 'Principles', fields: [f('title', 'Principle', 'text', { required: true }), f('statement', 'What it means here', 'longtext'), f('why', 'Why it matters to us', 'longtext')] },
-      { id: 'rules', label: 'Use rules', fields: [f('useCase', 'Use case', 'text', { required: true }), f('light', 'Light', 'select', { required: true, options: ['Green: go ahead', 'Amber: with care', 'Red: not here'] }), f('dataAllowed', 'Data that may go in', 'list'), f('safeguards', 'Safeguards', 'longtext'), f('owner', 'Who decides', 'person')] },
+      { id: 'rules', label: 'Use rules', fields: [f('useCase', 'Use case', 'text', { required: true }), f('light', 'Light', 'select', { required: true, options: ['Green: go ahead', 'Amber: with care', 'Red: not here'] }), f('dataAllowed', 'Data that may go in', 'list'), f('safeguards', 'Safeguards', 'longtext'), f('words', 'Words that flag it in a prompt', 'list'), f('owner', 'Who decides', 'person')] },
       { id: 'reviews', label: 'Reviews', fields: [f('date', 'Date', 'date', { required: true }), f('by', 'Led by', 'person'), f('changes', 'What changed', 'longtext'), f('next', 'Next review', 'date')] }] }] },
   }, 'First release: principles, a traffic-light board of uses, data rules, and the policy assembled in plain words.'),
   release({

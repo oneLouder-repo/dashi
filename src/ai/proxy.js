@@ -35,9 +35,43 @@ export function heldOf(mobilize) {
 }
 
 /** The literacy check, plus held knowledge named in the prompt. */
-export function scanPrompt(text, { staffNames = [], held = [] } = {}) {
+/**
+ * The org's AI policy as rules the proxy enforces (alpha 0.7, stage 5). Each
+ * use rule in AI Policy Studio that lists "words that flag it" becomes a rule:
+ * red uses are stopped, amber uses are held for a person. Rules are plain data,
+ * so a sector profile can add its own later.
+ * @returns {{ id: string, level: 'block' | 'stop', useCase: string, safeguards: string, words: string[] }[]}
+ */
+export function policyRules(doc) {
+  return Object.values(doc?.collections?.rules ?? {}).flatMap((r) => {
+    const light = String(r?.light ?? '');
+    const level = light.startsWith('Red') ? 'block' : light.startsWith('Amber') ? 'stop' : null;
+    const words = (Array.isArray(r?.words) ? r.words : String(r?.words ?? '').split(','))
+      .map((w) => String(w).trim()).filter((w) => w.length > 1).slice(0, 40);
+    return level && words.length ? [{ id: String(r.id ?? ''), level, useCase: String(r.useCase ?? 'A use in your AI policy'), safeguards: String(r.safeguards ?? ''), words }] : [];
+  });
+}
+
+/** Which policy rules a prompt (and its purpose) touches. Words match whole, across spaces and line breaks. */
+export function policyHits(text, rules = []) {
+  const t = String(text ?? '');
+  return rules.map((r) => ({ ...r, hits: r.words.filter((w) => new RegExp(`(?<![\\w])${w.split(/\s+/).map(escape).join('\\s+')}(?![\\w])`, 'i').test(t)) }))
+    .filter((r) => r.hits.length);
+}
+
+export function scanPrompt(text, { staffNames = [], held = [], policy = [], purpose = '' } = {}) {
   const r = checkPrompt(text, { staffNames });
   const t = String(text ?? '');
+  for (const p of policyHits(`${purpose}\n${t}`, policy).sort((a, b) => (a.level === 'block' ? -1 : 0) - (b.level === 'block' ? -1 : 0))) {
+    r.findings.unshift({
+      id: `policy-${p.id}`, level: p.level, title: `Your AI policy: ${p.useCase}`,
+      note: p.level === 'block'
+        ? `Your organisation’s AI policy says this use is not for AI here${p.safeguards ? ` (${p.safeguards})` : ''}, so Dashi won’t send it.`
+        : `Your organisation’s AI policy says this use needs care${p.safeguards ? `: ${p.safeguards}` : ''}. A person who looks after AI here reviews it first.`,
+      hits: p.hits.slice(0, 4),
+    });
+    r.level = 'stop';
+  }
   const named = held.filter((k) => new RegExp(`\\b${escape(k.title)}\\b`, 'i').test(t));
   if (named.length) {
     r.findings.unshift({

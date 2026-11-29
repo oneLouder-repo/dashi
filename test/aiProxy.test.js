@@ -4,7 +4,7 @@ import { request } from 'node:http';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { scanPrompt, decide, heldOf, ENGINES, tokensOf, resolveKey, keyLooksRight, hintOf, allowanceOf, costOf } from '../src/ai/proxy.js';
+import { scanPrompt, decide, heldOf, ENGINES, tokensOf, resolveKey, keyLooksRight, hintOf, allowanceOf, costOf, policyRules } from '../src/ai/proxy.js';
 
 /* ------------------------------------------------------------ the pure parts */
 
@@ -240,4 +240,36 @@ test('a plan with no AI allowance stops at the proxy; usage counts what was answ
   assert.match(stopped.json.error, /doesn’t include AI/);
   const mine = (await call(H, 'GET', '/api/ai/settings', { cookie: lead })).json;
   assert.equal(mine.usage.level, 'stop');
+});
+
+test('the org’s AI policy is enforced: red uses stop, amber uses wait for review', async () => {
+  const pol = policyRules({ collections: { rules: {
+    a: { id: 'a', useCase: 'Youth details', light: 'Red: not here', words: ['youth participant'] },
+    b: { id: 'b', useCase: 'Survey answers', light: 'Amber: with care', words: 'survey answers, minutes' },
+    c: { id: 'c', useCase: 'Newsletters', light: 'Green: go ahead', words: ['newsletter'] },
+  } } });
+  assert.equal(pol.length, 2, 'green uses and rules without words add nothing');
+  assert.equal(decide(scanPrompt('List each youth\nparticipant by school', { policy: pol }), 'stop'), 'block', 'words match across line breaks');
+  assert.equal(decide(scanPrompt('Find themes in these survey answers', { policy: pol }), 'stop'), 'hold');
+  assert.equal(decide(scanPrompt('Tidy this up', { policy: pol, purpose: 'Board minutes' }), 'stop'), 'hold', 'the purpose counts too');
+  assert.equal(decide(scanPrompt('Draft our spring newsletter', { policy: pol }), 'stop'), 'send');
+  assert.equal(decide(scanPrompt('Our youthful participants', { policy: pol }), 'stop'), 'send', 'whole words only');
+
+  const admin = await signIn('admin@localhost', 'localhost');
+  const r = await call('localhost', 'POST', '/api/admin/orgs', { cookie: admin, body: { name: 'AI Policy', slug: 'aipol', plan: 'standard', adminEmail: 'lead@aipol.example' } });
+  assert.ok(r.status < 300, r.json?.error);
+  const H = 'aipol.localhost';
+  const lead = await signIn('lead@aipol.example', H);
+  const org = (await call(H, 'GET', '/api/docs/org', { cookie: lead })).json ?? {};
+  await call(H, 'PUT', '/api/docs/org', { cookie: lead, body: { ...org, plugins: { ...org.plugins, ai: true, 'ai-policy': true } } });
+  const put = await call(H, 'PUT', `/api/docs/${encodeURIComponent('plugin/ai-policy')}`, { cookie: lead, body: { id: 'plugin/ai-policy', collections: { rules: {
+    a: { id: 'a', useCase: 'Hiring decisions', light: 'Red: not here', safeguards: 'People decide.', words: ['job applicant'] } } } } });
+  assert.equal(put.status, 200, put.json?.error);
+  const ask = await call(H, 'POST', '/api/ai/ask', { cookie: lead, body: { prompt: 'Rank this job applicant against the others.' } });
+  assert.equal(ask.status, 202);
+  assert.equal(ask.json.request.status, 'blocked');
+  assert.match(ask.json.request.findings[0].note, /AI policy says this use is not for AI here/);
+  const rev = await call(H, 'POST', `/api/ai/requests/${ask.json.request.id}/review`, { cookie: lead, body: { decision: 'send' } });
+  assert.equal(rev.status, 409);
+  assert.match(rev.json.error, /AI Policy Studio/);
 });
