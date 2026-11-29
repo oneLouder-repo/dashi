@@ -45,9 +45,10 @@ export const BLOCKS = {
   cove: { label: 'Self-check', group: 'Answer', ins: Infinity, outs: Infinity, params: { max: 6 }, blurb: 'Chain-of-verification: picks the claims in an answer (figures, dates, citations, names) and turns them into short, separate questions. Pipe it into a second Claude to check them one by one.' },
   plain: { label: 'Plain words', group: 'Answer', ins: Infinity, outs: Infinity, params: { grade: 8 }, blurb: 'Readability for the people who will read it: a reading grade (Flesch-Kincaid), sentences that run long, and ontology terms used without a plain explanation.' },
   verify: { label: 'Verifier', group: 'Answer', ins: Infinity, outs: Infinity, params: {}, blurb: 'Checks the names and ties in the answer against your facts. A line that names something not in your facts is flagged.' },
+  monitor: { label: 'Scope', group: 'Watch', ins: Infinity, outs: Infinity, params: { show: 'auto' }, blurb: 'A plain scope, like a print box: shows the words flowing through it, right here on the canvas, and passes them on unchanged. Auto shows the answer once there is one, else the text.' },
   answer: { label: 'Answer', group: 'Answer', ins: Infinity, outs: 0, params: {}, blurb: 'Where a person reads the answer, with every flag from the blocks before it.' },
 };
-export const GROUPS = ['Start', 'Meaning', 'Filters', 'Shape', 'Claude', 'Answer'];
+export const GROUPS = ['Start', 'Meaning', 'Filters', 'Shape', 'Claude', 'Answer', 'Watch'];
 
 export const emptyPacket = () => ({ text: '', concepts: [], context: [], frames: [], notes: [], stopped: false, prompt: '', answer: null, flags: [] });
 
@@ -110,6 +111,14 @@ export function pipe(patch, from, to) {
 
 export function unpipe(patch, from, to) {
   patch.pipes = patch.pipes.filter((p) => !(p.from === from && p.to === to));
+}
+
+/** Every block a block feeds, near or far (or, with `up`, every block that feeds it). */
+export function reach(patch, id, { up = false } = {}) {
+  const seen = new Set();
+  const walk = (x) => { for (const p of patch.pipes) { const [from, to] = up ? [p.to, p.from] : [p.from, p.to]; if (from === x && !seen.has(to)) { seen.add(to); walk(to); } } };
+  walk(id);
+  return seen;
 }
 
 /** Blocks in the order things flow: every block after everything that feeds it. */
@@ -524,6 +533,13 @@ export async function runPipes(patch, env = {}) {
           let n = 0;
           res.forEach((r, i) => { if (!r.ok) { n++; p.flags.push({ line: lines[i], why: r.problems.join('; ') || 'Not in your facts', by: 'Verifier' }); } });
           say(n ? `${plural(n, 'line')} not in your facts` : 'Every name checks out', n ? 'mask' : 'ok');
+          break;
+        }
+        case 'monitor': {
+          const show = prm.show ?? 'auto';
+          const what = show === 'prompt' ? composePrompt(p) : show === 'answer' || (show === 'auto' && p.answer != null) ? p.answer ?? '' : p.text;
+          p.scoped = what;
+          say(what ? `${plural(what.trim().split(/\s+/).filter(Boolean).length, 'word')}${p.stopped ? ' · stopped' : ''}` : 'Nothing flowing yet', what ? (p.stopped ? 'stop' : 'ok') : 'note');
           break;
         }
         case 'answer':

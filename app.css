@@ -3811,6 +3811,11 @@ body.site-page.tpl-field { background: color-mix(in oklab, var(--color-primary) 
 .np-answer-lines li { margin: 2px 0; }
 .np-answer-lines li.flag { color: #a8321e; }
 .np-answer-lines small { color: var(--muted); }
+.np-transport { display: flex; gap: 6px; }
+.np-play { align-self: flex-start; }
+.np-clear { align-self: flex-end; }
+.np-scope { margin: 0; max-height: 200px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 11.5px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background: #15171a; color: #d7f5e3; padding: 6px 8px; border-radius: 3px; }
+.t-monitor { --np: #15171a; }
 .np-whole { margin: 0 0 4px; padding-left: 16px; font-size: 11.5px; color: #a36a00; }
 /* The Inspector, in the side nav. */
 .np-inspector { display: flex; flex-direction: column; gap: 6px; padding: 2px 4px 8px; font-size: 12px; min-width: 0; }

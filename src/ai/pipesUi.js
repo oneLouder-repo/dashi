@@ -2,7 +2,7 @@ import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { ask } from './ask.js';
 import { SECTOR_PROFILES } from './ontology.js';
-import { BLOCKS, GROUPS, PIPE_PACKS, SCENARIOS, X0, CELL_X, addBlock, removeBlock, pipe, unpipe, cantPipe, runPipes, loadScenario, tidy, blankPipes } from './pipes.js';
+import { BLOCKS, GROUPS, PIPE_PACKS, SCENARIOS, X0, CELL_X, reach, flowOrder, addBlock, removeBlock, pipe, unpipe, cantPipe, runPipes, loadScenario, tidy, blankPipes } from './pipes.js';
 
 /**
  * The Pipes editor (NS AI Lab), laid out like the Ecosystem mapper: the
@@ -170,7 +170,12 @@ export function PipesCanvas({ orgId, env = {}, question = () => '' }) {
     const p = b.params;
     const area = (label, rows, extra = {}) => h('textarea', { class: 'textarea textarea-xs np-text', rows, 'aria-label': label, oninput: (e) => set({ text: e.target.value }), ...extra }, p.text);
     switch (b.type) {
-      case 'prompt': return area('Prompt', 4, { placeholder: 'Ask in your own words…' });
+      case 'prompt': return h('div', { class: 'np-col' }, area('Prompt', 4, { placeholder: 'Ask in your own words…' }),
+        h('button', { type: 'button', class: 'btn btn-xs np-play', title: 'Send this prompt down its pipes again: every Claude it reaches asks afresh', onclick: () => play(b.id) }, icon('play', 11), 'Play'));
+      case 'monitor': return h('div', { class: 'np-col' },
+        h('select', { class: 'select select-xs', 'aria-label': 'What the scope shows', onchange: (e) => set({ show: e.target.value }) },
+          [['auto', 'Auto: answer, else text'], ['text', 'The text'], ['prompt', 'The prompt so far'], ['answer', 'The answer']].map(([v, l]) => h('option', { value: v, selected: (p.show ?? 'auto') === v }, l))),
+        h('pre', { class: 'np-scope', 'aria-live': 'polite' }));
       case 'note': return area('Note', 8, { class: 'textarea textarea-xs np-text np-note-text', placeholder: 'A note for whoever opens this…' });
       case 'frame': return area('Instruction for Claude', 3);
       case 'ontology': return h('div', { class: 'np-checks' }, PIPE_PACKS.map((k) => h('label', {},
@@ -196,7 +201,9 @@ export function PipesCanvas({ orgId, env = {}, question = () => '' }) {
       case 'claude': return h('div', { class: 'np-col' },
         h('button', { type: 'button', class: 'btn btn-xs btn-primary np-ask', onclick: () => askClaude(b.id) }, icon('sparkle', 12), 'Ask Claude'),
         h('small', { class: 'np-hint' }, 'Through Dashi’s proxy: checked and recorded.'));
-      case 'answer': return h('div', { class: 'np-answer' });
+      case 'answer': return h('div', { class: 'np-col' },
+        h('div', { class: 'np-answer' }),
+        h('button', { type: 'button', class: 'btn btn-xs btn-ghost np-clear', title: 'Clear this screen: forget the answers of the Claude blocks feeding it', onclick: () => clearScreen(b.id) }, icon('eraser', 11), 'Clear'));
       default: return null;
     }
     function Num(before, key, min, max, after) {
@@ -374,11 +381,28 @@ export function PipesCanvas({ orgId, env = {}, question = () => '' }) {
     st.asking.delete(id);
     save(); await refresh();
   }
-  /** Ask every Claude block in flow order, each after the one before has answered, so a second Claude sees the first's answer. */
-  async function askAll() {
-    const order = st.patch.blocks.filter((b) => b.type === 'claude');
-    if (!order.length) { flash('There’s no Claude block on the canvas.'); return; }
+  /** Ask Claude blocks in flow order, each after the one before has answered, so a second Claude sees the first's answer. */
+  async function askAll(only = null) {
+    const order = flowOrder(st.patch).map((id) => st.patch.blocks.find((b) => b.id === id)).filter((b) => b?.type === 'claude' && (!only || only.has(b.id)));
+    if (!order.length) { flash(only ? 'This prompt doesn’t reach a Claude block yet.' : 'There’s no Claude block on the canvas.'); return; }
     for (const b of order) { await refresh(); if (!result.out[b.id]?.stopped && result.out[b.id]?.prompt.trim()) await askClaude(b.id); }
+  }
+  /** Play: forget the answers downstream of a prompt (or of every prompt), then ask again from the top. */
+  async function play(promptId = null) {
+    const below = promptId ? reach(st.patch, promptId) : new Set(st.patch.blocks.map((b) => b.id));
+    for (const id of below) delete st.answers[id];
+    save();
+    flash('Playing: sending the prompt down its pipes again…');
+    await askAll(below);
+  }
+  /** Reset: forget every answer; the symbolic blocks run again at once. */
+  function reset() { st.answers = {}; save(); refresh(); flash('Reset: answers cleared, ready to play.'); }
+  /** Clear one Answer block's screen: forget the answers of the Claude blocks that feed it. */
+  function clearScreen(id) {
+    const above = [...reach(st.patch, id, { up: true })].filter((x) => st.patch.blocks.find((b) => b.id === x)?.type === 'claude');
+    if (!above.some((x) => st.answers[x])) { flash('Nothing to clear here.'); return; }
+    for (const x of above) delete st.answers[x];
+    save(); refresh(); flash('Screen cleared.');
   }
 
   /* ---------------------------------------------------------- drawing */
@@ -405,6 +429,14 @@ export function PipesCanvas({ orgId, env = {}, question = () => '' }) {
       if (b.type === 'answer') {
         const p = result.out[b.id];
         el.querySelector('.np-answer')?.replaceChildren(p?.answer != null ? AnswerText(p) : h('p', { class: 'nsx-note' }, p?.stopped ? 'Stopped before Claude.' : 'The answer shows here once Claude has answered.'));
+      }
+      if (b.type === 'monitor') {
+        const scope = el.querySelector('.np-scope');
+        if (scope) scope.textContent = result.out[b.id]?.scoped || '…';
+      }
+      if (b.type === 'answer') {
+        const btn = el.querySelector('.np-clear');
+        if (btn) btn.disabled = result.out[b.id]?.answer == null;
       }
       if (b.type === 'claude') {
         const btn = el.querySelector('.np-ask');
@@ -440,8 +472,11 @@ export function PipesCanvas({ orgId, env = {}, question = () => '' }) {
     if ((e.key === 'Delete' || e.key === 'Backspace') && st.sel?.pipe && !e.target.closest('input,textarea,select')) { unpipe(st.patch, ...st.sel.pipe); st.sel = null; save(); refresh(); }
   });
 
+  const transport = h('div', { class: 'np-transport', role: 'group', 'aria-label': 'Play and reset' },
+    h('button', { type: 'button', class: 'btn btn-sm btn-primary', title: 'Play: send every prompt down its pipes again, and ask each Claude afresh', onclick: () => play() }, icon('play', 13), 'Play'),
+    h('button', { type: 'button', class: 'btn btn-sm', title: 'Reset: clear every answer', onclick: () => reset() }, icon('eraser', 13), 'Reset'));
   const stage = h('div', { class: 'np-stage' }, canvas, tray);
-  const el = h('div', { class: 'np' }, h('div', { class: 'np-bar' }, banner, status), stage);
+  const el = h('div', { class: 'np' }, h('div', { class: 'np-bar' }, transport, banner, status), stage);
   queueMicrotask(drawAll);
   addEventListener('resize', () => drawWires());
 
@@ -449,9 +484,9 @@ export function PipesCanvas({ orgId, env = {}, question = () => '' }) {
   function sections() {
     return [
       { title: 'Tools', items: [
-        { label: 'Ask every Claude', sub: 'Send each Claude block, in flow order', icon: 'sparkle', onclick: () => askAll() },
+        { label: 'Play', sub: 'Send the prompts again, ask each Claude afresh', icon: 'play', onclick: () => play() },
+        { label: 'Reset', sub: 'Clear every answer', icon: 'eraser', onclick: () => reset() },
         { label: 'Tidy the canvas', sub: 'Line blocks up by how they flow', icon: 'listBullets', onclick: () => { tidy(st.patch); save(); drawAll(); flash('Tidied.'); } },
-        { label: 'Clear the answers', sub: 'Forget what Claude said here', icon: 'eraser', onclick: () => { st.answers = {}; save(); refresh(); flash('Answers cleared.'); } },
         { label: 'Empty canvas', sub: 'Start from nothing', icon: 'plus', onclick: () => replace(blankPipes(), 'Empty canvas.') },
       ] },
       { title: 'Inspector', body: inspector },

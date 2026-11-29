@@ -107,3 +107,21 @@ test('pipes: concept ladder, triples, must cover, plain words and self-check', a
   assert.equal(out[cv.id].answer, null, 'the second Claude gets questions, not the old answer');
   assert.match(out[c2.id].prompt, /true, false or not sure/);
 });
+
+test('pipes: a scope shows what flows and passes it on; reach finds what a block feeds', async () => {
+  const { reach } = await import('../src/ai/pipes.js');
+  const p = blankPipes();
+  const q = addBlock(p, 'prompt', 0, 0, { text: 'Hello there' });
+  const f = addBlock(p, 'frame', 0, 0, { text: 'Be brief.' });
+  const m = addBlock(p, 'monitor', 0, 0, { show: 'prompt' });
+  const c = addBlock(p, 'claude'), a = addBlock(p, 'answer');
+  for (const [x, z] of [[q, f], [f, m], [m, c], [c, a]]) pipe(p, x.id, z.id);
+  const r1 = await runPipes(p, {});
+  assert.equal(r1.out[m.id].scoped, 'Hello there\n\nBe brief.');
+  assert.equal(r1.out[c.id].prompt, r1.out[m.id].scoped, 'the scope changes nothing');
+  assert.deepEqual([...reach(p, q.id)].sort(), [f.id, m.id, c.id, a.id].sort());
+  assert.ok(reach(p, a.id, { up: true }).has(c.id));
+  m.params.show = 'auto';
+  const r2 = await runPipes(p, {});
+  assert.equal(r2.out[m.id].scoped, 'Hello there');
+});
