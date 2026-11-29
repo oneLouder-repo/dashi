@@ -200,6 +200,21 @@ export const PLUGINS = [
     stats: ({ learn }) => { const n = Object.values(learn?.people ?? {}).reduce((k, p) => k + Object.keys(p.enrolments ?? {}).length, 0); return `${n} enrolments · experimental`; },
   },
   {
+    id: 'lyceum',
+    // The platform's open commons of carts (server/lyceum.js): it owns no org document. Sharing goes through Teach;
+    // copying hands the cart to Teach, which makes the draft.
+    owns: [],
+    reads: ['teach'],
+    short: 'Lyceum',
+    tone: '#3d6b8f',
+    name: 'Lyceum',
+    href: 'lyceum.html',
+    icon: 'sec-lyceum',
+    experimental: true,
+    blurb: 'Experimental: the open commons of learning across Dashi. Browse carts other organisations have shared under open licences, read each one as public courseware, follow the learning graph between them, and copy one into Teach to make it your own.',
+    stats: () => 'Open carts from across Dashi · experimental',
+  },
+  {
     id: 'place',
     // In a federation (alpha 0.6): what this plugin can publish down from a hub and share up from a branch.
     network: { down: [], up: ['places'] },

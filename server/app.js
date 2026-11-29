@@ -40,6 +40,7 @@ import { supportRoutes } from './support.js';
 import { socialRoutes } from './social.js';
 import { networkRoutes, liveLinks, linkOrgs } from './network.js';
 import { conveneRoutes } from './convene.js';
+import { lyceumRoutes } from './lyceum.js';
 import { blankHub, buildFederation, checkLevels, federationSummary, isHubDoc, parseOffices } from '../src/platform/federation.js';
 import { networksOf } from '../src/platform/orgGroups.js';
 import { textFor as socialText } from '../src/platform/social.js';
@@ -430,6 +431,8 @@ export function createApp(db, options = {}) {
     q, now, newId, orgById, readDoc, liveLinks: () => liveLinks(q), planOf: (org) => org.plan, bump: (key, max) => bump(key, max), audit,
     mayUse: (a, pluginId) => { const orgDoc = readDoc(a.org.id, 'org'); return canUse(accessPlugins(), orgDoc, pluginId, whoOf(a, orgDoc)); },
   });
+  // The Lyceum (server/lyceum.js): the platform's shelf of open carts, read by anyone, shared from Teach.
+  const lyceum = lyceumRoutes({ q, now, newId, orgById, readDoc, bump: (key, max) => bump(key, max), audit, mayShare: (a) => modeOf(a, 'teach') === 'write' });
   let sweeping = false;
   setInterval(async () => {
     if (sweeping) return;
@@ -583,6 +586,7 @@ export function createApp(db, options = {}) {
     if (path.startsWith('/api/social/') && (await social.handle(req, res, a, path)) !== false) return;
     if (path.startsWith('/api/network') && (await network.handle(req, res, a, path)) !== false) return;
     if (path.startsWith('/api/convene') && (await convene.handle(req, res, a, path)) !== false) return;
+    if (path.startsWith('/api/lyceum') && (await lyceum.handle(req, res, a, path)) !== false) return;
 
     // Forgot your password: email a link. The answer is the same whether or not the email has an account.
     if (path === '/api/auth/reset/request' && method === 'POST') {

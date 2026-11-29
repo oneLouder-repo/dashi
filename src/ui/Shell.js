@@ -181,11 +181,13 @@ function SkipLink() {
   document.body.prepend(h('a', { class: 'skip-link', href: `#${main.id}` }, 'Skip to content'));
 }
 
-/** "alpha" beside the wordmark, with the exact version on hover. */
+/** "alpha" beside the wordmark, and the version number after it while Dashi is in alpha or beta. */
 function StageBadge() {
   const v = version();
   const stage = /alpha|beta/.exec(v)?.[0];
-  return stage && h('span', { class: 'stage-badge', title: `Dashi ${v}: still being built. Tell us what you find with Feedback (bottom right).` }, stage);
+  if (!stage) return null;
+  const title = `Dashi ${v}: still being built. Tell us what you find with Feedback (bottom right).`;
+  return [h('span', { class: 'stage-badge', title }, stage), h('span', { class: 'stage-ver', title }, v.replace(/-?(alpha|beta).*$/, ''))];
 }
 
 /** A test server says so on every page. */

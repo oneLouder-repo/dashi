@@ -468,6 +468,8 @@ body.board-pending #board { opacity: 0; }
 .shell-home:hover { background: rgb(0 0 0 / 0.04); }
 .shell-word { font-size: 21px; font-weight: 800; letter-spacing: -0.02em; line-height: 1; }
 .shell-home .stage-badge { margin-left: 2px; }
+/* The version beside the badge, during alpha and beta: quiet, tabular, never shifting. */
+.stage-ver { margin-left: 5px; font-size: 11px; font-weight: 600; color: var(--muted, #6b6f78); font-variant-numeric: tabular-nums; vertical-align: 1px; letter-spacing: 0.01em; }
 .shell-slash { color: var(--line); font-size: 22px; font-weight: 300; margin: 0 -2px; }
 .shell-orgname { font-size: 14px; font-weight: 600; color: var(--muted) !important; padding: 5px 8px; border-radius: 8px; max-width: 30vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .shell-orgname:hover { background: rgb(0 0 0 / 0.04); color: var(--ink) !important; }

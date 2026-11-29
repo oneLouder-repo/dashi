@@ -1,0 +1,224 @@
+/**
+ * The Lyceum (alpha 0.5): Dashi's open commons of learning. Any org can share
+ * a Teach cartridge here under an open licence; anyone can read it as public
+ * courseware, and any Dashi org can copy it into Teach and adapt it. Shared
+ * carts form a learning graph:
+ *
+ *   adapted     a copy remembers the cart it came from (credit flows back)
+ *   next        "follows on from": a suggested next cart, so pathways appear
+ *   shares      carts that teach the same competencies or subjects
+ *
+ * Pure functions only (no DOM), so the server, the pages and the tests share them.
+ *
+ *   Shared cart (what the server keeps and serves)
+ *     { id, orgId, org: { name, slug }, cartridgeId, title, subtitle, summary, kind, weeks, hours,
+ *       licence, subjects: [ids], level, competencies: [names], adaptedFrom: id | null, next: [ids],
+ *       version, status: 'open' | 'withdrawn', copies, publishedAt, updatedAt, snapshot }
+ *   Snapshot (the courseware: only what can travel)
+ *     { title, subtitle, summary, kind, span, hoursPerWeek, tracks, blocks: [Block], competencies, needs: [{ plugin, label }] }
+ *
+ * What never travels: run dates and meeting links, learners and their records,
+ * teacher-only notes, private media, and refs to another plugin's things
+ * (those become "needs", so a copier knows what to bring of their own).
+ */
+import { blankCartridge, blockType, weekOf, weekLabel, kindLabel, FORMAT, FORMAT_VERSION } from './cartridge.js';
+
+/** Open licences a cart can be shared under (Creative Commons 4.0 and CC0). */
+export const LICENCES = [
+  { id: 'CC BY 4.0', label: 'CC BY 4.0', blurb: 'Anyone can share and adapt it, with credit.', url: 'https://creativecommons.org/licenses/by/4.0/' },
+  { id: 'CC BY-SA 4.0', label: 'CC BY-SA 4.0', blurb: 'Share and adapt with credit; adaptations stay under the same licence.', url: 'https://creativecommons.org/licenses/by-sa/4.0/' },
+  { id: 'CC BY-NC 4.0', label: 'CC BY-NC 4.0', blurb: 'Share and adapt with credit, not for commercial use.', url: 'https://creativecommons.org/licenses/by-nc/4.0/' },
+  { id: 'CC BY-NC-SA 4.0', label: 'CC BY-NC-SA 4.0', blurb: 'Not commercial; adaptations stay under the same licence.', url: 'https://creativecommons.org/licenses/by-nc-sa/4.0/' },
+  { id: 'CC0 1.0', label: 'CC0 (public domain)', blurb: 'No rights kept: use it any way at all.', url: 'https://creativecommons.org/publicdomain/zero/1.0/' },
+];
+export const licenceById = Object.fromEntries(LICENCES.map((l) => [l.id, l]));
+/** An adaptation of a share-alike cart must keep that licence. */
+export const licencesFor = (source) => (source && /-SA /.test(source) ? LICENCES.filter((l) => l.id === source) : LICENCES);
+
+/** Subjects for finding carts (a cart picks up to four). */
+export const SUBJECTS = [
+  { id: 'community', label: 'Community development' },
+  { id: 'governance', label: 'Boards and governance' },
+  { id: 'funding', label: 'Funding and grants' },
+  { id: 'data', label: 'Data and evaluation' },
+  { id: 'ai', label: 'AI literacy' },
+  { id: 'stem', label: 'STEM and making' },
+  { id: 'climate', label: 'Climate and environment' },
+  { id: 'equity', label: 'Equity and inclusion' },
+  { id: 'health', label: 'Health and wellbeing' },
+  { id: 'media', label: 'Media and storytelling' },
+  { id: 'volunteers', label: 'Volunteers and staff' },
+  { id: 'facilitation', label: 'Teaching and facilitation' },
+];
+export const subjectById = Object.fromEntries(SUBJECTS.map((s) => [s.id, s]));
+export const LEVELS = [
+  { id: 'intro', label: 'Getting started' },
+  { id: 'practice', label: 'In practice' },
+  { id: 'deep', label: 'Going deeper' },
+];
+export const levelLabel = (id) => LEVELS.find((l) => l.id === id)?.label ?? 'Getting started';
+
+/** Block settings that are learning, not logistics (no links, templates or slugs). */
+const KEEP_SETTINGS = ['questions', 'cards', 'choices', 'options', 'timeLimit', 'handIn', 'showResults', 'repeat'];
+/** Pictures travel only when they're already on the open web. */
+const openSrc = (src) => typeof src === 'string' && /^https:\/\//.test(src);
+const PLUGIN_WORDS = { podcasts: 'an episode from Listen', assets: 'an asset', library: 'a document from the Library', pages: 'a page from Web', rhizome: 'a Rhizome Lab experiment', maps: 'an Ecosystem map', collab: 'a Collab board' };
+
+/** What a block keeps when it travels; null for teacher-only blocks. */
+function travel(b, needs) {
+  if (b.settings?.visibility === 'teachers') return null;
+  const settings = {};
+  for (const k of KEEP_SETTINGS) if (b.settings?.[k] != null) settings[k] = b.settings[k];
+  if (b.settings?.sections?.length) {
+    settings.sections = b.settings.sections
+      .map((s) => (s.kind === 'image' ? (openSrc(s.src) ? { kind: 'image', src: s.src, alt: s.alt ?? '' } : { kind: 'image', src: null, alt: s.alt ?? '' }) : { ...s }))
+      .filter((s) => s.kind !== 'image' || s.src || s.alt);
+  }
+  if (b.settings?.images?.length) settings.images = b.settings.images.filter((im) => openSrc(im.src)).map((im) => ({ src: im.src, alt: im.alt ?? '' }));
+  if (b.ref) needs.push({ plugin: b.ref.plugin, label: `${b.title}: ${PLUGIN_WORDS[b.ref.plugin] ?? 'something from your own Dashi'}` });
+  return {
+    id: b.id, trackId: b.trackId, type: b.type, title: b.title, start: b.start, length: b.length,
+    minutes: b.minutes, required: !!b.required, body: b.body ?? '', settings, competencies: b.competencies ?? [],
+    needs: b.ref ? b.ref.plugin : null,
+  };
+}
+
+/** The courseware a cart carries: only what can travel. */
+export function snapshotOf(c) {
+  const needs = [];
+  const blocks = Object.values(c.blocks ?? {}).map((b) => travel(b, needs)).filter(Boolean).sort((a, b) => a.start - b.start || a.title.localeCompare(b.title));
+  const usedTracks = new Set(blocks.map((b) => b.trackId));
+  return {
+    title: c.title, subtitle: c.subtitle ?? '', summary: c.summary ?? '', kind: c.kind, span: { ...c.span }, hoursPerWeek: c.hoursPerWeek ?? null,
+    tracks: (c.tracks ?? []).filter((t) => usedTracks.has(t.id)).map((t) => ({ id: t.id, name: t.name, kind: t.kind, tone: t.tone })),
+    blocks, competencies: (c.competencies ?? []).map((x) => ({ id: x.id, name: x.name, framework: x.framework ?? '', level: x.level ?? '' })),
+    needs,
+  };
+}
+
+/**
+ * Can this cartridge be shared? Problems are written for the person sharing it.
+ * @param {any} c @param {{ licence?: string, subjects?: string[] }} [pick]
+ */
+export function shareCheck(c, { licence, subjects = [] } = {}) {
+  const problems = [];
+  if (!c) return { ok: false, problems: ['That cartridge isn’t there any more.'] };
+  if (!String(c.title ?? '').trim() || /^new cartridge$/i.test(c.title)) problems.push('Give it a real title.');
+  if (String(c.summary ?? '').trim().length < 40) problems.push('Write a summary of a sentence or two, so people know what it’s for.');
+  const shown = Object.values(c.blocks ?? {}).filter((b) => b.settings?.visibility !== 'teachers');
+  if (shown.length < 2) problems.push('Add at least two blocks that learners see.');
+  if (!licenceById[licence ?? c.licence]) problems.push('Pick an open licence.');
+  if (!subjects.length) problems.push('Pick at least one subject, so people can find it.');
+  if (c.adaptedFrom?.licence && /-SA /.test(c.adaptedFrom.licence) && (licence ?? c.licence) !== c.adaptedFrom.licence) problems.push(`It’s adapted from a share-alike cart, so it keeps ${c.adaptedFrom.licence}.`);
+  return { ok: problems.length === 0, problems };
+}
+
+/**
+ * The listing fields for a shared cart, from its cartridge and the sharer's choices.
+ * @param {any} c @param {{ licence?: string, subjects?: string[], level?: string, next?: string[] }} [pick]
+ */
+export function listingOf(c, { licence, subjects = [], level = 'intro', next = [] } = {}) {
+  const snap = snapshotOf(c);
+  const weeks = Math.max(1, Math.round((c.span?.length ?? 28) / 7));
+  return {
+    cartridgeId: c.id, title: c.title, subtitle: c.subtitle ?? '', summary: c.summary ?? '', kind: c.kind,
+    weeks, hours: c.hoursPerWeek ? c.hoursPerWeek * weeks : null,
+    licence: licenceById[licence] ? licence : (licenceById[c.licence] ? c.licence : 'CC BY 4.0'),
+    subjects: subjects.filter((s) => subjectById[s]).slice(0, 4), level: LEVELS.some((l) => l.id === level) ? level : 'intro',
+    competencies: snap.competencies.map((x) => x.name).filter(Boolean),
+    adaptedFrom: c.adaptedFrom?.lyceumId ?? null, next: [...new Set(next)].slice(0, 3),
+    snapshot: snap,
+  };
+}
+
+/** TASL credit: title, author, source, licence. */
+export function attribution(cart) {
+  const l = licenceById[cart.licence];
+  return `“${cart.title}” by ${cart.org?.name ?? 'a Dashi organisation'}, shared in the Dashi Lyceum under ${l?.label ?? cart.licence}.`;
+}
+
+/** A new draft cartridge in Teach, copied from a shared cart (the copier's to change). */
+export function copyOf(cart, { by = null, start = null } = {}) {
+  const s = cart.snapshot;
+  const base = blankCartridge({ title: s.title, kind: s.kind, by, start });
+  const tracks = s.tracks.length ? s.tracks.map((t) => ({ ...t, muted: false })) : base.tracks;
+  const blocks = Object.fromEntries(s.blocks.map((b) => [b.id, {
+    ...b, at: null, after: [], ref: null, alts: [], settings: { ...b.settings },
+    // What it pointed at stays behind: say so, so the copier can link their own.
+    ...(b.needs ? { body: [b.body, `(In the original this linked ${PLUGIN_WORDS[b.needs] ?? 'something from its own Dashi'}. Link your own.)`].filter(Boolean).join('\n\n') } : {}),
+    needs: undefined,
+  }]));
+  for (const b of Object.values(blocks)) delete b.needs;
+  return {
+    ...base, format: FORMAT, formatVersion: FORMAT_VERSION,
+    subtitle: s.subtitle, summary: s.summary, span: { ...base.span, ...s.span }, hoursPerWeek: s.hoursPerWeek ?? base.hoursPerWeek,
+    tracks, blocks, competencies: s.competencies.map((x) => ({ ...x })),
+    licence: cart.licence, visibility: 'org', status: 'draft', version: 0, publishedAt: null,
+    adaptedFrom: { lyceumId: cart.id, title: cart.title, org: cart.org?.name ?? '', licence: cart.licence, version: cart.version, credit: attribution(cart) },
+  };
+}
+
+/** The courseware as weeks: [{ week, label, blocks }], pre-start first. */
+export function outline(snapshot) {
+  const by = new Map();
+  for (const b of snapshot.blocks) {
+    const w = weekOf(b.start);
+    if (!by.has(w)) by.set(w, []);
+    by.get(w).push(b);
+  }
+  return [...by.entries()].sort((a, b) => a[0] - b[0]).map(([week, blocks]) => ({ week, label: weekLabel(week), blocks }));
+}
+
+/** Plain facts for a card: "4 weeks · about 12 hours · Course". */
+export function factsOf(cart) {
+  return [`${cart.weeks} week${cart.weeks === 1 ? '' : 's'}`, cart.hours ? `about ${cart.hours} hours` : null, kindLabel(cart.kind)].filter(Boolean).join(' · ');
+}
+export const blockLabel = (b) => blockType(b.type).label;
+
+/** Search the shelf: words in the title, summary, org or competencies; and a subject. */
+export function search(carts, { q = '', subject = '' } = {}) {
+  const words = String(q).toLowerCase().split(/\s+/).filter(Boolean);
+  return carts.filter((c) => c.status === 'open')
+    .filter((c) => !subject || c.subjects.includes(subject))
+    .filter((c) => words.every((w) => [c.title, c.subtitle, c.summary, c.org?.name, ...(c.competencies ?? [])].join(' ').toLowerCase().includes(w)));
+}
+
+/**
+ * The learning graph over the open carts:
+ *   nodes [{ id, title, org, subjects }]
+ *   edges [{ from, to, kind: 'adapted' | 'next' | 'shares', weight, why }]
+ * `shares` links carts with a competency in common (weight = how many), or
+ * failing that, two subjects in common.
+ */
+export function learningGraph(carts) {
+  const open = carts.filter((c) => c.status === 'open');
+  const ids = new Set(open.map((c) => c.id));
+  const nodes = open.map((c) => ({ id: c.id, title: c.title, org: c.org?.name ?? '', subjects: c.subjects }));
+  const edges = [];
+  for (const c of open) {
+    if (c.adaptedFrom && ids.has(c.adaptedFrom)) edges.push({ from: c.adaptedFrom, to: c.id, kind: 'adapted', weight: 1, why: 'Adapted from' });
+    for (const n of c.next ?? []) if (ids.has(n) && n !== c.id) edges.push({ from: c.id, to: n, kind: 'next', weight: 1, why: 'Follows on to' });
+  }
+  const norm = (s) => String(s).trim().toLowerCase();
+  for (let i = 0; i < open.length; i++) {
+    for (let j = i + 1; j < open.length; j++) {
+      const a = open[i], b = open[j];
+      if (edges.some((e) => (e.from === a.id && e.to === b.id) || (e.from === b.id && e.to === a.id))) continue;
+      const comp = (a.competencies ?? []).map(norm).filter((x) => (b.competencies ?? []).map(norm).includes(x));
+      const subj = a.subjects.filter((x) => b.subjects.includes(x));
+      if (comp.length) edges.push({ from: a.id, to: b.id, kind: 'shares', weight: comp.length, why: `Both teach ${comp.join(', ')}` });
+      else if (subj.length >= 2) edges.push({ from: a.id, to: b.id, kind: 'shares', weight: 0.5, why: `Both about ${subj.map((s) => subjectById[s]?.label ?? s).join(' and ')}` });
+    }
+  }
+  return { nodes, edges };
+}
+
+/** A cart's family: where it came from, and the carts adapted from it. */
+export function familyOf(cart, carts) {
+  const byId = new Map(carts.map((c) => [c.id, c]));
+  const from = cart.adaptedFrom ? byId.get(cart.adaptedFrom) ?? null : null;
+  const children = carts.filter((c) => c.adaptedFrom === cart.id && c.status === 'open');
+  const next = (cart.next ?? []).map((id) => byId.get(id)).filter((c) => c && c.status === 'open');
+  const before = carts.filter((c) => c.status === 'open' && (c.next ?? []).includes(cart.id));
+  return { from, children, next, before };
+}

@@ -107,6 +107,8 @@ export const SECTION_ICONS = {
   'sec-graph': `<path d="M6 6 L12 12 L18 7 M12 12 L7 18 M12 12 L18 17"/><circle cx="6" cy="6" r="2"/><circle cx="18" cy="7" r="2"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="17" r="2"/><circle cx="12" cy="12" r="2.6" ${ACF}/>`,
   'sec-rhizome': `<path d="M2.5 13 C6 11 8 14.5 12 12.5 S18 10.5 21.5 12.5"/><path d="M7 12.2 L5.5 6.5 M7 12.2 L8.5 19 M12 12.5 L13.5 5.5 M16.5 11.6 L18.5 18.5 M16.5 11.6 L15.5 6.5"/><circle cx="12" cy="12.5" r="2.4" ${ACF}/>`,
   'sec-teach': `<path d="M3 6 H21 M3 12 H21 M3 18 H21" stroke-opacity=".35"/><rect x="4" y="4" width="7" height="4" rx="1"/><rect x="9" y="10" width="9" height="4" rx="1" ${ACF}/><rect x="6" y="16" width="5" height="4" rx="1"/><path d="M15 2.5 V21.5"/>`,
+  // Lyceum: a portico (open learning, for anyone) with a lit lamp on the step.
+  'sec-lyceum': `<path d="M3 9 L12 4 L21 9 Z"/><path d="M5 9.5 V17 M9.7 9.5 V17 M14.3 9.5 V17 M19 9.5 V17"/><path d="M3 17.5 H21 M2 20.5 H22"/><circle cx="12" cy="7.2" r="1.3" ${ACF}/>`,
   'sec-learn': `<path d="M12 5 L2.5 9.5 L12 14 L21.5 9.5 Z"/><path d="M6 11.5 V16 C8.5 18.5 15.5 18.5 18 16 V11.5"/><path d="M21.5 9.5 V15"/><circle cx="21.5" cy="16.5" r="1.6" ${ACF}/>`,
   // EoViz, the eco data lens: a lens over a line of readings, with a leaf in its tone.
   'sec-eoviz': `<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.2 15.2 L20.5 20.5"/><path d="M2.5 13 L6 11 L9 12.5 L12 8 L15 9.5" stroke-opacity=".45"/><path d="M8 13.5 C8 9.8 10 7.8 13.6 7.4 C13.3 11 11.4 13.2 8 13.5 Z" ${AC}/>`,

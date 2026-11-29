@@ -134,6 +134,11 @@ const ACTIONS = {
     { label: 'Catalogue', icon: 'books', href: own('learn', '#catalogue'), here: '#catalogue' },
     { label: 'About', icon: 'help', href: own('learn', '#about'), here: '#about' },
   ],
+  lyceum: () => [
+    { label: 'Shelf', icon: 'books', href: own('lyceum', '#shelf'), here: '#shelf' },
+    { label: 'Graph', icon: 'connect', href: own('lyceum', '#graph'), here: '#graph' },
+    { label: 'About', icon: 'help', href: own('lyceum', '#about'), here: '#about' },
+  ],
   eoviz: () => [
     { label: 'Overview', icon: 'gauge', href: own('eoviz', '#overview'), here: '#overview' },
     { label: 'Files', icon: 'file', href: own('eoviz', '#files'), here: '#files' },
