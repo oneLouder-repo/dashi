@@ -5,6 +5,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { cleanProfile, timelineOf, billingCsv, billingLine, daysToRenewal, limitsNote } from '../src/platform/clientRecord.js';
+import { cleanMail, senderFor, recordMatches, postmarkRecords, parseFrom } from '../src/platform/orgMail.js';
 
 /* ------------------------------------------------------------ the pure parts */
 
@@ -39,6 +40,26 @@ test('the billing log reads well and exports safely', () => {
   assert.match(csv, /"a, ""b"""/);
   assert.equal(limitsNote({}), 'Back to the plan’s limits');
   assert.equal(limitsNote({ limits: { users: 50 }, plugins: { ai: false } }), '2 own limits: users 50, ai off');
+});
+
+test('an org’s email goes out under its name, from its own domain only once verified', () => {
+  const platformFrom = 'Dashi <hello@dashiapp.ca>';
+  assert.deepEqual(parseFrom(platformFrom), { name: 'Dashi', address: 'hello@dashiapp.ca' });
+  assert.equal(senderFor({ platformFrom, orgName: 'Shore Club' }).from, '"Shore Club via Dashi" <hello@dashiapp.ca>');
+  const pending = { fromName: 'Shore "Club"\r\nBcc: x', replyTo: 'office@shore.example', mode: 'own', domain: 'shore.example', local: 'news', status: 'pending' };
+  const s1 = senderFor({ platformFrom, settings: pending, orgName: 'Shore Club' });
+  assert.equal(s1.from, '"Shore Club Bcc: x via Dashi" <hello@dashiapp.ca>', 'no header injection, and not their domain yet');
+  assert.equal(s1.replyTo, 'office@shore.example');
+  assert.equal(senderFor({ platformFrom, settings: { ...pending, fromName: 'Shore Club', status: 'verified' } }).from, '"Shore Club" <news@shore.example>');
+  const clean = cleanMail({ mode: 'own', domain: 'https://Shore.Example/', replyTo: 'nope', records: [{ type: 'cname', name: 'PM-Bounces.shore.example.', value: 'pm.mtasv.net' }, { name: '' }] });
+  assert.equal(clean.domain, 'shore.example');
+  assert.equal(clean.replyTo, '');
+  assert.deepEqual(clean.records, [{ type: 'CNAME', name: 'pm-bounces.shore.example', value: 'pm.mtasv.net', why: '' }]);
+  assert.equal(cleanMail({ mode: 'own', domain: 'not a domain' }).mode, 'dashi');
+  assert.ok(recordMatches({ value: 'k=rsa; p=ABC' }, ['k=rsa;p=ABC']));
+  assert.ok(recordMatches({ value: 'pm.mtasv.net' }, ['pm.mtasv.net.']));
+  assert.ok(!recordMatches({ value: 'pm.mtasv.net' }, ['elsewhere.net']));
+  assert.equal(postmarkRecords({ DKIMPendingHost: '2024pm._domainkey.shore.example', DKIMPendingTextValue: 'k=rsa;p=X', ReturnPathDomain: 'pm-bounces.shore.example', ReturnPathDomainCNAMEValue: 'pm.mtasv.net' }).length, 2);
 });
 
 /* ------------------------------------------------------------- the server */
@@ -103,7 +124,22 @@ test('the platform admin keeps a client record and a billing log; nobody else se
 
   assert.equal((await call('localhost', 'DELETE', `/api/admin/orgs/${id}/notes/${note.json.id}`, { cookie: admin })).status, 200);
 
+  // Email and domains for the client.
+  const { outbox } = await import('../server/mail.js');
+  const mail = await call('localhost', 'PUT', `/api/admin/orgs/${id}/mail`, { cookie: admin, body: { fromName: 'Shore Club', replyTo: 'office@shoreclub.example', mode: 'own', domain: 'shoreclub.example', records: [{ type: 'TXT', name: 'x._domainkey.shoreclub.example', value: 'k=rsa;p=X' }] } });
+  assert.equal(mail.json.settings.status, 'pending');
+  assert.match(mail.json.sender.from, /^"Shore Club via Dashi" </, 'its own domain waits for verification');
+  const sent = await call('localhost', 'POST', `/api/admin/orgs/${id}/mail/test`, { cookie: admin });
+  assert.equal(sent.status, 200);
+  assert.equal(outbox.at(-1).replyTo, 'office@shoreclub.example');
+  assert.equal((await call('localhost', 'POST', `/api/admin/orgs/${id}/mail/setup`, { cookie: admin })).status, 400, 'no Postmark account token here');
+  const dom = await call('localhost', 'POST', `/api/admin/orgs/${id}/domains`, { cookie: admin, body: { host: 'www.shoreclub.example' } });
+  assert.equal(dom.status, 201, dom.json?.error);
+  assert.equal((await call('localhost', 'GET', `/api/admin/orgs/${id}/domains`, { cookie: admin })).json.domains.length, 1);
+  assert.equal((await call('localhost', 'DELETE', '/api/admin/domains/www.shoreclub.example', { cookie: admin })).status, 200);
+
   const lead = await signIn('lead@shoreclub.example', 'shoreclub.localhost');
+  assert.equal((await call('shoreclub.localhost', 'GET', `/api/admin/orgs/${id}/mail`, { cookie: lead })).status, 403);
   assert.equal((await call('shoreclub.localhost', 'GET', `/api/admin/orgs/${id}/record`, { cookie: lead })).status, 403);
   assert.equal((await call('shoreclub.localhost', 'GET', '/api/admin/billing-log', { cookie: lead })).status, 403);
 });

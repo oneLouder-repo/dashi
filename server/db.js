@@ -22,6 +22,7 @@ import { NETWORK_SCHEMA } from './network.js';
 import { CONVENE_SCHEMA } from './convene.js';
 import { LYCEUM_SCHEMA } from './lyceum.js';
 import { CLIENTS_SCHEMA } from './clients.js';
+import { ORG_MAIL_SCHEMA } from './orgMail.js';
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync, chmodSync } from 'node:fs';
 import { join } from 'node:path';
@@ -128,6 +129,8 @@ const SCHEMA = [
   ...LYCEUM_SCHEMA,
   // 0.6: the platform admin's client records and billing log (server/clients.js).
   ...CLIENTS_SCHEMA,
+  // 0.6: each org's sender name, reply-to and own sending domain (server/orgMail.js).
+  ...ORG_MAIL_SCHEMA,
 ];
 
 export function openDb(dataDir) {

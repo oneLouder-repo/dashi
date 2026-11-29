@@ -43,6 +43,7 @@ import { conveneRoutes } from './convene.js';
 import { lyceumRoutes } from './lyceum.js';
 import { clientRoutes, logBilling } from './clients.js';
 import { limitsNote } from '../src/platform/clientRecord.js';
+import { orgMailRoutes } from './orgMail.js';
 import { blankHub, buildFederation, checkLevels, federationSummary, isHubDoc, parseOffices } from '../src/platform/federation.js';
 import { networksOf } from '../src/platform/orgGroups.js';
 import { textFor as socialText } from '../src/platform/social.js';
@@ -443,6 +444,7 @@ export function createApp(db, options = {}) {
       usage: { ...usageOf(readDocs(o.id)), storageMb: Math.round(storageUsed(o.id) / 1048576) }, domains: q('SELECT host, status FROM domains WHERE org_id = ?').all(o.id) };
   }
   const clients = clientRoutes({ q, now, newId, orgById, orgPlan, readDocs, storageUsed: (id) => storageUsed(id), summary: (o) => orgSummary(o) });
+  const orgMail = orgMailRoutes({ q, now, orgById, sendMail, letter, resolver: options.resolver });
   const billingLog = (entry) => { try { logBilling(q, now, entry); } catch (err) { console.error('Billing log:', err.message); } };
   const lyceum = lyceumRoutes({ q, now, newId, orgById, readDoc, bump: (key, max) => bump(key, max), audit, mayShare: (a) => modeOf(a, 'teach') === 'write' });
   let sweeping = false;
@@ -467,7 +469,7 @@ export function createApp(db, options = {}) {
   function invite(user, org, by) {
     const link = passwordLink(user, 'invite', hostOf(org));
     return sendTemplate('invite', user.email, { name: user.name, org: org.name, by: by?.name || 'Your organisation’s admin' }, {
-      link, footer: `You can also sign in at ${urlFor(hostOf(org), '/login.html')}${config.providers.google ? ' with Google, if your Google account uses this email' : ''}.`,
+      link, org, footer: `You can also sign in at ${urlFor(hostOf(org), '/login.html')}${config.providers.google ? ' with Google, if your Google account uses this email' : ''}.`,
     });
   }
 
@@ -482,10 +484,12 @@ export function createApp(db, options = {}) {
     paymentFailed: { label: 'A payment didn’t go through', subject: 'Your Dashi payment didn’t go through', lines: 'We couldn’t take the payment of ${amount} for {org}’s Dashi plan.\nPlease update the card on file. We’ll try again over the next few days; your plan carries on meanwhile.', button: 'Update payment' },
   };
   const templateOf = (kind) => ({ ...MAIL_TEMPLATES[kind], ...(platformDocOf('mail')?.templates?.[kind] ?? {}) });
-  function sendTemplate(kind, to, vars = {}, { link = null, footer } = {}) {
+  function sendTemplate(kind, to, vars = {}, { link = null, footer, org = null } = {}) {
     const t = templateOf(kind);
     const fill = (s) => String(s ?? '').replace(/\{(\w+)\}/g, (m, k) => vars[k] ?? m);
-    return sendMail({ to, subject: fill(t.subject), ...letter({
+    // Mail about one organisation goes out under its name (and its own domain, once verified).
+    const sender = org ? orgMail.senderOf(org) : {};
+    return sendMail({ to, subject: fill(t.subject), from: sender.from, replyTo: sender.replyTo, ...letter({
       greeting: `Hi ${vars.name || ''},`.replace(' ,', ','),
       lines: fill(t.lines).split('\n').map((l) => l.trim()).filter(Boolean),
       link, linkLabel: fill(t.button), footer,
@@ -1153,6 +1157,7 @@ export function createApp(db, options = {}) {
       needSuper();
       // On a live server, platform admins switch on two-step sign-in before anything else.
       if (config.adminTwoStep && !a.user.totp_on && !['/api/admin/health'].includes(path)) throw new HttpError(403, 'Switch on two-step sign-in first: Platform admin → Security.');
+      if (/^\/api\/admin\/orgs\/[\w-]+\/mail(\/|$)/.test(path) && (await orgMail.handle(req, res, a, path)) !== false) return;
       if ((/^\/api\/admin\/orgs\/[\w-]+\/(record|profile|notes)(\/|$)/.test(path) || path === '/api/admin/billing-log') && (await clients.handle(req, res, a, path, url)) !== false) return;
       if (path === '/api/admin/orgs' && method === 'GET') {
         const all = q('SELECT o.*, (SELECT COUNT(*) FROM memberships m WHERE m.org_id = o.id) AS members FROM orgs o ORDER BY o.name').all();
@@ -1268,7 +1273,7 @@ export function createApp(db, options = {}) {
         const why = slugProblem(slug, url.searchParams.get('org'));
         return json(res, 200, { slug, ok: !why, why, host: slug && !why ? orgHost(slug) : null });
       }
-      if (path.startsWith('/api/admin/domains') && (await domains.admin(req, res, path)) !== false) return;
+      if ((path.startsWith('/api/admin/domains') || /^\/api\/admin\/orgs\/[\w-]+\/domains$/.test(path)) && (await domains.admin(req, res, path)) !== false) return;
       if (path === '/api/admin/site' && method === 'PUT') {
         const body = await readJson(req, 200_000);
         if (!body || typeof body !== 'object') throw new HttpError(400, 'Not the site’s words');
