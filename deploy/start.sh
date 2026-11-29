@@ -11,7 +11,9 @@ AS_NODE="setpriv --reuid=node --regid=node --init-groups"
 APP="node --disable-warning=ExperimentalWarning server.js"
 
 if [ -n "$BUCKET_NAME" ] && command -v litestream >/dev/null 2>&1; then
-  $AS_NODE litestream restore -config /app/deploy/litestream.yml -if-db-not-exists -if-replica-exists /data/toolbox.db
+  # A failed restore (bucket unreachable) must not keep Dashi down: say so and carry on.
+  $AS_NODE litestream restore -config /app/deploy/litestream.yml -if-db-not-exists -if-replica-exists /data/toolbox.db \
+    || echo "litestream: restore failed, starting without it (see the error above)" >&2
   exec $AS_NODE litestream replicate -config /app/deploy/litestream.yml -exec "$APP"
 fi
 exec $AS_NODE $APP
