@@ -10,7 +10,9 @@
 let counter = 0;
 export function uid(prefix) {
   counter = (counter + 1) % 1e6;
-  return `${prefix}_${Date.now().toString(36)}${counter.toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  // crypto.getRandomValues works in every page (secure or not) and in Node.
+  const tail = globalThis.crypto.getRandomValues(new Uint32Array(1))[0].toString(36).slice(0, 4);
+  return `${prefix}_${Date.now().toString(36)}${counter.toString(36)}${tail}`;
 }
 
 export function createMap({ name = 'Untitled map', lensId = 'micro-meso-macro' } = {}) {

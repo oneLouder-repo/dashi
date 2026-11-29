@@ -4,6 +4,7 @@ import { toast } from '../ui/Shell.js';
 import { EmptyState } from '../ui/EmptyState.js';
 import { loadD3 } from '../ui/Sunburst.js';
 import { linkTo } from '../plugins.js';
+import { callStatusById } from './academic.js';
 import { AUDIENCES, OUTPUTS, outputById, audienceLabel, LEVELS, PRACTICE, DELIVERABLE_STATUS, SIGNALS, stageById, mid, migrateDeliverable, migratePractice } from './model.js';
 import {
   windowOf, fracOf, timeline, portfolio, DELIVERABLE_STATES, matrix, rhythm, constellation, uptakeReport, PATHWAY, pathwayOf, storiesOf, reachOf, rollup, rollupMarkdown, LANES,
@@ -514,7 +515,8 @@ export function RollupPage(ctx, arg) {
       h('label', { class: 'mb-row mb-tight' }, h('span', { class: 'mb-note' }, 'Quarter'), h('select', { class: 'select select-xs', onchange: (e) => { location.hash = `#rollup/${e.target.value}`; } }, w.quarters.map((q) => h('option', { value: q.key, selected: q.key === key }, `${q.label} · ${q.span}${q.start > ctx.today ? ' (ahead)' : ''}`)))),
       h('div', { class: 'mb-row mb-push' },
         h('button', { class: 'btn btn-xs', onclick: () => navigator.clipboard?.writeText(md).then(() => toast('Copied as Markdown'), () => toast('Couldn’t copy')) }, icon('copy', 13), 'Copy as Markdown'),
-        h('button', { class: 'btn btn-xs btn-primary', onclick: download }, icon('download', 13), 'Download .md'))),
+        h('button', { class: 'btn btn-xs', onclick: download }, icon('download', 13), 'Download .md'),
+        linkTo('plandoc') && h('a', { class: 'btn btn-xs btn-primary', href: linkTo('plandoc', `#knowledge:${key}`), title: 'A designed funder pack in the Plan designer, made from this quarter. Held and internal knowledge is left out.' }, icon('brush', 13), 'Make a funder pack'))),
     h('article', { class: 'mb-panel mb-rollup' },
       h('header', {}, h('p', { class: 'mb-kind' }, 'Funder pack'), h('h2', {}, `Knowledge mobilization: ${r.quarter.label}`), h('p', { class: 'mb-note' }, `${ctx.org.name} · ${r.quarter.span}`)),
       h('div', { class: 'mb-roll-stats' }, [[r.shared.length, 'outputs shared'], [r.audiences.length, 'audiences'], [r.heard.length, 'things came back'], [r.changed.length, 'signs of change'], [r.proposals.length, 'plan proposals']].map(([v, l]) => h('div', {}, h('strong', {}, String(v)), h('span', {}, String(l))))),
@@ -523,5 +525,6 @@ export function RollupPage(ctx, arg) {
       sec('What changed', r.changed.map((x) => h('li', {}, h('strong', {}, `${LEVELS.find((l) => l.id === x.level)?.label}: `), x.uptake.text)), 'No behaviour or results signals this quarter.'),
       sec('What the plan learned', [...r.proposals.map((p) => h('li', { class: 'mb-plan-change' }, p.review.planChange, h('span', { class: 'mb-note' }, ` · from ${p.object.title}`))), ...r.reviews.filter((x) => x.review.loop !== 'double').map((p) => h('li', {}, `Review of ${p.object.title}: ${p.review.change}`))], 'No reviews this quarter.'),
       sec('Deliverables', [...r.done.map((d) => h('li', {}, icon('check', 13), ` Done: ${d.title}${d.size === 'major' ? ' (major)' : ''}`)), ...r.upcoming.map((d) => h('li', {}, icon('clock', 13), ` Due ${ctx.when(d.due)}: ${d.title}${d.size === 'major' ? ' (major)' : ''}${ctx.staffName(d.ownerId) ? `, ${ctx.staffName(d.ownerId)}` : ''}`))], `None done this quarter or due in ${r.next.label}.`),
-      h('p', { class: 'mb-note' }, 'Anything marked “Example” is illustrative. The Markdown pastes into the Plan designer’s funder report track or an email.')));
+      r.calls.length > 0 && sec('Academic stream', r.calls.map((c) => h('li', {}, h('a', { href: `#call/${c.id}` }, c.title), h('span', { class: 'mb-note' }, ` · ${callStatusById[c.status]?.label ?? c.status}${c.host ? ` · ${c.host}` : ''}`))), ''),
+      h('p', { class: 'mb-note' }, 'Anything marked “Example” is illustrative. The Markdown pastes into an email; the Plan designer makes it a designed funder pack, leaving out held and internal knowledge.')));
 }

@@ -11,7 +11,8 @@ import { createApp, hashPassword, newId } from './app.js';
 import { exampleDocs } from '../src/platform/seeds.js';
 import { MOCK_ORGS, mockDocs, mockFiles } from '../src/platform/mockOrgs.js';
 import { seedPlanDocs } from '../src/platform/plandocs.js';
-import { CLIENT_ORGS, CLIENT_RESET, CLIENT_TOPUPS, CLIENT_LINKS } from '../src/platform/clients/index.js';
+import { CLIENT_ORGS, CLIENT_RESET, CLIENT_TOPUPS, CLIENT_LINKS, CLIENT_CONVENE } from '../src/platform/clients/index.js';
+import { seedRegistration, seedPost } from './convene.js';
 import { linkOrgs } from './network.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -119,6 +120,19 @@ async function seedClientPlatform(db, app) {
   const q = (sql) => db.prepare(sql);
   for (const [hub, member] of CLIENT_LINKS) {
     if ((fresh.has(hub) || fresh.has(member)) && q('SELECT 1 FROM orgs WHERE id = ?').get(hub) && q('SELECT 1 FROM orgs WHERE id = ?').get(member)) linkOrgs(q, () => new Date().toISOString(), newId, hub, member);
+  }
+  // Convene sign-ups and posts for the seeded events, once, when the host is new; people are found by their staff email.
+  const doc = (orgId, name) => JSON.parse(q('SELECT json FROM docs WHERE org_id = ? AND name = ?').get(orgId, name)?.json ?? 'null');
+  for (const s of CLIENT_CONVENE) {
+    if (!fresh.has(s.hostOrgId)) continue;
+    const who = (r) => {
+      if (r.guest) return { userId: null, homeOrgId: null, name: r.guest.name, email: r.guest.email, role: 'guest' };
+      const st = doc(r.orgId, 'org')?.staff?.[r.staffId];
+      const user = st?.email ? q('SELECT id FROM users WHERE email = ?').get(st.email.toLowerCase()) : null;
+      return st ? { userId: user?.id ?? null, homeOrgId: r.orgId, name: st.name, email: st.email ?? '', role: r.orgId === s.hostOrgId ? 'host' : 'learner' } : null;
+    };
+    for (const r of s.regs) { const p = who(r); if (p) seedRegistration(q, newId, () => r.at, { hostOrgId: s.hostOrgId, eventId: s.eventId, ...p, at: r.at }); }
+    for (const r of s.posts) { const p = who(r); if (p) seedPost(q, newId, { hostOrgId: s.hostOrgId, eventId: s.eventId, userId: p.userId, homeOrgId: p.homeOrgId, name: p.name, body: r.body, at: r.at }); }
   }
   added.push(...resetClientDocs(db, app));
   added.push(...topUpClientDocs(db, app));

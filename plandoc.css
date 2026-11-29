@@ -621,3 +621,16 @@ html.pv-open { overflow: hidden; }
 .pd-empty-looks { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 18px 0 4px; padding: 0; }
 .pd-empty-looks li { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .pd-empty-looks .pd-template-thumb { --accent: var(--color-primary, #7b2fe8); }
+
+/* Knowledge pages: Mobilize's funder pack for a quarter (alpha 0.5). */
+.pd-kmb-when { margin: -4px 0 10px; }
+.pd-kmb-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 14px 0 18px; }
+.pd-kmb-stat { border-top: 4px solid var(--hue); padding-top: 8px; display: grid; gap: 2px; }
+.pd-kmb-stat b { font-family: var(--pd-head, inherit); font-size: 30px; line-height: 1; color: var(--pd-ink); }
+.pd-kmb-stat span { font-size: 11.5px; opacity: 0.75; }
+.pd-kmb-cols { columns: 2; column-gap: 26px; }
+.pd-kmb-cols.one { columns: 1; }
+.pd-kmb-sec { break-inside: avoid; margin: 0 0 14px; }
+.pd-kmb-sec h3 { margin: 0 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--hue, var(--pd-c0)); }
+.pd-kmb-sec ul { margin: 0; padding-left: 16px; display: grid; gap: 4px; font-size: 11.5px; line-height: 1.4; }
+.pd-kmb-note { margin-top: 10px; padding: 6px 10px; border: 1px dashed currentColor; border-radius: 4px; opacity: 0.8; }

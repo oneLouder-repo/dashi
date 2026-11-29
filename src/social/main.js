@@ -21,6 +21,7 @@ import {
   NETWORKS, networkById, POST_KINDS, kindById, STATUSES,
   textFor, problemsFor, mockPush, statsFor, totalStats, duePosts,
 } from '../platform/social.js';
+import { KIT_FIELDS, kitPostsOf, fillLocal, missingLocal, kitWhen, addKit, kitState } from '../platform/campaignKit.js';
 
 /**
  * The Social Media Integrator (alpha 0.3, experimental), inside the Public
@@ -176,6 +177,27 @@ const isLive = (nw) => !!live.accounts[nw] && !!doc().channels[nw]?.live;
 for (const p of Object.values(doc().posts)) if (!p.media && p.source) p.media = draftFrom(p.kind, p.source.id).media ?? null;
 loadLive().then(() => { for (const p of duePosts(doc())) push(p, { quiet: true }); if (route().view === 'channels') render(); });
 
+/*
+ * Campaign kits (alpha 0.6 Networks): a branch of a federation sees the timed
+ * campaigns its hub sent down (GET /api/network/federation) and adds them to
+ * its queue as drafts, with its own name, town and contact filled in.
+ */
+const fed = { hub: null, kits: [], unit: null, waiting: 0 };
+async function loadFederation() {
+  if (!isHosted() || !plugins.has('hub')) return;
+  try {
+    const r = await api('GET', '/api/network/federation');
+    if (r.role !== 'branch') return;
+    fed.hub = r.hub;
+    fed.unit = r.federation.units[r.federation.unitId] ?? null;
+    fed.kits = Object.values(r.federation.published).filter((i) => i.kind === 'campaign').sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    fed.waiting = fed.kits.filter((k) => kitState(doc(), k) !== 'current').length;
+    render();
+  } catch { /* not in a federation, or no server */ }
+}
+loadFederation();
+const kitLocal = () => ({ office: fed.unit?.name ?? org.name, town: (fed.unit?.city ?? org.contact?.address ?? '').split(',')[0].trim(), contact: org.contact?.email ?? '', ...(doc().settings.kitLocal ?? {}) });
+
 const count = (status) => Object.values(doc().posts).filter((p) => p.status === status).length;
 function drawSide(view) {
   const connected = Object.values(doc().channels).filter((c) => c.connected);
@@ -187,7 +209,8 @@ function drawSide(view) {
       { label: 'Posted', sub: `${count('posted')} posts, with their numbers`, icon: 'share', href: '#posted', on: view === 'posted' },
       { label: 'Channels', sub: connected.length ? connected.map((c) => networkById[c.network]?.label).join(', ') : 'Connect your networks', icon: 'plug', href: '#channels', on: view === 'channels' },
       { label: 'Insights', sub: 'Reach and what worked', icon: 'chart', href: '#insights', on: view === 'insights' },
-    ] },
+      fed.kits.length > 0 && { label: 'Campaign kits', sub: fed.waiting ? `${fed.waiting} from ${fed.hub?.name ?? 'your hub'}` : `From ${fed.hub?.name ?? 'your hub'}`, icon: 'flag', href: '#kits', on: view === 'kits' },
+    ].filter(Boolean) },
     { title: 'Start from', items: [
       { label: 'An episode', sub: `${episodes.length} published`, icon: 'mic', href: '#compose/new/episode' },
       { label: 'A blog post', sub: `${articles.filter((p) => p.kind === 'article').length} articles`, icon: 'news', href: '#compose/new/article' },
@@ -221,8 +244,9 @@ function render() {
   else if (r.view === 'posted') page = Posted();
   else if (r.view === 'channels') page = Channels();
   else if (r.view === 'insights') page = Insights();
+  else if (r.view === 'kits') page = Kits();
   else page = Compose(r);
-  main.replaceChildren(header(r.view === 'compose' || !r.view ? 'compose' : r.view), h('div', { class: 'so-body' }, page));
+  main.replaceChildren(header(r.view === 'compose' || !r.view ? 'compose' : r.view === 'kits' ? 'queue' : r.view), h('div', { class: 'so-body' }, page));
 }
 
 /* ----------------------------------------------------------- pieces */
@@ -305,8 +329,11 @@ function Compose(r) {
   editing = post;
   let tab = 'all';
   const wrap = h('div', { class: 'so-compose' });
+  const kitText = post.kit ? post.text : null;
   const save = (status, patch = {}) => {
     Object.assign(post, patch, { status });
+    // A kit post the branch has reworded is its own now: a newer kit won't overwrite it.
+    if (post.kit && post.text !== kitText) post.kit = { ...post.kit, edited: true };
     editing = null;
     if (doc().posts[post.id]) store.apply(col.update('posts', post.id, post));
     else store.apply(col.add('posts', post));
@@ -416,7 +443,7 @@ function Row(p) {
     p.media ? h('img', { class: 'so-thumb', src: p.media.src, alt: '' }) : h('span', { class: 'so-thumb so-thumb-ico' }, icon(k.icon, 18)),
     h('div', { class: 'so-row-text' },
       h('a', { href: `#compose/${p.id}` }, h('strong', {}, p.title || k.label)),
-      h('small', { class: 'muted' }, [k.label, p.status === 'scheduled' ? `goes out ${when(p.scheduledAt)}` : p.status === 'posted' ? `posted ${when(p.postedAt)}` : p.status === 'failed' ? 'needs a look' : 'draft', p.campaign].filter(Boolean).join(' · '))),
+      h('small', { class: 'muted' }, [k.label, p.status === 'scheduled' ? `goes out ${when(p.scheduledAt)}` : p.status === 'posted' ? `posted ${when(p.postedAt)}` : p.status === 'failed' ? 'needs a look' : p.kit && p.scheduledAt ? `draft, planned for ${when(p.scheduledAt)}` : 'draft', p.campaign, p.kit && (p.kit.edited ? 'from a kit, reworded' : 'from a campaign kit')].filter(Boolean).join(' · '))),
     h('span', { class: 'so-row-nets' }, p.networks.map((nw) => chip(nw, { small: true, on: !!p.results?.[nw] || p.status !== 'posted' }))),
     p.status === 'posted' ? RowStats(p, t) : h('span'),
     h('span', { class: 'so-row-tools' },
@@ -567,6 +594,43 @@ function Channels() {
     h('section', { class: 'so-settings' }, h('h3', {}, 'On every post'),
       h('label', { class: 'so-field' }, h('span', {}, 'Hashtags, separated by commas'), h('input', { class: 'input input-sm w-full', value: settings.hashtags.join(', '), disabled: !canEdit, onchange: (e) => store.apply(col.set('settings', { ...settings, hashtags: e.target.value.split(',').map((x) => x.trim().replace(/^#/, '')).filter(Boolean) })) })),
       h('label', { class: 'so-field' }, h('span', {}, 'Sign-off'), h('input', { class: 'input input-sm w-full', value: settings.signoff, placeholder: 'e.g. Give local: kestrelbay.example/give', disabled: !canEdit, onchange: (e) => store.apply(col.set('settings', { ...settings, signoff: e.target.value })) }))));
+}
+
+function Kits() {
+  setCrumbs([]);
+  const local = kitLocal();
+  const settings = doc().settings;
+  const STATE = { new: ['New', 'so-kit-new'], behind: ['Newer version', 'so-kit-behind'], current: ['In your queue', 'so-kit-current'] };
+  const field = (f) => h('label', { class: 'so-field' }, h('span', {}, f.label),
+    h('input', { class: 'input input-sm w-full', value: local[f.id] ?? '', placeholder: f.example, disabled: !canEdit,
+      onchange: (e) => store.apply(col.set('settings', { ...settings, kitLocal: { ...(settings.kitLocal ?? {}), [f.id]: e.target.value.trim() } })) }));
+  const take = (item) => {
+    const connected = Object.values(doc().channels).filter((c) => c.connected).map((c) => c.network);
+    const out = addKit(doc(), item, kitLocal(), { networks: connected, by: me?.id ?? null, uid });
+    for (const p of Object.values(out.posts)) store.apply(doc().posts[p.id] ? col.update('posts', p.id, p) : col.add('posts', p));
+    fed.waiting = fed.kits.filter((k) => kitState(doc(), k) !== 'current').length;
+    toast([out.added && `${out.added} added`, out.updated && `${out.updated} brought up to version ${item.version}`, out.kept && `${out.kept} you changed kept as they are`].filter(Boolean).join(' · ') || 'Nothing to add');
+    location.hash = '#queue';
+  };
+  return h('div', { class: 'so-kits' },
+    h('p', { class: 'so-note' }, icon('flag', 16), `Campaigns ${fed.hub?.name ?? 'your hub'} sent down. Adding one puts its posts in your queue as drafts, at the hub’s times, with your details filled in. Change anything before you schedule it; a post you reword is yours and a newer version won’t overwrite it.`),
+    h('section', { class: 'so-panel' }, h('h3', {}, 'Your details'), h('div', { class: 'so-kit-fields' }, KIT_FIELDS.map(field))),
+    fed.kits.map((item) => {
+      const state = kitState(doc(), item);
+      const posts = kitPostsOf(item.payload);
+      const w = item.payload?.window;
+      return h('section', { class: `so-panel so-kit so-kit-${state}` },
+        h('header', { class: 'so-kit-head' },
+          h('div', {}, h('h3', {}, item.title), h('small', { class: 'muted' }, [w?.[0] && `${w[0]} to ${w[1]}`, `${posts.length} posts`, `version ${item.version}`].filter(Boolean).join(' · '))),
+          h('span', { class: `so-kit-state ${STATE[state][1]}` }, STATE[state][0]),
+          canEdit && state !== 'current' && h('button', { class: 'btn btn-sm btn-primary', onclick: () => take(item) }, icon('plus', 14), state === 'new' ? 'Add to my queue' : `Bring up to version ${item.version}`),
+          state === 'current' && h('a', { class: 'btn btn-sm btn-ghost', href: '#queue' }, 'Open the queue')),
+        h('ol', { class: 'so-kit-posts' }, posts.map((kp) => {
+          const text = fillLocal(kp.text, local);
+          const gaps = missingLocal(text);
+          return h('li', {}, h('small', { class: 'muted' }, when(kitWhen(item.payload, kp))), h('p', {}, text), gaps.length > 0 && h('small', { class: 'so-kit-gap' }, icon('warn', 12), `Fill in your ${gaps.join(' and ')} above`));
+        })));
+    }));
 }
 
 function Insights() {

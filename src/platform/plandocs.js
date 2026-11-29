@@ -30,7 +30,8 @@ import { measureFacts, seriesOf } from './data.js';
  *   createdAt, updatedAt
  * }
  * Image { kind: 'art' | 'url', art?, url?, credit?, license?, source?, photoId? }
- * Area  { id, kind: 'text' | 'image' | 'data' | 'story', style, measureIds?, stories? }
+ * Area  { id, kind: 'text' | 'image' | 'data' | 'story' | 'knowledge', style, measureIds?, stories?, quarter?, pack? }
+ *       A knowledge page keeps a copy of Mobilize's funder pack for its quarter (mobilize/reports.js fundersPack).
  *       Its words are text keys 'area:<id>:<field>', its pictures image slots 'area:<id>:<n>'.
  *
  * Publishing (alpha 0.3) freezes the design and the plan together as a
@@ -129,6 +130,8 @@ export const AREA_KINDS = [
   { id: 'image', label: 'Picture', icon: 'image', blurb: 'A photo or two, with a caption', styles: [{ id: 'full', label: 'Full page' }, { id: 'caption', label: 'With words' }, { id: 'pair', label: 'Two photos' }] },
   { id: 'data', label: 'Data', icon: 'chart', blurb: 'Measures from the plan, as big numbers or bars', styles: [{ id: 'big', label: 'Big numbers' }, { id: 'bars', label: 'Bars' }] },
   { id: 'story', label: 'Story', icon: 'story', blurb: 'Story cards from Assets: a title, a few words and a picture', styles: [{ id: 'cards', label: 'Cards' }, { id: 'feature', label: 'Feature' }] },
+  // Mobilize's quarterly roll-up as a page (alpha 0.5): it fills itself, and refreshes on request. Needs Mobilize.
+  { id: 'knowledge', label: 'Knowledge', icon: 'lightbulb', blurb: 'A quarter of knowledge mobilization from Mobilize: what went out, what came back, what changed', styles: [{ id: 'report', label: 'Full report' }, { id: 'summary', label: 'Summary' }], needs: 'mobilize' },
 ];
 export const areaKindById = Object.fromEntries(AREA_KINDS.map((k) => [k.id, k]));
 export const MAX_AREA_STORIES = 3;
@@ -140,6 +143,7 @@ const AREA_WORDS = {
   image: { title: 'A picture of our work', caption: 'Say what we see here, and who is in it (with their permission).' },
   data: { kicker: 'Our numbers', title: 'How we are doing', intro: 'A few of the measures we report on.' },
   story: { kicker: 'Stories', title: 'Stories from the community', intro: '' },
+  knowledge: { kicker: 'Knowledge mobilization', title: 'What we shared, and what came back', intro: '' },
 };
 export const areaTextKeys = (kind) => Object.keys(AREA_WORDS[kind] ?? {});
 
@@ -152,6 +156,7 @@ export function newArea(kind, { style, measureIds, stories } = {}) {
   const area = { id: uid('area'), kind: k.id, style: style ?? k.styles[0].id };
   if (k.id === 'data') area.measureIds = measureIds ?? [];
   if (k.id === 'story') area.stories = stories ?? [];
+  if (k.id === 'knowledge') { area.quarter = null; area.pack = null; }
   const text = {};
   for (const [f, v] of Object.entries(AREA_WORDS[k.id])) if (v) text[`area:${area.id}:${f}`] = v;
   return { area, text };
@@ -187,6 +192,7 @@ export const STARTERS = [
   { id: 'annual', kicker: 'Annual report', label: 'Annual report', blurb: 'A letter, stories, pictures and the year in numbers', template: 'magazine', cover: 'full', photo: 'john-lee-omne', show: ['cover', 'letter', 'numbers', 'closing'], areas: [['story', 'feature', 'numbers'], ['image', 'caption', 'numbers'], ['data', 'bars', 'closing']] },
   { id: 'funder', kicker: 'Funder brief', label: 'Funder brief', blurb: 'Foundations, objectives and measures, compact', template: 'brief', cover: 'stripe', show: ['cover', 'foundations', 'objectives', 'numbers', 'closing'], areas: [['data', 'big', 'closing']] },
   { id: 'community', kicker: 'Community update', label: 'Community update', blurb: 'Stories and photos first, the plan in brief', template: 'nature', cover: 'frame', photo: 'nicole-gaffney-j9vx', show: ['cover', 'glance', 'closing'], areas: [['story', 'cards', 'glance'], ['image', 'pair', 'glance'], ['text', 'quote', 'closing']] },
+  { id: 'knowledge', kicker: 'Knowledge mobilization', label: 'Knowledge report', blurb: 'A quarter for funders: what went out, what came back, what changed', template: 'brief', cover: 'stripe', show: ['cover', 'numbers', 'closing'], areas: [['knowledge', 'report', 'numbers']], needs: 'mobilize' },
   { id: 'board', kicker: 'Board pack', label: 'Board pack', blurb: 'Plain pages for directors: goals, measures, progress', template: 'minimal', cover: 'type', show: ['cover', 'glance', 'objectives', 'numbers'], areas: [['text', 'columns', 'glance']] },
 ];
 export const starterById = Object.fromEntries(STARTERS.map((s) => [s.id, s]));

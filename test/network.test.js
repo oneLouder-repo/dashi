@@ -53,7 +53,7 @@ test('only what is meant to travel leaves an org', () => {
 
   assert.equal(sharedFor('people', { org }), null, 'off until switched on');
   assert.equal(sharedFor('people', { org: { ...org, network: { share: { people: true } } } }).length, 1);
-  assert.deepEqual(shareOf({ network: { share: { library: ['a', 3], eco: 'yes' } } }), { people: false, eco: false, mobilize: false, library: ['a'] });
+  assert.deepEqual(shareOf({ network: { share: { library: ['a', 3], eco: 'yes' } } }), { people: false, eco: false, mobilize: false, measures: false, library: ['a'] });
 });
 
 /* ------------------------------------------------------------- the server */

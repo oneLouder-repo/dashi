@@ -6,6 +6,8 @@ import { descendants, rootOf, withoutDrafts } from '../platform/strategy.js';
 import { workplanProgress, PROGRESS_STATES, LIGHTS } from '../platform/strategyReports.js';
 import { objectiveHue } from '../ui/strategyLook.js';
 import { addDays, daysBetween, short, today, parse, monthStarts } from './dates.js';
+import { keyDates } from '../mobilize/academic.js';
+import { linkTo } from '../plugins.js';
 
 /**
  * The roadmap as a road: time runs left to right along a gently winding
@@ -14,6 +16,11 @@ import { addDays, daysBetween, short, today, parse, monthStarts } from './dates.
  * lights at the roadside, milestones are pennants, and each goal has a road
  * sign with one light per workplan where its work ends. A beacon marks
  * today; the road behind it is darker, the road travelled.
+ *
+ * Mobilize's key dates (major deliverables, call deadlines) stand below the
+ * road as yellow signs with black rims and black type. A sign key switches
+ * each kind of sign on and off, and a road book lists what is on the road,
+ * in order, beside it or under it.
  *
  *   RoadSvg(doc, planId, { compact: true })   a thumbnail: the landing page, a dashboard widget
  *   RoadmapRoad(ctx)                          the full roadmap page, which slides sideways
@@ -39,10 +46,15 @@ export function lightFor(doc, wp, now = today()) {
 }
 
 /** Everything on the road under a plan (or the whole framework). */
-export function roadModel(doc, planId, now = today()) {
+export function roadModel(doc, planId, now = today(), { objective = null } = {}) {
   const top = doc.nodes[planId] ?? rootOf(doc);
   if (!top) return null;
-  const all = [top, ...descendants(doc, top.id)];
+  let all = [top, ...descendants(doc, top.id)];
+  // One objective's road: its own work, and the plans it runs through.
+  if (objective && doc.nodes[objective]) {
+    const keep = new Set([objective, ...descendants(doc, objective).map((n) => n.id)]);
+    all = all.filter((n) => n === top || n.type === 'plan' || keep.has(n.id));
+  }
   const workplans = all.filter((n) => n.type === 'workplan' && n.start && n.end);
   const goals = all.filter((n) => n.type === 'goal');
   const dated = all.filter((n) => n.start && n.end);
@@ -62,8 +74,11 @@ export function roadModel(doc, planId, now = today()) {
     return { node: g, date: wps.map((w) => w.end).sort().at(-1), lights: wps.map((w) => posts.find((p) => p.node === w).light), hue: objectiveHue(doc, g) };
   }).filter(Boolean);
   // Objective signposts: green, like a freeway sign, numbered in plan order.
+  // Numbered in plan order, whichever objective is shown.
+  const order = [top, ...descendants(doc, top.id)].filter((n) => n.type === 'objective');
   const objectives = all.filter((n) => n.type === 'objective');
-  const objSigns = objectives.map((o, i) => {
+  const objSigns = objectives.map((o) => {
+    const i = order.indexOf(o);
     const wps = workplans.filter((wp) => descendants(doc, o.id).includes(wp));
     if (!wps.length) return null;
     return { node: o, n: i + 1, date: wps.map((w) => w.end).sort().at(-1), start: wps.map((w) => w.start).sort()[0], hue: objectiveHue(doc, o) };
@@ -80,21 +95,40 @@ let gradientN = 0;
  * `links: false` draws it without anchors (a public dashboard).
  * Returns { el, nowX, width, model, xOf }.
  */
-export function RoadSvg(doc, planId, { compact = false, dayPx = DAY_PX[zoom] ?? DAY_PX.quarter, onOpen = null, links = true, span = null } = {}) {
-  const m0 = roadModel(doc, planId);
+export function RoadSvg(doc, planId, { compact = false, dayPx = DAY_PX[zoom] ?? DAY_PX.quarter, onOpen = null, onKey = null, links = true, span = null, crop = null, layers = null, knowledge = [], objective = null } = {}) {
+  const m0 = roadModel(doc, planId, today(), { objective });
   if (!m0) return null;
-  // A span reaches the road out past its own dates (the Fit zoom looks a little past the end).
-  const m = span ? { ...m0, from: span.from < m0.from ? span.from : m0.from, to: span.to > m0.to ? span.to : m0.to } : m0;
+  // A span reaches the road out past its own dates (the Fit zoom looks a little past the end);
+  // a crop frames just that stretch (the thumbnail centres the plan we are in).
+  const m = crop ? { ...m0, from: crop.from, to: crop.to } : span ? { ...m0, from: span.from < m0.from ? span.from : m0.from, to: span.to > m0.to ? span.to : m0.to } : m0;
+  /** Is a kind of sign switched on in the sign key? (No key: everything is.) */
+  const on = (k) => !layers || layers[k] !== false;
   const days = daysBetween(m.from, m.to);
   const runW = compact ? 640 : Math.max(900, Math.round(days * dayPx));
   const W = compact ? runW : runW + 220; // room past the last date for signs
+  const xOf = (d) => (daysBetween(m.from, d) / days) * runW;
+  // Mobilize's key dates on this stretch of road: yellow signs on up to two rows.
+  const keys = on('knowledge') ? knowledge.filter((k) => k.date >= m.from && k.date <= m.to) : [];
+  const KS = { w: 178, h: 38, gap: 8 };
+  const keyRows = [[], []];
+  const keyPlaced = compact ? [] : keys.map((k) => {
+    const x0 = xOf(k.date);
+    let x = x0 - 12, tier = -1;
+    for (let tries = 0; tries < 30 && tier < 0; tries++) {
+      tier = keyRows.findIndex((row) => row.every(([a, b]) => x + KS.w + 6 < a || x - 6 > b));
+      if (tier < 0) x += KS.w / 3;
+    }
+    if (tier < 0) tier = 1;
+    keyRows[tier].push([x, x + KS.w]);
+    return { k, x0, x, tier };
+  });
+  const keyTiers = keyPlaced.length ? Math.max(...keyPlaced.map((p) => p.tier)) + 1 : 0;
   // Shorter than it was (PR 10): lights above the road, then a row of green
-  // objective signposts and a row of white goal signs below it.
+  // objective signposts and a row of white goal signs below it, then the yellow signs.
   // Alpha 0.3: a clear band across the top holds the Today chip and the
   // finish-line signposts, so neither lands on a traffic light.
-  const H = compact ? 150 : 398;
-  const mid = compact ? 88 : 214;
-  const xOf = (d) => (daysBetween(m.from, d) / days) * runW;
+  const H = compact ? 168 : 398 + (keyTiers ? 8 + keyTiers * (KS.h + KS.gap) : 0);
+  const mid = compact ? 96 : 214;
   const amp = compact ? 10 : 22;
   const period = compact ? 320 : 760;
   const yOf = (x) => mid + Math.sin((x / period) * Math.PI * 2) * amp;
@@ -106,9 +140,9 @@ export function RoadSvg(doc, planId, { compact = false, dayPx = DAY_PX[zoom] ?? 
   const el = svg('svg', { class: `road${compact ? ' compact' : ''}`, viewBox: `0 0 ${W} ${H}`, width: compact ? '100%' : W, height: compact ? null : H, role: 'img', 'aria-label': `Roadmap from ${short(m.from)} to ${short(m.to)}` });
   const go = (n) => (e) => { if (onOpen) { e.preventDefault(); onOpen(n); } };
   /** An anchor to a strategy item, or a plain group when the road has no links. */
-  const node = (n, cls, parent = el) => {
-    if (!links) return svg('g', { class: cls }, parent);
-    const a = svg('a', { href: `#${n.id}`, class: cls }, parent);
+  const node = (n, cls, parent = el, key = n.id) => {
+    if (!links) return svg('g', { class: cls, 'data-rk': key }, parent);
+    const a = svg('a', { href: `#${n.id}`, class: cls, 'data-rk': key }, parent);
     a.addEventListener('click', go(n));
     return a;
   };
@@ -128,10 +162,20 @@ export function RoadSvg(doc, planId, { compact = false, dayPx = DAY_PX[zoom] ?? 
   const yearY = H - (compact ? 6 : 10);
   for (let y = +m.from.slice(0, 4) + 1; `${y}-01-01` <= m.to; y++) {
     const x = xOf(`${y}-01-01`);
-    svg('line', { class: 'road-year-line', x1: x, x2: x, y1: compact ? 6 : 26, y2: H - (compact ? 2 : 22) }, el);
+    svg('line', { class: 'road-year-line', x1: x, x2: x, y1: compact ? 22 : 26, y2: H - (compact ? 2 : 22) }, el);
     svg('text', { class: 'road-year', x: x + 5, y: yearY }, el).textContent = String(y);
   }
-  if (!compact) {
+  if (compact) {
+    // The thumbnail: quarters along the top, small, so the road reads as time.
+    for (const ms of monthStarts(m.from, m.to)) {
+      const mo = +ms.slice(5, 7);
+      if ((mo - 1) % 3) continue;
+      const x = xOf(ms);
+      if (x < 4 || x > W - 24) continue;
+      svg('line', { class: 'road-tick', x1: x, x2: x, y1: 14, y2: 19 }, el);
+      svg('text', { class: 'road-tick-label', x: x + 3, y: 12 }, el).textContent = mo === 1 ? `Q1 ${ms.slice(2, 4)}` : `Q${Math.ceil(mo / 3)}`;
+    }
+  } else {
     const step = dayPx >= 4 ? 1 : dayPx >= 0.8 ? 3 : 6;
     for (const ms of monthStarts(m.from, m.to)) {
       const mo = +ms.slice(5, 7);
@@ -153,7 +197,7 @@ export function RoadSvg(doc, planId, { compact = false, dayPx = DAY_PX[zoom] ?? 
   const poleLayer = svg('g', { class: 'road-finish-poles' }, el);
 
   // Task lights at the roadside.
-  if (!compact) for (const t of m.tasks) {
+  if (!compact && on('tasks')) for (const t of m.tasks) {
     const x = xOf(t.date);
     const a = node(t.node, 'road-task');
     svg('title', {}, a).textContent = `${t.node.title} · ${short(t.date)}`;
@@ -167,12 +211,12 @@ export function RoadSvg(doc, planId, { compact = false, dayPx = DAY_PX[zoom] ?? 
   // Workplan traffic lights stand above the road, on up to three tiers.
   const postTiers = tiers(compact ? 2 : 3);
   const labels = [];
-  m.posts.sort((a, b) => a.date.localeCompare(b.date)).forEach((p, i) => {
+  if (on('lights')) m.posts.sort((a, b) => a.date.localeCompare(b.date)).forEach((p, i) => {
     const x = xOf(p.date);
     const title = p.node.title.length > 26 ? `${p.node.title.slice(0, 25)}…` : p.node.title;
     const labelW = compact ? 12 : 24 + title.length * 6.3;
     let tier = claim(postTiers, x - 10, x + labelW);
-    const showLabel = !compact && tier >= 0;
+    const showLabel = !compact && tier >= 0 && on('labels');
     if (tier < 0) tier = i % postTiers.length;
     const base = yOf(x) - 8;
     const len = compact ? 16 + tier * 12 : 22 + tier * 38;
@@ -197,21 +241,67 @@ export function RoadSvg(doc, planId, { compact = false, dayPx = DAY_PX[zoom] ?? 
     });
   });
   // Milestones: pennants on the verge.
-  for (const ms of m.milestones) {
+  if (on('milestones')) for (const ms of m.milestones) {
     const x = xOf(ms.date);
     const hgt = compact ? 14 : 24;
     const y = yOf(x) + (compact ? 8 : 14) + hgt;
-    const a = node(ms.node, 'road-flag');
+    const a = node(ms.node, 'road-flag', el, `ms:${ms.id}`);
     svg('title', {}, a).textContent = `Milestone: ${ms.title} · ${short(ms.date)}`;
     svg('line', { x1: x, x2: x, y1: y, y2: y - hgt, class: 'road-flag-pole' }, a);
     svg('path', { d: `M${x} ${y - hgt} l${compact ? 9 : 14} ${compact ? 3.5 : 5} l-${compact ? 9 : 14} ${compact ? 3.5 : 5} Z`, class: 'road-flag-cloth' }, a);
     svg('circle', { cx: x, cy: y, r: compact ? 1.6 : 2.2, class: 'road-flag-foot' }, a);
   }
+  // Mobilize's key dates: yellow boards, black rim, black type, below the
+  // goal signs. Each post rises to the road at its date.
+  if (keyPlaced.length) {
+    const rowTop = horizon + 122;
+    const layer = svg('g', { class: 'road-keys' }, el);
+    for (const { k, x0, x, tier } of [...keyPlaced].sort((a, b) => b.tier - a.tier)) {
+      const top = rowTop + tier * (KS.h + KS.gap);
+      const a = svg(links && onKey ? 'a' : 'g', { class: `road-ks road-ks-${k.kind}${k.major ? ' major' : ''}${k.done ? ' done' : ''}`, 'data-rk': k.id, ...(links && onKey ? { href: k.href ?? '#', role: 'button' } : {}) }, layer);
+      if (links && onKey) a.addEventListener('click', (e) => { e.preventDefault(); onKey(k); });
+      svg('title', {}, a).textContent = `${k.label}: ${k.title} · ${short(k.date)}${k.done ? ' (done)' : ''}`;
+      svg('line', { class: 'road-ks-post', x1: x0, x2: x0, y1: yOf(x0) + 12, y2: top + KS.h }, a);
+      svg('rect', { class: 'road-ks-board', x, y: top, width: KS.w, height: KS.h, rx: 4 }, a);
+      svg('rect', { class: 'road-ks-rim', x: x + 2.5, y: top + 2.5, width: KS.w - 5, height: KS.h - 5, rx: 2.5 }, a);
+      const gx = x + 15, gy = top + KS.h / 2;
+      if (k.kind === 'call') {
+        svg('circle', { class: 'road-ks-glyph-line', cx: gx, cy: gy, r: 6 }, a);
+        svg('path', { class: 'road-ks-glyph-line', d: `M${gx} ${gy - 3.5} V${gy} L${gx + 2.6} ${gy + 1.6}` }, a);
+      } else if (k.kind === 'output') svg('circle', { class: 'road-ks-glyph', cx: gx, cy: gy, r: 3.2 }, a);
+      else svg('path', { class: k.major ? 'road-ks-glyph' : 'road-ks-glyph-line', d: `M${gx} ${gy - 6.5} L${gx + 6.5} ${gy} L${gx} ${gy + 6.5} L${gx - 6.5} ${gy} Z` }, a);
+      const room = Math.floor((KS.w - (k.done ? 52 : 36)) / 6.4);
+      svg('text', { class: 'road-ks-title', x: x + 28, y: top + 16 }, a).textContent = k.title.length > room ? `${k.title.slice(0, room - 1)}…` : k.title;
+      svg('text', { class: 'road-ks-sub', x: x + 28, y: top + 29 }, a).textContent = `${short(k.date)} · ${k.tag ?? k.label}`;
+      if (k.done) svg('path', { class: 'road-ks-tick', d: `M${x + KS.w - 20} ${top + 19} l4 4 l7 -8` }, a);
+    }
+  }
+  // The thumbnail's objectives: small green tabs where each one's work ends.
+  if (compact && on('objectives')) {
+    const row = tiers(2);
+    for (const o of [...m.objSigns].sort((a, b) => a.date.localeCompare(b.date))) {
+      const x = xOf(o.date) - 11;
+      if (x < 2 || x > W - 24) continue;
+      const tier = Math.max(0, claim(row, x - 2, x + 24));
+      const y = horizon + 18 + tier * 16;
+      const g = svg('g', { class: 'road-obj road-obj-mini' }, el);
+      svg('title', {}, g).textContent = `Strategic objective ${o.n}: ${o.node.title} · its work ends ${short(o.date)}`;
+      svg('rect', { class: 'road-obj-board', x, y, width: 22, height: 13, rx: 3 }, g);
+      svg('text', { class: 'road-obj-mini-text', x: x + 11, y: y + 9.6, 'text-anchor': 'middle' }, g).textContent = `O${o.n}`;
+    }
+  }
+  // The thumbnail marks them as small yellow diamonds at the verge.
+  if (compact && keys.length) for (const k of keys) {
+    const x = xOf(k.date), y = yOf(x) + 17;
+    const g = svg('g', { class: `road-ks-mini${k.major ? ' major' : ''}` }, el);
+    svg('title', {}, g).textContent = `${k.label}: ${k.title} · ${short(k.date)}`;
+    svg('path', { d: `M${x} ${y - 5.5} L${x + 5.5} ${y} L${x} ${y + 5.5} L${x - 5.5} ${y} Z` }, g);
+  }
   // Goal road signs stand below the road, one light per workplan. When the
   // tiers are full at a goal's end date, the sign moves on down the road.
   const signTiers = tiers(1);
   const signDraws = [];
-  if (!compact) m.signs.sort((a, b) => a.date.localeCompare(b.date)).forEach((s) => {
+  if (!compact && on('goals')) m.signs.sort((a, b) => a.date.localeCompare(b.date)).forEach((s) => {
     const sw = 176, sh = 50;
     let x = xOf(s.date) + 14, tier = -1;
     for (let tries = 0; tries < 24 && tier < 0; tries++) { tier = claim(signTiers, x - 6, x + sw + 6); if (tier < 0) x += sw / 3; }
@@ -236,7 +326,7 @@ export function RoadSvg(doc, planId, { compact = false, dayPx = DAY_PX[zoom] ?? 
   signDraws.sort((a, b) => b.tier - a.tier).forEach((d) => d.draw());
   // Green objective signposts in front of the goal signs' posts.
   const objTier = tiers(1);
-  if (!compact) m.objSigns.sort((a, b) => a.date.localeCompare(b.date)).forEach((o) => {
+  if (!compact && on('objectives')) m.objSigns.sort((a, b) => a.date.localeCompare(b.date)).forEach((o) => {
     const label = o.node.title.length > 30 ? `${o.node.title.slice(0, 29)}…` : o.node.title;
     const sw = 44 + label.length * 6.4, sh = 28;
     let x = xOf(o.date) - sw - 10;
@@ -260,11 +350,11 @@ export function RoadSvg(doc, planId, { compact = false, dayPx = DAY_PX[zoom] ?? 
   const todayX0 = nowX + todayW / 2 + 8 > W ? nowX - todayW - 8 : nowX < todayW / 2 + 8 ? nowX + 8 : nowX - todayW / 2;
   if (!compact) claim(topBand, todayX0 - 6, todayX0 + todayW + 6);
   const finishes = [];
-  for (const p of m.plans) {
+  if (on('finish')) for (const p of m.plans) {
     const x = xOf(p.end);
     if (x > W - 4) continue;
     const y = yOf(x);
-    const g = svg('g', { class: 'road-finish' }, el);
+    const g = svg('g', { class: 'road-finish', 'data-rk': `end:${p.id}` }, el);
     svg('title', {}, g).textContent = `${p.title} ends ${short(p.end)}`;
     // A chequered line across the road, like a finish line.
     const half = compact ? 6 : 12, cell = compact ? 3 : 4;
@@ -278,7 +368,7 @@ export function RoadSvg(doc, planId, { compact = false, dayPx = DAY_PX[zoom] ?? 
     let bx = x + sw > W - 4 ? x - sw : x;
     for (let tries = 0; tries < 12 && claim(topBand, bx - 4, bx + sw + 4) < 0; tries++) bx += bx < x ? -24 : 24;
     return () => {
-      const g = svg('g', { class: 'road-finish road-finish-post' }, el);
+      const g = svg('g', { class: 'road-finish road-finish-post', 'data-rk': `end:${p.id}` }, el);
       svg('title', {}, g).textContent = `Finish: ${p.title} ends ${short(p.end)}`;
       svg('line', { class: 'road-finish-pole', x1: x, x2: x, y1: y - half, y2: top + sh / 2 }, poleLayer);
       svg('rect', { class: 'road-finish-board', x: bx, y: top, width: sw, height: sh, rx: 4 }, g);
@@ -297,19 +387,23 @@ export function RoadSvg(doc, planId, { compact = false, dayPx = DAY_PX[zoom] ?? 
   finishSigns.forEach((draw) => draw());
   // Today: a beacon on the road and a hairline through the whole scene.
   const cy = yOf(nowX);
-  const beacon = svg('g', { class: 'road-now', transform: `translate(${nowX} 0)` }, el);
+  const beacon = svg('g', { class: 'road-now', transform: `translate(${nowX} 0)`, 'data-rk': 'now' }, el);
   svg('title', {}, beacon).textContent = `Today, ${short(m.now)}`;
   svg('line', { class: 'road-now-line', x1: 0, x2: 0, y1: compact ? 4 : 28, y2: H - (compact ? 4 : 22) }, beacon);
   svg('circle', { class: 'road-now-ring', cx: 0, cy, r: compact ? 8 : 12 }, beacon);
   svg('circle', { class: 'road-now-dot', cx: 0, cy, r: compact ? 3.5 : 5 }, beacon);
-  if (!compact) {
+  if (compact) {
+    const lw = 44, lx = nowX + lw + 6 > W ? -lw - 6 : 6;
+    svg('rect', { class: 'road-now-chip', x: lx, y: 24, width: lw, height: 16, rx: 8 }, beacon);
+    svg('text', { class: 'road-now-text small', x: lx + lw / 2, y: 35.5, 'text-anchor': 'middle' }, beacon).textContent = 'Today';
+  } else {
     const label = todayLabel;
     const w = todayW;
     const lx = todayX0 - nowX;
     svg('rect', { class: 'road-now-chip', x: lx, y: 30, width: w, height: 22, rx: 11 }, beacon);
     svg('text', { class: 'road-now-text', x: lx + w / 2, y: 45, 'text-anchor': 'middle' }, beacon).textContent = label;
   }
-  return { el, nowX, width: W, model: m, xOf };
+  return { el, nowX, width: W, model: m, xOf, keys };
 }
 
 /**
@@ -328,19 +422,76 @@ export function fitWindow(doc, planId, now = today()) {
   return live ? pad(live, 200, 460) : null;
 }
 
-/** The full roadmap page: plan picker, zoom, a road that slides sideways, a strip to move along it, and a legend. */
+/* ------------------------------------------------------------ the sign key and the road book */
+
+/**
+ * Each kind of sign on the road, as the sign key lists it (d, 2026-11-28):
+ * switch one off and the road clears of it, and so does the road book.
+ * `knowledge` and `minor` show only when the org has Mobilize.
+ */
+export const ROAD_LAYERS = [
+  { id: 'lights', label: 'Traffic lights', sub: 'Where each workplan ends: green done or on track, amber behind, red ahead or missed', glyph: 'lg-light' },
+  { id: 'labels', label: 'Workplan names', sub: 'The label beside each light', glyph: 'lg-label', under: 'lights' },
+  { id: 'tasks', label: 'Task lights', sub: 'Small lights at the roadside', glyph: 'lg-eye' },
+  { id: 'milestones', label: 'Milestones', sub: 'Pennants on the verge', glyph: 'lg-flag' },
+  { id: 'objectives', label: 'Objective signposts', sub: 'Green, numbered in plan order', glyph: 'lg-obj' },
+  { id: 'goals', label: 'Goal signs', sub: 'One light per workplan', glyph: 'lg-sign' },
+  { id: 'knowledge', label: 'Mobilize key dates', sub: 'Yellow signs: major deliverables and call deadlines', glyph: 'lg-ks', mobilize: true },
+  { id: 'minor', label: 'Minor deliverables and planned outputs', sub: 'More yellow signs, smaller', glyph: 'lg-ks minor', mobilize: true, under: 'knowledge' },
+  { id: 'finish', label: 'Plan ends', sub: 'A chequered line and its signpost', glyph: 'lg-finish' },
+];
+const DEFAULT_UI = { layers: { minor: false }, key: true, book: true, range: 'ahead' };
+const UI_KEY = 'dashi.road.ui';
+/** The sign key, the road book and what they show: remembered in this browser, if it lets us. */
+function loadUi() {
+  try { const v = JSON.parse(localStorage.getItem(UI_KEY) ?? 'null'); return v ? { ...DEFAULT_UI, ...v, layers: { ...DEFAULT_UI.layers, ...(v.layers ?? {}) } } : structuredClone(DEFAULT_UI); } catch { return structuredClone(DEFAULT_UI); }
+}
+let ui = null;
+let objectivePick = '';
+const saveUi = () => { try { localStorage.setItem(UI_KEY, JSON.stringify(ui)); } catch { /* private window: it forgets */ } };
+
+/**
+ * What the road book lists: every sign the key shows, in date order.
+ *   [{ key, date, kind, title, sub, glyph, colour?, href? }]
+ */
+export function roadBook(m, keys, layers = {}) {
+  const on = (k) => layers[k] !== false;
+  const rows = [];
+  if (on('lights')) for (const p of m.posts) rows.push({ key: p.node.id, date: p.date, kind: 'Workplan ends', title: p.node.title, sub: `${p.progress.done} of ${p.progress.total} tasks done`, glyph: 'lg-light', colour: LIGHT_COLOR[p.light] });
+  if (on('tasks')) for (const t of m.tasks) rows.push({ key: t.node.id, date: t.date, kind: 'Task due', title: t.node.title, sub: t.node.status === 'done' ? 'Done' : '', glyph: 'lg-eye', colour: LIGHT_COLOR[t.light] });
+  if (on('milestones')) for (const ms of m.milestones) rows.push({ key: `ms:${ms.id}`, date: ms.date, kind: 'Milestone', title: ms.title, sub: ms.node.title, glyph: 'lg-flag' });
+  if (on('objectives')) for (const o of m.objSigns) rows.push({ key: o.node.id, date: o.date, kind: `Objective ${o.n}: its work ends`, title: o.node.title, sub: '', glyph: 'lg-obj' });
+  if (on('goals')) for (const g of m.signs) rows.push({ key: g.node.id, date: g.date, kind: 'Goal: its work ends', title: g.node.title, sub: `${g.lights.filter((l) => l === 'green').length} of ${g.lights.length} lights green`, glyph: 'lg-sign' });
+  if (on('knowledge')) for (const k of keys) rows.push({ key: k.id, date: k.date, kind: k.label, title: k.title, sub: k.done ? 'Done' : k.status ? k.status[0].toUpperCase() + k.status.slice(1) : '', glyph: `lg-ks${k.major ? '' : ' minor'}`, href: k.href ?? null });
+  if (on('finish')) for (const p of m.plans) rows.push({ key: `end:${p.id}`, date: p.end, kind: 'Plan ends', title: p.title, sub: '', glyph: 'lg-finish' });
+  return rows.sort((a, b) => a.date.localeCompare(b.date) || a.kind.localeCompare(b.kind));
+}
+
+/** How far down the road, in days: "Today", "in 12 days", "34 days ago". */
+const distance = (date, now) => { const d = daysBetween(now, date); return d === 0 ? 'Today' : d > 0 ? `in ${d} day${d === 1 ? '' : 's'}` : `${-d} day${d === -1 ? '' : 's'} ago`; };
+
+/** The full roadmap page: plan picker, zoom, a road that slides sideways, a strip to move along it, a sign key and a road book. */
 export function RoadmapRoad(ctx) {
   const doc = withoutDrafts(ctx.store.doc);
+  ui ??= loadUi();
   const plans = Object.values(doc.nodes).filter((n) => n.type === 'plan').sort((a, b) => (a.start ?? '').localeCompare(b.start ?? '') || a.order - b.order);
   if (!plans.length) return EmptyState({ compact: true, icon: 'mapTrifold', title: 'No road to draw yet', text: 'The roadmap draws each plan as a road, with its workplans as stretches, milestones as flags and goals as signs. Start a plan and give it dates.', actions: [ctx.newPlan && h('button', { class: 'btn btn-sm btn-primary', onclick: () => ctx.newPlan() }, 'Start a plan'), h('a', { class: 'btn btn-sm', href: '#framework' }, 'Open the framework')] });
   // Start on the whole road: the longest plan whose dates hold today.
   // With plans side by side, it opens on all of them end to end (PR 17), so the one just finished shows too.
   if (!doc.nodes[planPick]) planPick = plans.length > 1 && rootOf(doc) ? rootOf(doc).id : (plans.filter((p) => p.start && p.end && p.start <= today() && today() <= p.end).sort((a, b) => daysBetween(b.start, b.end) - daysBetween(a.start, a.end))[0] ?? plans[0]).id;
+  const objectives = [rootOf(doc), ...descendants(doc, rootOf(doc)?.id)].filter((n) => n?.type === 'objective');
+  if (objectivePick && !doc.nodes[objectivePick]) objectivePick = '';
+  // Mobilize's key dates, when this person can open Mobilize.
+  const mobilize = ctx.docs?.mobilize ?? null;
+  const knowledge = mobilize ? keyDates(mobilize, { minor: !!ui.layers.minor }).map((k) => ({ ...k, href: linkTo('mobilize', k.hash) })) : [];
+  const layers = { ...ui.layers, ...(mobilize ? {} : { knowledge: false }) };
   const fit = zoom === 'fit' ? fitWindow(doc, planPick) : null;
   // The screen the road has: the main column, less its padding and the arrows.
   // Measured once the road is on screen; until then, a guess from the window.
   const viewW = fitW ?? Math.max(600, innerWidth - 420);
-  const road = RoadSvg(doc, planPick, { onOpen: (n) => ctx.select(n.id), ...(fit ? { span: fit, dayPx: viewW / Math.max(30, daysBetween(fit.from, fit.to)) } : {}) });
+  let book = null;
+  const road = RoadSvg(doc, planPick, { onOpen: (n) => ctx.select(n.id), onKey: (k) => book?.pick(k.id, false), layers, knowledge, objective: objectivePick || null,
+    ...(fit ? { span: fit, dayPx: viewW / Math.max(30, daysBetween(fit.from, fit.to)) } : {}) });
   if (!road) return h('p', { class: 'empty' }, 'Give the plan’s workplans dates to draw its road.');
   const m = road.model;
   const scroller = h('div', { class: 'road-scroll', tabindex: 0, 'aria-label': 'Roadmap. Scroll sideways, drag the road, or use the arrow keys.' }, road.el);
@@ -358,13 +509,20 @@ export function RoadmapRoad(ctx) {
   });
   const toToday = (smooth = true) => scroller.scrollTo({ left: Math.max(0, road.nowX - scroller.clientWidth * 0.4), behavior: smooth ? 'smooth' : 'auto' });
   const jump = (dir) => scroller.scrollBy({ left: dir * scroller.clientWidth * 0.7, behavior: 'smooth' });
+  /** Bring a date to the middle of the road, and make its signs flash. */
+  const show = (date, key) => {
+    scroller.scrollTo({ left: Math.max(0, road.xOf(date) - scroller.clientWidth / 2), behavior: 'smooth' });
+    for (const el of road.el.querySelectorAll('.road-flash')) el.classList.remove('road-flash');
+    for (const el of road.el.querySelectorAll(`[data-rk="${CSS.escape(key)}"]`)) { el.classList.add('road-flash'); setTimeout(() => el.classList.remove('road-flash'), 2200); }
+  };
 
   // The strip: the whole road at a glance, with the window you are looking through. Click or drag it to move.
   const win = h('div', { class: 'road-scrub-win', role: 'presentation' });
   const strip = h('div', { class: 'road-scrub', 'aria-hidden': 'true' },
     h('div', { class: 'road-scrub-line' }),
-    m.posts.map((p) => h('i', { class: 'road-scrub-dot', style: `left:${(road.xOf(p.date) / road.width) * 100}%;--c:${LIGHT_COLOR[p.light]}` })),
-    m.milestones.map((ms) => h('i', { class: 'road-scrub-flag', style: `left:${(road.xOf(ms.date) / road.width) * 100}%` })),
+    layers.lights !== false && m.posts.map((p) => h('i', { class: 'road-scrub-dot', style: `left:${(road.xOf(p.date) / road.width) * 100}%;--c:${LIGHT_COLOR[p.light]}` })),
+    layers.milestones !== false && m.milestones.map((ms) => h('i', { class: 'road-scrub-flag', style: `left:${(road.xOf(ms.date) / road.width) * 100}%` })),
+    road.keys.map((k) => h('i', { class: `road-scrub-ks${k.major ? '' : ' minor'}`, style: `left:${(road.xOf(k.date) / road.width) * 100}%` })),
     h('i', { class: 'road-scrub-now', style: `left:${(road.nowX / road.width) * 100}%` }),
     win);
   const stage = h('div', { class: 'road-stage' },
@@ -395,35 +553,88 @@ export function RoadmapRoad(ctx) {
     sync();
   });
 
+  const set = (patch) => { ui = { ...ui, ...patch }; saveUi(); ctx.render(); };
+  const setLayer = (id, value) => set({ layers: { ...ui.layers, [id]: value } });
+  const counts = { lights: m.posts.length, labels: m.posts.length, tasks: m.tasks.length, milestones: m.milestones.length, objectives: m.objSigns.length, goals: m.signs.length, finish: m.plans.length,
+    knowledge: knowledge.filter((k) => k.major && k.date >= m.from && k.date <= m.to).length, minor: mobilize ? keyDates(mobilize, { minor: true, from: m.from, to: m.to }).filter((k) => !k.major).length : 0 };
+  const key = ui.key && h('section', { class: 'road-key', 'aria-label': 'Sign key' },
+    h('header', { class: 'road-panel-head' }, h('h3', {}, icon('mapTrifold', 15), 'Sign key'), h('span', { class: 'muted small' }, 'Switch a sign off to clear it from the road and the road book.')),
+    h('ul', { class: 'road-key-list' }, ROAD_LAYERS.filter((l) => !l.mobilize || mobilize).map((l) => {
+      const parentOff = l.under && ui.layers[l.under] === false;
+      const isOn = l.id === 'minor' ? !!ui.layers.minor : ui.layers[l.id] !== false;
+      return h('li', { class: `road-key-row${l.under ? ' under' : ''}${parentOff ? ' off' : ''}` },
+        h('label', {},
+          h('input', { type: 'checkbox', class: 'toggle toggle-xs', checked: isOn, disabled: parentOff, onchange: (e) => setLayer(l.id, e.target.checked) }),
+          h('i', { class: l.glyph, style: l.id === 'lights' ? `--c:${LIGHT_COLOR.green}` : null, 'aria-hidden': 'true' }),
+          h('span', {}, h('strong', {}, l.label), h('small', { class: 'muted' }, l.sub)),
+          h('span', { class: 'road-key-n', title: 'On this stretch of road' }, String(counts[l.id] ?? 0))));
+    })),
+    h('div', { class: 'road-key-also' },
+      h('span', {}, h('i', { class: 'lg-light', style: `--c:${LIGHT_COLOR.green}` }), 'Done or on track'),
+      h('span', {}, h('i', { class: 'lg-light', style: `--c:${LIGHT_COLOR.amber}` }), 'Behind'),
+      h('span', {}, h('i', { class: 'lg-light', style: `--c:${LIGHT_COLOR.red}` }), 'Still ahead, or missed'),
+      h('span', {}, h('i', { class: 'lg-now' }), 'Today'),
+      mobilize && h('span', {}, h('i', { class: 'lg-ks done' }), 'Ticked: done')));
+
+  // The road book: what is on the road, in order, like a rally driver's notes.
+  const rows = roadBook(m, road.keys, layers).filter((r) => r.date >= m.from && r.date <= m.to);
+  const inRange = rows.filter((r) => (ui.range === 'ahead' ? r.date >= m.now : ui.range === 'passed' ? r.date < m.now : true));
+  const list = ui.range === 'passed' ? [...inRange].reverse() : inRange;
+  let picked = null;
+  const entries = list.map((r, i) => {
+    const li = h('li', { class: 'rb-entry', 'data-key': r.key },
+      h('button', { type: 'button', class: 'rb-hit', onclick: () => pick(r.key, true), 'aria-label': `${r.kind}: ${r.title}, ${short(r.date)}. Show it on the road.` },
+        h('span', { class: 'rb-n' }, String(i + 1)),
+        h('span', { class: 'rb-when' }, h('strong', {}, short(r.date)), h('small', {}, distance(r.date, m.now))),
+        h('i', { class: r.glyph, style: r.colour ? `--c:${r.colour}` : null, 'aria-hidden': 'true' }),
+        h('span', { class: 'rb-text' }, h('small', { class: 'rb-kind' }, r.kind), h('span', { class: 'rb-title' }, r.title), r.sub && h('small', { class: 'muted' }, r.sub))),
+      r.href && h('a', { class: 'rb-open', href: r.href }, 'Open in Mobilize →'));
+    return li;
+  });
+  const pick = (k, scroll) => {
+    const r = rows.find((x) => x.key === k);
+    if (!r) return;
+    picked?.classList.remove('on');
+    picked = entries.find((li) => li.dataset.key === k) ?? null;
+    picked?.classList.add('on');
+    if (scroll) show(r.date, r.key); else { show(r.date, r.key); picked?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+  };
+  book = ui.book ? { pick } : null;
+  const bookEl = ui.book && h('section', { class: 'road-book', 'aria-label': 'Road book' },
+    h('header', { class: 'road-panel-head' },
+      h('h3', {}, icon('listNumbers', 15), 'Road book'),
+      h('div', { class: 'join', role: 'radiogroup', 'aria-label': 'Which stretch' }, [['ahead', 'Ahead'], ['all', 'All'], ['passed', 'Passed']].map(([id, label]) =>
+        h('button', { class: `btn btn-xs join-item${ui.range === id ? ' btn-active' : ''}`, role: 'radio', 'aria-checked': String(ui.range === id), onclick: () => set({ range: id }) }, label)))),
+    entries.length ? h('ol', { class: 'rb-list' }, entries) : h('p', { class: 'muted small' }, ui.range === 'ahead' ? 'Nothing ahead on this stretch of road.' : 'Nothing here with these signs switched on.'),
+    h('p', { class: 'muted small rb-foot' }, `${entries.length} of ${rows.length} signs. Click one to find it on the road.`));
+
   const passed = m.posts.filter((p) => p.date < m.now);
   const ahead = m.posts.filter((p) => p.date >= m.now);
-  const count = (list, l) => list.filter((p) => p.light === l).length;
+  const count = (lst, l) => lst.filter((p) => p.light === l).length;
   return h('div', { class: 'roadmap-road' },
     h('div', { class: 'road-tools' },
       h('label', { class: 'road-plan' }, h('span', { class: 'muted small' }, 'Plan'),
-        h('select', { class: 'select select-sm', onchange: (e) => { planPick = e.target.value; ctx.render(); } }, 
+        h('select', { class: 'select select-sm', onchange: (e) => { planPick = e.target.value; ctx.render(); } },
           // With plans side by side (often overlapping), the whole framework is one road.
           [...(plans.length > 1 && rootOf(doc) ? [{ id: rootOf(doc).id, title: 'All plans, end to end' }] : []), ...plans].map((p) => h('option', { value: p.id, selected: p.id === planPick }, p.title)))),
+      objectives.length > 1 && h('label', { class: 'road-plan' }, h('span', { class: 'muted small' }, 'Objective'),
+        h('select', { class: 'select select-sm', onchange: (e) => { objectivePick = e.target.value; ctx.render(); } },
+          [{ id: '', title: 'Every objective' }, ...objectives.map((o, i) => ({ id: o.id, title: `O${i + 1} · ${o.title}` }))].map((o) => h('option', { value: o.id, selected: o.id === objectivePick }, o.title)))),
       h('div', { class: 'road-tally' },
         h('span', {}, h('strong', {}, String(passed.length)), ' lights passed: ', h('b', { class: 'tg' }, count(passed, 'green')), ' green, ', h('b', { class: 'ta' }, count(passed, 'amber')), ' amber, ', h('b', { class: 'tr' }, count(passed, 'red')), ' red'),
-        h('span', {}, h('strong', {}, String(ahead.length)), ' still ahead')),
+        h('span', {}, h('strong', {}, String(ahead.length)), ' still ahead'),
+        road.keys.length > 0 && h('span', {}, h('strong', {}, String(road.keys.filter((k) => k.date >= m.now).length)), ' yellow signs ahead')),
       h('span', { class: 'spacer' }),
       h('div', { class: 'join' }, Object.keys(DAY_PX).map((z) => h('button', { class: `btn btn-xs join-item${z === zoom ? ' btn-active' : ''}`, onclick: () => { zoom = z; ctx.render(); } }, z[0].toUpperCase() + z.slice(1)))),
-      h('button', { class: 'btn btn-xs', onclick: () => toToday() }, 'Today')),
-    stage,
-    strip,
-    h('p', { class: 'road-hint muted small' }, icon('pan', 14), ' The road runs sideways: drag it, scroll over it, use the strip under the road, or the ← → keys. Earlier is to the left, later to the right.'),
-    h('div', { class: 'road-legend' },
-      h('span', {}, h('i', { class: 'lg-light', style: `--c:${LIGHT_COLOR.green}` }), 'Workplan done or on track'),
-      h('span', {}, h('i', { class: 'lg-light', style: `--c:${LIGHT_COLOR.amber}` }), 'Behind'),
-      h('span', {}, h('i', { class: 'lg-light', style: `--c:${LIGHT_COLOR.red}` }), 'Still ahead, or missed'),
-      h('span', {}, h('i', { class: 'lg-eye' }), 'Small lights are tasks'),
-      h('span', {}, h('i', { class: 'lg-flag' }), 'Milestone'),
-      h('span', {}, h('i', { class: 'lg-obj' }), 'Strategic objective signpost'),
-      h('span', {}, h('i', { class: 'lg-sign' }), 'Goal sign: one light per workplan'),
-      h('span', {}, h('i', { class: 'lg-now' }), 'Today'),
-      h('span', {}, h('i', { class: 'lg-finish' }), 'Plan ends')),
-    h('details', { class: 'road-list' }, h('summary', {}, 'The same, as a list'),
-      h('ol', {}, [...m.posts].sort((a, b) => a.date.localeCompare(b.date)).map((p) => h('li', {}, h('i', { class: 'lg-light', style: `--c:${LIGHT_COLOR[p.light]}` }), h('a', { href: `#${p.node.id}` }, p.node.title), h('span', { class: 'muted small' }, ` ends ${short(p.date)} · ${p.progress.done}/${p.progress.total} tasks done`))))));
+      h('button', { class: 'btn btn-xs', onclick: () => toToday() }, 'Today'),
+      h('button', { class: `btn btn-xs${ui.key ? ' btn-active' : ''}`, 'aria-pressed': String(!!ui.key), onclick: () => set({ key: !ui.key }) }, icon('mapTrifold', 13), 'Sign key'),
+      h('button', { class: `btn btn-xs${ui.book ? ' btn-active' : ''}`, 'aria-pressed': String(!!ui.book), onclick: () => set({ book: !ui.book }) }, icon('listNumbers', 13), 'Road book')),
+    h('div', { class: `road-body${ui.book ? ' with-book' : ''}` },
+      h('div', { class: 'road-main' },
+        stage,
+        strip,
+        h('p', { class: 'road-hint muted small' }, icon('pan', 14), ' The road runs sideways: drag it, scroll over it, use the strip under the road, or the ← → keys. Earlier is to the left, later to the right.'),
+        key),
+      bookEl));
 }
 export { parse };

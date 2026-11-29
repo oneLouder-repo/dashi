@@ -124,6 +124,18 @@ export function standIn(seed, base = '#6a8caf') {
 export const COVER_TONES = ['#b23a5b', '#2f7f9c', '#3f8a52', '#8a5bb8', '#c0702a', '#2d6e8e', '#9a4d3a', '#55707a'];
 export const coverTone = (seed) => COVER_TONES[hash(seed) % COVER_TONES.length];
 
+/**
+ * A cover's tone can follow the station's colours: an accent of
+ * 'theme:primary' (or secondary, accent, neutral) takes that colour from the
+ * station theme the page set with setCoverTones, so generated art keeps up
+ * when the station changes colour. Uploaded covers never change.
+ */
+export const THEME_TONE = 'theme:';
+let themeTones = {};
+export const setCoverTones = (tones) => { themeTones = { ...(tones ?? {}) }; };
+export const toneOf = (accent, seed = 'cover', tones = themeTones) =>
+  (typeof accent === 'string' && accent.startsWith(THEME_TONE) ? tones[accent.slice(THEME_TONE.length)] || coverTone(seed) : accent || coverTone(seed));
+
 const xml = (s) => String(s ?? '').replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' })[c]);
 /** Break a title into at most three lines of about `width` characters. */
 function lines(title, width = 14) {
@@ -142,11 +154,13 @@ function lines(title, width = 14) {
  * scene in the show's tone, darkened at the foot, with its title over it.
  *
  *   coverArt({ id: 'pod-1', title: 'STEM Voices', accent: '#b23a5b' }, { label: 'S2 · E3' })
+ *   coverArt(show, { tones: { primary: '#9b1d3a' } })   colours for a 'theme:' accent, else the page's (setCoverTones)
  */
 const covers = new Map();
-export function coverArt(show, { label = '', seed } = {}) {
+/** @param {any} show  @param {{ label?: string, seed?: string, tones?: Record<string, string> }} [opts] */
+export function coverArt(show, { label = '', seed, tones } = {}) {
   const key = seed ?? show?.id ?? show?.title ?? 'cover';
-  const tone = show?.accent || coverTone(key);
+  const tone = toneOf(show?.accent, key, tones);
   const k = `${key}|${tone}|${show?.title}|${label}`;
   if (covers.has(k)) return covers.get(k);
   const ls = lines(show?.title || 'Untitled');

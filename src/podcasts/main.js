@@ -13,11 +13,11 @@ import { loadOrg, loadPodcasts, loadLibrary, loadMaps } from '../platform/docs.j
 import { staffList } from '../platform/org.js';
 import {
   CATEGORIES, EPISODE_TYPES, LOOKS, isAudioFile, slugify, published, episodesOf, seasonsOf, showsInOrder, nextNumber, podcastRss,
-  toClock, fromClock, episodeCode, DEFAULT_LOOK, DEFAULT_MASTHEAD, podcastRoute, stationTheme,
+  toClock, fromClock, episodeCode, DEFAULT_LOOK, DEFAULT_MASTHEAD, podcastRoute, stationTheme, followStationColours,
 } from '../platform/podcasts.js';
 import { MASTHEADS, MASTHEAD_HEIGHTS, siteDesign, TEMPLATES, templateById } from '../platform/siteDesign.js';
 import { mastheadSvg } from '../site/mastheads.js';
-import { applyTheme, themeLabel } from '../platform/themes.js';
+import { applyTheme, themeLabel, themeColours, TONE_ROLES } from '../platform/themes.js';
 import { PaletteBuilder } from '../ui/PaletteBuilder.js';
 import { DevicePreview, DeviceToggle, deviceMode } from '../ui/DevicePreview.js';
 import { setCrumbs } from '../ui/crumbs.js';
@@ -27,7 +27,7 @@ import { mountShow } from './show/player.js';
 import { showFor } from './show/resolve.js';
 import { readImage } from '../ui/images.js';
 import { Cover, EpisodeArt, Player, fmtDuration } from '../site/station.js';
-import { COVER_TONES } from '../ui/standIn.js';
+import { COVER_TONES, THEME_TONE, setCoverTones } from '../ui/standIn.js';
 import { Markdown } from '../ui/markdown.js';
 import { PluginHeader } from '../ui/PluginHeader.js';
 import { today, short } from '../strategy/dates.js';
@@ -86,6 +86,23 @@ document.body.append(player.el);
 
 const doc = () => store.doc;
 const now = today();
+
+/*
+ * Generated covers follow the station's colours (d, 2026-11-28): a series
+ * whose colour matched the station's now takes it from the station theme, so
+ * a colour change in Public station carries through to every generated cover
+ * and card. Uploaded art never changes.
+ */
+const stationColours = (station = doc().station) => themeColours(stationTheme(station, org.theme ?? {}));
+/** Series matched to these colours follow them from now on; returns the ops that say so. */
+const followOps = (colours) => {
+  const copy = structuredClone(doc());
+  return followStationColours(copy, colours).map((id) => col.update('podcasts', id, { accent: copy.podcasts[id].accent }));
+};
+{
+  const ops = followOps(stationColours());
+  if (ops.length) store.apply(col.batch(ops));
+}
 const n = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 const safe = (fn) => { try { return fn(); } catch { return null; } };
 
@@ -132,6 +149,7 @@ const relatedOf = (key) => relatedChoices().find((r) => r.key === key) ?? { key,
 // The Studio menu keeps the four sessions worked on last (d, 2026-11-27); the rest are on the Studio page.
 const recentSessions = () => Object.values(doc().projects ?? {}).sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? '')).slice(0, 4);
 function render() {
+  setCoverTones(stationColours());
   const r = route();
   const all = allEpisodes();
   const notYet = all.filter((e) => stateOf(e) !== 'live').length;
@@ -305,7 +323,7 @@ function Station() {
     ] }),
     h('div', { class: 'pc-body' },
       h('section', { class: 'pc-station-hero' },
-        CoverUpload({ id: 'station', title: st.name, cover: st.cover, accent: '#55707a' }, 132, (cover) => update({ cover }), 'Station art'),
+        CoverUpload({ id: 'station', title: st.name, cover: st.cover, accent: `${THEME_TONE}primary` }, 132, (cover) => update({ cover }), 'Station art'),
         h('div', { class: 'pc-hero-text' },
           h('input', { class: 'pc-inline pc-inline-title', name: 'station-name', value: st.name, 'aria-label': 'Station name', onchange: (e) => update({ name: e.target.value }) }),
           h('input', { class: 'pc-inline pc-inline-lede', name: 'station-tagline', value: st.tagline, placeholder: 'A tagline for your station', 'aria-label': 'Tagline', onchange: (e) => update({ tagline: e.target.value }) }),
@@ -369,6 +387,8 @@ function StationDesign() {
     try { f?.contentWindow?.postMessage({ type: 'dashi:podcasts', doc: structuredClone(doc()) }, location.origin); } catch { /* not loaded yet: it reads the saved station */ }
   };
   const themed = (el) => { applyTheme(el, stationTheme(st(), org.theme ?? {})); return el; };
+  // A new colour scheme: series matched to the old colours come along, in the same save.
+  const saveLook = (next) => store.apply(col.batch([...followOps(stationColours()), col.set('station', { ...st(), look: next })]));
   // The station's own colours. A draft (a slider moving) only tells the preview; a settled change saves.
   const tellTheme = (theme) => {
     const d = structuredClone(doc());
@@ -377,10 +397,10 @@ function StationDesign() {
   };
   const colours = PaletteBuilder({
     theme: st().look?.theme ?? org.theme ?? {},
-    inherit: { label: 'Same as the site', on: () => !st().look?.theme, onPick: () => { const { theme, ...rest } = look(); update({ look: rest }); colours.update(org.theme ?? {}); } },
+    inherit: { label: 'Same as the site', on: () => !st().look?.theme, onPick: () => { const { theme, ...rest } = look(); saveLook(rest); colours.update(org.theme ?? {}); } },
     brands: () => org.palettes ?? [],
     onDraft: tellTheme,
-    onChange: (theme) => { const { shape, ...own } = theme; setLook({ theme: own }); },
+    onChange: (theme) => { const { shape, ...own } = theme; saveLook({ ...look(), theme: own }); },
   });
   const choice = (on, attrs, ...kids) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(on), ...attrs, class: `${attrs.class ?? ''}${on ? ' on' : ''}` }, ...kids);
   const room = () => Math.max(380, Math.min(820, (panel.clientWidth || 1100) - 470));
@@ -716,7 +736,7 @@ function StationStrip() {
   const eps = allEpisodes();
   const live = eps.filter((e) => stateOf(e) === 'live').length;
   return h('section', { class: 'pc-strip', 'aria-label': 'Your station' },
-    h('a', { href: '#station', class: 'pc-strip-art', title: 'Station details' }, Cover({ id: 'station', title: st.name, cover: st.cover, accent: '#55707a' }, 64)),
+    h('a', { href: '#station', class: 'pc-strip-art', title: 'Station details' }, Cover({ id: 'station', title: st.name, cover: st.cover, accent: `${THEME_TONE}primary` }, 64)),
     h('div', { class: 'pc-strip-text' },
       h('small', { class: 'pc-strip-kicker' }, 'Your station'),
       h('a', { href: '#station', class: 'pc-strip-name' }, st.name),
@@ -1164,7 +1184,13 @@ function SeriesSettings(p) {
           p.cover && h('button', { class: 'btn btn-xs', onclick: () => update({ cover: null }) }, 'Use generated art instead'),
           h('span', { class: 'pc-field-label' }, 'Series colour'),
           h('div', { class: 'pc-swatches', role: 'radiogroup', 'aria-label': 'Series colour' },
-            COVER_TONES.map((c) => h('button', { class: `pc-swatch${(p.accent ?? '') === c ? ' on' : ''}`, style: `--c:${c}`, role: 'radio', 'aria-checked': String(p.accent === c), 'aria-label': c, onclick: () => update({ accent: c }) })))))),
+            Object.entries(stationColours()).filter(([k]) => TONE_ROLES.includes(k)).map(([k, c]) => {
+              const v = `${THEME_TONE}${k}`;
+              return h('button', { class: `pc-swatch pc-swatch-theme${p.accent === v ? ' on' : ''}`, style: `--c:${c}`, role: 'radio', 'aria-checked': String(p.accent === v), 'aria-label': `The station’s ${k} colour (follows the station)`, title: `The station’s ${k} colour: changes when the station’s colours do`, onclick: () => update({ accent: v }) });
+            }),
+            h('span', { class: 'pc-swatch-gap', 'aria-hidden': 'true' }),
+            COVER_TONES.map((c) => h('button', { class: `pc-swatch${(p.accent ?? '') === c ? ' on' : ''}`, style: `--c:${c}`, role: 'radio', 'aria-checked': String(p.accent === c), 'aria-label': c, onclick: () => update({ accent: c }) }))),
+          h('p', { class: 'muted small' }, 'The first colours are the station’s own. Pick one and the generated art keeps up when the station changes colour.')))),
     h('section', { class: 'pc-set' },
       h('h3', {}, 'About the series'),
       field('Name', text('show-title', p.title, (v) => update({ title: v }))),

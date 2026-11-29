@@ -277,3 +277,152 @@ export function adoptionOf(doc, branches) {
   }
   return out;
 }
+
+/* ------------------------------------------------------ roll-up */
+
+/** Units whose values make sense to average rather than add. */
+const AVERAGED = /^(%|percent|rate|score|ratio|\/10|out of \d+)$/i;
+
+/**
+ * The roll-up: each national objective with what the offices share up
+ * against it. Counts add up (members, hours, dollars); percentages and
+ * scores are averaged. Uses each office's latest month.
+ *
+ *   rollup(framework, branches) -> { rows: [{ national, mode: 'sum' | 'mean', total, target, ofTarget, aim, ofAim,
+ *     months: [{ date, value }], offices: [{ unitId, objective, value, date, target, ofTarget, points }] }],
+ *     sharing, notSharing, latest }
+ * @param {{ objectives?: { id: string, title: string, measure?: { name: string, unit: string, target: string | number } }[] }} framework
+ * @param {{ unitId: string, joined: boolean, measures?: { alignsTo: string, objective: string, name: string, unit: string, target: string | number, points: { date: string, value: number }[] }[] | null }[]} branches
+ */
+export function rollup(framework, branches) {
+  const joined = branches.filter((b) => b.joined);
+  const sharing = joined.filter((b) => Array.isArray(b.measures));
+  const num = (x) => { const v = Number(x); return Number.isFinite(v) && v > 0 ? v : null; };
+  let latest = null;
+  const rows = (framework?.objectives ?? []).map((national) => {
+    const mode = AVERAGED.test(String(national.measure?.unit ?? '').trim()) ? 'mean' : 'sum';
+    const offices = [];
+    for (const b of sharing) {
+      // One measure per office per objective: the first that lines up (an office rarely has two).
+      const m = b.measures.find((x) => x.alignsTo === national.id);
+      if (!m) continue;
+      const last = m.points.at(-1) ?? null;
+      const target = num(m.target);
+      if (last && (!latest || last.date > latest)) latest = last.date;
+      offices.push({ unitId: b.unitId, objective: m.objective, value: last?.value ?? null, date: last?.date ?? null, target, ofTarget: last && target ? Math.round((last.value / target) * 100) : null, points: m.points });
+    }
+    const reporting = offices.filter((o) => o.value != null);
+    const combine = (vals) => (!vals.length ? null : mode === 'sum' ? vals.reduce((s, v) => s + v, 0) : Math.round((vals.reduce((s, v) => s + v, 0) / vals.length) * 10) / 10);
+    const total = combine(reporting.map((o) => o.value));
+    // Month by month, carrying each office's last known value forward so a late report doesn't dip the line.
+    const dates = [...new Set(reporting.flatMap((o) => o.points.map((p) => p.date)))].sort();
+    const months = dates.map((date) => {
+      const vals = reporting.map((o) => o.points.filter((p) => p.date <= date).at(-1)?.value).filter((v) => v != null);
+      return { date, value: combine(vals) };
+    });
+    const target = num(national.measure?.target);
+    // What the reporting offices aim for between them: their own targets added up (or averaged), beside the national one.
+    const aim = combine(reporting.map((o) => o.target).filter((v) => v != null));
+    return { national, mode, total, target, ofTarget: total != null && target ? Math.round((total / target) * 100) : null, aim, ofAim: total != null && aim ? Math.round((total / aim) * 100) : null, months, offices };
+  });
+  return { rows, sharing: sharing.length, notSharing: joined.length - sharing.length, latest };
+}
+
+/* ------------------------------------------------------ setting one up */
+
+const slugOf = (s) => String(s).toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+/**
+ * The offices under a hub, written as an indented outline, one per line:
+ * no indent is the level under the hub, each deeper indent the next level.
+ * A line ending in "(grouping)" is a grouping only, with no org of its own.
+ *
+ *   Atlantic Region
+ *     Halifax
+ *     Moncton
+ *   Pacific (grouping)
+ *     Vancouver
+ *
+ * Returns { offices: [{ key, name, depth, levelId, parentKey, grouping }], problems: [string] }.
+ * @param {string} text
+ * @param {{ id: string, name: string, plural: string }[]} levels
+ */
+export function parseOffices(text, levels) {
+  const offices = [];
+  const problems = [];
+  const indents = [];           // indent width at each depth
+  const lastAt = [];            // last office key at each depth
+  String(text ?? '').split(/\r?\n/).forEach((raw, i) => {
+    if (!raw.trim()) return;
+    const width = raw.match(/^[ \t]*/)[0].replace(/\t/g, '  ').length;
+    while (indents.length && width < indents.at(-1)) indents.pop();
+    if (!indents.length || width > indents.at(-1)) indents.push(width);
+    const depth = indents.length - 1;
+    let name = raw.trim();
+    const grouping = /\(grouping\)\s*$/i.test(name);
+    if (grouping) name = name.replace(/\s*\(grouping\)\s*$/i, '').trim();
+    const level = levels[depth + 1];
+    if (!level) { problems.push(`Line ${i + 1}, “${name}”: deeper than your ${levels.length} levels.`); return; }
+    if (depth > 0 && !lastAt[depth - 1]) { problems.push(`Line ${i + 1}, “${name}”: has nothing above it.`); return; }
+    if (name.length > 80) { problems.push(`Line ${i + 1}: keep a name under 80 characters.`); return; }
+    const key = `o${offices.length + 1}`;
+    offices.push({ key, name, depth, levelId: level.id, parentKey: depth ? lastAt[depth - 1] : null, grouping });
+    lastAt[depth] = key;
+    lastAt.length = depth + 1;
+  });
+  if (offices.length > 300) problems.push('Up to 300 offices at a time.');
+  return { offices, problems };
+}
+
+/**
+ * Everything a new federation needs, before any org exists: the hub's doc
+ * (units point at org slugs until the orgs are made), the orgs to create,
+ * and the links (member → the nearest org above it). Pure.
+ * @param {{ name: string, hubSlug: string, levels: { id: string, name: string, plural: string }[], offices: ReturnType<typeof parseOffices>['offices'], mode?: string, plans?: Record<string, string>, hubPlan?: string }} spec
+ */
+export function buildFederation({ name, hubSlug, levels, offices, mode = 'branch', plans = {}, hubPlan = 'network' }) {
+  const doc = blankHub(name);
+  doc.levels = levels.map((l) => ({ id: l.id, name: l.name, plural: l.plural || l.name }));
+  doc.costShare.mode = COST_SHARE_MODES.some((m) => m.id === mode) ? mode : 'branch';
+  const used = new Set([hubSlug]);
+  const slugFor = (n) => {
+    const base = `${hubSlug}-${slugOf(n)}`.slice(0, 40).replace(/-$/, '');
+    let s = base;
+    for (let k = 2; used.has(s); k++) s = `${base.slice(0, 37)}-${k}`;
+    used.add(s);
+    return s;
+  };
+  const orgs = [{ key: 'hub', slug: hubSlug, name, levelId: levels[0].id, plan: hubPlan }];
+  doc.units.hub = { id: 'hub', name, levelId: levels[0].id, parentId: null, orgId: hubSlug, city: '', programId: null };
+  const byKey = new Map();
+  for (const o of offices) {
+    const slug = o.grouping ? null : slugFor(o.name);
+    const unit = { id: o.key, name: o.name, levelId: o.levelId, parentId: o.parentKey ?? 'hub', orgId: slug, city: '', programId: null };
+    doc.units[o.key] = unit;
+    byKey.set(o.key, unit);
+    if (slug) orgs.push({ key: o.key, slug, name: `${name}: ${o.name}`, levelId: o.levelId, plan: plans[o.levelId] ?? 'basic' });
+  }
+  // Each org links to the nearest org above it; groupings are skipped over.
+  const links = [];
+  for (const o of offices) {
+    const u = byKey.get(o.key);
+    if (!u.orgId) continue;
+    let up = doc.units[u.parentId];
+    while (up && !up.orgId) up = doc.units[up.parentId];
+    links.push([up?.orgId ?? hubSlug, u.orgId]);
+  }
+  return { doc, orgs, links };
+}
+
+/** One line about a federation for the platform admin: levels and counts. */
+export function federationSummary(doc) {
+  const units = Object.values(doc.units ?? {});
+  return {
+    name: doc.name,
+    levels: levelCounts(doc).map((c) => ({ id: c.level.id, name: c.n === 1 ? c.level.name : c.level.plural, n: c.n })),
+    offices: units.length,
+    withOrg: units.filter((u) => u.orgId).length,
+    mode: doc.costShare?.mode ?? 'branch',
+    published: Object.values(doc.published ?? {}).map((i) => ({ id: i.id, kind: i.kind, title: i.title, version: i.version, at: i.at })),
+  };
+}

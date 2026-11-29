@@ -5,7 +5,8 @@ import { SideNav, swapSide } from '../ui/SideNav.js';
 import { swSections } from '../strategy/swNav.js';
 import { PluginHeader } from '../ui/PluginHeader.js';
 import { saveDoc, onDocChange, canWriteDoc } from '../platform/storage.js';
-import { loadOrg, loadStrategy, loadData, loadPlanDocs, loadAssets } from '../platform/docs.js';
+import { loadOrg, loadStrategy, loadData, loadPlanDocs, loadAssets, loadMobilize } from '../platform/docs.js';
+import { fundersPack, packQuarters } from '../mobilize/reports.js';
 import {
   TEMPLATES, SECTIONS, newPlanDoc, planSnapshot, DOC_PALETTES, FONTS, BACKGROUNDS, COVERS, SCALES, COVER_FILTERS,
   STARTERS, starterById, applyStarter, AREA_KINDS, areaKindById, newArea, layoutOf, allMeasures, MAX_AREA_STORIES, MAX_AREA_MEASURES,
@@ -24,7 +25,7 @@ import { printPlan } from './print.js';
 import { short } from '../strategy/dates.js';
 import { uiConfirm } from '../ui/dialog.js';
 import { EmptyState } from '../ui/EmptyState.js';
-import { linkTo } from '../plugins.js';
+import { linkTo, reach } from '../plugins.js';
 
 /**
  * The Plan designer: a strategic plan document made from the org's own
@@ -41,6 +42,20 @@ const doc = loadPlanDocs();
 // Story cards live in the Asset manager (alpha 0.3); the designer reads them, and writes them when you may.
 let assets = loadAssets();
 const me = currentUser(org);
+/*
+ * Mobilize's quarterly roll-up, when this person can open Mobilize (alpha 0.5):
+ * a knowledge page keeps a copy of the funder pack, so the designer never
+ * writes Mobilize's document, and held or internal knowledge never reaches a page.
+ */
+const mobilize = (() => { try { return reach('mobilize', org) ? loadMobilize() : null; } catch { return null; } })();
+const todayIso = () => new Date().toISOString().slice(0, 10);
+const quarters = () => (mobilize ? packQuarters(mobilize, todayIso()) : []);
+const packFor = (key) => (mobilize && (key ?? quarters()[0]?.key) ? fundersPack(mobilize, key ?? quarters()[0].key, todayIso()) : null);
+/** Area kinds and starters this org can use: the knowledge ones need Mobilize. */
+const areaKinds = () => AREA_KINDS.filter((k) => !k.needs || (k.needs === 'mobilize' && mobilize));
+const starters = () => STARTERS.filter((st) => !st.needs || (st.needs === 'mobilize' && mobilize));
+/** Fill each knowledge page that has no pack yet. */
+const fillKnowledge = (areas, key = null) => { for (const a of Object.values(areas)) if (a.kind === 'knowledge' && !a.pack) { const p = packFor(a.quarter ?? key); if (p) Object.assign(a, { quarter: p.quarter.key, pack: p }); } };
 // The designer is part of the Planning Studio.
 Shell(document.querySelector('#shell'), { current: 'studio', org });
 
@@ -285,7 +300,7 @@ function TemplateTool(pd) {
 function StartsTool(pd) {
   return [
     h('p', { class: 'pd-hint' }, 'Start from a kind of document. Sections, pages, template and cover are set for you; words you typed are kept.'),
-    h('div', { class: 'pd-starters' }, STARTERS.map((st) => h('button', {
+    h('div', { class: 'pd-starters' }, starters().map((st) => h('button', {
       type: 'button', class: `pd-starter${pd.starter === st.id ? ' on' : ''}`, 'aria-pressed': String(pd.starter === st.id),
       onclick: async () => {
         const custom = Object.values(pd.areas ?? {}).some((x) => x.starter && x.starter !== st.id);
@@ -296,6 +311,8 @@ function StartsTool(pd) {
         // Story pages start with the newest story cards in Assets, so the page reads well straight away.
         const latest = storiesIn(assets);
         Object.values(patch.areas).filter((x) => x.kind === 'story' && !x.stories?.length).forEach((x, i) => { x.stories = latest.slice(i * 2, i * 2 + (x.style === 'feature' ? 3 : 2)); });
+        // Knowledge pages start with the latest quarter's funder pack from Mobilize.
+        fillKnowledge(patch.areas);
         touch(pd, patch);
         toast(`Set up as ${st.label.toLowerCase()}`);
       },
@@ -368,7 +385,7 @@ function ContentTool(pd, snap) {
   const sel = selectedId && order.includes(selectedId) ? selectedId : null;
   return [
     h('h3', { class: 'pd-h3' }, 'Add a page'),
-    h('div', { class: 'pd-add-areas' }, AREA_KINDS.map((k) => h('button', { type: 'button', class: 'pd-add-area', title: k.blurb, onclick: () => addArea(pd, k.id) }, icon(k.icon, 16), h('span', {}, k.label)))),
+    h('div', { class: 'pd-add-areas' }, areaKinds().map((k) => h('button', { type: 'button', class: 'pd-add-area', title: k.blurb, onclick: () => addArea(pd, k.id) }, icon(k.icon, 16), h('span', {}, k.label)))),
     // The picked part's settings first, so they're in view without scrolling the list.
     sel && PartSettings(pd, snap, sel),
     h('h3', { class: 'pd-h3' }, 'In this document'),
@@ -379,6 +396,7 @@ function ContentTool(pd, snap) {
 
 function addArea(pd, kind) {
   const { area, text } = newArea(kind);
+  if (kind === 'knowledge') fillKnowledge({ [area.id]: area });
   const order = layoutOf(pd);
   // After the picked page, or before the closing page.
   const at = selectedId && order.includes(selectedId) ? order.indexOf(selectedId) + 1 : Math.max(0, order.indexOf('closing'));
@@ -435,6 +453,7 @@ function PartSettings(pd, snap, id) {
           onchange: (e) => setArea({ measureIds: e.target.checked ? [...chosen, m.id] : chosen.filter((x) => x !== m.id) }) }),
         h('span', {}, m.name, !m.facts && h('small', { class: 'muted' }, ' · no data yet'))))),
     ],
+    a.kind === 'knowledge' && KnowledgeSettings(a, setArea),
     a.kind === 'story' && [
       h('ul', { class: 'pd-story-list' }, (a.stories ?? []).map((st, i) => h('li', {},
         st.images?.[0] ? h('img', { src: st.images[0].url, alt: '' }) : h('span', { class: 'pd-story-noimg' }, icon('story', 14)),
@@ -447,6 +466,43 @@ function PartSettings(pd, snap, id) {
       !canWriteDoc('assets') && h('p', { class: 'pd-hint' }, 'Assets isn’t switched on for you, so new cards are kept in this document only.'),
     ],
   );
+}
+
+/* ---------- Knowledge pages (Mobilize's funder pack) ---------- */
+
+function KnowledgeSettings(a, setArea) {
+  const p = a.pack;
+  if (!mobilize) return h('p', { class: 'pd-hint' }, p ? `A copy of ${p.quarter.label} from Mobilize, taken ${short(p.takenAt)}. Mobilize isn’t open to you, so it can’t be refreshed here.` : 'This page shows Mobilize’s quarterly roll-up. Mobilize isn’t open to you.');
+  const qs = quarters();
+  return [
+    h('label', { class: 'pd-field' }, h('span', {}, 'Quarter'),
+      h('select', { class: 'select select-xs', onchange: (e) => { const next = packFor(e.target.value); if (next) setArea({ quarter: next.quarter.key, pack: next }); } },
+        qs.map((q) => h('option', { value: q.key, selected: q.key === a.quarter }, `${q.label} · ${q.span}`)))),
+    h('div', { class: 'pd-two' },
+      h('button', { type: 'button', class: 'btn btn-xs', onclick: () => { const next = packFor(a.quarter); if (next) { setArea({ pack: next }); toast('Refreshed from Mobilize'); } } }, icon('refresh', 13), 'Refresh from Mobilize'),
+      linkTo('mobilize') && h('a', { class: 'btn btn-xs btn-ghost', href: linkTo('mobilize', `#rollup/${a.quarter ?? ''}`), target: '_blank', rel: 'noopener' }, icon('link', 13), 'Open the roll-up')),
+    h('p', { class: 'pd-hint' }, p ? `Copied from Mobilize on ${short(p.takenAt)}. It stays as it is until you refresh it, so a published version doesn’t change under readers.` : 'Nothing to show yet: Mobilize has no quarters that have begun.'),
+    p?.withheld > 0 && h('p', { class: 'pd-hint' }, icon('shield', 12), ` ${p.withheld} knowledge ${p.withheld === 1 ? 'object stays' : 'objects stay'} out: held by ${p.withheld === 1 ? 'its' : 'their'} holders, or for staff only.`),
+  ];
+}
+
+/** Opened from Mobilize's roll-up (#knowledge:<quarter>): a new knowledge report for the plan we are in. */
+function fromMobilize() {
+  const m = /^knowledge:(.*)$/.exec(decodeURIComponent(location.hash.slice(1)));
+  if (!m || !mobilize || !canWriteDoc('plandocs')) return false;
+  const now = todayIso();
+  const plan = plans().find((p) => p.start && p.end && p.start <= now && now <= p.end) ?? plans()[0];
+  if (!plan) return false;
+  const pd = newPlanDoc(plan.id);
+  const patch = applyStarter(pd, 'knowledge');
+  fillKnowledge(patch.areas, m[1] || null);
+  const q = Object.values(patch.areas).find((x) => x.kind === 'knowledge')?.pack?.quarter;
+  Object.assign(pd, patch, { text: { ...patch.text, title: `Knowledge mobilization${q ? `, ${q.label}` : ''}` } });
+  doc.docs[pd.id] = pd;
+  saveDoc('plandocs', doc);
+  history.replaceState(null, '', `#${pd.id}`);
+  toast('A funder pack, made from Mobilize. Held and internal knowledge is left out.');
+  return true;
 }
 
 /* ---------- Story cards on a page ---------- */
@@ -686,5 +742,6 @@ window.addEventListener('keydown', (e) => {
 onDocChange('assets', (d) => { assets = d; render(); });
 onDocChange('strategy', (d) => { strategy = d; render(); });
 onDocChange('data', (d) => { data = d; render(); });
+fromMobilize();
 render();
 window.plandoc = { doc, current };

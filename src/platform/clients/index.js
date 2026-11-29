@@ -28,10 +28,11 @@ import { mapEntry, mapDocName } from '../maps.js';
 import { kestrelBundle } from './kestrel.js';
 import { coalitionDocs } from './coalition.js';
 import { HALCYON_CLIENTS, HALCYON_LINKS } from './halcyon.js';
-import { FEDERATION_CLIENTS, FEDERATION_LINKS } from './federations.js';
+import { FEDERATION_CLIENTS, FEDERATION_LINKS, CONVENE_SEED } from './federations.js';
 import { seedKestrelEco } from '../../eoviz/kestrel.js';
 import { actuaMobilize, addMobilizeGoals } from '../../mobilize/actua.js';
 import { addStage2 } from '../../mobilize/actua2.js';
+import { addAcademic } from '../../mobilize/actua3.js';
 import { migrateStrategy } from '../strategy.js';
 
 /**
@@ -100,6 +101,11 @@ export const CLIENT_TOPUPS = [
     if (index.maps?.[FIGJAM_MAP_ENTRY.id]) return {};
     return { maps: { ...index, maps: { ...index.maps, [FIGJAM_MAP_ENTRY.id]: mapEntry(FIGJAM_MAP_ENTRY) } }, [mapDocName(FIGJAM_MAP_ENTRY.id)]: actuaFigjamMap() };
   } },
+  { id: 'a06-mobilize-academic', org: 'org-actua-ai', label: 'Mobilize academic stream (example calls)', run: (read) => {
+    const mobilize = read('mobilize');
+    if (!mobilize || !Object.keys(mobilize.objects ?? {}).length) return {};
+    return { mobilize: addAcademic(mobilize) };
+  } },
 ];
 
 export const CLIENT_ORGS = [
@@ -113,3 +119,5 @@ export const CLIENT_ORGS = [
 
 /** Linked organisations among the client orgs: [hub, member], made active when either org is first seeded. */
 export const CLIENT_LINKS = [...HALCYON_LINKS, ...FEDERATION_LINKS];
+/** Convene sign-ups and board posts for the seeded events (they live on the server, not in a document). */
+export const CLIENT_CONVENE = CONVENE_SEED;

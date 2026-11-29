@@ -6,12 +6,14 @@ import { PluginHeader } from '../ui/PluginHeader.js';
 import { EmptyState } from '../ui/EmptyState.js';
 import { setCrumbs } from '../ui/crumbs.js';
 import { saveDoc, canWriteDoc } from '../platform/storage.js';
-import { loadOrg, loadHub, loadStrategy } from '../platform/docs.js';
+import { loadOrg, loadHub, loadStrategy, loadSocial } from '../platform/docs.js';
+import { kitFromPosts, kitState, kitPostsOf } from '../platform/campaignKit.js';
 import { enabledPlugins, linkTo, PLUGINS } from '../plugins.js';
 import { DEFAULT_PLANS } from '../platform/plans.js';
+import { shareOf } from '../platform/network.js';
 import {
   COST_SHARE_MODES, BRAND_PARTS, levelOf, levelIndex, levelCounts, childrenOf, pathOf, checkUnits, hubBill, networkCaps,
-  publishDown, inbox, adopt, brandFor, alignment, isHubDoc, adoptionOf,
+  publishDown, inbox, adopt, brandFor, alignment, isHubDoc, adoptionOf, rollup,
 } from '../platform/federation.js';
 
 /**
@@ -20,6 +22,7 @@ import {
  * what the hub sent down and lets the branch adopt it.
  *
  *   #overview   hub: levels, what was sent down and how far it travelled. branch: the inbox
+ *   #rollup     hub: each national objective with the measures offices share up
  *   #offices    every office by level (a branch sees where it sits)
  *   #billing    hub: who pays what each month. branch: its own share
  *   #brand      the brand kit, what is locked and what stays local
@@ -40,6 +43,8 @@ app.replaceChildren(side, main);
 const canEdit = canWriteDoc('hub');
 const plugins = new Set(enabledPlugins(org).map((p) => p.id));
 const doc = loadHub();
+// Campaign kits live in Social: a branch adds them to its queue there, and a hub makes one from its own campaign posts.
+const social = plugins.has('social') ? loadSocial() : null;
 /** The server's answer: { role: 'hub', branches } | { role: 'branch', hub, federation } | { role: 'none' }, or null before it comes (or with no server). */
 let net = null;
 let asked = false;
@@ -87,6 +92,7 @@ function render() {
   else if (r === 'hub') {
     switch (view) {
       case 'offices': body = Offices(); break;
+      case 'rollup': body = Rollup(); break;
       case 'billing': body = HubBilling(); break;
       case 'brand': body = Brand(); break;
       default: body = HubOverview();
@@ -107,6 +113,7 @@ addEventListener('hashchange', render);
 
 const TABS = () => [
   { id: 'overview', label: role() === 'branch' ? 'Inbox' : 'Overview', icon: role() === 'branch' ? 'check' : 'gauge' },
+  role() === 'hub' && { id: 'rollup', label: 'Roll-up', icon: 'chart' },
   { id: 'offices', label: 'Offices', icon: 'users' },
   { id: 'billing', label: 'Billing', icon: 'chart' },
   { id: 'brand', label: 'Brand', icon: 'palette' },
@@ -125,6 +132,7 @@ function drawSide(view, r) {
     const sent = Object.keys(doc.published).length;
     items.push(
       { label: 'Overview', sub: `${n(sent, 'item')} sent down`, icon: 'gauge', href: '#overview', on: on('overview') },
+      { label: 'Roll-up', sub: net?.role === 'hub' ? `${n(net.branches.filter((b) => b.joined && Array.isArray(b.measures)).length, 'office')} sharing measures` : 'Measures shared up', icon: 'chart', href: '#rollup', on: on('rollup') },
       { label: 'Offices', sub: levelCounts(doc).map((c) => `${c.n} ${(c.n === 1 ? c.level.name : c.level.plural).toLowerCase()}`).join(' · '), icon: 'users', href: '#offices', on: on('offices') },
       { label: 'Billing', sub: COST_SHARE_MODES.find((m) => m.id === doc.costShare.mode)?.label ?? '', icon: 'chart', href: '#billing', on: on('billing') },
       { label: 'Brand', sub: `${doc.brand.locked.length} parts locked`, icon: 'palette', href: '#brand', on: on('brand') },
@@ -142,10 +150,8 @@ function drawSide(view, r) {
   items.push({ label: 'About', sub: 'How a federation works', icon: 'help', href: '#about', on: view === 'about' });
   side = swapSide(side, SideNav({ label: 'Hub', sections: [
     { title: 'Hub · experimental', items },
-    { title: 'Coming next', items: [
-      { label: 'Campaign kits in Social', sub: 'Timed posts, local edits', icon: 'flag' },
-      { label: 'Roll-up', sub: 'Measures shared up', icon: 'chart' },
-      { label: 'Convene', sub: 'Events across offices', icon: 'calendar' },
+    plugins.has('convene') && { title: 'Gatherings', items: [
+      { label: 'Convene', sub: 'Events across offices', icon: 'calendar', href: linkTo('convene') },
     ] },
   ] }));
   side.classList.add('hb-side');
@@ -189,7 +195,116 @@ function HubOverview() {
             h('span', { class: 'hb-bar' }, ['current', 'behind', 'new'].map((k) => (t[k] ? h('i', { class: `hb-${k}`, style: `flex:${t[k]}` }) : null))),
             h('small', {}, `${t.current} up to date · ${t.behind} behind · ${t.new} not yet`)) : h('small', { class: 'hb-note' }, 'No linked offices yet'),
           canEdit && h('button', { class: 'btn btn-xs btn-outline', onclick: () => { publishDown(doc, { id: item.id, kind: item.kind, title: item.title, payload: item.payload }); save(`Sent ${item.title} again as version ${item.version + 1}`); } }, 'Send again'));
-      })) : h('p', { class: 'hb-note' }, 'Nothing sent down yet.')));
+      })) : h('p', { class: 'hb-note' }, 'Nothing sent down yet.')),
+    KitMaker());
+}
+
+/** The hub's own Social campaigns, ready to send down as kits. */
+function KitMaker() {
+  if (!social) return null;
+  const byName = new Map();
+  for (const p of Object.values(social.posts)) if (p.campaign && !p.kit && p.status !== 'posted') byName.set(p.campaign, [...(byName.get(p.campaign) ?? []), p]);
+  const idOf = (name) => `campaign-${name.toLowerCase().normalize('NFKD').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').slice(0, 40)}`;
+  return h('section', { class: 'hb-panel' },
+    h('header', { class: 'hb-panel-head' }, h('h3', {}, 'Send a campaign kit'), h('a', { class: 'hb-note', href: linkTo('social', '#queue') }, 'Your campaigns in Social')),
+    h('p', { class: 'hb-note' }, 'Posts in Social that share a campaign name become a kit: the same days and times, for every office to add to its queue. Write {office}, {town} or {contact} where each office’s own details should go.'),
+    byName.size ? h('ul', { class: 'hb-items' }, [...byName].map(([name, posts]) => {
+      const payload = kitFromPosts(posts);
+      const sent = doc.published[idOf(name)];
+      const same = !!sent && JSON.stringify(sent.payload) === JSON.stringify(payload);
+      const gaps = !posts.some((p) => /\{(office|town|contact)\}/.test(p.text));
+      return h('li', { class: 'hb-item' },
+        h('span', { class: 'hb-item-ico', 'aria-hidden': 'true' }, icon('flag', 18)),
+        h('div', { class: 'hb-item-text' }, h('strong', {}, name), h('small', {}, [`${kitPostsOf(payload).length} posts`, payload.window && `${payload.window[0]} to ${payload.window[1]}`, sent && `sent as version ${sent.version}`, gaps && 'no local details yet'].filter(Boolean).join(' · '))),
+        h('span'),
+        same ? h('span', { class: 'hb-chip hb-current' }, 'Sent, no changes since')
+          : canEdit && h('button', { class: 'btn btn-xs btn-primary', onclick: () => { const it = publishDown(doc, { id: idOf(name), kind: 'campaign', title: name, payload }); save(`${name} sent down as version ${it.version}`); } }, sent ? 'Send the changes' : 'Send as a kit'));
+    })) : h('p', { class: 'hb-note' }, 'No campaigns in Social yet. Give a few posts the same campaign name there.'));
+}
+
+/* ------------------------------------------------------------ roll-up */
+
+const fmt = (v, unit) => {
+  if (v == null) return '–';
+  if (unit === '%') return `${Math.round(v)}%`;
+  if (unit === 'CAD') return v.toLocaleString('en-CA', { style: 'currency', currency: 'CAD', maximumFractionDigits: 0 });
+  return `${Number(v).toLocaleString()}${unit ? ` ${unit}` : ''}`;
+};
+const month = (d) => (d ? new Date(`${d.slice(0, 7)}-15T12:00:00`).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) : '');
+const SVG = 'http://www.w3.org/2000/svg';
+const svg = (tag, attrs = {}, ...kids) => { const el = document.createElementNS(SVG, tag); for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v)); el.append(...kids.filter(Boolean)); return el; };
+
+/** A small line of monthly values, with the target as a dashed rule when it fits. */
+function spark(points, { w = 120, ht = 28, target = null, label = '' } = {}) {
+  const vals = points.map((p) => p.value).filter((v) => v != null);
+  if (vals.length < 2) return h('span', { class: 'hb-spark-none' }, vals.length ? 'One month so far' : '');
+  // Scaled to its own values, so a slow climb still shows; the target rule shows only when it falls in range.
+  const lo = Math.min(...vals) * 0.9;
+  const top = Math.max(...vals, lo + 1);
+  const x = (i) => 2 + (i / (points.length - 1)) * (w - 4);
+  const y = (v) => ht - 2 - ((v - lo) / (top - lo)) * (ht - 4);
+  const line = points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join(' ');
+  const last = points.at(-1);
+  return svg('svg', { class: 'hb-spark', viewBox: `0 0 ${w} ${ht}`, width: w, height: ht, role: 'img', 'aria-label': label || `${vals.length} months, from ${vals[0]} to ${vals.at(-1)}` },
+    target && target <= top && target >= lo ? svg('line', { x1: 0, x2: w, y1: y(target), y2: y(target), class: 'hb-spark-target' }) : null,
+    svg('path', { d: line, class: 'hb-spark-line' }),
+    svg('circle', { cx: x(points.length - 1), cy: y(last.value), r: 2.5, class: 'hb-spark-dot' }));
+}
+
+const meter = (pct) => h('span', { class: 'hb-meter', role: 'img', 'aria-label': pct == null ? 'No target' : `${pct}% of target` },
+  h('i', { class: pct >= 100 ? 'hb-met' : pct >= 60 ? 'hb-on' : 'hb-low', style: `width:${Math.max(2, Math.min(100, pct ?? 0))}%` }));
+
+function Rollup() {
+  const fw = Object.values(doc.published).find((i) => i.kind === 'plan-framework');
+  if (!fw) return page('rollup', h('p', { class: 'hb-note' }, 'Send a plan framework down first (from Plan). Offices line their objectives up with it, and their measures roll up here.'));
+  if (!net) return page('rollup', Waiting());
+  const branches = net.role === 'hub' ? net.branches : [];
+  const r = rollup(fw.payload, branches);
+  const byUnit = new Map(branches.map((b) => [b.unitId, b]));
+  const quiet = branches.filter((b) => b.joined && !Array.isArray(b.measures)).map((b) => doc.units[b.unitId]).filter(Boolean);
+  return page('rollup',
+    h('div', { class: 'hb-stats' },
+      h('div', {}, h('b', {}, String(r.sharing)), h('span', {}, 'Offices sharing measures')),
+      h('div', {}, h('b', {}, String(r.notSharing)), h('span', {}, 'Not sharing yet')),
+      h('div', {}, h('b', {}, r.latest ? month(r.latest) : '–'), h('span', {}, 'Latest month reported'))),
+    h('p', { class: 'hb-note hb-rollup-lede' }, `Each office’s objectives that line up with ${fw.title}, and the latest value of their measures. Counts add up across offices; percentages are averaged. An office chooses to share its measures (Organisation → Network), and nothing else in its plan comes up.`),
+    r.rows.map((row) => RollupRow(row, byUnit)),
+    quiet.length > 0 && h('section', { class: 'hb-panel' },
+      h('h3', {}, 'Not shared up yet'),
+      h('p', { class: 'hb-note' }, 'These offices are linked but keep their measures to themselves. Their admins can switch on Plan measures under Organisation → Network.'),
+      h('p', { class: 'hb-quiet' }, quiet.map((u) => chip(u.name, { cls: 'hb-muted' })))));
+}
+
+function RollupRow(row, byUnit) {
+  const unit = row.national.measure?.unit ?? '';
+  const reporting = row.offices.filter((o) => o.value != null).sort((a, b) => (b.ofTarget ?? -1) - (a.ofTarget ?? -1));
+  const waiting = row.offices.filter((o) => o.value == null);
+  const officeRow = (o) => {
+    const u = doc.units[o.unitId];
+    return h('tr', {},
+      h('th', { scope: 'row' }, u?.name ?? byUnit.get(o.unitId)?.slug ?? o.unitId, h('small', {}, levelOf(doc, u)?.name ?? '')),
+      h('td', { class: 'num' }, fmt(o.value, unit)),
+      h('td', { class: 'num hb-muted-cell' }, o.target ? fmt(o.target, unit) : '–'),
+      h('td', {}, h('span', { class: 'hb-of' }, meter(o.ofTarget), h('small', {}, o.ofTarget == null ? '' : `${o.ofTarget}%`))),
+      h('td', { class: 'hb-spark-cell' }, spark(o.points, { target: o.target, label: `${u?.name ?? 'Office'}: ${o.points.length} months` })));
+  };
+  const head = h('thead', {}, h('tr', {}, [['Office'], ['Latest', 'num'], ['Its target', 'num'], ['Of target'], ['Since June']].map(([c, cls]) => h('th', { scope: 'col', class: cls ?? null }, c))));
+  const SHOW = 8;
+  return h('section', { class: 'hb-panel hb-roll' },
+    h('header', { class: 'hb-roll-head' },
+      h('div', {}, h('small', { class: 'hb-note' }, 'National objective'), h('h3', {}, row.national.title),
+        row.national.measure && h('small', { class: 'hb-note' }, `${row.national.measure.name} · national target ${fmt(Number(row.national.measure.target), unit)}`)),
+      row.total != null && h('div', { class: 'hb-roll-total' },
+        h('b', {}, fmt(row.total, unit)),
+        h('small', {}, row.mode === 'sum' ? `across ${n(reporting.length, 'office')}` : `average of ${n(reporting.length, 'office')}`),
+        row.aim != null && row.aim !== row.target && h('span', { class: 'hb-of' }, meter(row.ofAim), h('small', {}, `${row.ofAim}% of what these offices aim for`)),
+        row.target && h('span', { class: 'hb-of' }, meter(row.ofTarget), h('small', {}, `${row.ofTarget}% of the national target`)),
+        spark(row.months, { w: 200, ht: 40, label: `${row.national.title}, month by month: ${row.months.map((m) => fmt(m.value, unit)).join(', ')}` }))),
+    !row.offices.length ? h('p', { class: 'hb-note' }, 'No office has shared a measure lined up with this one yet.')
+      : h('div', { class: 'hb-table-wrap' }, h('table', { class: 'hb-table hb-roll-table' }, head, h('tbody', {}, reporting.slice(0, SHOW).map(officeRow)))),
+    reporting.length > SHOW && h('details', { class: 'hb-more' }, h('summary', {}, `${n(reporting.length - SHOW, 'more office')}`),
+      h('div', { class: 'hb-table-wrap' }, h('table', { class: 'hb-table hb-roll-table' }, head.cloneNode(true), h('tbody', {}, reporting.slice(SHOW).map(officeRow))))),
+    waiting.length > 0 && h('p', { class: 'hb-note' }, `No values yet from ${waiting.map((o) => doc.units[o.unitId]?.name ?? o.unitId).join(', ')}.`));
 }
 
 function HubBilling() {
@@ -221,7 +336,8 @@ function Inbox() {
   const f = fed();
   const me = f.units[f.unitId];
   const path = pathOf(f, f.unitId).slice(0, -1);
-  const list = inbox(f, doc.adopted);
+  // A campaign kit is taken in Social (its drafts in the queue), so its state comes from there.
+  const list = inbox(f, doc.adopted).map((x) => (x.item.kind === 'campaign' ? { ...x, state: social ? kitState(social, x.item) : x.state } : x));
   const STATE = { new: { label: 'New', cls: 'hb-new' }, behind: { label: 'Newer version', cls: 'hb-behind' }, current: { label: 'Up to date', cls: 'hb-current' } };
   return page('overview',
     h('p', { class: 'hb-where' }, icon('pin', 14), h('span', {}, h('strong', {}, me?.name ?? org.name), `, a ${(levelOf(f, me)?.name ?? 'branch').toLowerCase()} of ${f.name}`, path.length ? `, under ${path.map((u) => u.name).reverse().join(', ')}` : '', '.')),
@@ -231,7 +347,9 @@ function Inbox() {
         h('span', { class: 'hb-item-ico', 'aria-hidden': 'true' }, icon(KIND_ICON[item.kind] ?? 'link', 18)),
         h('div', { class: 'hb-item-text' }, h('strong', {}, item.title), h('small', {}, [KIND_LABEL[item.kind] ?? item.kind, `version ${item.version}`, `sent ${when(item.at)}`, state === 'behind' && `you have version ${doc.adopted[item.id].version}`].filter(Boolean).join(' · '))),
         chip(STATE[state].label, { cls: STATE[state].cls }),
-        state !== 'current' && canEdit && h('button', { class: 'btn btn-xs btn-primary', onclick: () => { doc.adopted = adopt(doc.adopted, item); save(`${item.title}: version ${item.version} adopted`); } }, state === 'new' ? 'Adopt' : `Take version ${item.version}`)))) : h('p', { class: 'hb-note' }, 'The hub hasn’t sent anything down yet.')));
+        item.kind === 'campaign'
+          ? (social && h('a', { class: `btn btn-xs ${state === 'current' ? 'btn-ghost' : 'btn-primary'}`, href: linkTo('social', '#kits') }, state === 'current' ? 'Open in Social' : 'Add in Social'))
+          : state !== 'current' && canEdit && h('button', { class: 'btn btn-xs btn-primary', onclick: () => { doc.adopted = adopt(doc.adopted, item); save(`${item.title}: version ${item.version} adopted`); } }, state === 'new' ? 'Adopt' : `Take version ${item.version}`)))) : h('p', { class: 'hb-note' }, 'The hub hasn’t sent anything down yet.')));
 }
 
 function BranchBilling() {
@@ -253,6 +371,9 @@ function BranchPlan() {
     h('section', { class: 'hb-panel' },
       h('header', { class: 'hb-panel-head' }, h('h3', {}, fw.title), h('a', { class: 'btn btn-xs btn-outline', href: linkTo('strategy') }, 'Open Plan')),
       fw.payload?.mission && h('p', { class: 'hb-note' }, fw.payload.mission),
+      h('p', { class: 'hb-share-note' }, icon(shareOf(org).measures ? 'check' : 'lock', 13), shareOf(org).measures
+        ? h('span', {}, 'The measures on your lined-up objectives go into the hub’s roll-up. Local priorities stay here. ', h('a', { href: 'org.html#network' }, 'Change'))
+        : h('span', {}, 'Your measures stay here. To add them to the hub’s roll-up, switch on Plan measures in ', h('a', { href: 'org.html#network' }, 'Organisation → Network'), '.')),
       h('ol', { class: 'hb-align' }, a.rows.map((r) => h('li', { class: r.local.length ? '' : 'hb-gap' },
         h('div', { class: 'hb-national' }, h('small', {}, 'National'), h('strong', {}, r.national.title), r.national.measure && h('small', {}, `${r.national.measure.name}: ${r.national.measure.target} ${r.national.measure.unit}`)),
         r.local.length ? h('ul', { class: 'hb-local' }, r.local.map(obj)) : h('p', { class: 'hb-note' }, 'Nothing here lines up with this one yet.'))))),
@@ -310,6 +431,7 @@ function About() {
       ['Offices', 'A national office, its regions or districts, and local offices or clubs, in two to four named levels. Each office with Dashi stays its own organisation.'],
       ['Sent down', 'The hub sends a brand kit, a plan framework, a campaign or a course. Each office adopts it as a linked copy and sees when a newer version comes.'],
       ['Shared up', 'Each office chooses what its network sees: its people directory, knowledge, data, measures.'],
+      ['Roll-up', 'Offices that share their plan measures show on the hub’s roll-up, against each national objective. Counts add up; percentages are averaged.'],
       ['Groupings', 'A level can be a grouping only, like a zone, with no organisation of its own.'],
     ]),
     ref('Who pays', COST_SHARE_MODES.map((m) => [m.id === 'hub' ? 'The hub' : m.id === 'branch' ? 'Each office' : 'Shared', m.label])),

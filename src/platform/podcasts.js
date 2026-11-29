@@ -161,6 +161,23 @@ export function migratePodcasts(doc) {
   return doc;
 }
 
+/**
+ * Series whose colour was matched to the station's (a hex equal to one of
+ * its theme colours) follow the station from now on: their accent becomes
+ * 'theme:<role>', so generated covers change when the station's colours do.
+ * Returns the series ids it changed.
+ */
+export function followStationColours(doc, colours = {}) {
+  const changed = [];
+  const norm = (c) => String(c ?? '').trim().toLowerCase();
+  for (const p of Object.values(doc.podcasts ?? {})) {
+    if (!p.accent || p.accent.startsWith('theme:')) continue;
+    const role = ['primary', 'secondary', 'accent', 'neutral'].find((k) => colours[k] && norm(colours[k]) === norm(p.accent));
+    if (role) { p.accent = `theme:${role}`; changed.push(p.id); }
+  }
+  return changed;
+}
+
 export const slugify = (s) => s.toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/[\s_-]+/g, '-');
 
 /** Where an episode opens in the Listen plugin: in a tray over the episode list. */

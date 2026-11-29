@@ -7,10 +7,11 @@
  *   POST   /api/network/invite             { slug, as: 'member' | 'hub' }  admin; the plan must include linked orgs
  *   POST   /api/network/links/<id>/accept  admin of the invited org
  *   DELETE /api/network/links/<id>         admin of either org: decline, cancel or end
- *   POST   /api/network/share              { people, eco, mobilize, library: [folderIds] }  admin
- *   GET    /api/network/shared?kind=…      what my network shares of one kind (people, eco, library, mobilize)
+ *   POST   /api/network/share              { people, eco, mobilize, measures, library: [folderIds] }  admin
+ *   GET    /api/network/shared?kind=…      what my network shares of one kind (people, eco, library, mobilize, measures)
  *   GET    /api/network/federation         alpha 0.6: my federation. A hub sees its branches' plans and what
- *                                           they adopted; a branch sees what its hub published down (downView)
+ *                                           they adopted and the measures they share up (roll-up); a branch sees
+ *                                           what its hub published down (downView)
  *
  * Nothing crosses between orgs unless the org that holds it has switched
  * that kind on, and a member only sees a kind whose plugin they can use at
@@ -19,6 +20,7 @@
 import { HttpError, json, readJson } from './http.js';
 import { networkOf, sharedFor, shareKind, shareOf } from '../src/platform/network.js';
 import { ancestorsOf, downView, isHubDoc, unitForOrg } from '../src/platform/federation.js';
+import { kitAdoption } from '../src/platform/campaignKit.js';
 
 export const NETWORK_SCHEMA = [
   `CREATE TABLE org_links (
@@ -32,7 +34,7 @@ export const NETWORK_SCHEMA = [
 ];
 
 /** The doc each kind reads, besides the org doc. */
-const KIND_DOC = { people: null, eco: 'eco', library: 'library', mobilize: 'mobilize' };
+const KIND_DOC = { people: [], eco: ['eco'], library: ['library'], mobilize: ['mobilize'], measures: ['strategy', 'data'] };
 
 const linkOf = (r) => ({ id: r.id, hubId: r.hub_id, memberId: r.member_id, status: r.status, invitedBy: r.invited_by, createdAt: r.created_at, acceptedAt: r.accepted_at });
 
@@ -133,7 +135,7 @@ export function networkRoutes({ q, now, newId, orgById, orgBySlug, readDoc, writ
       const lib = readDoc(me, 'library');
       const folders = new Set(Object.keys(lib?.folders ?? {}));
       const share = {
-        people: body?.people === true, eco: body?.eco === true, mobilize: body?.mobilize === true,
+        people: body?.people === true, eco: body?.eco === true, mobilize: body?.mobilize === true, measures: body?.measures === true,
         library: (Array.isArray(body?.library) ? body.library : []).filter((x) => typeof x === 'string' && folders.has(x)).slice(0, 200),
       };
       writeDoc(me, 'org', { ...org, network: { ...(org.network ?? {}), share } }, a.user?.id ?? null);
@@ -154,7 +156,7 @@ export function networkRoutes({ q, now, newId, orgById, orgBySlug, readDoc, writ
         const o = orgById(id);
         if (!o || o.status !== 'active') continue;
         const docs = { org: readDoc(id, 'org') };
-        if (KIND_DOC[kind]) docs[KIND_DOC[kind]] = readDoc(id, KIND_DOC[kind]);
+        for (const name of KIND_DOC[kind] ?? []) docs[name] = readDoc(id, name);
         const data = sharedFor(kind, docs);
         if (data) out.push({ org: { id: o.id, name: o.name, slug: o.slug, role }, data });
       }
@@ -170,7 +172,11 @@ export function networkRoutes({ q, now, newId, orgById, orgBySlug, readDoc, writ
           const o = orgById(u.orgId);
           const theirs = o ? readDoc(o.id, 'hub') : null;
           const joined = !!o && o.status === 'active' && theirs?.memberOf?.hubOrgId === me;
-          return { unitId: u.id, orgId: u.orgId, slug: o?.slug ?? null, joined, plan: joined ? o.plan : null, adopted: joined ? theirs.adopted ?? {} : {} };
+          // A campaign kit counts as taken once its drafts are in the branch's own Social queue.
+          const adopted = joined ? { ...(theirs.adopted ?? {}), ...kitAdoption(readDoc(o.id, 'social')) } : {};
+          // Measures travel up only when the branch shares them (Organisation → Network).
+          const measures = joined ? sharedFor('measures', { org: readDoc(o.id, 'org'), strategy: readDoc(o.id, 'strategy'), data: readDoc(o.id, 'data') }) : null;
+          return { unitId: u.id, orgId: u.orgId, slug: o?.slug ?? null, joined, plan: joined ? o.plan : null, adopted, measures };
         });
         return json(res, 200, { role: 'hub', branches });
       }

@@ -24,7 +24,8 @@ import { DashboardView } from '../charts/DashboardView.js';
 import { CalculatorView } from '../charts/CalculatorView.js';
 import { StoryView } from '../charts/StoryView.js';
 import { migrateDashboards } from '../platform/dashboards.js';
-import { applyTheme } from '../platform/themes.js';
+import { applyTheme, themeColours } from '../platform/themes.js';
+import { setCoverTones } from '../ui/standIn.js';
 import { Logo, Avatar } from '../ui/Shell.js';
 import { Markdown } from '../ui/markdown.js';
 import { FormView } from '../site/feedbackForm.js';
@@ -149,6 +150,8 @@ function render() {
   const stationHome = bare && homeKind === 'station' && hasStation && site?.visibility !== 'private';
   const onStation = hasStation && (p.view === 'station' || p.show || p.episode || stationHome);
   applyTheme(document.documentElement, onStation ? stationTheme(pod.station, org.theme) : org.theme);
+  // Generated covers that follow the station take its colours, here and in a staff preview.
+  setCoverTones(themeColours(stationTheme(pod.station, org.theme)));
   // Atelier (a portfolio) shows every post as a picture: posts without one get a banner drawing.
   artTiles = !!site && designOf(site, { station: onStation ? pod.station : null }).template === 'atelier';
   document.body.className = `site-page ${lookClasses(pod.station.look)}`;

@@ -239,6 +239,19 @@ const BUILT_IN = {
       { id: 'files', label: 'Files', fields: [f('name', 'Name', 'text'), f('format', 'Format', 'text'), f('rows', 'Rows', 'number')] }] }] },
     changelog: [{ version: '0.1.0', date: '2026-11-27', notes: 'Stage 1: file types and mocks, sites and readings, the viz finder, the dashboard and the sketchbook, with Kestrel Bay’s watershed as the demo.', by: 'Dashi' }],
   },
+  convene: {
+    category: 'Platform',
+    version: '0.1.0',
+    features: [
+      feat('events', 'Events for many orgs', 'Host an event for your people, your federation, your network, or anyone with the link.'),
+      feat('seats', 'A seat, not a membership', 'People sign up from your org, from other Dashi orgs, or as guests with no account. Nobody joins your organisation by signing up.'),
+      feat('board', 'A board for each event', 'The people signed up and your own people talk before and after, in one place.'),
+      feat('federation', 'National events, local ones', 'In a federation, every office sees the hub’s events beside its own.'),
+    ],
+    dataModel: { docs: [{ name: 'convene', label: 'Events', collections: [
+      { id: 'events', label: 'Events', fields: [f('title', 'Title', 'text', { required: true }), f('start', 'Starts', 'text'), f('minutes', 'Minutes', 'number'), f('audience', 'Who can see it', 'text'), f('capacity', 'Seats', 'number'), f('status', 'Status', 'text')] }] }] },
+    changelog: [{ version: '0.1.0', date: '2026-11-28', notes: 'First slice: events across orgs, sign-up for members, other Dashi orgs and guests, and a board for each event; seeded in the two made-up federations.', by: 'Dashi' }],
+  },
   hub: {
     category: 'Platform',
     version: '0.1.0',

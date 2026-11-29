@@ -1,5 +1,6 @@
 import { coverArt } from '../ui/standIn.js';
-import { episodeHref } from './podcasts.js';
+import { episodeHref, stationTheme } from './podcasts.js';
+import { themeColours } from './themes.js';
 import { uid } from '../core/ops.js';
 import { linkTo } from '../plugins.js';
 import { assetCards as knowledgeCards } from '../mobilize/model.js';
@@ -212,10 +213,11 @@ export function gatherAssets(hub, docs = {}, { plugins = null } = {}) {
     }
   }
   if (on('podcasts')) {
+    const tones = themeColours(stationTheme(docs.podcasts?.station, docs.org?.theme ?? {}));
     for (const e of Object.values(docs.podcasts?.episodes ?? {})) {
       const show = docs.podcasts?.podcasts?.[e.podcastId];
       add({ type: 'episode', id: e.id }, { source: 'episode', title: e.title || 'Untitled episode', description: e.summary ?? e.description ?? '', href: episodeHref(e), kindLabel: 'Episode', icon: 'music', sub: show?.title, abcd: 'cultural', sensitivity: e.status === 'published' ? 'public' : 'internal', tagsFrom: e.tags ?? [],
-        thumb: e.cover ?? show?.cover ?? (show ? coverArt({ ...show, title: e.title || show.title }, { label: show.title, seed: `${show.id}/${e.id}` }) : null) });
+        thumb: e.cover ?? show?.cover ?? (show ? coverArt({ ...show, title: e.title || show.title }, { label: show.title, seed: `${show.id}/${e.id}`, tones }) : null) });
     }
   }
   if (on('podcasts')) {

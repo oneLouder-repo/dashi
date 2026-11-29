@@ -239,8 +239,8 @@ export const PLUGINS = [
     // The federation itself (alpha 0.6): it publishes what the other plugins declare in network.down, and gathers what they share up.
     network: { down: [], up: [] },
     owns: ['hub'],
-    // Reads the plan to line a branch's objectives up with the national framework; never changes it.
-    reads: ['strategy'],
+    // Reads the plan to line a branch's objectives up with the national framework, and Social for campaign kits; never changes them.
+    reads: ['strategy', 'social'],
     short: 'Hub',
     tone: '#3d5a80',
     name: 'Hub',
@@ -250,6 +250,22 @@ export const PLUGINS = [
     defaultOff: true,
     blurb: 'Experimental: federations. A national office and its regions and branches, each its own organisation: one brand with room for local touches, a shared plan framework, campaigns sent down, and who pays for what.',
     stats: ({ hub }) => (hub?.units && Object.keys(hub.units).length ? `${count(hub.units)} offices · ${count(hub.published)} sent down · experimental` : hub?.memberOf ? 'Part of a federation · experimental' : 'Not in a federation yet · experimental'),
+  },
+  {
+    id: 'convene',
+    // Gatherings (alpha 0.6): national events reach every office through the federation, not through network.down.
+    network: { down: [], up: [] },
+    owns: ['convene'],
+    reads: ['hub'],
+    short: 'Convene',
+    tone: '#7a4e8c',
+    name: 'Convene',
+    href: 'convene.html',
+    icon: 'sec-convene',
+    experimental: true,
+    defaultOff: true,
+    blurb: 'Experimental: gatherings for many organisations. Host an event, and people sign up from your org, from offices in your federation or network, or as guests with no account; each event has its own board. A seat is not a membership.',
+    stats: ({ convene }) => (convene?.events && Object.keys(convene.events).length ? `${count(convene.events)} events hosted · experimental` : 'No events hosted yet · experimental'),
   },
   {
     id: 'mobilize',
