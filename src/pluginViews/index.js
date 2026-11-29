@@ -2,6 +2,7 @@ import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { toast } from '../ui/Shell.js';
 import { readability, applySwaps } from '../platform/plainWords.js';
+import { AskClaude } from '../ai/askUi.js';
 import { LESSONS, STOP_THINK_CHECK, SIX_QUESTIONS, TRACE, CREDIT, lessonsOf, lessonText, migrateCritical, suggestFor } from '../platform/criticalMedia.js';
 
 /**
@@ -51,6 +52,10 @@ function PlainWords(ctx) {
         h('ul', { class: 'pw-swaps' }, r.swaps.map((x) => h('li', {}, h('s', {}, x.from), ' → ', h('b', {}, x.to)))),
         h('button', { type: 'button', class: 'btn btn-xs', onclick: () => { pw.text = applySwaps(pw.text); area.value = pw.text; draw(); } }, icon('magic', 13), 'Swap them in')),
       r.hardWords.length > 0 && h('section', {}, h('h3', {}, 'Long words'), h('p', { class: 'pw-hard' }, r.hardWords.slice(0, 18).join(' · '))),
+      ctx.ai && r.grade > 8 && h('section', {}, h('h3', {}, 'A plainer version'),
+        AskClaude({ plugin: 'plainwords', task: 'rewrite', label: 'Ask Claude for a plainer version', purpose: () => pw.title.trim() || 'Plain Words rewrite',
+          prompt: () => `Rewrite this in plain language for a general reader, at about a grade 7 reading level. Keep every fact and name the same, use short sentences, and don't add anything new.\n\n${pw.text.trim()}`,
+          onAnswer: (t) => { pw.text = t; area.value = t; draw(); } })),
       ctx.canEdit && h('div', { class: 'pw-save' },
         h('input', { class: 'input input-sm', name: 'pw-title', placeholder: 'What is it? (e.g. Spring newsletter intro)', value: pw.title, oninput: (e) => { pw.title = e.target.value; } }),
         h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: () => {
@@ -198,7 +203,8 @@ function PromptCommons(ctx) {
           h('button', { class: 'btn btn-xs btn-primary', onclick: () => copy(p.prompt, 'Recipe copied') }, icon('copy', 12), 'Copy'),
           h('button', { class: `btn btn-xs ${mine ? 'btn-active' : 'btn-ghost'}`, disabled: !ctx.me, title: 'It worked for me', onclick: () => ctx.put('prompts', { ...p, tried: mine ? tried.filter((x) => x !== ctx.me.id) : [...tried, ctx.me.id] }) }, icon('check', 12), `Worked for me${tried.length ? ` · ${tried.length}` : ''}`),
           h('span', { class: 'spacer' }),
-          ctx.canEdit && h('button', { class: 'btn btn-xs btn-ghost', onclick: () => ctx.edit('prompts', p) }, icon('pencil', 12))));
+          ctx.canEdit && h('button', { class: 'btn btn-xs btn-ghost', onclick: () => ctx.edit('prompts', p) }, icon('pencil', 12))),
+        ctx.ai && AskClaude({ prompt: p.prompt, purpose: p.title, plugin: 'promptcommons', task: 'recipe', label: 'Try it with Claude' }));
     })));
 }
 

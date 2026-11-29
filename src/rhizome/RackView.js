@@ -31,6 +31,8 @@ import { Readout, readoutLines } from './Readout.js';
 import { RippleMark } from '../ui/Wordmark.js';
 import { Drawer } from '../ui/drawer.js';
 import { PLUGINS } from '../plugins.js';
+import { AskClaude, aiOn } from '../ai/askUi.js';
+import { loadOrg } from '../platform/docs.js';
 
 const svgNS = 'http://www.w3.org/2000/svg';
 const svg = (tag, attrs = {}, parent = null) => {
@@ -518,15 +520,16 @@ export function Rack(env, patchId) {
   }
 
   /* ------------------------------------------------------ neuro-symbolic faces (mocked Claude tools) */
-  function Usage(u) { return u ? h('small', { class: 'rk-usage', title: 'An estimate only: four characters a token, at placeholder prices. No call is made.' }, `≈ ${u.inTok} in · ${u.outTok} out · $${u.cost.toFixed(4)} · mock`) : null; }
+  function Usage(u) { return u ? h('small', { class: 'rk-usage', title: 'An estimate only: four characters a token, at Claude Opus 5.5 prices. No call is made.' }, `≈ ${u.inTok} in · ${u.outTok} out · $${u.cost.toFixed(4)} · mock`) : null; }
   function openPrompt(m, def) {
     const tr = traces[m.id] ?? {};
     const u = tr.usage ?? (tr.prompt ? usageOf(tr.prompt, tr.reply ?? '') : null);
-    Drawer({ title: `${def.label}: the prompt`, sub: `What it would send to ${MOCK_MODEL.replace(' (mocked)', '')}. This is a mock: nothing is sent.`, wide: true,
+    Drawer({ title: `${def.label}: the prompt`, sub: `What it would send to ${MOCK_MODEL.replace(' (mocked)', '')}. The module itself runs here; you can send the prompt through Dashi’s proxy below.`, wide: true,
       body: h('div', { class: 'rk-prompt' },
         h('h4', {}, 'Prompt'), h('pre', {}, tr.prompt ?? '—'),
         tr.reply ? [h('h4', {}, 'Reply (mocked)'), h('pre', {}, tr.reply)] : null,
-        u ? h('p', { class: 'rz-note' }, `About ${u.inTok} tokens in and ${u.outTok} out, roughly $${u.cost.toFixed(4)} at placeholder prices. When Claude arrives (the AI plugin, alpha 0.7) your organisation’s own key and cost caps will apply.`) : null) });
+        u ? h('p', { class: 'rz-note' }, `About ${u.inTok} tokens in and ${u.outTok} out, roughly US$${u.cost.toFixed(4)} at Claude Opus 5.5 prices.`) : null,
+        tr.prompt && aiOn(loadOrg()) ? [h('h4', {}, 'Through the proxy'), AskClaude({ prompt: tr.prompt, purpose: `Rhizome ${def.label}`, plugin: 'rhizome', task: m.type, label: 'Send through Dashi’s proxy' })] : null) });
   }
   function NeuroFace(m, def, ins, outs, p, set) {
     const tr = traces[m.id] ?? {};
