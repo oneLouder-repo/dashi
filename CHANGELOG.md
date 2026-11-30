@@ -22,6 +22,22 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 - **Shelf cards** show a Badge chip, and a cart's page says what it takes to earn its badge.
 - **Storage:** new tables `lyceum_progress` (marks per person and cart) and a `lyceum_id` column on badges.
 
+## Unreleased: Ecosystem mapper refresh, stage 2 feedback loops
+
+- **Links can carry a sign.** In the Inspector, a link's **Effect** is *Not set*, **+ Same** (more here means more there) or **− Opposite** (more here means less there). The sign shows on a small disc near the link's head: white for +, black for −.
+- **A Loops section in the side nav** lists every feedback loop on the map, shortest first. Count a loop's − links: an even number makes it **reinforcing (R)**, an odd number **balancing (B)**. Loops are tagged R1, R2, B1… as Dashi chips.
+- **Choose a loop to light it**: the rest of the map dims, and an R or B badge with a circling arrow sits in its middle, the same size at any zoom. Give it a name and a note there. Escape, or choosing it again, puts the board back.
+- Links with an arrow but no sign can close a loop too. Those loops are listed apart as **not yet signed**, so the list shows what's still to decide.
+- Loop names and notes are kept by the loop's links, so a loop keeps its name however it's read. One undo takes a name back. New op `setLoop`; the search lives in `src/systems/loops.js` (each loop found once, at most 8 actors and 60 loops, so a dense map can't stall the board).
+
+## Unreleased: Ecosystem mapper refresh, stage 1 touch-up
+
+- **What's chosen is clear.** A chosen note gets a blue ring outside its black edge, the same thickness at any zoom. Before, the outline turned the theme's ink colour, which looked just like the edge. A chosen link gets a soft blue band. The breathing outline is gone.
+- **Link labels sit on small white cards**, so they read over zones and other lines. They still hide when zoomed far out.
+- **Group names are Dashi chips:** a small white card with a colour bar on the right. The frame is rounded and softer.
+- **The connect handle** (the small box at a note's top-left corner) shows only on the note you point at, a chosen note, or while connecting. On touch screens it stays faintly visible.
+- The look lives in one new stylesheet, `mapper.css`, loaded last on the mapper page. Same side nav, tools, shortcuts and lenses as before.
+
 ## Unreleased: alpha 0.8 stage 5, Dashi inside your LMS (LTI 1.3)
 
 - **Dashi as an LTI 1.3 tool** (Organization plan and up). Teach's Records page shows the six addresses to paste into Moodle, Canvas, Brightspace or Blackboard, with a Copy button each. Then the LMS is registered in a drawer: its platform id, client id, deployment ids and three addresses. **Test** fetches its public keys.

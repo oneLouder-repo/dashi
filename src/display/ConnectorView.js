@@ -38,7 +38,12 @@ export class ConnectorView extends Sprite {
     this.line = this.draw('path', { class: 'connector-line' });
     this.startCap = this.draw('path', { class: 'connector-cap' });
     this.endCap = this.draw('path', { class: 'connector-cap' });
+    // Alpha 0.9 touch-up: the label sits on a small card, so it reads over lines and zones.
+    this.labelBg = this.draw('rect', { class: 'connector-label-bg', rx: 4, height: 18 });
     this.label = this.draw('text', { class: 'connector-label', 'dominant-baseline': 'central' });
+    // Stage 2: a link's sign, + (same direction) or − (opposite), on a small disc near its head.
+    this.signDisc = this.draw('circle', { class: 'connector-sign-disc', r: 9 });
+    this.sign = this.draw('text', { class: 'connector-sign', 'text-anchor': 'middle', 'dominant-baseline': 'central' });
     this.fromHandle = this.draw('circle', { class: 'handle', r: 7, 'data-handle': 'from' });
     this.toHandle = this.draw('circle', { class: 'handle', r: 7, 'data-handle': 'to' });
   }
@@ -76,10 +81,33 @@ export class ConnectorView extends Sprite {
 
     // Label sits just outside the bow, so labels on paired connectors don't collide.
     const n = { x: (tc.y - fc.y) / len, y: -(tc.x - fc.x) / len };
-    this.label.setAttribute('x', mid.x + n.x * 10);
-    this.label.setAttribute('y', mid.y + n.y * 10);
-    this.label.setAttribute('text-anchor', n.x > 0.3 ? 'start' : n.x < -0.3 ? 'end' : 'middle');
+    const lx = mid.x + n.x * 10, ly = mid.y + n.y * 10;
+    const anchor = n.x > 0.3 ? 'start' : n.x < -0.3 ? 'end' : 'middle';
+    this.label.setAttribute('x', lx);
+    this.label.setAttribute('y', ly);
+    this.label.setAttribute('text-anchor', anchor);
     this.label.textContent = conn.label || '';
+    // Sized from the text's length, so drawing never waits on the browser measuring it.
+    const lw = String(conn.label || '').length * 6.3 + 12;
+    this.labelBg.style.display = conn.label ? '' : 'none';
+    this.labelBg.setAttribute('width', lw);
+    this.labelBg.setAttribute('x', anchor === 'start' ? lx - 6 : anchor === 'end' ? lx - lw + 6 : lx - lw / 2);
+    this.labelBg.setAttribute('y', ly - 9);
+
+    const signed = conn.polarity === '+' || conn.polarity === '-';
+    this.node.classList.toggle('signed', signed);
+    this.node.dataset.sign = signed ? conn.polarity : '';
+    this.signDisc.style.display = this.sign.style.display = signed ? '' : 'none';
+    if (signed) {
+      // Most of the way along, just to the outside of the bow.
+      const t = 0.78, u = 1 - t;
+      const sx = u * u * a.x + 2 * u * t * ctrl.x + t * t * b.x + n.x * 12, sy = u * u * a.y + 2 * u * t * ctrl.y + t * t * b.y + n.y * 12;
+      this.signDisc.setAttribute('cx', sx);
+      this.signDisc.setAttribute('cy', sy);
+      this.sign.setAttribute('x', sx);
+      this.sign.setAttribute('y', sy + 0.5);
+      this.sign.textContent = conn.polarity === '+' ? '+' : '−';
+    }
 
     this.fromHandle.setAttribute('cx', a.x);
     this.fromHandle.setAttribute('cy', a.y);

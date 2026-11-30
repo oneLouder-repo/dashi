@@ -33,6 +33,7 @@ import { enabledPlugins } from './plugins.js';
 import { loadMapContent, mapDocName, createMapIn } from './platform/maps.js';
 import { currentUser } from './platform/session.js';
 import { uiPrompt } from './ui/dialog.js';
+import { LoopsPanel } from './systems/LoopsPanel.js';
 
 const org = loadOrg();
 Shell(document.querySelector('#shell'), { current: 'mapper', org });
@@ -303,6 +304,7 @@ ctx.ui.editLabel = LabelEditor(ctx);
 const toolsEl = h('ul');
 const layersEl = h('div', { class: 'side-layers' });
 const inspectorEl = h('div', { class: 'side-inspector' });
+const loopsEl = h('div', { class: 'side-loops' });
 const newMapItem = { label: 'New map', sub: 'Start an empty map', icon: 'plus', onclick: async () => { const title = await uiPrompt('Name', 'Untitled map', { title: 'New ecosystem map', ok: 'Create map' }); if (title?.trim()) ctx.actions.newMap(title.trim()); } };
 const mapItems = () => Object.values(index.maps).map((m) => ({ label: m.title || 'Untitled map', sub: m.id === mapId ? 'Open now' : (m.description || 'Ecosystem map').split(/[.\n]/)[0], icon: 'mapTrifold', href: `#${m.id}`, on: m.id === mapId }));
 const sideHost = document.querySelector('#mapside');
@@ -312,6 +314,7 @@ const drawSide = () => {
     { title: 'Tools', menu: toolsEl },
     { title: 'Layers', body: layersEl, action: { icon: 'plus', label: 'Add layer', onclick: () => ctx.actions.addLayer() } },
     { title: 'Inspector', body: inspectorEl },
+    { title: 'Loops', body: loopsEl },
     { title: 'Maps', items: [...mapItems(), newMapItem] },
   ] });
   if (side) side = swapSide(side, next); else { side = next; sideHost.append(side); }
@@ -335,6 +338,7 @@ Toolbar(toolsEl, ctx);
 ctx.inspector = InspectorPanel(inspectorEl, ctx);
 TopBar(document.querySelector('#topbar'), ctx);
 LayersPanel(layersEl, ctx);
+ctx.loops = LoopsPanel(loopsEl, ctx);
 // No selection bar at the bottom any more (alpha 0.3): the inspector in the side nav has it all.
 ctx.hoverCard = HoverCard(ctx);
 ctx.hoverCard.enabled = ctx.view.hoverCards;
