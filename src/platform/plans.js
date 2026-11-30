@@ -13,7 +13,7 @@
  *
  *   Plan { id, label, tagline, price: { monthly, yearly, usdMonthly, usdYearly, note },
  *          plugins: { [pluginId]: bool }, limits: { [field]: number | null (no limit) },
- *          features: { socialLogin, customDomain, bibliographies, branding, liveSocial, linkedOrgs } }
+ *          features: { socialLogin, customDomain, bibliographies, branding, liveSocial, linkedOrgs, learningInterop } }
  *
  * Prices are Canadian dollars with tax included (see server/billing.js);
  * usdMonthly / usdYearly are the US prices, near parity.
@@ -59,7 +59,7 @@ export const DEFAULT_PLANS = {
     price: { monthly: 0, yearly: 0, usdMonthly: 0, usdYearly: 0, note: 'Free for good' },
     plugins: { ...ALL, studio: false, podcasts: false, library: false, social: false, rhizome: false, place: false, eoviz: false, mobilize: false, hub: false, convene: false, teach: false, learn: false, ai: false },
     limits: { users: 3, maps: 1, frameworks: 1, plans: 1, dashboards: 1, sites: 1, shows: 0, documents: 50, storageMb: 1024, uploadMb: 10, aiTokensK: 0 },
-    features: { liveSocial: false, socialLogin: false, customDomain: false, bibliographies: false, branding: false, linkedOrgs: false },
+    features: { liveSocial: false, socialLogin: false, customDomain: false, bibliographies: false, branding: false, linkedOrgs: false, learningInterop: false },
   },
   basic: {
     id: 'basic', label: 'Community', tagline: 'For small nonprofits: ten people, with podcasts, Place, the Library and Rhizome.',
@@ -67,28 +67,28 @@ export const DEFAULT_PLANS = {
     // Teach and Learn sit in Organization and up (d, 2026-11-27).
     plugins: { ...ALL, mobilize: false, teach: false, learn: false, ai: false },
     limits: { users: 10, maps: 3, frameworks: 1, plans: 3, dashboards: 5, sites: 1, shows: 2, documents: 1000, storageMb: 10240, uploadMb: 100, aiTokensK: 0 },
-    features: { liveSocial: false, socialLogin: true, customDomain: true, bibliographies: true, branding: false, linkedOrgs: false },
+    features: { liveSocial: false, socialLogin: true, customDomain: true, bibliographies: true, branding: false, linkedOrgs: false, learningInterop: false },
   },
   standard: {
     id: 'standard', label: 'Organization', tagline: 'For staffed nonprofits: thirty people, AI included, Teach and Learn, and live social posting.',
     price: { monthly: 119, yearly: 1190, usdMonthly: 89, usdYearly: 890, note: 'a month' },
     plugins: { ...ALL },
     limits: { users: 30, maps: 10, frameworks: 2, plans: 6, dashboards: 20, sites: 3, shows: 5, documents: 10000, storageMb: 51200, uploadMb: 250, aiTokensK: 1800 },
-    features: { liveSocial: true, socialLogin: true, customDomain: true, bibliographies: true, branding: true, linkedOrgs: false },
+    features: { liveSocial: true, socialLogin: true, customDomain: true, bibliographies: true, branding: true, linkedOrgs: false, learningInterop: true },
   },
   network: {
     id: 'network', label: 'Network', tagline: 'For foundations, coalitions and networks: unlimited people and linked organisations.',
     price: { monthly: 349, yearly: 3490, usdMonthly: 259, usdYearly: 2590, note: 'a month' },
     plugins: { ...ALL },
     limits: { users: null, maps: null, frameworks: null, plans: null, dashboards: null, sites: 10, shows: null, documents: null, storageMb: 204800, uploadMb: 700, aiTokensK: 6000 },
-    features: { liveSocial: true, socialLogin: true, customDomain: true, bibliographies: true, branding: true, linkedOrgs: true },
+    features: { liveSocial: true, socialLogin: true, customDomain: true, bibliographies: true, branding: true, linkedOrgs: true, learningInterop: true },
   },
   custom: {
     id: 'custom', label: 'Custom', tagline: 'A setup shaped around your organisation or network, with its own limits and support.',
     price: { monthly: null, yearly: null, usdMonthly: null, usdYearly: null, note: 'Let’s talk' },
     plugins: { ...ALL },
     limits: { users: null, maps: null, frameworks: null, plans: null, dashboards: null, sites: null, shows: null, documents: null, storageMb: 512000, uploadMb: 700, aiTokensK: null },
-    features: { liveSocial: true, socialLogin: true, customDomain: true, bibliographies: true, branding: true, linkedOrgs: true },
+    features: { liveSocial: true, socialLogin: true, customDomain: true, bibliographies: true, branding: true, linkedOrgs: true, learningInterop: true },
   },
 };
 

@@ -24,9 +24,9 @@ import { seedTrialShows } from './trialShows.js';
 import { fileURLToPath } from 'node:url';
 
 /** @param {{ port?: number, quiet?: boolean, resolver?: any, stripeFetch?: typeof fetch }} [opts] */
-export async function start({ port = config.port, quiet = false, resolver, stripeFetch } = {}) {
+export async function start({ port = config.port, quiet = false, resolver, stripeFetch, xapiFetch } = {}) {
   const db = openDb(config.dataDir);
-  const app = createApp(db, { resolver, ...(stripeFetch && { stripeFetch }) });
+  const app = createApp(db, { resolver, ...(stripeFetch && { stripeFetch }), ...(xapiFetch && { xapiFetch }) });
   const log = quiet ? () => {} : (...a) => console.log(...a);
 
   // The platform admin: you.

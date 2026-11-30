@@ -4,6 +4,12 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 
 
+## Unreleased: alpha 0.8 stage 3, learning records out (xAPI) and cmi5 packages in
+
+- **Learning records** in Teach (Organization plan and up): link your own Learning Record Store with its address, key and secret. Each time Learn saves, new lines (joined, finished a block, answered) go there as xAPI 1.0.3 statements within a minute, in batches, retried up to six times. Statement ids come from the line, so a re-send never makes a duplicate. People are named by staff id under the org's address, never by name or email. The secret is sealed under SOCIAL_SECRET_KEY; only its last four show. Test the link, see sent, waiting and given-up counts, or forget it.
+- New **cmi5 activity** block: point it at a cmi5 package hosted elsewhere and choose when it counts as done (finished, passed, both, either, or on opening). Learn opens it in a new tab with the five cmi5 launch parameters and a one-time token. Dashi plays the LMS with a small LRS (launch data, state, learner preferences, statements) and ticks the block off when the package reports back. Those ticks go on to the org's LRS too.
+- New plan feature `learningInterop` (Organization, Network, Custom), which LTI will use as well.
+
 ## Unreleased: alpha 0.8 stage 2, signed Open Badges
 
 - **My badges** in Learn: finish every required part of a course and claim its badge. Dashi checks the course really is done, then signs an **Open Badges 3.0** credential (a W3C Verifiable Credential, as a VC-JWT, RS256) with one platform key.

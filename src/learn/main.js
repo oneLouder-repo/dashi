@@ -475,6 +475,26 @@ function Content(c, e, b, { preview, mark }) {
         h('div', { class: 'ln-moods', role: 'group', 'aria-label': 'How are you doing?' }, moods.map(([k, label]) => h('button', { type: 'button', class: `btn btn-sm${was === k ? ' on' : ''}`, 'aria-pressed': String(was === k), onclick: () => { if (preview) return toast('Preview: nothing is saved'); doc = saveAnswer(doc, meId, c.id, b.id, { mood: k }); save(markDone(doc, meId, c.id, b.id, true), 'Thanks for telling us'); render(); } }, label))));
     }
     case 'feedback': return h('div', { class: 'lx-stack' }, text, h('p', { class: 'lx-note' }, 'Your teacher’s feedback will appear here.'), note('Your feedback on the course (what to keep, change or drop)'));
+    case 'cmi5': {
+      // A cmi5 package from elsewhere: Dashi hands it a one-time token and marks the block done when it reports back.
+      const go = async (btn) => {
+        btn.disabled = true;
+        const win = window.open('', '_blank');
+        try {
+          const res = await fetch('/api/cmi5/launch', { method: 'POST', headers: { 'content-type': 'application/json', 'x-toolbox': '1' }, body: JSON.stringify({ cartridgeId: c.id, blockId: b.id }) });
+          const out = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(out.error || 'It wouldn’t open');
+          if (win) { win.opener = null; win.location.href = out.url; } else location.href = out.url;
+        } catch (err) { win?.close(); toast(err.message); }
+        btn.disabled = false;
+      };
+      return h('div', { class: 'lx-stack' }, text,
+        preview || !b.settings?.url ? h('p', { class: 'lx-note' }, b.settings?.url ? 'Learners open the package from here.' : 'No package linked yet.')
+          : h('div', { class: 'lx-row' },
+            h('button', { type: 'button', class: 'btn btn-sm btn-primary', disabled: !isHosted(), onclick: (ev) => go(ev.currentTarget) }, icon('package', 14), e?.done?.[b.id] ? 'Open it again' : 'Open the activity (new tab)'),
+            h('button', { type: 'button', class: 'btn btn-sm btn-ghost', title: 'When you’ve finished in the other tab', onclick: () => location.reload() }, 'I’m back: check')),
+        h('p', { class: 'lx-note' }, 'It opens in a new tab and tells Dashi when you’ve finished. This block ticks itself off then.'));
+    }
     case 'resource': return h('div', { class: 'lx-stack' }, text, b.settings?.url && h('a', { class: 'btn btn-sm', href: b.settings.url, target: '_blank', rel: 'noopener' }, icon('link', 14), 'Open'));
     default: return h('div', { class: 'lx-stack' }, ...img, text ?? h('p', { class: 'lx-note' }, 'Nothing more to read here.'));
   }

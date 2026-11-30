@@ -106,6 +106,8 @@ export const BLOCK_TYPES = [
   { id: 'showcase', label: 'Showcase', group: 'Dialogue and care', icon: 'image', track: 'support', minutes: 15, length: 7, modes: ['visual'], presence: ['social'], preview: true, blurb: 'A gallery where learners share what they made.' },
   // Alpha 0.4.x: a Rhizome Lab experiment as a teaching element (link it with the block's Link button).
   { id: 'experiment', label: 'Lab experiment', group: 'Practice and assessment', icon: 'flask', track: 'assess', minutes: 20, length: 5, modes: ['hands-on', 'visual', 'audio'], presence: ['reflective'], preview: true, blurb: 'Try a Rhizome Lab experiment: the console, communities, a hive plot, the sound piece.' },
+  // Alpha 0.8: a course package from elsewhere (cmi5), launched from Learn and done when the package says so.
+  { id: 'cmi5', label: 'cmi5 activity', group: 'Practice and assessment', icon: 'package', track: 'assess', minutes: 20, length: 5, modes: ['hands-on'], presence: ['reflective'], blurb: 'A cmi5 course package hosted elsewhere: Learn opens it and marks it done when it reports back.' },
   { id: 'release', label: 'Release', group: 'Comms', icon: 'unlock', track: 'comms', minutes: 0, length: 1, modes: [], presence: [], blurb: 'New lessons open (“week 3 opens”).' },
 ];
 export const blockType = (id) => BLOCK_TYPES.find((t) => t.id === id) ?? BLOCK_TYPES[0];
