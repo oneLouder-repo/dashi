@@ -33,6 +33,7 @@ import { now } from './db.js';
 import { HttpError, send, json, redirect, page, readJson, readBody, parseCookies, cookie, sendFile, clientIp, securityHeaders, CSP } from './http.js';
 import { publicDocs, mediaIsPublic } from './public.js';
 import { previewOf, withPreview, coverOf } from './sharePage.js';
+import { commonsRoutes } from './commons.js';
 import { uploadRoutes } from './uploads.js';
 import { domainRoutes } from './domains.js';
 import { runAudit } from './audit.js';
@@ -474,6 +475,7 @@ export function createApp(db, options = {}) {
   const clients = clientRoutes({ q, now, newId, orgById, orgPlan, readDocs, storageUsed: (id) => storageUsed(id), summary: (o) => orgSummary(o) });
   const orgMail = orgMailRoutes({ q, now, orgById, sendMail, letter, resolver: options.resolver });
   const billingLog = (entry) => { try { logBilling(q, now, entry); } catch (err) { console.error('Billing log:', err.message); } };
+  const commons = commonsRoutes({ q, now, today, publicDocs, readDoc, siteBase: (o) => urlFor(hostOf(o), '') });
   const lyceum = lyceumRoutes({ q, now, newId, orgById, readDoc, bump: (key, max) => bump(key, max), audit, mayShare: (a) => modeOf(a, 'teach') === 'write', badges: () => badges });
   // Signed Open Badges (server/badges.js, alpha 0.8): one platform key, sealed like the Stripe keys.
   const badges = badgeRoutes({ q, now, newId, readDoc, orgById, origin: () => urlFor(config.baseDomain, '').replace(/\/+$/, ''), sealer: social.sealer,
@@ -741,6 +743,7 @@ export function createApp(db, options = {}) {
     if (path.startsWith('/api/network') && (await network.handle(req, res, a, path)) !== false) return;
     if (path.startsWith('/api/convene') && (await convene.handle(req, res, a, path)) !== false) return;
     if (path.startsWith('/api/lyceum') && (await lyceum.handle(req, res, a, path)) !== false) return;
+    if (path.startsWith('/api/commons') && (await commons.handle(req, res, a, path)) !== false) return;
     if (path.startsWith('/api/badges') && (await badges.handle(req, res, a, path)) !== false) return;
     if ((path.startsWith('/api/xapi/') || path.startsWith('/api/cmi5/')) && (await xapi.handle(req, res, a, path, url)) !== false) return;
     if (path.startsWith('/api/lti/') && (await lti.api(req, res, a, path)) !== false) return;
@@ -1309,6 +1312,7 @@ export function createApp(db, options = {}) {
       // On a live server, platform admins switch on two-step sign-in before anything else.
       if (config.adminTwoStep && !a.user.totp_on && !['/api/admin/health'].includes(path)) throw new HttpError(403, 'Switch on two-step sign-in first: Platform admin → Security.');
       if ((path === '/api/admin/ai' || /^\/api\/admin\/orgs\/[\w-]+\/ai$/.test(path)) && (await ai.admin(req, res, a, path)) !== false) return;
+      if (path.startsWith('/api/admin/commons') && (await commons.handle(req, res, a, path)) !== false) return;
       if (/^\/api\/admin\/orgs\/[\w-]+\/mail(\/|$)/.test(path) && (await orgMail.handle(req, res, a, path)) !== false) return;
       if ((/^\/api\/admin\/orgs\/[\w-]+\/(record|profile|notes)(\/|$)/.test(path) || path === '/api/admin/billing-log') && (await clients.handle(req, res, a, path, url)) !== false) return;
       if (path === '/api/admin/orgs' && method === 'GET') {

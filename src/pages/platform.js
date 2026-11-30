@@ -17,6 +17,7 @@ import { orgMatches } from '../platform/orgGroups.js';
 import { Federations } from './federationsAdmin.js';
 import { ClientDrawer, BillingLog } from './clientDrawer.js';
 import { PlatformAi } from './aiAdmin.js';
+import { CommonsAdmin } from './commonsAdmin.js';
 
 /**
  * The platform's own site (the root domain): the organisations you can
@@ -124,7 +125,7 @@ async function render() {
   const hash = decodeURIComponent(location.hash.slice(1));
   const clientId = hash.startsWith('client/') ? hash.slice(7) : null;
   const route = clientId ? 'orgs' : hash.startsWith('support') ? 'support' : hash.startsWith('plugins') ? 'plugins' : hash.startsWith('legal') ? 'legal' : hash.startsWith('health') ? 'health'
-    : ['orgs', 'add', 'federations', 'people', 'plans', 'requests', 'site', 'security', 'data', 'email', 'payments', 'activity', 'billing', 'ai', 'settings'].includes(hash) ? hash : 'orgs';
+    : ['orgs', 'add', 'federations', 'people', 'plans', 'requests', 'site', 'security', 'data', 'email', 'payments', 'activity', 'billing', 'ai', 'settings', 'commons'].includes(hash) ? hash : 'orgs';
   const active = orgs.filter((o) => o.status === 'active').length;
   const stat = (label, value, hint) => h('div', { class: 'stat' }, h('div', { class: 'stat-title' }, label), h('div', { class: 'stat-value' }, value), hint && h('div', { class: 'stat-desc' }, hint));
   const byIdAll = new Map(session.orgs.map((o) => [o.id, o]));
@@ -141,6 +142,7 @@ async function render() {
       { label: 'Requests', sub: 'Sign-ups, plan changes, messages', icon: 'news', href: '#requests', on: route === 'requests', badge: openRequests ? String(openRequests) : null, badgeClass: 'badge-primary' },
       { label: 'Support', sub: `${queue.tickets.length} open ticket${queue.tickets.length === 1 ? '' : 's'}`, icon: 'ticket', href: '#support', on: route === 'support', badge: waitingOnUs ? String(waitingOnUs) : null, badgeClass: 'badge-primary' },
       { label: 'Sales site', sub: 'The words on Dashi’s own site', icon: 'globe', href: '#site', on: route === 'site' },
+      { label: 'Commons', sub: 'Toolboxes shared with everyone', icon: 'package', href: '#commons', on: route === 'commons' },
     ] },
     { title: 'Control centre', items: [
       { label: 'Health', sub: 'The server at a glance', icon: 'gauge', href: '#health', on: route === 'health' },
@@ -184,6 +186,7 @@ async function render() {
   sections.plans = () => Plans();
   sections.requests = () => Requests(requests, act);
   sections.site = () => SalesSite();
+  sections.commons = () => CommonsAdmin({ call });
   sections.support = () => Support(hash.split('/')[1] ?? null);
   sections.plugins = () => {
     const holder = h('div', {}, h('p', { class: 'muted' }, 'Loading the plugins…'));

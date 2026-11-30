@@ -39,7 +39,7 @@ import { actuaMobilize, addMobilizeGoals } from '../../mobilize/actua.js';
 import { addStage2 } from '../../mobilize/actua2.js';
 import { addAcademic } from '../../mobilize/actua3.js';
 import { migrateStrategy } from '../strategy.js';
-import { resourcesFor, partsFor, packsFor } from './resources.js';
+import { resourcesFor, partsFor, packsFor, commonsFor } from './resources.js';
 
 /**
  * A fresh start for testing (0.2, PR 9): when this mark changes, the client
@@ -120,6 +120,9 @@ export const CLIENT_TOPUPS = [
   { id: 'web-resources-parts-halcyon', org: 'org-halcyon', label: 'example toolbox one-pagers, sections and looks', run: partsFor },
   // Web Resources stage 3: three Example social packs in Kestrel's giving toolbox, from its Social posts.
   { id: 'web-resources-packs-kestrel', org: 'org-kestrel', label: 'example social packs', run: packsFor },
+  // Web Resources stage 4: the Example public toolboxes shared in the Dashi Commons.
+  { id: 'web-resources-commons-kestrel', org: 'org-kestrel', label: 'example toolbox shared in the Commons', run: commonsFor },
+  { id: 'web-resources-commons-halcyon', org: 'org-halcyon', label: 'example toolboxes shared in the Commons', run: commonsFor },
 ];
 
 export const CLIENT_ORGS = [

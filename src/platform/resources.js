@@ -8,7 +8,7 @@
  *
  * { id: 'resources', version, toolboxes: { [id]: Toolbox }, items: { [id]: Resource }, packs: { [id]: Pack } }
  *
- * Toolbox  { id, title, slug, summary, siteId, visibility: 'public' | 'board', status: 'draft' | 'published',
+ * Toolbox  { id, title, slug, summary, siteId, visibility: 'public' | 'board', status: 'draft' | 'published', commons,
  *            cover, featured, order, terms: { topics: [], audiences: [] }, createdAt, updatedAt }
  *   'board' toolboxes show only on a members portal (siteId is that portal), behind sign-in.
  * Resource { id, toolboxId, ref: { kind, id?, url? }, type, title, summary, cover, topics: [], audiences: [],
@@ -244,6 +244,8 @@ export function migrateResources(doc) {
       slug: t.slug || slugify(t.title),
       visibility: t.visibility === 'board' ? 'board' : 'public',
       status: t.status === 'published' ? 'published' : 'draft',
+      // Stage 4: shared in the Dashi Commons (off by default; never a board toolbox).
+      commons: t.commons === true && t.visibility !== 'board',
       terms: { topics: list(t.terms?.topics), audiences: list(t.terms?.audiences) },
       arrange: ARRANGE.includes(t.arrange) ? t.arrange : 'all',
       sections: (Array.isArray(t.sections) ? t.sections : []).filter((x) => x && typeof x.id === 'string').map((x) => ({

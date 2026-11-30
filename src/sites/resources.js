@@ -87,6 +87,7 @@ export function resourcesAdmin({ org, docs, pagesDoc, placeDoc, today, siteUrl, 
   /** #res/<id>: one toolbox and its cards. */
   function ToolboxPage(tb) {
     setCrumbs([{ label: tb.title }]);
+    if (!commonsState && tb.commons) loadCommons().then(() => { if (location.hash === `#res/${tb.id}`) rerender(); });
     const items = itemsOf(doc(), tb.id);
     const [cls, label] = stateOf(tb);
     const site = org.sites[tb.siteId];
@@ -104,7 +105,8 @@ export function resourcesAdmin({ org, docs, pagesDoc, placeDoc, today, siteUrl, 
         h('div', {},
           h('h2', {}, tb.visibility === 'board' ? [icon('lock', 16), ' ', tb.title] : tb.title),
           h('p', { class: 'muted' }, tb.summary || 'No summary yet: open Settings to say who this toolbox is for.'),
-          h('span', { class: 'wr-state' }, h('span', { class: `status-dot ${cls}` }), label, ` · ${items.length} resource${items.length === 1 ? '' : 's'}, ${items.filter((r) => r.status === 'published').length} published · version ${tb.manifest.version}`)),
+          h('span', { class: 'wr-state' }, h('span', { class: `status-dot ${cls}` }), label, ` · ${items.length} resource${items.length === 1 ? '' : 's'}, ${items.filter((r) => r.status === 'published').length} published · version ${tb.manifest.version}`,
+            tb.commons && tb.visibility === 'public' && (hiddenNote(tb) ? h('span', { class: 'wr-commons-chip hidden', title: hiddenNote(tb).reason }, icon('eyeOff', 12), 'Hidden from the Commons') : h('span', { class: 'wr-commons-chip' }, icon('globe', 12), 'In the Dashi Commons')))),
         h('div', { class: 'flex gap-2 flex-wrap' },
           h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: () => picker(tb) }, icon('plus', 15), 'Add resources'),
           h('button', { type: 'button', class: 'btn btn-sm', onclick: () => settings(tb) }, icon('settings', 15), 'Settings'),
@@ -188,6 +190,29 @@ export function resourcesAdmin({ org, docs, pagesDoc, placeDoc, today, siteUrl, 
   const touch = (tb, patch) => store.apply(col.update('toolboxes', tb.id, { ...patch, updatedAt: new Date().toISOString() }));
   function save(tb, patch) { touch(tb, patch); rerender(); }
 
+  /** What the platform admin said about our toolboxes in the Commons (hidden, and why). Loaded once a visit. */
+  let commonsState = null;
+  const loadCommons = async () => {
+    if (commonsState) return commonsState;
+    try {
+      const res = await fetch('/api/commons/mine', { headers: { accept: 'application/json' } });
+      commonsState = res.ok ? await res.json() : { hidden: {} };
+    } catch { commonsState = { hidden: {} }; }
+    return commonsState;
+  };
+  const hiddenNote = (tb) => commonsState?.hidden?.[tb.id] ?? null;
+
+  /** "Share in the Dashi Commons": off by default, public toolboxes only. */
+  function CommonsTick(cur) {
+    const hid = hiddenNote(cur);
+    return h('div', { class: 'wr-commons' },
+      h('label', { class: 'label cursor-pointer justify-start gap-2' },
+        h('input', { type: 'checkbox', class: 'checkbox checkbox-sm', name: 'tb-commons', checked: cur.commons, onchange: (e) => { touch(cur, { commons: e.target.checked }); rerender(); } }),
+        'Share in the Dashi Commons'),
+      h('p', { class: 'muted small wr-commons-help' }, 'The Commons is one shelf on Dashi’s own site of toolboxes organisations share with everyone. Your cards show there as they do on your site, credited to you and linking back. Only what’s public on your site goes.'),
+      hid && h('p', { class: 'wr-hidden', role: 'note' }, icon('eyeOff', 14), h('span', {}, h('strong', {}, 'Hidden from the Commons by the Dashi team. '), `Why: ${hid.reason}`, ' It still shows on your own site. Reply on a support ticket if something has changed.')));
+  }
+
   /** A toolbox's settings, in a drawer. */
   function settings(tb) {
     const draw = () => {
@@ -206,6 +231,7 @@ export function resourcesAdmin({ org, docs, pagesDoc, placeDoc, today, siteUrl, 
         sites.length ? field('On which site', h('select', { class: 'select select-sm w-full', name: 'tb-site', onchange: (e) => { touch(cur, { siteId: e.target.value }); rerender(); } }, options(sites.map((s) => ({ id: s.id, label: s.name })), cur.siteId)))
           : h('p', { class: 'muted small' }, cur.visibility === 'board' ? 'There is no members portal yet. Add one under Sites.' : 'There is no public site yet. Add one under Sites.'),
         h('label', { class: 'label cursor-pointer justify-start gap-2' }, h('input', { type: 'checkbox', class: 'checkbox checkbox-sm', checked: cur.featured, onchange: (e) => { touch(cur, { featured: e.target.checked }); rerender(); } }), 'Feature it first when a site has several'),
+        cur.visibility === 'public' && CommonsTick(cur),
         h('div', { class: 'cover-row' },
           h('label', { class: 'btn btn-sm' }, icon('media', 14), cur.cover ? 'Change cover' : 'Add a cover image',
             h('input', { type: 'file', accept: 'image/*', class: 'sr-only', onchange: async (e) => { try { touch(cur, { cover: await readImage(e.target.files[0], 1200) }); rerender(); draw(); } catch (err) { uiAlert(err.message); } } })),

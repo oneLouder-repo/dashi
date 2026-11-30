@@ -39,6 +39,7 @@ import { FeaturedEpisodesBox, featureToggle } from './featured.js';
 import { StudioFiles } from './studio/Files.js';
 import { currentUser } from '../platform/session.js';
 import { projectLength, clock, newProject, addClip } from './studio/project.js';
+import { AddToToolbox } from '../ui/addToToolbox.js';
 
 /**
  * Podcasts: the studio for an org's own podcast station.
@@ -909,6 +910,7 @@ function episodeActions(e, base) {
     state === 'live' && featureToggle({ doc, store, col }, e),
     h('span', { class: 'spacer' }),
     publicHref && h('a', { class: 'btn btn-sm btn-ghost', href: publicHref, target: '_blank', rel: 'noopener', title: 'Its page on the public station' }, icon('globe', 14), 'Public page'),
+    AddToToolbox({ kind: 'episode', id: e.id, title: e.title, summary: e.description ?? '', public: !!publicHref }),
     h('button', { class: 'btn btn-sm btn-ghost text-error', title: 'Delete', 'aria-label': `Delete ${e.title}`, onclick: () => removeEpisode(e, base) }, icon('trash', 14)),
   ].filter(Boolean);
 }

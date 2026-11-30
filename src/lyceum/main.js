@@ -13,6 +13,8 @@ import { wheel, tint, inkOn } from '../ui/wheel.js';
 import { blockType, isAiBlock, aiBlocksOf } from '../learning/cartridge.js';
 import { AiMark } from '../learning/aiMark.js';
 import { SUBJECTS, subjectById, LEVELS, levelLabel, licenceById, search, learningGraph, familyOf, outline, factsOf, attribution } from '../learning/lyceum.js';
+import { AddToToolbox } from '../ui/addToToolbox.js';
+import { toolboxesWithCart } from '../platform/commons.js';
 
 /**
  * The Lyceum (alpha 0.5, experimental): the open commons of learning across Dashi.
@@ -181,7 +183,9 @@ function CartPage(id) {
         h('div', { class: 'ly-actions' },
           copyHref && mayCopy() ? h('a', { class: 'btn btn-sm btn-primary', href: copyHref }, icon('copy', 14), 'Copy into Teach') : h('span', { class: 'muted small' }, 'Copying needs Teach, with permission to change it.'),
           h('a', { class: 'btn btn-sm', href: coursewareUrl(c.id), target: '_blank', rel: 'noopener' }, icon('globe', 14), 'Open courseware'),
-          h('button', { type: 'button', class: 'btn btn-sm btn-ghost', onclick: copyLink }, icon('link', 14), 'Copy public link'))),
+          h('button', { type: 'button', class: 'btn btn-sm btn-ghost', onclick: copyLink }, icon('link', 14), 'Copy public link'),
+          AddToToolbox({ kind: 'lyceum', id: c.id, title: c.title, summary: c.summary ?? '', public: c.status === 'open' })),
+        InCommons(c.id)),
       h('div', { class: 'ly-cart-body' },
         h('section', { class: 'ly-cart-main' },
           h('p', { class: 'ly-summary' }, c.summary),
@@ -339,3 +343,20 @@ function About() {
 }
 
 render();
+
+/**
+ * The Lyceum tie-in (Web Resources, stage 4): the toolboxes in the Dashi Commons that hold this cart,
+ * so a course found here leads to the toolkits around it. Read once a visit.
+ */
+let commonsList = null;
+function InCommons(cartId) {
+  const el = h('p', { class: 'ly-commons', hidden: true });
+  (commonsList ??= fetch('/api/commons').then((r) => (r.ok ? r.json() : { entries: [] })).then((d) => d.entries ?? []).catch(() => []))
+    .then((entries) => {
+      const boxes = toolboxesWithCart(entries, cartId);
+      if (!boxes.length) return;
+      el.replaceChildren(icon('package', 13), ' In the Dashi Commons: ', ...boxes.flatMap((b, i) => [i ? ', ' : '', h('a', { href: b.url, target: '_blank', rel: 'noopener' }, b.title), ` (${b.org})`]));
+      el.hidden = false;
+    });
+  return el;
+}
