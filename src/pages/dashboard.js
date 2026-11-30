@@ -224,6 +224,7 @@ function Weave() {
   return Card('weaveAI', 'flow', { more: { href: linkTo('ai', '#pipes'), label: 'AI →' }, toneId: 'ai' },
     h('ul', { class: 'home-weave' },
       row('flow', 'Pipes', 'Shape a prompt, block by block', '#pipes'),
+      row('spark', 'Muse', 'Create with limits, boxes and roles', '#muse'),
       row('sparkle', 'NS tools', 'Ground a question in your facts', '#ns'),
       row('books', 'Ontology bench', 'Plug in a vocabulary and a guard', '#bench')));
 }

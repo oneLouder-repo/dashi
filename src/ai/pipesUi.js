@@ -3,7 +3,8 @@ import { icon } from '../ui/icons.js';
 import { DockPanels } from '../ui/DockPanels.js';
 import { ask } from './ask.js';
 import { SECTOR_PROFILES } from './ontology.js';
-import { BLOCKS, GROUPS, PIPE_PACKS, SCENARIOS, X0, CELL_X, reach, flowOrder, addBlock, removeBlock, pipe, unpipe, cantPipe, runPipes, loadScenario, tidy, blankPipes, readsOf, carries, wireInfo, insertBetween, boundsOf } from './pipes.js';
+import { CARDS, THEMES, ROLES, LADDER, parseDims, coverage, nextCell } from './muse.js';
+import { BLOCKS, GROUPS, PIPE_PACKS, SCENARIOS, X0, CELL_X, reach, flowOrder, addBlock, removeBlock, pipe, unpipe, cantPipe, runPipes, markExplored, loadScenario, tidy, blankPipes, readsOf, carries, wireInfo, insertBetween, boundsOf } from './pipes.js';
 
 /**
  * The Pipes editor (weaveAI, in the AI plugin), v3 (d, 2026-11-30): built to
@@ -33,7 +34,7 @@ import { BLOCKS, GROUPS, PIPE_PACKS, SCENARIOS, X0, CELL_X, reach, flowOrder, ad
 const W = 204;
 const PORT_Y = 17;
 const ZMIN = 0.3, ZMAX = 2;
-const STORE = (orgId) => `dashi.ns-pipes.v2.${orgId}`;
+const STORE = (orgId, set) => (set === 'muse' ? `dashi.ns-muse.v1.${orgId}` : `dashi.ns-pipes.v2.${orgId}`);
 const PANELS = 'dashi.ns-pipes.panels.v1';
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k) ?? 'null'); } catch { return null; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private window: this visit only */ } };
@@ -44,18 +45,19 @@ const KIND_WORD = { prompt: 'Carries the prompt, on its way to Claude', answer: 
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const firstScenario = (profile) => ({ law: 'law-newsletter', health: 'health-brief', education: 'education-rubric' }[profile] ?? 'facts-loop');
 
-/** @param {{ orgId: string, env?: { packOf?: Function, facts?: Function, verify?: Function, profile?: string, rules?: any[], graph?: Function }, question?: () => string }} p */
-export function PipesCanvas({ orgId, env = {}, question = () => '' }) {
-  const saved = read(STORE(orgId));
+/** @param {{ orgId: string, set?: 'pipes' | 'muse', env?: { packOf?: Function, facts?: Function, verify?: Function, profile?: string, rules?: any[], graph?: Function }, question?: () => string }} p */
+export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, question = () => '' }) {
+  const saved = read(STORE(orgId, canvasSet));
+  const mine = SCENARIOS.filter((sc) => (sc.set ?? 'pipes') === canvasSet);
   const st = {
-    patch: saved?.patch ?? loadScenario(firstScenario(env.profile)),
+    patch: saved?.patch ?? loadScenario(canvasSet === 'muse' ? mine[0].id : firstScenario(env.profile)),
     answers: saved?.answers ?? {},
     zoom: Math.min(ZMAX, Math.max(ZMIN, Number(saved?.zoom) || 1)),
     sel: null, // { block: id } or { pipe: [from, to] }
     asking: new Set(),
   };
   let result = { out: {}, summary: {} };
-  const save = () => write(STORE(orgId), { patch: st.patch, answers: st.answers, zoom: st.zoom });
+  const save = () => write(STORE(orgId, canvasSet), { patch: st.patch, answers: st.answers, zoom: st.zoom });
 
   /* ---------------------------------------------------------- undo and redo */
   // Snapshots of the patch before each change people make; answers stay as they are.
@@ -241,6 +243,43 @@ export function PipesCanvas({ orgId, env = {}, question = () => '' }) {
       case 'claude': return h('div', { class: 'np-col' },
         h('button', { type: 'button', class: 'btn btn-xs btn-primary np-ask', onclick: () => askClaude(b.id) }, icon('sparkle', 12), 'Ask Claude'),
         h('small', { class: 'np-hint' }, 'Through Dashi’s proxy: checked and recorded.'));
+      case 'deck': {
+        const wrap = h('div', { class: 'np-col' });
+        const draw = () => {
+          const on = (id) => p.cards.includes(id);
+          const extra = { short: () => Num('Under', 'words', 5, 400, 'words'), lines: () => Num('Exactly', 'lines', 1, 20, 'lines'),
+            metaphor: () => h('select', { class: 'select select-xs', 'aria-label': 'Where the metaphor comes from', onchange: (e) => set({ theme: e.target.value }) }, Object.keys(THEMES).map((t) => h('option', { value: t, selected: p.theme === t }, `From the ${t}`))),
+            mention: () => h('input', { class: 'input input-xs', value: p.mention, placeholder: 'Who or what to mention', 'aria-label': 'Must mention', oninput: (e) => set({ mention: e.target.value }) }),
+            lipogram: () => h('label', { class: 'np-inline' }, 'Without', h('input', { class: 'input input-xs np-letter', maxlength: 1, value: p.letter, 'aria-label': 'Letter to leave out', oninput: (e) => { if (e.target.value) set({ letter: e.target.value.toLowerCase() }); } })) };
+          wrap.replaceChildren(h('div', { class: 'np-checks' }, Object.entries(CARDS).map(([id, c]) => h('label', {},
+            h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', checked: on(id), onchange: (e) => { set({ cards: e.target.checked ? [...p.cards, id] : p.cards.filter((x) => x !== id) }); draw(); } }), c.label))),
+          ...Object.keys(extra).filter(on).map((id) => extra[id]()));
+        };
+        draw();
+        return wrap;
+      }
+      case 'box': {
+        const wrap = h('div', { class: 'np-col' });
+        const draw = () => {
+          const dims = parseDims(p.dims);
+          const cov = coverage(dims, p.explored ?? []);
+          wrap.replaceChildren(
+            h('textarea', { class: 'textarea textarea-xs np-text', rows: 3, 'aria-label': 'Dimensions, one per line: Name: option, option', placeholder: 'Audience: parents, teens\nChannel: poster, podcast', oninput: (e) => { commitParam(b.id, 'dims'); p.dims = e.target.value; save(); refresh(); }, onchange: () => draw() }, p.dims),
+            ...dims.map((d, i) => h('label', { class: 'np-inline np-dim' }, h('span', {}, d.name),
+              h('select', { class: 'select select-xs', 'aria-label': d.name, onchange: (e) => set({ pick: { ...p.pick, [d.name]: e.target.value } }) },
+                h('option', { value: '' }, 'Pick…'),
+                d.options.map((o, j) => h('option', { value: o, selected: p.pick?.[d.name] === o }, cov.byDim[i].options[j].n ? `${o} (${cov.byDim[i].options[j].n})` : o))))),
+            dims.length > 0 && h('div', { class: 'np-inline' },
+              h('button', { type: 'button', class: 'btn btn-xs', title: 'Pick a cell in a part of the box you haven’t tried', onclick: () => { const n = nextCell(dims, p.explored ?? []); if (!n) { flash('Every cell has been explored.'); return; } set({ pick: n }); draw(); } }, icon('spark', 11), 'Next'),
+              h('small', { class: 'np-hint' }, `${cov.explored} of ${cov.total} explored`)));
+        };
+        draw();
+        return wrap;
+      }
+      case 'role': return h('div', { class: 'np-col' },
+        h('select', { class: 'select select-xs', 'aria-label': 'Role', onchange: (e) => set({ role: e.target.value }) }, Object.entries(ROLES).map(([id, r]) => h('option', { value: id, selected: p.role === id }, r.label))),
+        h('select', { class: 'select select-xs', 'aria-label': 'Autonomy level', onchange: (e) => set({ level: Number(e.target.value) }) }, LADDER.map((l) => h('option', { value: l.n, selected: Number(p.level) === l.n }, `${l.n} · ${l.label}`))),
+        h('small', { class: 'np-hint' }, 'Even level 5 doesn’t act on its own: a person reads it first.'));
       case 'agree': return h('div', { class: 'np-col' },
         Num('Ask', 'n', 2, 5, 'times'),
         h('button', { type: 'button', class: 'btn btn-xs btn-primary np-ask', onclick: () => askClaude(b.id) }, icon('sparkle', 12), 'Ask Claude'),
@@ -569,6 +608,7 @@ export function PipesCanvas({ orgId, env = {}, question = () => '' }) {
       const { request: r } = await ask({ prompt: p.prompt, purpose: `NS AI Lab pipes: ${p.text.slice(0, 80)}`, plugin: 'sandbox', task: 'sandbox' });
       const note = r.status === 'held' ? 'Waiting for review in AI › Review: nothing sent yet.' : r.status === 'blocked' ? (r.findings?.find((f) => f.level === 'block')?.note ?? 'The proxy’s checks stopped this.') : r.status === 'failed' ? (r.note ?? 'Claude couldn’t answer. Try again in a minute.') : '';
       st.answers[id] = { prompt: p.prompt, text: r.reply ?? '', status: r.status, note, mocked: String(r.engine ?? '').includes('mocked'), at: new Date().toISOString() };
+      if (r.status === 'answered') explored(id);
       flash(r.status === 'answered' ? `Claude answered${st.answers[id].mocked ? ' (mocked: no key here)' : ''}.` : note);
     } catch (e) {
       st.answers[id] = { prompt: p.prompt, text: '', status: 'failed', note: e.message };
@@ -576,6 +616,10 @@ export function PipesCanvas({ orgId, env = {}, question = () => '' }) {
     }
     st.asking.delete(id);
     save(); await refresh();
+  }
+  /** A Possibility box above an answered Claude counts its cell as explored, and its block redraws to show it. */
+  function explored(id) {
+    for (const bid of markExplored(st.patch, id)) { const b = st.patch.blocks.find((x) => x.id === bid); const el = els.get(bid); if (b && el) el.querySelector('.np-body')?.replaceChildren(Controls(b, (patch) => { commitParam(b.id, Object.keys(patch).join()); Object.assign(b.params, patch); save(); refresh(); })); }
   }
   /** Agreement: ask the same prompt n times, one after another, and keep every answer. Stops at the first that isn't answered. */
   async function askAgree(id, p, n) {
@@ -593,6 +637,7 @@ export function PipesCanvas({ orgId, env = {}, question = () => '' }) {
       const ok = texts.length === n;
       const note = ok ? '' : last?.status === 'held' ? 'Waiting for review in AI › Review: nothing sent yet.' : last?.status === 'blocked' ? (last.findings?.find((f) => f.level === 'block')?.note ?? 'The proxy’s checks stopped this.') : (last?.note ?? 'Claude couldn’t answer every time. Try again in a minute.');
       st.answers[id] = { prompt: p.prompt, texts, text: texts[0] ?? '', status: ok ? 'answered' : last?.status ?? 'failed', note, mocked, at: new Date().toISOString() };
+      if (ok) explored(id);
       flash(ok ? `Claude answered ${n} times${mocked ? ' (mocked: no key here, so they agree)' : ''}.` : note);
     } catch (e) {
       st.answers[id] = { prompt: p.prompt, texts, text: '', status: 'failed', note: e.message };
@@ -752,7 +797,7 @@ export function PipesCanvas({ orgId, env = {}, question = () => '' }) {
         { label: 'Empty canvas', sub: 'Start from nothing', icon: 'plus', onclick: () => replace(blankPipes(), 'Empty canvas.') },
       ] },
       { title: 'Inspector', body: inspector },
-      { title: 'Scenarios', items: SCENARIOS.map((sc) => ({ label: sc.title, sub: sc.who, icon: { law: 'book', health: 'check', education: 'sec-learn' }[sc.sector] ?? 'spark', onclick: () => replace(loadScenario(sc.id), `Loaded “${sc.title}”. Read the notes on the left of the canvas.`) })) },
+      { title: canvasSet === 'muse' ? 'Creative scenarios' : 'Scenarios', items: mine.map((sc) => ({ label: sc.title, sub: sc.who, icon: { law: 'book', health: 'check', education: 'sec-learn' }[sc.sector] ?? 'spark', onclick: () => replace(loadScenario(sc.id), `Loaded “${sc.title}”. Read the notes on the left of the canvas.`) })) },
     ];
   }
 

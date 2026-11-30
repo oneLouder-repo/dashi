@@ -209,27 +209,30 @@ export function NsLab({ ctx, profile = '', orgId = 'org', onSide = () => {}, tab
     claudeBox);
   const benchPane = h('div', { class: 'nsx-pane', role: 'tabpanel', 'aria-label': 'Ontology bench' });
   const pipesPane = h('div', { class: 'nsx-pane', role: 'tabpanel', 'aria-label': 'Pipes' });
-  let bench = null, pipes = null, ranTools = false;
+  const musePane = h('div', { class: 'nsx-pane', role: 'tabpanel', 'aria-label': 'Muse' });
+  let bench = null, pipes = null, muse = null, ranTools = false;
   async function showBench() {
     if (bench) return;
     const { OntologyBench } = await import('./bench.js');
     bench = OntologyBench({ question: () => st.question, setQuestion: (q) => { st.question = q; qBox.value = q; save(); }, profile });
     benchPane.append(bench);
   }
-  async function showPipes() {
-    if (pipes) return;
+  /** Pipes and Muse are two canvases of the same kind, each with its own patch and scenarios. */
+  /** @param {'pipes' | 'muse'} [set] */
+  async function showPipes(set = 'pipes') {
+    if (set === 'muse' ? muse : pipes) return;
     const [{ PipesCanvas }, { CATALOGUE, indexPack }] = await Promise.all([import('./pipesUi.js'), import('./ontology.js')]);
     const packs = new Map();
     const packOf = async (id) => {
       if (!packs.has(id)) { const e = CATALOGUE.find((c) => c.id === id); packs.set(id, e?.load ? indexPack(await e.load()) : null); }
       return packs.get(id);
     };
-    pipes = PipesCanvas({ orgId, env: { packOf, facts: kit.facts, verify: (lines) => kit.verify(lines), profile, rules: compileRules(loadDoc('plugin/ai-policy')), graph: async () => ({ facts: (await kit.context())?.facts ?? null, held: heldOf(loadDoc('mobilize')) }) }, question: () => st.question });
+    const canvas = PipesCanvas({ orgId, set, env: { packOf, facts: kit.facts, verify: (lines) => kit.verify(lines), profile, rules: compileRules(loadDoc('plugin/ai-policy')), graph: async () => ({ facts: (await kit.context())?.facts ?? null, held: heldOf(loadDoc('mobilize')) }) }, question: () => st.question });
     // The Verifier needs the facts loaded; start that now so it's ready when an answer comes.
     kit.context();
-    pipesPane.append(pipes.el);
+    if (set === 'muse') { muse = canvas; musePane.append(canvas.el); } else { pipes = canvas; pipesPane.append(canvas.el); }
   }
-  const tabs = [['tools', 'NS AI tools'], ['bench', 'Ontology bench'], ['pipes', 'Pipes']];
+  const tabs = [['tools', 'NS AI tools'], ['bench', 'Ontology bench'], ['pipes', 'Pipes'], ['muse', 'Muse']];
   const tabBar = h('div', { class: 'nsx-tabs', role: 'tablist', 'aria-label': 'NS AI Lab' }, tabs.map(([id, label]) => h('button', { type: 'button', role: 'tab', 'data-tab': id, onclick: () => setTab(id) }, label)));
   function setTab(id) {
     st.tab = id; save();
@@ -237,10 +240,11 @@ export function NsLab({ ctx, profile = '', orgId = 'org', onSide = () => {}, tab
     toolsPane.hidden = id !== 'tools';
     benchPane.hidden = id !== 'bench';
     pipesPane.hidden = id !== 'pipes';
-    // Pipes has its own Prompt block, so the shared question box steps aside there.
-    qBox.hidden = id === 'pipes';
+    musePane.hidden = id !== 'muse';
+    // Pipes and Muse have their own Prompt blocks, so the shared question box steps aside there.
+    qBox.hidden = id === 'pipes' || id === 'muse';
     if (id === 'bench') showBench();
-    if (id === 'pipes') showPipes().then(() => { if (st.tab === 'pipes') onSide(pipes.sections()); });
+    if (id === 'pipes' || id === 'muse') showPipes(/** @type {'pipes' | 'muse'} */ (id)).then(() => { if (st.tab === id) onSide((id === 'muse' ? muse : pipes).sections()); });
     else onSide(null);
     if (id === 'tools' && !ranTools) { ranTools = true; runTools(); }
   }
@@ -250,7 +254,8 @@ export function NsLab({ ctx, profile = '', orgId = 'org', onSide = () => {}, tab
     qBox,
     toolsPane,
     benchPane,
-    pipesPane);
+    pipesPane,
+    musePane);
 
   drawTools();
   return {
@@ -259,7 +264,7 @@ export function NsLab({ ctx, profile = '', orgId = 'org', onSide = () => {}, tab
     /** Open one sub-tab: 'tools' | 'bench' | 'pipes'. */
     setTab,
     /** The side nav sections for the open sub-tab, or null for the page's own nav. */
-    side() { return st.tab === 'pipes' && pipes ? pipes.sections() : null; },
+    side() { const c = st.tab === 'pipes' ? pipes : st.tab === 'muse' ? muse : null; return c ? c.sections() : null; },
     setQuestion(q) { if (q && q !== st.question) { st.question = q; qBox.value = q; save(); ranTools = false; if (st.tab === 'tools') { ranTools = true; runTools(); } } },
   };
 }

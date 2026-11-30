@@ -4,6 +4,14 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 
 
+## Unreleased: Muse, creative pipes (final AI stage 6)
+
+- New **Muse** tab in weaveAI (AI › Muse, and a row on Home's weaveAI card). It is a Pipes canvas of its own, with its own saved patch and five creative scenarios, each with Note blocks: a volunteer call-out under a constraint deck, a possibility box for one story told many ways, a Critic at level 1 (questions only), a Devil's advocate asked three times with Agreement, and a lipogram for newsletter titles.
+- New **Constraint deck** block (after the Oulipo writers): nine cards (no jargon, under n words, one metaphor from the sea or forest or kitchen…, must mention, exactly n lines, end on a question, speak to "you", no numbers, lipogram). Each card is an instruction for Claude, and the next Claude checks the answer against it; a card it didn't keep is flagged in Answer.
+- New **Possibility box** block (Zwicky's morphological box): dimensions with options make a set of combinations. Pick a cell and Claude works inside it; answered cells count as explored, the option menus show how often each was used, and **Next** picks a cell in a part of the box you haven't tried.
+- New **Role card** block: Muse, Critic, Librarian, Scribe or Devil's advocate, each with a job and limits, at one of five levels of the autonomy ladder (question only, suggest, draft a part, draft all, finished version). Even level 5 doesn't act on its own: a person reads it first. The answer is checked for staying on its level.
+- New pure module `src/ai/muse.js`, with tests.
+
 ## Unreleased: the Agreement block (final AI stage 5)
 
 - New **Agreement** block in Pipes (Claude). It asks Claude the same prompt 2 to 5 times (3 by default) and sees how far the answers agree. The steadiest answer, the one closest to all the others, goes on. A line no other answer backs up is flagged ("Only one of 3 answers says this"), since it is the likeliest to be made up, and low agreement flags the whole answer for a person to look at.
