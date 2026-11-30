@@ -206,3 +206,23 @@ test('pipes: the Graph slice block sends only the part of the graph the prompt n
   assert.match(r.summary[g.id].text, /2 of 3 things, 1 tie/);
   assert.equal((await runPipes(p, { answers: {} })).summary[g.id].level, 'note');
 });
+
+test('pipes: the Agreement block asks a few times, sends the steadiest answer on and flags what only one says', async () => {
+  const p = blankPipes();
+  const a = addBlock(p, 'prompt', 0, 0, { text: 'What does the food bank do?' }), g = addBlock(p, 'agree'), z = addBlock(p, 'answer');
+  pipe(p, a.id, g.id); pipe(p, g.id, z.id);
+  assert.equal(readsOf('agree'), 'prompt');
+  assert.equal(carries(p, g.id), 'answer');
+  assert.match((await runPipes(p, { answers: {} })).summary[g.id].text, /press Ask 3 times/);
+  const prompt = (await runPipes(p, { answers: {} })).out[g.id].prompt;
+  const same = ['- The food bank serves 400 families a week.\n- Volunteers sort donations on Tuesdays.', '- The food bank serves about 400 families each week.\n- Volunteers sort donations on Tuesdays.', '- Around 400 families a week use the food bank.\n- Volunteers sort donations every Tuesday.'];
+  const one = await runPipes(p, { answers: { [g.id]: { prompt, texts: same, status: 'answered' } } });
+  assert.equal(one.summary[g.id].level, 'ok');
+  assert.ok(same.includes(one.out[z.id].answer));
+  assert.ok(!one.out[z.id].flags.length);
+  const differ = ['The makerspace opened in 2019.\nIt is funded by the Harbour Foundation.', 'The makerspace opened in 2021 with city money.', 'Teens run a coding club on Fridays.'];
+  const two = await runPipes(p, { answers: { [g.id]: { prompt, texts: differ, status: 'answered' } } });
+  assert.equal(two.summary[g.id].level, 'mask');
+  assert.ok(two.out[z.id].flags.some((f) => /Low agreement/.test(f.why)));
+  assert.ok(two.out[z.id].flags.some((f) => /Only one of 3/.test(f.why)));
+});

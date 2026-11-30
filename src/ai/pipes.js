@@ -1,4 +1,5 @@
 import { checkText, LEVELS as RULE_LEVELS } from './rulecheck.js';
+import { agreement } from './agree.js';
 import { graphSlice } from './graphSlice.js';
 import { tagAll, sectorGuard, scopeCheck, SECTOR_PROFILES } from './ontology.js';
 
@@ -49,6 +50,7 @@ export const BLOCKS = {
   words: { label: 'Word filter', group: 'Filters', ins: Infinity, outs: Infinity, params: { words: '', mode: 'mask' }, blurb: 'Your own words or names: each one is masked, or the pipe stops when one turns up.' },
   frame: { label: 'Frame', group: 'Shape', ins: Infinity, outs: Infinity, params: { text: 'Answer in plain words, in short lines.' }, blurb: 'Adds an instruction for Claude: who it’s for, how long, what to avoid.' },
   ground: { label: 'Ground in concepts', group: 'Shape', ins: Infinity, outs: Infinity, params: { max: 12 }, blurb: 'Tells Claude which concepts are in play, so the answer stays in your vocabulary and says when it steps outside.' },
+  agree: { label: 'Agreement', group: 'Claude', ins: Infinity, outs: Infinity, params: { n: 3 }, blurb: 'Asks Claude the same thing a few times and sees how far the answers agree. The steadiest answer goes on; a line only one answer says is flagged, and low agreement means a person should look. Costs about n times the tokens of one ask, counted in your allowance.' },
   claude: { label: 'Claude', group: 'Claude', ins: Infinity, outs: Infinity, params: {}, blurb: 'The prompt that reaches here goes to Claude through Dashi’s proxy: checked, recorded, held for review when it needs it. Press Ask to send it.' },
   scope: { label: 'Scope check', group: 'Answer', ins: Infinity, outs: Infinity, params: { profile: 'law' }, blurb: 'Reads the answer line by line and flags what a professional should look at: advice, doses, diagnoses, citations.' },
   cover: { label: 'Must cover', group: 'Answer', ins: Infinity, outs: Infinity, params: { terms: '', fromConcepts: true }, blurb: 'An ontology-constrained check, like a SHACL shape: the answer must use these terms (and, if ticked, the concepts the prompt raised). Anything missing is flagged.' },
@@ -157,15 +159,16 @@ export function flowOrder(patch) {
  * drawn as a warning, with a sentence saying why, so people can build in any
  * order.
  */
+const ASKS = new Set(['claude', 'agree']);
 const ANSWER_READERS = new Set(['scope', 'cover', 'cove', 'plain', 'verify', 'answer']);
 /** What a block reads: 'answer' (Claude's answer), 'prompt' (Claude: what it is asked) or 'any'. */
-export const readsOf = (type) => (ANSWER_READERS.has(type) ? 'answer' : type === 'claude' ? 'prompt' : 'any');
+export const readsOf = (type) => (ANSWER_READERS.has(type) ? 'answer' : ASKS.has(type) ? 'prompt' : 'any');
 
 /** What flows out of a block: 'answer' once a Claude block is at or above it, else 'prompt'. */
 export function carries(patch, id) {
   const typeOf = (x) => patch.blocks.find((b) => b.id === x)?.type;
-  if (typeOf(id) === 'claude') return 'answer';
-  for (const x of reach(patch, id, { up: true })) if (typeOf(x) === 'claude') return 'answer';
+  if (ASKS.has(typeOf(id))) return 'answer';
+  for (const x of reach(patch, id, { up: true })) if (ASKS.has(typeOf(x))) return 'answer';
   return 'prompt';
 }
 
@@ -182,6 +185,7 @@ const DOES = {
   frame: 'An instruction for Claude is added: who it is for, how long, what to avoid.',
   ground: 'Claude is told which concepts are in play, so it stays in your vocabulary.',
   claude: 'All of it becomes one prompt, sent to Claude through Dashi’s proxy when you press Ask.',
+  agree: 'All of it becomes one prompt, asked a few times; the steadiest answer goes on, with lines only one answer says flagged.',
   scope: 'The answer is read line by line for advice, doses, diagnoses and citations.',
   cover: 'The answer is checked for the terms it must use; anything missing is flagged.',
   cove: 'The answer’s claims become short questions, ready for a second Claude to check.',
@@ -628,6 +632,25 @@ export async function runPipes(patch, env = {}) {
           p.answer = last.text;
           p.flags = [];
           say(last.prompt === p.prompt ? 'Answered' : 'Answered, but the prompt has changed since', last.prompt === p.prompt ? 'ok' : 'note');
+          break;
+        }
+        case 'agree': {
+          p.prompt = composePrompt(p);
+          const last = env.answers?.[id];
+          const n = Math.min(5, Math.max(2, Number(prm.n) || 3));
+          if (p.stopped) { p.answer = null; say('Won’t send: a block stopped the pipe', 'stop'); break; }
+          if (!p.text.trim()) { say('Nothing to send yet', 'note'); break; }
+          if (!last) { say(`Ready: press Ask ${n} times`, 'note'); break; }
+          if (last.status !== 'answered' || !last.texts?.length) { say(last.note ?? 'Not answered', 'stop'); break; }
+          const a = agreement(last.texts);
+          p.answer = last.texts[a.pick];
+          p.flags = [];
+          p.agreement = a;
+          note('note', `${last.texts.length} answers agree ${Math.round(a.score * 100)}%; the steadiest went on.`);
+          if (a.low) p.flags.push({ line: '', why: 'Low agreement: the answers differ, so a person should look before anyone relies on it', by: 'Agreement' });
+          for (const l of a.lines) if (l.of && !l.backed) p.flags.push({ line: l.line, why: `Only one of ${l.of + 1} answers says this`, by: 'Agreement' });
+          const changed = last.prompt !== p.prompt;
+          say(`${Math.round(a.score * 100)}% agree${a.low ? ': a person should look' : ''}${changed ? ', but the prompt has changed since' : ''}`, a.low ? 'mask' : changed ? 'note' : 'ok');
           break;
         }
         case 'scope': {

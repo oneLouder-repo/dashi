@@ -241,6 +241,10 @@ export function PipesCanvas({ orgId, env = {}, question = () => '' }) {
       case 'claude': return h('div', { class: 'np-col' },
         h('button', { type: 'button', class: 'btn btn-xs btn-primary np-ask', onclick: () => askClaude(b.id) }, icon('sparkle', 12), 'Ask Claude'),
         h('small', { class: 'np-hint' }, 'Through Dashi’s proxy: checked and recorded.'));
+      case 'agree': return h('div', { class: 'np-col' },
+        Num('Ask', 'n', 2, 5, 'times'),
+        h('button', { type: 'button', class: 'btn btn-xs btn-primary np-ask', onclick: () => askClaude(b.id) }, icon('sparkle', 12), 'Ask Claude'),
+        h('small', { class: 'np-hint' }));
       case 'answer': return h('div', { class: 'np-col' },
         h('div', { class: 'np-answer' }),
         h('button', { type: 'button', class: 'btn btn-xs btn-ghost np-clear', title: 'Clear this screen: forget the answers of the Claude blocks feeding it', onclick: () => clearScreen(b.id) }, icon('eraser', 11), 'Clear'));
@@ -533,7 +537,7 @@ export function PipesCanvas({ orgId, env = {}, question = () => '' }) {
       sec('From your facts', p.context.length ? h('ol', {}, p.context.slice(0, 12).map((l) => h('li', {}, l))) : null),
       sec('Instructions for Claude', p.frames.length ? h('div', { class: 'np-col' }, p.frames.map((l) => h('pre', { class: 'np-pre' }, l))) : null),
       sec('Notes', p.notes.length ? h('ul', { class: 'np-notes' }, p.notes.map((n) => h('li', { class: n.level }, h('b', {}, `${n.block} · ${LEVEL_WORD[n.level] ?? n.level}`), ' ', n.msg))) : null),
-      b?.type === 'claude' && sec('The prompt Claude gets', h('pre', { class: 'np-pre' }, p.prompt || '(empty)')),
+      (b?.type === 'claude' || b?.type === 'agree') && sec('The prompt Claude gets', h('pre', { class: 'np-pre' }, p.prompt || '(empty)')),
       sec('Answer', p.answer != null ? AnswerText(p) : null),
       p.grade != null && sec('Reading grade', h('p', {}, String(p.grade))));
   }
@@ -558,6 +562,8 @@ export function PipesCanvas({ orgId, env = {}, question = () => '' }) {
     if (!p || p.stopped) { flash('A block stopped this pipe, so nothing is sent.'); return; }
     if (!p.prompt.trim()) { flash('Nothing reaches Claude yet: pipe a Prompt into it.'); return; }
     st.asking.add(id); paint();
+    const blk = st.patch.blocks.find((x) => x.id === id);
+    if (blk?.type === 'agree') return askAgree(id, p, Math.min(5, Math.max(2, Number(blk.params?.n) || 3)));
     flash('Asking Claude through Dashi’s server…');
     try {
       const { request: r } = await ask({ prompt: p.prompt, purpose: `NS AI Lab pipes: ${p.text.slice(0, 80)}`, plugin: 'sandbox', task: 'sandbox' });
@@ -571,9 +577,33 @@ export function PipesCanvas({ orgId, env = {}, question = () => '' }) {
     st.asking.delete(id);
     save(); await refresh();
   }
+  /** Agreement: ask the same prompt n times, one after another, and keep every answer. Stops at the first that isn't answered. */
+  async function askAgree(id, p, n) {
+    const texts = [];
+    let last = null, mocked = false;
+    try {
+      for (let i = 0; i < n; i++) {
+        flash(`Asking Claude ${i + 1} of ${n}…`);
+        const { request: r } = await ask({ prompt: p.prompt, purpose: `NS AI Lab pipes, agreement ${i + 1}/${n}: ${p.text.slice(0, 70)}`, plugin: 'sandbox', task: 'sandbox' });
+        last = r;
+        if (r.status !== 'answered') break;
+        texts.push(r.reply ?? '');
+        mocked ||= String(r.engine ?? '').includes('mocked');
+      }
+      const ok = texts.length === n;
+      const note = ok ? '' : last?.status === 'held' ? 'Waiting for review in AI › Review: nothing sent yet.' : last?.status === 'blocked' ? (last.findings?.find((f) => f.level === 'block')?.note ?? 'The proxy’s checks stopped this.') : (last?.note ?? 'Claude couldn’t answer every time. Try again in a minute.');
+      st.answers[id] = { prompt: p.prompt, texts, text: texts[0] ?? '', status: ok ? 'answered' : last?.status ?? 'failed', note, mocked, at: new Date().toISOString() };
+      flash(ok ? `Claude answered ${n} times${mocked ? ' (mocked: no key here, so they agree)' : ''}.` : note);
+    } catch (e) {
+      st.answers[id] = { prompt: p.prompt, texts, text: '', status: 'failed', note: e.message };
+      flash(e.message);
+    }
+    st.asking.delete(id);
+    save(); await refresh();
+  }
   /** Ask Claude blocks in flow order, each after the one before has answered, so a second Claude sees the first's answer. */
   async function askAll(only = null) {
-    const order = flowOrder(st.patch).map((id) => st.patch.blocks.find((b) => b.id === id)).filter((b) => b?.type === 'claude' && (!only || only.has(b.id)));
+    const order = flowOrder(st.patch).map((id) => st.patch.blocks.find((b) => b.id === id)).filter((b) => (b?.type === 'claude' || b?.type === 'agree') && (!only || only.has(b.id)));
     if (!order.length) { flash(only ? 'This prompt doesn’t reach a Claude block yet.' : 'There’s no Claude block on the canvas.'); return; }
     for (const b of order) { await refresh(); if (!result.out[b.id]?.stopped && result.out[b.id]?.prompt.trim()) await askClaude(b.id); }
   }
@@ -589,7 +619,7 @@ export function PipesCanvas({ orgId, env = {}, question = () => '' }) {
   function reset() { st.answers = {}; save(); refresh(); flash('Reset: answers cleared, ready to play.'); }
   /** Clear one Answer block's screen: forget the answers of the Claude blocks that feed it. */
   function clearScreen(id) {
-    const above = [...reach(st.patch, id, { up: true })].filter((x) => st.patch.blocks.find((b) => b.id === x)?.type === 'claude');
+    const above = [...reach(st.patch, id, { up: true })].filter((x) => ['claude', 'agree'].includes(st.patch.blocks.find((b) => b.id === x)?.type));
     if (!above.some((x) => st.answers[x])) { flash('Nothing to clear here.'); return; }
     for (const x of above) delete st.answers[x];
     save(); refresh(); flash('Screen cleared.');
@@ -627,6 +657,13 @@ export function PipesCanvas({ orgId, env = {}, question = () => '' }) {
       if (b.type === 'answer') {
         const btn = el.querySelector('.np-clear');
         if (btn) btn.disabled = result.out[b.id]?.answer == null;
+      }
+      if (b.type === 'agree') {
+        const btn = el.querySelector('.np-ask');
+        if (btn) btn.disabled = asking || !!result.out[b.id]?.stopped;
+        const n = b.params?.n ?? 3;
+        const hintEl = el.querySelector('.np-hint');
+        if (hintEl) hintEl.textContent = `Asks ${n} times: about ${n}× the tokens of one ask, from your allowance.`;
       }
       if (b.type === 'claude') {
         const btn = el.querySelector('.np-ask');

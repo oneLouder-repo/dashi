@@ -4,6 +4,12 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 
 
+## Unreleased: the Agreement block (final AI stage 5)
+
+- New **Agreement** block in Pipes (Claude). It asks Claude the same prompt 2 to 5 times (3 by default) and sees how far the answers agree. The steadiest answer, the one closest to all the others, goes on. A line no other answer backs up is flagged ("Only one of 3 answers says this"), since it is the likeliest to be made up, and low agreement flags the whole answer for a person to look at.
+- The block says its cost up front: about n times the tokens of one ask, counted in your allowance. Each ask goes through Dashi's proxy like any other.
+- New pure module `src/ai/agree.js` (agreement, contentWords, alike), with tests.
+
 ## Unreleased: the Graph slice block (final AI stage 4)
 
 - New **Graph slice** block in Pipes (Meaning). Instead of your whole graph, it sends Claude only the part the prompt is about: the things the prompt names (or the concepts an ontology found), and what sits closest to them through many ties, by a personalised PageRank. Up to 30 things by default, with the ties between them as `A | relation | B` lines. Fewer tokens, and less said that wasn't asked.
