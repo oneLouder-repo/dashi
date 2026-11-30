@@ -4,6 +4,10 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 
 
+## Unreleased: 0.8.1 fixes
+
+- Lyceum learning graph: long cart titles no longer overlap. Labels sit in a column either side of the ring, wrap to two lines, and are spaced apart, with a thin leader to each dot.
+
 ## 0.8.0-alpha (2026-11-30): learning that travels
 
 Alpha 0.8 makes Dashi's courses travel. Badges are signed and can be checked anywhere. Learning records go to the org's own LRS. Courses move in and out as Common Cartridges. Dashi opens inside a school's LMS through LTI 1.3 and sends grades back. Open courses on the Lyceum carry badges anyone can earn. The release also gathers the AI governance work done since 0.7 (sector profiles, rule cards, graph health, the AI literacy path), the live-test preparation, and the first two stages of the Ecosystem mapper refresh. Interop follows the open standards; it hasn't been tried against a live Moodle yet.
