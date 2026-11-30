@@ -4,6 +4,16 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 
 
+## Unreleased
+
+### Web Resources, stage 1 (pre-beta)
+- **Resources in Web**: themed toolboxes of cards that let an org share free tools, open courses, articles, episodes, maps and its plan with the world. Most orgs have one toolbox, so the public **Resources** page is that toolbox; with several, the page shows each toolbox as a large card, then the newest cards.
+- The public page is built around cards. It has search (each word matches from the start of a word), filters for type, topic, audience and level, and a page for each resource with its button, a Copy link and related cards. The search and filters live in the address, so a filtered view can be shared. Chips are Dashi's small rectangles with the colour bar on the right, and cards never change size on hover.
+- **The Resources tab in Web**: New toolbox, settings in a drawer (name, summary, public or board only, site, cover, its own topics and audiences), Publish, and **Add resources**. The picker groups what you can reach by plugin, says what a source still needs before it can go public, and takes links of your own (https only). Each card has its own drawer for title, summary, type, level, licence, topics, audiences, featured and order.
+- **Safe by design**: visitors get only published public toolboxes on public sites, and only the cards whose source is already in the public documents (server/public.js). Library documents and board toolboxes show only on a members portal, behind sign-in.
+- Examples (client test platform): Kestrel Bay gets a *Community giving toolkit* and a board-only *Board orientation kit*. The Halcyon hub gets three themed toolboxes and a board-only *Board and funder pack* on a new board portal.
+- Coming next: the one-pager with print and PDF, sections and threads, the manifest, the look and feel designer, sharing, and "Add to a toolbox" from the other plugins.
+
 ## 0.8.5-alpha (2026-11-30): one AI plugin, and the mapper refresh
 
 The final AI stage: every AI tool in one **AI** plugin with two tools, temperAI (the guard) and weaveAI (the workbench). It brings Pipes v3, the Rule check, Graph slice and Agreement blocks, Muse, and signed-off weaves that travel into Teach, the command box and Rhizome's rack. Dashi's own site gets a page for the AI tools. The release also carries the ecosystem mapper refresh and the 0.8.1 fixes.
