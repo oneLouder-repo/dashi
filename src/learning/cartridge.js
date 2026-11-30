@@ -233,6 +233,44 @@ export function duplicateBlock(c, id) {
   const { streamId, ...copy } = clone(b);
   return addBlock(c, { ...copy, id: undefined, start: b.start + 7, title: b.title });
 }
+/**
+ * The block manager (alpha 0.8, stage 1): one change to many blocks at once.
+ *   action: 'earlier' | 'later' (a week either way), 'teachers' | 'learners' (who sees them),
+ *           'required' | 'optional', 'remove'.
+ */
+export const BULK_ACTIONS = ['earlier', 'later', 'teachers', 'learners', 'required', 'optional', 'remove'];
+export function bulkBlocks(c, ids, action) {
+  const want = new Set(ids);
+  return edit(c, (x) => {
+    for (const id of want) {
+      const b = x.blocks[id];
+      if (!b) continue;
+      if (action === 'earlier' || action === 'later') b.start = clampDay(x, b.start + (action === 'later' ? 7 : -7));
+      else if (action === 'teachers' || action === 'learners') b.settings = { ...b.settings, visibility: action };
+      else if (action === 'required' || action === 'optional') b.required = action === 'required';
+      else if (action === 'remove') delete x.blocks[id];
+    }
+    if (action === 'remove') for (const b of Object.values(x.blocks)) b.after = (b.after ?? []).filter((a) => !want.has(a));
+  });
+}
+/**
+ * Every block in a course, week by week, for the block manager. `q` filters by title or type
+ * label; `type` by block type. → [{ week, label, blocks: [Block] }], weeks in order, empty weeks left out.
+ */
+export function outlineOf(c, { q = '', type = '' } = {}) {
+  const words = String(q).trim().toLowerCase();
+  const weeks = new Map();
+  const list = Object.values(c.blocks ?? {})
+    .filter((b) => !type || b.type === type)
+    .filter((b) => !words || `${b.title} ${blockType(b.type).label}`.toLowerCase().includes(words))
+    .sort((a, b) => a.start - b.start || a.title.localeCompare(b.title));
+  for (const b of list) {
+    const w = weekOf(b.start);
+    if (!weeks.has(w)) weeks.set(w, { week: w, label: weekLabel(w), blocks: [] });
+    weeks.get(w).blocks.push(b);
+  }
+  return [...weeks.values()].sort((a, b) => a.week - b.week);
+}
 export const blocksOn = (c, trackId) => Object.values(c.blocks).filter((b) => b.trackId === trackId).sort((a, b) => a.start - b.start || a.title.localeCompare(b.title));
 export const blockEnd = (b) => b.start + b.length;
 

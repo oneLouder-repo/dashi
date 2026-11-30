@@ -16,7 +16,7 @@ import { AUDIENCES, MODES, audienceOf, audienceLabel, addOffer, removeOffer, off
 import { ROLES, teamList } from '../platform/org.js';
 import { enabledPlugins, linkTo, currentWho } from '../plugins.js';
 import {
-  BLOCK_TYPES, BLOCK_GROUPS, TRACK_KINDS, KINDS, blockType, trackKind, kindLabel, blankCartridge, addBlock, updateBlock, removeBlock, duplicateBlock,
+  BLOCK_TYPES, BLOCK_GROUPS, TRACK_KINDS, KINDS, blockType, trackKind, kindLabel, blankCartridge, addBlock, updateBlock, removeBlock, duplicateBlock, bulkBlocks, outlineOf,
   addTrack, updateTrack, removeTrack, moveTrack, addPace, updatePace, removePace, updateCartridge, publish, phases, dateOf, dayOf, shortDate,
   pathByWeek, weekLoad, cartridgeStats, exportCartridge, importCartridge, weekOf, weekLabel,
   ROOM, lessonSections, STREAM_TEMPLATES, applyStream, linkStream, updateStream, unlinkBlock, dissolveStream, removeStream, streamBlocks, streamToTemplate, addToStream, STREAM_TONES,
@@ -323,10 +323,12 @@ function Palette(c) {
     head.addEventListener('pointerup', up);
   });
   const todayDay = Math.max(0, Math.min(c.span.length - 1, dayOf(c.run.start, today)));
-  const tabBar = h('div', { class: 'tc-pal-tabs', role: 'tablist' }, [['blocks', 'Blocks'], ['streams', 'Packs'], ['tools', 'Tools']].map(([id, label]) =>
+  const tabBar = h('div', { class: 'tc-pal-tabs', role: 'tablist' }, [['blocks', 'Blocks'], ['outline', 'This course'], ['streams', 'Packs'], ['tools', 'Tools']].map(([id, label]) =>
     h('button', { type: 'button', role: 'tab', 'aria-selected': String(paletteTab === id), class: paletteTab === id ? 'on' : '', onclick: () => { paletteTab = id; panel.replaceWith(Palette(c)); } }, label)));
   let body;
-  if (paletteTab === 'streams') {
+  if (paletteTab === 'outline') {
+    body = BlockManager(c);
+  } else if (paletteTab === 'streams') {
     body = h('div', { class: 'tc-pal-body' },
       h('p', { class: 'tc-pal-tip' }, 'A pack is blocks linked to move together. Drag one onto a track, or click to add it on today. Shift-click blocks on the timeline to make your own.'),
       templates().map((tpl) => {
@@ -358,6 +360,67 @@ function Palette(c) {
   }
   panel.append(head, tabBar, body);
   return panel;
+}
+
+/**
+ * The block manager (alpha 0.8, stage 1): every block in the course, week by week, in the tool
+ * tray. Tick blocks (the same picks as Shift-click on the timeline), then move them a week, choose
+ * who sees them, or delete them together. Click a title to open the block. The action bar is
+ * always there, greyed until something is ticked, so nothing shifts as you pick.
+ */
+let outlineQ = '';
+function BlockManager(c) {
+  const ids = () => [...picked].filter((id) => c.blocks[id]);
+  const act = async (action) => {
+    const list = ids();
+    if (!list.length) return;
+    if (action === 'remove' && !(await uiConfirm('They come out of the course, and out of anything that waits for them.', { title: `Delete ${n(list.length, 'block')}?`, ok: 'Delete', danger: true }))) return;
+    const notes = { earlier: 'a week earlier', later: 'a week later', teachers: 'for teachers only', learners: 'shown to learners', remove: 'deleted' };
+    setCartridge(bulkBlocks(doc.cartridges[c.id], list, action), `${n(list.length, 'block')} ${notes[action]}`);
+    if (action === 'remove') picked = new Set();
+    render();
+  };
+  const none = picked.size === 0;
+  const allTeachers = ids().length > 0 && ids().every((id) => c.blocks[id].settings?.visibility === 'teachers');
+  const bar = h('div', { class: 'tc-bm-bar', role: 'toolbar', 'aria-label': 'Change the ticked blocks' },
+    h('span', { class: 'tc-bm-count' }, none ? 'Tick blocks to change them' : `${n(picked.size, 'block')} ticked`),
+    h('button', { type: 'button', class: 'btn btn-xs', disabled: none, title: 'A week earlier', onclick: () => act('earlier') }, icon('chevronLeft', 12), 'Week'),
+    h('button', { type: 'button', class: 'btn btn-xs', disabled: none, title: 'A week later', onclick: () => act('later') }, 'Week', icon('chevronRight', 12)),
+    h('button', { type: 'button', class: 'btn btn-xs', disabled: none, title: allTeachers ? 'Show to learners' : 'Teachers only', onclick: () => act(allTeachers ? 'learners' : 'teachers') }, icon(allTeachers ? 'eye' : 'eyeOff', 12), allTeachers ? 'Show' : 'Hide'),
+    h('button', { type: 'button', class: 'btn btn-xs', disabled: none, title: 'Delete the ticked blocks', onclick: () => act('remove') }, icon('trash', 12)),
+    h('button', { type: 'button', class: 'btn btn-xs btn-ghost', disabled: none, title: 'Untick all', onclick: () => { picked = new Set(); render(); } }, 'Clear'));
+  const weeks = outlineOf(c);
+  const rows = [];
+  const list = h('div', { class: 'tc-bm-list' }, weeks.length ? weeks.map((w) => {
+    const all = w.blocks.every((b) => picked.has(b.id));
+    const sec = h('div', { class: 'tc-bm-week' },
+      h('h4', {}, h('label', {}, h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', checked: all, 'aria-label': `Tick all of ${w.label}`,
+        onchange: (e) => { for (const b of w.blocks) { if (e.target.checked) picked.add(b.id); else picked.delete(b.id); } render(); } }), w.label), h('small', {}, n(w.blocks.length, 'block'))),
+      w.blocks.map((b) => {
+        const t = blockType(b.type);
+        const track = c.tracks.find((x) => x.id === b.trackId);
+        const row = h('div', { class: `tc-bm-row${selected === b.id ? ' on' : ''}`, style: `--tone:${trackKind(t.track).tone}`, 'data-find': `${b.title} ${t.label}`.toLowerCase() },
+          h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', checked: picked.has(b.id), 'aria-label': `Tick ${b.title}`, onchange: (e) => { if (e.target.checked) picked.add(b.id); else picked.delete(b.id); render(); } }),
+          icon(t.icon, 13),
+          h('button', { type: 'button', class: 'tc-bm-title', title: `Open ${b.title}`, onclick: () => { selected = b.id; openBlock(c.id, b.id); } }, b.title),
+          h('small', {}, `${shortDate(dateOf(c.run.start, b.start))}${track ? ` · ${track.name}` : ''}`),
+          b.settings?.visibility === 'teachers' ? h('span', { class: 'tc-bm-flag', title: 'Teachers only' }, icon('eyeOff', 11)) : h('span', { class: 'tc-bm-flag' }));
+        rows.push(row);
+        return row;
+      }));
+    return sec;
+  }) : h('p', { class: 'tc-pal-tip' }, 'No blocks yet. Add some from Blocks.'));
+  // Filtering hides rows in place (no redraw), so the words you type stay put.
+  const filter = (q) => {
+    outlineQ = q;
+    const w = q.trim().toLowerCase();
+    for (const r of rows) r.hidden = Boolean(w) && !r.dataset.find.includes(w);
+    for (const sec of list.querySelectorAll('.tc-bm-week')) sec.hidden = [...sec.querySelectorAll('.tc-bm-row')].every((r) => r.hidden);
+  };
+  const find = h('input', { type: 'search', class: 'input input-xs tc-bm-find', placeholder: 'Find a block', 'aria-label': 'Find a block', value: outlineQ, oninput: (e) => filter(e.target.value) });
+  const body = h('div', { class: 'tc-pal-body tc-bm' }, find, bar, list);
+  if (outlineQ) filter(outlineQ);
+  return body;
 }
 
 /** A stream's drawer: name and colour, its blocks, save as a template, unlink. */
