@@ -4,6 +4,18 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 
 
+## Unreleased: alpha 0.8 stage 5, Dashi inside your LMS (LTI 1.3)
+
+- **Dashi as an LTI 1.3 tool** (Organization plan and up). Teach's Records page shows the six addresses to paste into Moodle, Canvas, Brightspace or Blackboard, with a Copy button each. Then the LMS is registered in a drawer: its platform id, client id, deployment ids and three addresses. **Test** fetches its public keys.
+- **Learners open a Dashi course inside the LMS**, with no Dashi account. They read it week by week, as on the Lyceum's courseware page, and mark each part **Done**. Progress is kept for the next launch.
+- **Grades go back** to the LMS's grade column through Assignment and Grade Services (one point per required part). Dashi asks for a token with a request signed by its own key.
+- **Deep linking:** a teacher adding Dashi in the LMS picks a published course from a list. Dashi signs the answer.
+- **Launches are checked properly.** Every launch is checked against the LMS's published keys, and so are its issuer, audience, expiry, nonce, version and deployment. The login state is used once and kept on the server, not in a cookie, so it works inside a frame.
+- **Framing is limited.** Only the registered LMS addresses may frame the LTI pages; every other page still refuses to be framed.
+- **Privacy:** learners are known only by the LMS's opaque id. No names or emails are asked for or kept.
+- **One more platform key** (`lti_signing_key`), sealed like the badge key. An `LTI_SIGNING_KEY` env var (a PEM) wins. Key handling for both now lives in `server/platformKey.js`.
+- **Limits:** built to the open standard and tested against a pretend LMS, not yet a live Moodle (d, 2026-11-30: fine for now). Parts that use media kept in Dashi (episodes, assets) say so instead of showing inside the LMS.
+
 ## Unreleased: alpha 0.8 stage 4, Common Cartridge in and out
 
 - **Export as IMS Common Cartridge 1.3** (.imscc) from a cartridge's Settings, for Moodle, Canvas, Brightspace and Blackboard. Each week becomes a module and each block an item:

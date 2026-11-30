@@ -771,3 +771,31 @@ body.ln-focus #app.frame > .side-nav { display: none; }
 .tc-lrs-stats div { display: grid; gap: 2px; }
 .tc-lrs-stats dt { font-size: 11.5px; color: var(--muted); }
 .tc-lrs-stats dd { margin: 0; font-size: 20px; font-weight: 700; }
+
+/* LTI 1.3: a Dashi course inside an LMS frame (lti.html, src/lti/main.js) */
+.lti .cw-block > header > div { flex: 1; min-width: 0; }
+.lti-done { flex: none; width: 92px; gap: 6px; }
+.lti-done-box { width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 3px; display: inline-grid; place-items: center; }
+.lti-done-box svg { visibility: hidden; }
+.lti-done[aria-pressed='true'] { background: #1f6f5c; border-color: #1f6f5c; color: #fff; }
+.lti-done[aria-pressed='true'] .lti-done-box svg { visibility: visible; }
+.lti-optional { flex: none; width: 92px; text-align: center; font-size: 12px; color: #6b6f78; padding-top: 6px; }
+.lti-progress { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: center; margin-top: 6px; }
+.lti-progress small { grid-column: 1 / -1; color: #6b6f78; }
+.lti-bar { height: 8px; background: #e6e8ec; border-radius: 3px; overflow: hidden; }
+.lti-bar i { display: block; height: 100%; width: var(--w, 0%); background: #1f6f5c; transition: width 0.2s; }
+.lti-status { min-height: 1.5em; font-size: 13px; color: #4a4f59; }
+.lti-pick { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.lti-pick li { background: #fff; border: 1px solid #d5d8de; border-radius: 4px; padding: 14px 16px; display: flex; gap: 14px; align-items: flex-start; justify-content: space-between; }
+.lti-pick li > div { display: grid; gap: 2px; }
+.lti-pick small { color: #6b6f78; font-size: 12px; }
+.lti-pick p { margin: 4px 0 0; font-size: 14px; }
+.tc-lti-urls { display: grid; gap: 6px; margin: 0; }
+.tc-lti-urls div { display: grid; grid-template-columns: 170px 1fr auto; gap: 8px; align-items: center; }
+.tc-lti-urls dt { font-size: 12.5px; color: var(--muted); }
+.tc-lti-urls dd { margin: 0; font-family: ui-monospace, monospace; font-size: 12.5px; overflow-wrap: anywhere; }
+.tc-lti-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.tc-lti-list li { border: 1px solid var(--line, #d5d8de); border-radius: 4px; padding: 10px 12px; display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+.tc-lti-list li > div:first-child { display: grid; gap: 2px; min-width: 0; }
+.tc-lti-list small { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.tc-lti-list .lx-row { flex: none; flex-wrap: nowrap; gap: 6px; align-items: center; }

@@ -14,8 +14,9 @@
  *   POST /api/badges/claim                 { cartridgeId }  issue my badge for a finished course (once)
  *   POST /api/badges/<id>/revoke           { reason }  the org's teachers take a badge back
  */
-import { createHash, createPrivateKey, createPublicKey, generateKeyPairSync, randomBytes, sign, verify } from 'node:crypto';
+import { createHash, randomBytes, sign, verify } from 'node:crypto';
 import { HttpError, json, readJson } from './http.js';
+import { platformKey } from './platformKey.js';
 import { credentialFor, jwtClaims, decodeJwt, earnedOf, issuerProfile } from '../src/learning/badges.js';
 
 export const BADGES_SCHEMA = [
@@ -62,32 +63,8 @@ export function verifyJwt(jwt, publicKey) {
  *   envKey?: string }} deps
  */
 export function badgeRoutes({ q, now, newId, readDoc, orgById, origin, sealer, mayRevoke, audit, envKey = process.env.BADGE_SIGNING_KEY }) {
-  let cached = null;
-  /** The platform key: the Fly secret, else the saved one, else a new one saved now. */
-  function key() {
-    if (cached) return cached;
-    let pem = envKey || null;
-    if (!pem) {
-      const row = q("SELECT sealed FROM platform_secrets WHERE name = 'badge_signing_key'").get();
-      // A saved key that won't open (SOCIAL_SECRET_KEY changed) is never replaced: every badge already
-      // issued would stop checking out. Put the old SOCIAL_SECRET_KEY back, or set BADGE_SIGNING_KEY.
-      if (row) {
-        try { pem = sealer.open(row.sealed).v ?? null; } catch { pem = null; }
-        if (!pem) throw new HttpError(503, 'The badge signing key can’t be opened. Badges can’t be signed or checked until it can.');
-      }
-    }
-    if (!pem) {
-      pem = generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
-      q("INSERT INTO platform_secrets (name, sealed, hint, set_at, set_by) VALUES ('badge_signing_key', ?, ?, ?, 'platform')")
-        .run(sealer.seal({ v: pem }), null, now());
-    }
-    const privateKey = createPrivateKey(pem);
-    const publicKey = createPublicKey(privateKey);
-    const jwk = /** @type {any} */ (publicKey.export({ format: 'jwk' }));
-    const thumb = createHash('sha256').update(JSON.stringify({ e: jwk.e, kty: jwk.kty, n: jwk.n })).digest('base64url');
-    cached = { privateKey, publicKey, jwk: { ...jwk, kid: thumb, use: 'sig', alg: 'RS256' }, thumb };
-    return cached;
-  }
+  /** The platform key: the Fly secret, else the saved one, else a new one saved now (server/platformKey.js). */
+  const key = platformKey({ q, now, sealer, name: 'badge_signing_key', envKey, what: 'badge signing' });
   const kidUrl = () => `${origin()}/api/badges/key`;
 
   const view = (r, { withJwt = true } = {}) => {
