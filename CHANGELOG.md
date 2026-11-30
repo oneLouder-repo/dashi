@@ -4,6 +4,15 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 
 
+## Unreleased: media in a bucket
+
+- **Uploaded files can live in a bucket** (Tigris on Fly, or any S3-compatible store) instead of the volume: `MEDIA_STORAGE=bucket`, using the bucket Litestream already has. The database stays on the volume. See DEPLOY.md, "Media in a bucket".
+- **Every file keeps its Dashi address** (`/media/<id>`) and its access checks. Players, downloads and podcast apps are then sent to a 15-minute signed link; the app's own requests are streamed through Dashi.
+- **The move is automatic and safe to repeat**: files land on disk, then each is copied up, checked and marked before the disk copy goes (server/media.js). `npm run media -- move` runs it by hand and shows progress; `npm run media` shows how many files are where.
+- Deleting a file or an org deletes it from the bucket too. A show's offline .zip reads straight from the bucket.
+- The one-shot audio upload now respects the org's storage cap, as chunked uploads already did.
+- No new dependencies: the S3 client (server/bucket.js) is about 150 lines on Node's own http and crypto, checked against the signing example in the S3 documentation.
+
 ## 0.8.6-alpha (2026-11-30): Web Resources and the Dashi Commons
 
 Web gets **Resources**: themed toolboxes of cards an organisation gives away, which people can search, share, embed and pass on. There's also the **Dashi Commons**, one shelf on Dashi's own site of the toolboxes organisations share with everyone. This release is all four stages, plus help.

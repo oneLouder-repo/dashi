@@ -94,9 +94,10 @@ export function sniffDocument(buf, filename) {
 
 /**
  * `limitsOf(org)` gives the org's plan limits ({ uploadMb, storageMb }), each
- * capped by the server's own settings.
+ * capped by the server's own settings. `onMedia(id)` hears of each finished file.
+ * @param {{ q: (sql: string) => any, newId: (prefix: string) => string, limitsOf?: (org: any) => any, onMedia?: (id: string) => void }} opts
  */
-export function uploadRoutes({ q, newId, limitsOf = () => ({}) }) {
+export function uploadRoutes({ q, newId, limitsOf = () => ({}), onMedia = () => {} }) {
   const dirOf = (orgId) => join(config.dataDir, 'uploads', orgId);
   const partOf = (u) => join(dirOf(u.org_id), `${u.id}.part`);
   const caps = (org) => {
@@ -208,6 +209,7 @@ export function uploadRoutes({ q, newId, limitsOf = () => ({}) }) {
       renameSync(part, join(dir, id));
       q('INSERT INTO media (id, org_id, filename, mimetype, size, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?, ?)').run(id, a.org.id, u.filename, mimetype, size, now(), a.user.id);
       q('DELETE FROM uploads WHERE id = ?').run(u.id);
+      onMedia(id);
       return json(res, 201, { id, size, mimetype });
     }
     return false;

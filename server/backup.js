@@ -8,8 +8,9 @@
  * host's volume snapshots (Fly.io takes them daily) or copy data/backups
  * somewhere else; DEPLOY.md shows how.
  *
- * Uploaded audio (data/media) isn't in the snapshot: it is large and never
- * changes once uploaded, so the volume snapshots cover it.
+ * Uploaded files aren't in the snapshot: they are large and never change once
+ * uploaded. On disk (data/media) the volume snapshots cover them; with the
+ * media bucket on (server/media.js) they live in the bucket.
  */
 import { mkdirSync, readdirSync, statSync, rmSync, chmodSync } from 'node:fs';
 import { join } from 'node:path';

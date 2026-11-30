@@ -35,6 +35,7 @@ import { publicDocs, mediaIsPublic } from './public.js';
 import { previewOf, withPreview, coverOf } from './sharePage.js';
 import { commonsRoutes } from './commons.js';
 import { uploadRoutes } from './uploads.js';
+import { mediaStore } from './media.js';
 import { domainRoutes } from './domains.js';
 import { runAudit } from './audit.js';
 import { backupNow, listBackups } from './backup.js';
@@ -115,6 +116,10 @@ export async function checkPassword(password, stored) {
 
 export function createApp(db, options = {}) {
   const q = (sql) => db.prepare(sql);
+  /** Uploaded files, on disk or in the media bucket (server/media.js). */
+  const media = options.media ?? mediaStore({ q, dataDir: config.dataDir, cfg: config.media, bucket: options.mediaBucket });
+  /** Copy new files up to the bucket soon, without holding up the request. */
+  const settleMedia = () => { if (media.on) setTimeout(() => media.move().catch((err) => console.warn('Media move:', err.message)), 50).unref?.(); };
 
   /* ------------------------------------------------------------------ data */
 
@@ -317,7 +322,7 @@ export function createApp(db, options = {}) {
 
   function deleteOrg(id) {
     q('DELETE FROM orgs WHERE id = ?').run(id);
-    rmSync(join(config.dataDir, 'media', id), { recursive: true, force: true });
+    media.removeOrg(id).catch(() => {});
     rmSync(join(config.dataDir, 'uploads', id), { recursive: true, force: true });
   }
 
@@ -448,7 +453,7 @@ export function createApp(db, options = {}) {
   // Facilitation mode on the mapper (server/live.js).
   const live = liveRoutes({ readDoc: (o, n) => readDoc(o, n), writeDoc: (o, n, d, u) => writeDoc(o, n, d, u), announce: (o, n, b) => announce(o, n, b), tell, modeOf: (a, n) => modeOf(a, n) });
 
-  const uploads = uploadRoutes({ q, newId, limitsOf: (org) => orgPlan(org).limits });
+  const uploads = uploadRoutes({ q, newId, limitsOf: (org) => orgPlan(org).limits, onMedia: settleMedia });
   const support = supportRoutes({ q, newId, now, bump: (key, max) => bump(key, max) });
   // Real posting to Bluesky, Mastodon and webhooks (server/social.js); scheduled posts go out once a minute.
   const social = socialRoutes({ q, now, dataDir: config.dataDir, mayPost: (a) => modeOf(a, 'social') === 'write', mayGoLive: (orgId) => !!orgPlan(orgById(orgId)).features.liveSocial, fetchImpl: options.fetch ?? fetch, allowLocal: options.socialAllowLocal ?? process.env.SOCIAL_ALLOW_LOCAL === 'true' });
@@ -671,6 +676,11 @@ export function createApp(db, options = {}) {
   setInterval(() => aiDigests().catch((err) => console.error('AI digest:', err.message)), 3600_000).unref();
   uploads.sweep();
   setInterval(uploads.sweep, 3600_000).unref();
+  // Files still on disk (imports, the example orgs, anything a failed copy left) go up to the bucket: soon after start, then hourly.
+  if (media.on) {
+    setTimeout(settleMedia, 5000).unref();
+    setInterval(settleMedia, 3600_000).unref();
+  }
 
   /*
    * Sign-in attempts, to slow down guessing: 20 per address and 10 per
@@ -972,13 +982,17 @@ export function createApp(db, options = {}) {
       const type = String(req.headers['content-type'] ?? '').split(';')[0];
       const filename = decodeURIComponent(String(req.headers['x-filename'] ?? 'upload')).replace(/[^\w.\- ]+/g, '_').slice(0, 120);
       if (!/^audio\/(mpeg|mp3|wav|x-wav|wave|vnd\.wave)$/.test(type) && !/\.(mp3|wav)$/i.test(filename)) throw new HttpError(415, 'Upload an .mp3 or .wav file');
+      // The org's storage cap, checked before and while the file arrives (it may come without a length).
+      const room = (orgPlan(a.org).limits.storageMb ?? config.orgStorageMb) * 1048576 - storageUsed(a.org.id);
+      const full = () => new HttpError(507, 'Your organisation’s storage is full. Remove old files or ask about a larger plan.');
+      if ((Number(req.headers['content-length']) || 0) > room) throw full();
       const id = newId('media');
       const dir = join(config.dataDir, 'media', a.org.id);
       mkdirSync(dir, { recursive: true });
       const tmp = join(dir, `${id}.part`);
       let size = 0;
       const limit = config.maxUploadMb * 1048576;
-      const counter = new Transform({ transform(chunk, _e, cb) { size += chunk.length; cb(size > limit ? new HttpError(413, 'Too large') : null, chunk); } });
+      const counter = new Transform({ transform(chunk, _e, cb) { size += chunk.length; cb(size > limit ? new HttpError(413, 'Too large') : size > room ? full() : null, chunk); } });
       try {
         await pipeline(req, counter, createWriteStream(tmp));
       } catch (err) {
@@ -988,6 +1002,7 @@ export function createApp(db, options = {}) {
       renameSync(tmp, join(dir, id));
       const mimetype = /\.wav$/i.test(filename) || /wav/.test(type) ? 'audio/wav' : 'audio/mpeg';
       q('INSERT INTO media (id, org_id, filename, mimetype, size, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?, ?)').run(id, a.org.id, filename, mimetype, size, now(), a.user.id);
+      settleMedia();
       return json(res, 201, { id, size, mimetype });
     }
     if ((m = path.match(/^\/api\/media\/([\w-]+)$/)) && method === 'DELETE') {
@@ -996,7 +1011,7 @@ export function createApp(db, options = {}) {
       const row = q('SELECT * FROM media WHERE id = ? AND org_id = ?').get(m[1], a.org.id);
       if (row) {
         q('DELETE FROM media WHERE id = ?').run(row.id);
-        rmSync(join(config.dataDir, 'media', a.org.id, row.id), { force: true });
+        await media.remove(row);
       }
       return json(res, 200, { ok: true });
     }
@@ -1599,6 +1614,7 @@ export function createApp(db, options = {}) {
         return json(res, 200, {
           ...serverHealth(db),
           litestream: await litestreamStatus(),
+          mediaStorage: media.status(),
           mail: { provider: config.mail.provider || null, enabled: mailEnabled(), from: config.mail.from },
           stripe: { ...stripeInfo(), checkoutOn: settings.checkoutOn },
           twoStep: { required: config.adminTwoStep, admins: admins.map((x) => ({ email: x.email, on: !!x.totp_on })), you: !!a.user.totp_on },
@@ -1977,18 +1993,22 @@ export function createApp(db, options = {}) {
     const pods = docs.podcasts;
     const show = pods?.podcasts?.[showId];
     if (!show || (docs !== all && !show.featured)) return send(res, 404, 'Not found');
+    const rowOf = (e) => (e.audio?.mediaId ? q('SELECT * FROM media WHERE id = ? AND org_id = ?').get(e.audio.mediaId, a.org.id) : null);
     const fileOf = (e) => {
-      if (e.audio?.mediaId) {
-        const row = q('SELECT id FROM media WHERE id = ? AND org_id = ?').get(e.audio.mediaId, a.org.id);
-        return row ? join(config.dataDir, 'media', a.org.id, row.id) : null;
-      }
+      if (e.audio?.mediaId) return null;
       const rel = normalize(String(e.audio?.url ?? '')).replace(/^([/\\])+/, '');
       const file = join(config.root, rel);
       return rel.startsWith(`media${sep}`) && file.startsWith(join(config.root, 'media') + sep) ? file : null;
     };
     const sizes = new Map();
     const sizeOf = (e) => {
-      if (!sizes.has(e.id)) { const f = fileOf(e); let n = -1; try { n = f ? statSync(f).size : -1; } catch { /* missing */ } sizes.set(e.id, n); }
+      if (!sizes.has(e.id)) {
+        const row = rowOf(e);
+        let n = -1;
+        if (row) n = media.sizeOf(row);
+        else { const f = fileOf(e); try { n = f ? statSync(f).size : -1; } catch { /* missing */ } }
+        sizes.set(e.id, n);
+      }
       return sizes.get(e.id);
     };
     const plan = showArchive({ doc: pods, org: docs.org, showId, today: today(), audioSize: sizeOf, sourceUrl: urlFor(a.t.host, `/?site#show=${showId}`) });
@@ -1997,7 +2017,7 @@ export function createApp(db, options = {}) {
       ...plan.texts.map((t) => { const data = enc.encode(t.text); return { name: t.name, size: data.length, data }; }),
       ...plan.binaries.map((b) => ({ name: b.name, size: b.bytes.length, data: b.bytes })),
       // Episodes whose audio is missing are left out rather than breaking the download.
-      ...plan.audio.filter((x) => x.size >= 0).map((x) => ({ name: x.name, size: x.size, data: createReadStream(fileOf(x.episode), { highWaterMark: 1 << 20 }) })),
+      ...plan.audio.filter((x) => x.size >= 0).map((x) => ({ name: x.name, size: x.size, data: rowOf(x.episode) ? media.open(rowOf(x.episode)) : createReadStream(fileOf(x.episode), { highWaterMark: 1 << 20 }) })),
     ];
     res.writeHead(200, {
       'content-type': 'application/zip',
@@ -2022,10 +2042,10 @@ export function createApp(db, options = {}) {
       const row = a.org && q('SELECT * FROM media WHERE id = ? AND org_id = ?').get(m[1], a.org.id);
       if (!row) return send(res, 404, 'Not found');
       if (!a.member && !mediaIsPublic(readDocs(a.org.id), row.id, today())) return send(res, 404, 'Not found');
-      return sendFile(req, res, join(config.dataDir, 'media', a.org.id, row.id), {
+      return media.serve(req, res, row, {
         type: row.mimetype, cache: a.member ? 'private, max-age=3600' : 'public, max-age=3600',
         // Audio, video, PDFs, images and plain text open in the browser; anything else downloads.
-        headers: { 'content-disposition': `${/^(audio|image|video)\/|^application\/pdf|^text\/plain/.test(row.mimetype) && !new URL(req.url, 'http://x').searchParams.has('download') ? 'inline' : 'attachment'}; ${dispositionName(row.filename)}` },
+        disposition: `${/^(audio|image|video)\/|^application\/pdf|^text\/plain/.test(row.mimetype) && !new URL(req.url, 'http://x').searchParams.has('download') ? 'inline' : 'attachment'}; ${dispositionName(row.filename)}`,
       });
     }
     if ((m = path.match(/^\/podcasts\/([\w-]+)\.zip$/))) return showZip(req, res, a, m[1]);
@@ -2151,5 +2171,5 @@ export function createApp(db, options = {}) {
     return true;
   }
 
-  return { handle, social, xapi, createOrg, deleteOrg, ensureUser, syncStaff, writeDoc, readDocs, hostOf, knownHost, aiDigests };
+  return { handle, social, xapi, media, createOrg, deleteOrg, ensureUser, syncStaff, writeDoc, readDocs, hostOf, knownHost, aiDigests };
 }

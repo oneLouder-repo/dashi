@@ -98,6 +98,27 @@ export const config = {
     endpoint: env.AWS_ENDPOINT_URL_S3 || '',
     metrics: env.LITESTREAM_METRICS || 'http://127.0.0.1:9090/metrics',
   },
+  /**
+   * Where uploaded media (podcast audio, library files, assets) is kept
+   * (server/media.js). 'disk' (the default) keeps it in data/media; with
+   * MEDIA_STORAGE=bucket it moves to an S3-compatible bucket (Tigris on Fly),
+   * by default the same one Litestream uses, under media/. Links stay Dashi
+   * addresses: Dashi checks who may see a file, then sends the browser to a
+   * short-lived signed link (MEDIA_SERVE=redirect) or streams it itself
+   * (MEDIA_SERVE=stream).
+   */
+  media: {
+    storage: env.MEDIA_STORAGE === 'bucket' ? 'bucket' : 'disk',
+    bucket: env.MEDIA_BUCKET || env.BUCKET_NAME || '',
+    endpoint: env.MEDIA_ENDPOINT || env.AWS_ENDPOINT_URL_S3 || '',
+    region: env.MEDIA_REGION || env.AWS_REGION || 'auto',
+    accessKey: env.MEDIA_ACCESS_KEY_ID || env.AWS_ACCESS_KEY_ID || '',
+    secretKey: env.MEDIA_SECRET_ACCESS_KEY || env.AWS_SECRET_ACCESS_KEY || '',
+    prefix: (env.MEDIA_PREFIX ?? 'media/').replace(/^\/+/, ''),
+    serve: env.MEDIA_SERVE === 'stream' ? 'stream' : 'redirect',
+    /** How long a signed link works (minutes). */
+    linkMinutes: Math.max(1, Number(env.MEDIA_LINK_MINUTES) || 15),
+  },
   /** Ask platform admins for a code from an authenticator app as well as a password. */
   adminTwoStep: env.ADMIN_TWO_STEP ? env.ADMIN_TWO_STEP === 'true' : production,
 };

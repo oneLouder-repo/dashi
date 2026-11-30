@@ -17,6 +17,7 @@
     "backup": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning -e \"import('./server/config.js').then(async ({config})=>{const {openDb}=await import('./server/db.js');const {backupNow}=await import('./server/backup.js');console.log(backupNow(openDb(config.dataDir)))})\"",
     "import": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning server/import-cli.js",
     "clients": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning clients.js",
+    "media": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning server/media-cli.js",
     "tips:refresh": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning server/tips-cli.js"
   },
   "engines": {
