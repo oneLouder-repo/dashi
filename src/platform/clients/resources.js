@@ -11,8 +11,11 @@
  * source that isn't there is simply left out. Every toolbox is marked as an example.
  *
  *   resourcesFor(orgId, read)  { resources, org? }  for a CLIENT_TOPUPS entry
+ *   partsFor(read)             { resources }        stage 2: one-pagers, sections and threads, versions, looks
  */
 import { blankResources, sourcesOf, itemFromSource, toolboxSlug, migrateResources } from '../resources.js';
+
+const V1 = '2026-11-02T09:00:00.000Z';
 import { LYCEUM_SEED, lyceumId } from './lyceum.js';
 
 const AT = '2026-11-30T09:00:00.000Z';
@@ -124,6 +127,105 @@ function build(specs, docs) {
   return migrateResources(doc);
 }
 
+/**
+ * Stage 2: each Example toolbox's parts. Sections list card numbers (their place in the toolbox's
+ * spec above). Wheel accents: 5 coral, 6 orchid, 8 blue, 9 teal, 10 green.
+ */
+const PARTS = {
+  'tb-kestrel-giving': {
+    arrange: 'sections',
+    sections: [
+      { id: 'sec-learn', title: 'Learn together', intro: 'Short, free courses for staff and volunteers.', view: 'grid', accent: 8, cards: [4, 5, 6] },
+      { id: 'sec-data', title: 'Know the bay', intro: 'Our numbers, our plan, and what they say.', view: 'grid', accent: 9, cards: [0, 1, 2, 9, 14, 3] },
+      { id: 'sec-stories', title: 'Stories from the bay', intro: 'Neighbours, in their own words.', view: 'carousel', accent: 5, cards: [7, 8, 10, 11, 12, 13] },
+    ],
+    onePager: {
+      forWho: 'Example · Neighbours, donors, grant partners and the volunteers who make the bay work.',
+      helpsWith: 'Seeing how the bay is doing, giving where it counts, and learning to use AI with care.',
+      howTo: 'Start with Know the bay. Take a course when you have an hour. Pass any card on with its link.',
+      madeBy: 'Kestrel Bay Community Foundation staff, with the youth panel and our grant partners.',
+    },
+    versions: [{ version: 1, at: V1, note: 'The first cards: our data, our plan and stories.', count: 9 }, { version: 2, at: AT, note: 'Added the AI Literacy courses.', count: 15 }],
+    look: { template: 'gallery', accent: 9, masthead: { kind: 'site', words: 'Everything here is free. Take what helps, and pass it on.' },
+      culture: { welcome: 'Example · Welcome. Everything here is free to use and share. Take what helps, and tell us what’s missing.', languages: 'English',
+        acknowledgement: 'Example · Kestrel Bay sits on land cared for by Indigenous peoples long before the foundation began. An organisation writes its own acknowledgement, in its own words and with the people whose land it is.' },
+      cards: { ratio: '16/9', density: 'cosy' } },
+  },
+  'tb-kestrel-board': {
+    arrange: 'thread',
+    onePager: {
+      forWho: 'Example · New and returning directors of the foundation.',
+      helpsWith: 'Your first year: the money, the grants, the plan and how we decide.',
+      howTo: 'Follow the steps in order before your first meeting, and tick each one off as you go.',
+      madeBy: 'The governance committee and the executive director.',
+    },
+    look: { template: 'path', accent: 8, masthead: { kind: 'plain', words: 'Your first year on the board, one step at a time.' } },
+  },
+  'tb-halcyon-classroom': {
+    arrange: 'thread',
+    onePager: {
+      forWho: 'Example · Teachers and outreach staff, from middle school to first-year college.',
+      helpsWith: 'Bringing real ocean data and real sampling into a class, without a ship.',
+      howTo: 'Follow the path: the educators’ course first, then a lab, then the episodes and maps with your class.',
+      madeBy: 'Halcyon’s education team and the member labs of the network.',
+    },
+    versions: [{ version: 1, at: AT, note: 'The first path for classrooms.', count: 7 }],
+    look: { template: 'path', accent: 9, type: 'rounded', scale: 'l', masthead: { kind: 'pattern', words: 'Real ocean data, told plainly, for any classroom.' },
+      culture: { welcome: 'Example · Bienvenue, welcome. Every course here is free, and every dataset is open.', languages: 'English and French' } },
+  },
+  'tb-halcyon-data': {
+    arrange: 'all',
+    onePager: { forWho: 'Example · Partners, researchers and anyone curious.', helpsWith: 'Finding and reading the network’s open data.', howTo: 'Open a dashboard, or take the course on reading the data.', madeBy: 'Halcyon’s data centre.' },
+    look: { template: 'magazine', accent: 8, type: 'grotesk', cards: { ratio: '4/3' } },
+  },
+  'tb-halcyon-sea': {
+    arrange: 'sections',
+    sections: [
+      { id: 'sec-listen', title: 'Listen', intro: 'From the moorings and the mess.', view: 'carousel', accent: 6, cards: [0, 1, 2] },
+      { id: 'sec-aboard', title: 'Come aboard', intro: 'Where we sail, and how to join us.', view: 'list', accent: 10, cards: [3, 4] },
+    ],
+    onePager: { forWho: 'Example · Anyone who wonders what a research cruise is like.', helpsWith: 'Life at sea, from the people who sail.', howTo: 'Start with an episode.', madeBy: 'The crew and scientists of the Halcyon.' },
+    look: { template: 'shelf', accent: 6, masthead: { kind: 'plain' }, culture: { dividers: true } },
+  },
+  'tb-halcyon-board': {
+    arrange: 'thread',
+    onePager: { forWho: 'Example · The board and the network’s members.', helpsWith: 'Reading the plan, the reports and the ship time proposal before a meeting.', howTo: 'Read in order; the plan first.', madeBy: 'The director’s office.' },
+    look: { template: 'path', accent: 8, masthead: { kind: 'plain' } },
+  },
+};
+
+/** Add the parts to the Example toolboxes that don't have them yet (never over an org's own changes). */
+function addParts(doc) {
+  const d = migrateResources(doc);
+  let changed = false;
+  for (const [id, part] of Object.entries(PARTS)) {
+    const tb = d.toolboxes[id];
+    if (!tb || tb.sections.length || tb.arrange !== 'all' || Object.values(tb.onePager).some(Boolean)) continue;
+    changed = true;
+    d.toolboxes[id] = {
+      ...tb, arrange: part.arrange, onePager: part.onePager,
+      sections: (part.sections ?? []).map((sec) => ({ id: sec.id, title: sec.title, intro: sec.intro, view: sec.view, accent: sec.accent })),
+      manifest: part.versions ? { version: part.versions[part.versions.length - 1].version, versions: part.versions } : tb.manifest,
+      look: { ...tb.look, ...part.look, masthead: { ...tb.look.masthead, ...part.look.masthead }, cards: { ...tb.look.cards, ...part.look.cards }, culture: { ...tb.look.culture, ...part.look.culture } },
+    };
+    for (const sec of part.sections ?? []) {
+      for (const n of sec.cards) {
+        const item = d.items[`${id.replace(/^tb-/, 'rs-')}-${n}`];
+        if (item) item.sectionId = sec.id;
+      }
+    }
+  }
+  return changed ? migrateResources(d) : null;
+}
+
+/** What the stage 2 top-up writes. */
+export function partsFor(read) {
+  const doc = read('resources');
+  if (!doc) return {};
+  const out = addParts(doc);
+  return out ? { resources: out } : {};
+}
+
 /** What CLIENT_TOPUPS writes: the resources document, and Halcyon's board portal when it has none. */
 export function resourcesFor(orgId, read) {
   if (Object.keys(read('resources')?.toolboxes ?? {}).length) return {};
@@ -136,6 +238,7 @@ export function resourcesFor(orgId, read) {
     out.org = { ...org, sites };
   }
   const docs = { org: { ...org, sites }, pages: read('pages'), dashboards: read('dashboards'), podcasts: read('podcasts'), place: read('place'), plandocs: read('plandocs'), library: read('library') };
-  out.resources = build(orgId === 'org-halcyon' ? HALCYON : KESTREL, docs);
+  const built = build(orgId === 'org-halcyon' ? HALCYON : KESTREL, docs);
+  out.resources = addParts(built) ?? built;
   return out;
 }

@@ -62,6 +62,155 @@ export const levelLabel = (id) => TAXONOMY.levels.find((l) => l.id === id)?.labe
 
 export const LICENCES = ['CC BY 4.0', 'CC BY-SA 4.0', 'CC BY-NC 4.0', 'CC0', 'All rights reserved'];
 
+/**
+ * Toolbox parts (stage 2). How a toolbox is arranged: all its cards together, in sections side by
+ * side, or as one thread (a numbered path to follow, step by step).
+ */
+export const ARRANGE = ['all', 'sections', 'thread'];
+/** How one section shows its cards. */
+export const SECTION_VIEWS = [
+  { id: 'grid', label: 'Grid' }, { id: 'list', label: 'List' }, { id: 'carousel', label: 'A row to scroll' }, { id: 'path', label: 'Numbered path' },
+];
+/** The one-pager: a short overview, the toolbox's front page and its printable sheet. */
+export const ONE_PAGER = [
+  { id: 'forWho', label: 'Who it’s for' }, { id: 'helpsWith', label: 'What it helps with' }, { id: 'howTo', label: 'How to use it' }, { id: 'madeBy', label: 'Who made it' },
+];
+
+/** The 12-hue wheel (as src/ui/wheel.js), for a toolbox's own accent. */
+export const ACCENTS = ['#f7c744', '#f4a93b', '#ef7f2d', '#e35a2c', '#c8432f', '#ef8a7e', '#c77deb', '#7b2fe8', '#2c4fa3', '#3e8fa6', '#4da65c', '#b2dfc4'];
+const wheelOrNull = (x) => (Number.isInteger(x) && x >= 0 && x < ACCENTS.length ? x : null);
+
+/** Toolbox templates, made for toolboxes. "site" follows the site's own look. */
+export const TOOLBOX_TEMPLATES = [
+  { id: 'gallery', label: 'Gallery', blurb: 'Even rows of cards' },
+  { id: 'magazine', label: 'Magazine', blurb: 'The first card large, then the rest' },
+  { id: 'shelf', label: 'Shelf', blurb: 'Each section a row you scroll' },
+  { id: 'path', label: 'Path', blurb: 'A numbered list, one step after another' },
+];
+export const LOOK_CHOICES = {
+  type: [{ id: 'site', label: 'Follow the site' }, { id: 'sans', label: 'Clean sans' }, { id: 'serif', label: 'Warm serif' }, { id: 'rounded', label: 'Friendly' }, { id: 'grotesk', label: 'Bold grotesk' }],
+  scale: [{ id: 's', label: 'Smaller' }, { id: 'm', label: 'Usual' }, { id: 'l', label: 'Larger' }],
+  tracking: [{ id: 'tight', label: 'Tight' }, { id: 'normal', label: 'Usual' }, { id: 'wide', label: 'Open' }],
+  masthead: [{ id: 'site', label: 'The site’s banner' }, { id: 'cover', label: 'The toolbox’s cover' }, { id: 'pattern', label: 'A pattern in the accent' }, { id: 'plain', label: 'Plain, words only' }],
+  shape: [{ id: 'rounded', label: 'Rounded' }, { id: 'soft', label: 'Very round' }, { id: 'square', label: 'Square' }],
+  ratio: [{ id: '16/9', label: 'Wide' }, { id: '4/3', label: 'Classic' }, { id: '1/1', label: 'Square' }, { id: 'none', label: 'No cover' }],
+  density: [{ id: 'roomy', label: 'Roomy' }, { id: 'cosy', label: 'Usual' }, { id: 'compact', label: 'Compact' }],
+  chips: [{ id: 'type', label: 'Each type its own colour' }, { id: 'accent', label: 'All in the accent' }],
+  paper: [{ id: 'letter', label: 'US Letter' }, { id: 'a4', label: 'A4' }],
+};
+const pickOf = (k, v, dflt) => (LOOK_CHOICES[k].some((c) => c.id === v) ? v : dflt);
+const str = (v, n = 600) => String(v ?? '').slice(0, n);
+const img = (v) => (typeof v === 'string' && /^(data:image\/|https:\/\/|\/)/.test(v) ? v : null);
+
+/** A toolbox's look: everything optional, and each choice starts from the site's own look. */
+export function migrateLook(l = {}) {
+  const x = l ?? {};
+  const m = x.masthead ?? {}, c = x.cards ?? {}, cu = x.culture ?? {}, pr = x.print ?? {};
+  const bool = (v, dflt) => (typeof v === 'boolean' ? v : dflt);
+  return {
+    template: TOOLBOX_TEMPLATES.some((t) => t.id === x.template) ? x.template : 'gallery',
+    accent: wheelOrNull(x.accent),
+    type: pickOf('type', x.type, 'site'), scale: pickOf('scale', x.scale, 'm'), tracking: pickOf('tracking', x.tracking, 'normal'),
+    masthead: { kind: pickOf('masthead', m.kind, 'site'), image: img(m.image), alt: str(m.alt, 200), words: str(m.words, 240) },
+    cards: { shape: pickOf('shape', c.shape, 'rounded'), ratio: pickOf('ratio', c.ratio, '16/9'), density: pickOf('density', c.density, 'cosy'),
+      summary: bool(c.summary, true), level: bool(c.level, true), button: bool(c.button, true), chips: pickOf('chips', c.chips, 'type') },
+    culture: { welcome: str(cu.welcome, 400), acknowledgement: str(cu.acknowledgement, 800), languages: str(cu.languages, 120),
+      artwork: img(cu.artwork), artworkAlt: str(cu.artworkAlt, 200), artworkCredit: str(cu.artworkCredit, 200), dividers: bool(cu.dividers, false) },
+    print: { paper: pickOf('paper', pr.paper, 'letter'), qr: bool(pr.qr, true), cover: bool(pr.cover, true) },
+  };
+}
+export const blankLook = () => migrateLook({});
+
+/** The manifest's own version: 1 to start; a new version, with a note, when the box changes. */
+function migrateManifest(m = {}) {
+  const versions = (Array.isArray(m?.versions) ? m.versions : []).filter((v) => Number.isInteger(v?.version) && v.version > 0)
+    .map((v) => ({ version: v.version, at: String(v.at ?? ''), note: str(v.note, 280), count: Number.isInteger(v.count) ? v.count : 0 }))
+    .sort((a, b) => a.version - b.version);
+  const version = Math.max(1, Number.isInteger(m?.version) ? m.version : 1, ...versions.map((v) => v.version));
+  return { version, versions };
+}
+
+/** A new manifest version for a toolbox: the patch to apply.   newVersion(tb, 'Two new courses', 12) */
+export function newVersion(tb, note, count, at = new Date().toISOString()) {
+  const m = migrateManifest(tb.manifest);
+  const version = (m.versions.length ? m.version + 1 : m.version);
+  return { manifest: { version, versions: [...m.versions, { version, at, note: str(note, 280), count }] } };
+}
+
+/** WCAG contrast between two colours, 1 to 21. */
+export function contrast(a, b) {
+  const lum = (hex) => {
+    const n = parseInt(String(hex).replace('#', ''), 16);
+    const ch = [n >> 16, (n >> 8) & 255, n & 255].map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+    return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+  };
+  const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+}
+const darken = (hex, t) => {
+  const n = parseInt(hex.slice(1), 16);
+  const ch = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(v * (1 - t)));
+  return `#${ch.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+};
+/**
+ * A toolbox's accent, and the shade of it that reads as text on white (4.5:1 at least), so a pale
+ * pick still passes.   accentOf(look) → { hex, text, ink, ratio, darkened } | null
+ */
+export function accentOf(look) {
+  const i = wheelOrNull(look?.accent);
+  if (i == null) return null;
+  const hex = ACCENTS[i];
+  let text = hex, t = 0;
+  while (contrast(text, '#ffffff') < 4.5 && t < 0.9) { t += 0.05; text = darken(hex, t); }
+  const ink = contrast(hex, '#ffffff') >= 4.5 ? '#ffffff' : '#16181d';
+  return { hex, text, ink, ratio: Math.round(contrast(hex, '#ffffff') * 10) / 10, darkened: text !== hex };
+}
+
+/** What the designer still asks for before the look is fair to everyone: alt text, readable colour. */
+export function lookChecks(look) {
+  const out = [];
+  if (look.masthead.image && !look.masthead.alt.trim()) out.push('The cover picture needs words for people who can’t see it.');
+  if (look.culture.artwork && !look.culture.artworkAlt.trim()) out.push('The artwork needs words for people who can’t see it.');
+  if (look.culture.artwork && !look.culture.artworkCredit.trim()) out.push('Say whose artwork it is, so the credit shows.');
+  return out;
+}
+
+/** A toolbox's sections, each with its cards, and the cards in none (shown last, as "More").   sectionsOf(tb, items) */
+export function sectionsOf(tb, items) {
+  const known = new Set(tb.sections.map((x) => x.id));
+  const out = tb.sections.map((x) => ({ ...x, items: items.filter((r) => r.sectionId === x.id) }));
+  const rest = items.filter((r) => !r.sectionId || !known.has(r.sectionId));
+  if (rest.length) out.push({ id: '', title: tb.sections.length ? 'More' : '', intro: '', view: 'grid', accent: null, items: rest });
+  return out;
+}
+
+/**
+ * The manifest: every resource in the box, with its type, version, licence and where it comes
+ * from, plus the box's own version and date, as plain JSON another org or an LMS can pick up.
+ * `href(item)` gives a card's address and `url` the toolbox's.
+ *   manifestOf(doc, tb, { org, url, href })
+ */
+/** @param {any} doc @param {any} tb @param {{ org?: any, url?: string, href?: (r: any) => (string | null) }} [opts] */
+export function manifestOf(doc, tb, { org = null, url = '', href = () => null } = {}) {
+  const items = itemsOf(doc, tb.id, { published: true });
+  const m = migrateManifest(tb.manifest);
+  const last = m.versions[m.versions.length - 1];
+  const entry = (r) => ({
+    id: r.id, title: r.title, summary: r.summary, type: r.type, typeLabel: typeById[r.type]?.label ?? r.type, level: r.level || null,
+    licence: r.licence, language: r.language, topics: r.topics, audiences: r.audiences,
+    source: SOURCE_KINDS[r.ref.kind]?.label ?? 'Link', url: href(r), section: tb.sections.find((x) => x.id === r.sectionId)?.title ?? null,
+  });
+  return {
+    schema: 'dashi.toolbox.manifest/1',
+    toolbox: { title: tb.title, slug: tb.slug, summary: tb.summary, url, version: m.version, date: (last?.at || tb.updatedAt || tb.createdAt || '').slice(0, 10), arrange: tb.arrange, languages: tb.look?.culture?.languages || null },
+    publisher: { name: org?.name ?? '' },
+    onePager: tb.onePager,
+    sections: tb.arrange === 'sections' ? tb.sections.map((x) => ({ title: x.title, intro: x.intro, items: items.filter((r) => r.sectionId === x.id).map((r) => r.id) })) : [],
+    items: items.map(entry),
+    versions: m.versions,
+  };
+}
+
 export const blankResources = () => ({ id: 'resources', version: 1, toolboxes: {}, items: {} });
 
 const slugify = (s = '') => s.toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/[\s_-]+/g, '-') || 'toolbox';
@@ -90,6 +239,13 @@ export function migrateResources(doc) {
       visibility: t.visibility === 'board' ? 'board' : 'public',
       status: t.status === 'published' ? 'published' : 'draft',
       terms: { topics: list(t.terms?.topics), audiences: list(t.terms?.audiences) },
+      arrange: ARRANGE.includes(t.arrange) ? t.arrange : 'all',
+      sections: (Array.isArray(t.sections) ? t.sections : []).filter((x) => x && typeof x.id === 'string').map((x) => ({
+        id: x.id, title: String(x.title || 'Section'), intro: String(x.intro ?? ''), view: SECTION_VIEWS.some((v) => v.id === x.view) ? x.view : 'grid', accent: wheelOrNull(x.accent),
+      })),
+      onePager: Object.fromEntries(ONE_PAGER.map((f) => [f.id, String(t.onePager?.[f.id] ?? '')])),
+      manifest: migrateManifest(t.manifest),
+      look: migrateLook(t.look),
     };
   }
   for (const [id, r] of Object.entries(d.items)) {
@@ -102,6 +258,7 @@ export function migrateResources(doc) {
       title: r.title || 'Untitled',
       status: r.status === 'published' ? 'published' : 'draft',
       topics: list(r.topics), audiences: list(r.audiences),
+      sectionId: typeof r.sectionId === 'string' && d.toolboxes[r.toolboxId]?.sections.some((x) => x.id === r.sectionId) ? r.sectionId : null,
     };
   }
   return d;
