@@ -65,3 +65,33 @@ export function weaveForLyceum(settings = {}) {
   return ok ? { weave: w, openOk: settings.openOk, notice: settings.notice } : { notice: settings.notice };
 }
 
+/* ------------------------------------------------------------ command box and rack */
+
+/** A weave the command box can offer: "weave <name>: your words". → { id, name, words: [..], purpose } */
+export const helperOf = (w) => ({ id: w.id, name: w.name, purpose: w.purpose, words: String(w.name).toLowerCase().split(/\s+/).filter((x) => x.length > 2) });
+
+/** Which helpers a command line asks for. → { weave, text } or null. Matches "weave <name>: text" or "<name>: text". */
+export function matchHelper(line, weaves) {
+  const m = String(line ?? '').match(/^\s*(?:weave\s+)?(.+?)\s*[:—–-]\s+(.+)$/i);
+  if (!m) return null;
+  const key = m[1].toLowerCase().replace(/^weave\s+/, '').trim();
+  const w = weaves.find((x) => x.name.toLowerCase() === key) ?? (/^weave\s/i.test(line) ? weaves.find((x) => x.name.toLowerCase().startsWith(key)) : null);
+  return w ? { weave: w, text: m[2].trim() } : null;
+}
+
+/** The weaves that may be used: signed, and switched on for that use. */
+export const usable = (weaves, use) => Object.values(weaves ?? {}).filter((w) => isSigned(w) && (use === 'teach' || w[use]));
+
+/**
+ * The command box's helper packs: an intent per call, for the weaves an org
+ * switched on for it. It doesn't send anything: it opens the weave on the
+ * Pipes canvas with what was typed, and a person presses Play.
+ * @param {() => any} weavesNow  @param {(text: string, w: any) => string} hrefFor
+ */
+export function weaveIntents(weavesNow, hrefFor) {
+  return [{ id: 'weave', label: 'Weave', icon: 'flow',
+    test: (_f, q) => matchHelper(q, usable(weavesNow(), 'helper')),
+    run: (_c, { weave, text }) => [{ type: 'list', title: `Weave: ${weave.name}`, action: true,
+      items: [{ label: `Open “${weave.name}” with your words`, sub: `${weave.purpose ? `${weave.purpose} ` : ''}Opens on the Pipes canvas; nothing goes to Claude until you press Play.`, icon: 'flow', href: hrefFor(text, weave) }],
+      note: `Your words: “${text.length > 90 ? `${text.slice(0, 90)}…` : text}”` }] }];
+}

@@ -119,3 +119,32 @@ test('weaves in Teach: the checks stop publishing until it is signed and underst
   const cb = Object.values(copy.blocks).find((b) => b.type === 'weave');
   assert.ok(cb.settings.weave && !cb.settings.openOk && !cb.settings.ack, 'a copy needs its own org’s tick and sign-off');
 });
+
+test('weaves in the rack: findings in, a saved answer out as findings made with AI, stale when the input moves', async () => {
+  const { blankPatch, addModule, connect, runPatch } = await import('../src/rhizome/rack.js');
+  const w = signOff(makeWeave(simple(), { name: 'Two lines' }), 'amara');
+  const p = blankPatch();
+  const src = addModule(p, 'measure');
+  const wv = addModule(p, 'weave');
+  connect(p, { m: src.id, port: 'out' }, { m: wv.id, port: 'in' });
+  wv.params.weave = w;
+  const { buildFacts } = await import('../src/rhizome/facts.js');
+  const { measureFacts } = await import('../src/rhizome/measures.js');
+  const { kestrelBundle } = await import('../src/platform/clients/kestrel.js');
+  const { docs } = kestrelBundle();
+  const facts = buildFacts({ ...docs, mapContents: Object.fromEntries(Object.keys(docs).filter((k) => k.startsWith('map/')).map((k) => [k.slice(4), docs[k]])) });
+  const measures = measureFacts(facts, { today: '2026-11-22' });
+  const ctx = { facts, measures, calibration: measures.calibration, profile: null, plugins: null };
+  let r = runPatch(p, ctx);
+  const tr = r.traces[wv.id];
+  assert.equal(tr.tool, 'weave');
+  wv.params.answer = 'Point one.\nPoint two.'; wv.params.basis = tr.basis; wv.params.at = '2026-11-30';
+  r = runPatch(p, ctx);
+  assert.equal(r.signals[wv.id].out.findings.length, 2);
+  assert.ok(r.signals[wv.id].out.findings.every((f) => f.ai));
+  assert.equal(r.traces[wv.id].stale, false);
+  wv.params.weave = signOff(makeWeave(simple(), { name: 'Other' }), 'amara');
+  wv.params.weave.patch.blocks[1].params.text = 'Changed.';
+  wv.params.weave.hash = 'x';
+  assert.equal(runPatch(p, ctx).traces[wv.id].stale, true);
+});

@@ -29,7 +29,7 @@ export function WeaveField(c, b, set, { canEdit, weaves, lead, me, setCourse, ai
   return [
     h('section', { class: 'tc-fsec tc-weave-warn', role: 'note' },
       h('h4', {}, icon('warn', 14), 'Claude is open to the wild here'),
-      h('p', {}, 'What learners type in this block leaves your course. It goes through the weave below and on to Claude, an AI made by Anthropic, through Dashi’s proxy. Dashi masks personal details first, checks it, and records it; Anthropic does not train on it. But learners can type anything, and Claude can answer anything, so think of it as a door to the outside, not a page in your course.'),
+      h('p', {}, 'What learners type in this block leaves your course. It goes through the weave below and on to Claude, an AI made by Anthropic, through Dashi’s proxy. Dashi masks personal details first, checks it and records it. But learners can type anything, and Claude can answer anything, so think of it as a door to the outside, not a page in your course.'),
       h('ul', {},
         h('li', {}, 'Learners see a notice before they type (below), and can choose not to use it.'),
         h('li', {}, 'Names, emails, phone numbers and the like are always masked before anything is sent.'),

@@ -4,6 +4,17 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 
 
+## Unreleased: Weaves travel, and Critique (final AI stage 7)
+
+- **Weaves.** Save a pipe from Pipes or Muse as a weave (Tools › Save as a weave). The new **AI › Weaves** tab lists them; an AI lead or the admin signs each version off, and a changed pipe needs signing again. Signed weaves can travel:
+  - **Teach: a Weave block.** Learners' words go through the weave and on to Claude. It keeps a copy of the signed version. Because Claude is open to the wild, the block says so plainly to the author, and runs only when: the author has ticked "I understand learners' text goes to Claude"; the weave is signed off; the course's Claude switch is on; the course has asks left under its cap (200 by default); and, on an open course or a cart from the Lyceum, an AI lead has signed it off again for open use. Learners always see the standard notice before they type, and personal details are always masked first. Teach's checks stop publishing until it is ready.
+  - **The server checks the gate** from the org's own Teach document and counts every ask against the course's cap, so learners can ask without the AI plugin only through a ready Weave block.
+  - **The Lyceum.** A Weave block travels with its weave only with an open-use sign-off; the author's tick never travels, and a copy needs its own org's tick and sign-off.
+  - **The command box: helper packs.** Switch a weave on for the command box, then type "Plain words for families: your words" on Home. It opens the weave on the Pipes canvas with your words; nothing is sent until you press Play.
+  - **Rhizome's rack: a Weave module.** Findings in, through the weave to Claude, and the answer back out as findings marked as made with AI.
+- **Critical Media is now called Critique** (its id and documents stay the same). It will grow into critical reading, media and K-12 digital literacy tools beside the AI tools.
+- New modules `src/ai/weaves.js` (make, run) and `src/ai/weaveGate.js` (sign-off and the Teach gate, used by the server too), `src/teach/WeaveField.js`, with tests.
+
 ## Unreleased: Muse, creative pipes (final AI stage 6)
 
 - New **Muse** tab in weaveAI (AI › Muse, and a row on Home's weaveAI card). It is a Pipes canvas of its own, with its own saved patch and five creative scenarios, each with Note blocks: a volunteer call-out under a constraint deck, a possibility box for one story told many ways, a Critic at level 1 (questions only), a Devil's advocate asked three times with Agreement, and a lipogram for newsletter titles.

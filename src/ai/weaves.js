@@ -26,8 +26,9 @@
  */
 import { runPipes, flowOrder, BLOCKS } from './pipes.js';
 import { redact } from './literacy.js';
-import { weaveHash, isSigned } from './weaveGate.js';
+import { weaveHash } from './weaveGate.js';
 
+export { helperOf, matchHelper, usable, weaveIntents } from './weaveGate.js';
 export { weaveHash, isSigned, RUN_CAP_DEFAULT, LEARNER_NOTICE, isOpenCourse, courseAi, teachGate, weaveIssues, weaveForLyceum } from './weaveGate.js';
 
 const ASKERS = new Set(['claude', 'agree']);
@@ -107,19 +108,3 @@ function finish(r, patch, asked, stopped) {
   return { status: 'answered', answer: p.answer, flags: p.flags, notes: p.notes, asked, note: '' };
 }
 
-/* ------------------------------------------------------------ command box and rack */
-
-/** A weave the command box can offer: "weave <name>: your words". → { id, name, words: [..], purpose } */
-export const helperOf = (w) => ({ id: w.id, name: w.name, purpose: w.purpose, words: String(w.name).toLowerCase().split(/\s+/).filter((x) => x.length > 2) });
-
-/** Which helpers a command line asks for. → { weave, text } or null. Matches "weave <name>: text" or "<name>: text". */
-export function matchHelper(line, weaves) {
-  const m = String(line ?? '').match(/^\s*(?:weave\s+)?(.+?)\s*[:—–-]\s+(.+)$/i);
-  if (!m) return null;
-  const key = m[1].toLowerCase().replace(/^weave\s+/, '').trim();
-  const w = weaves.find((x) => x.name.toLowerCase() === key) ?? (/^weave\s/i.test(line) ? weaves.find((x) => x.name.toLowerCase().startsWith(key)) : null);
-  return w ? { weave: w, text: m[2].trim() } : null;
-}
-
-/** The weaves that may be used: signed, and switched on for that use. */
-export const usable = (weaves, use) => Object.values(weaves ?? {}).filter((w) => isSigned(w) && (use === 'teach' || w[use]));

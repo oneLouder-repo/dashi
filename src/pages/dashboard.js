@@ -13,6 +13,7 @@ import { PluginHeader } from '../ui/PluginHeader.js';
 import { CommandBox } from '../ui/CommandBox.js';
 import { orgIndex, helpIndex } from '../ui/SearchBox.js';
 import { aiOn } from '../ai/askUi.js';
+import { loadDoc } from '../platform/storage.js';
 
 /**
  * The organisation's home: what needs you, what's moving, where the
@@ -200,8 +201,14 @@ async function askContext() {
 }
 const graph = has('rhizome');
 const { GRAPH_INTENTS, LAB_INTENTS, GRAPH_EXAMPLES } = graph ? await import('../rhizome/ask.js') : { GRAPH_INTENTS: [], LAB_INTENTS: [], GRAPH_EXAMPLES: [] };
-// Lab commands (">") first, then the network questions, then the plain ones.
-const ask = CommandBox({ ctx: askContext, empty: () => MyWork(), orgId: org.id, extra: [...LAB_INTENTS, ...GRAPH_INTENTS], examples: GRAPH_EXAMPLES });
+// Helper packs: weaves an AI lead signed off and switched on for the command box ("Plain words: our report…").
+const WEAVE_INTENTS = aiOn(org) ? (await import('../ai/weaveGate.js')).weaveIntents(() => loadDoc('ai')?.weaves ?? {}, (text, w) => {
+  const u = new URL(linkTo('ai', '#pipes'), location.href);
+  u.searchParams.set('weave', w.id); u.searchParams.set('q', text);
+  return u.href;
+}) : [];
+// Lab commands (">") first, then helper packs, then the network questions, then the plain ones.
+const ask = CommandBox({ ctx: askContext, empty: () => MyWork(), orgId: org.id, extra: [...LAB_INTENTS, ...WEAVE_INTENTS, ...GRAPH_INTENTS], examples: GRAPH_EXAMPLES });
 
 /*
  * The NS AI Lab moved into the AI plugin as weaveAI (d, 2026-11-30): one AI
