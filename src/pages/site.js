@@ -180,7 +180,7 @@ function render() {
   const portal = site?.visibility === 'private';
   if (!site) body = h('p', { class: 'empty' }, 'There is no site here.');
   else if (portal && !staffView) { title = site.name; body = SignIn(site); }
-  else if (p.view === RESOURCES_VIEW) { current = 'resources'; ({ title, body } = ResourcesPage({ doc: docs.resources, docs, site, link, params: p })); }
+  else if (p.view === RESOURCES_VIEW) { current = 'resources'; ({ title, body } = ResourcesPage({ doc: docs.resources, docs, site, link, params: p, preview: p.frame === '1' })); }
   else if (portal && (p.view || p.doc)) ({ current, title, body } = BoardPage(site, p, current, title));
   else if (portal) body = BoardHome(site);
   else if (p.page) {
@@ -630,6 +630,12 @@ addEventListener('message', (e) => {
   docs.org = e.data.org;
   render();
 });
+// The toolbox designer (Web → Resources) sends the resources document the same way.
+addEventListener('message', (e) => {
+  if (e.origin !== location.origin || e.data?.type !== 'dashi:resources' || !e.data.doc) return;
+  docs.resources = migrateResources(e.data.doc);
+  render();
+});
 // The station designer (Listen → Public station) sends the station the same way.
 addEventListener('message', (e) => {
   if (e.origin !== location.origin || e.data?.type !== 'dashi:podcasts' || !e.data.doc) return;
@@ -642,6 +648,7 @@ onDocChange('data', (doc) => { docs.data = doc; render(); });
 onDocChange('strategy', (doc) => { docs.strategy = migrateStrategy(doc); render(); });
 onDocChange('org', (doc) => { docs.org = doc; render(); });
 onDocChange('podcasts', (doc) => { docs.podcasts = migratePodcasts(doc); render(); });
+onDocChange('resources', (doc) => { docs.resources = migrateResources(doc); render(); });
 // While a page is being edited live, the editor holds the words: someone else's save waits for Done.
 onDocChange('pages', (doc) => { docs.pages = migratePages(doc); if (!(liveEdit && document.querySelector('.be'))) render(); });
 onDocChange('library', (doc) => { if (staffMember()) { docs.library = migrateLibrary(doc); render(); } });

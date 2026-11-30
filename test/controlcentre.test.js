@@ -179,7 +179,9 @@ test('a platform admin with two-step sign-in has no admin rights until the code'
   const setup = await call('localhost', 'POST', '/api/auth/two-step/setup', { cookie });
   assert.match(setup.json.secret, /^[A-Z2-7]{32}$/);
   assert.equal((await call('localhost', 'POST', '/api/auth/two-step/enable', { cookie, body: { code: '000000' } })).status, 400);
-  const on = await call('localhost', 'POST', '/api/auth/two-step/enable', { cookie, body: { code: codeAt(setup.json.secret, stepOf()) } });
+  // One time step for the whole test: reading the clock twice can cross a 30-second boundary, and then the "used" code is a fresh one.
+  const step = stepOf();
+  const on = await call('localhost', 'POST', '/api/auth/two-step/enable', { cookie, body: { code: codeAt(setup.json.secret, step) } });
   assert.equal(on.status, 200);
   // A fresh sign-in now waits for a code.
   const again = await call('localhost', 'POST', '/api/auth/password', { body: { email: 'admin@localhost', password: 'a long test passphrase' } });
@@ -187,8 +189,8 @@ test('a platform admin with two-step sign-in has no admin rights until the code'
   cookie = cookieOf(again);
   assert.equal((await call('localhost', 'GET', '/api/session', { cookie })).json.needsCode, true);
   assert.equal((await call('localhost', 'GET', '/api/admin/orgs', { cookie })).status, 403, 'no admin without the code');
-  assert.equal((await call('localhost', 'POST', '/api/auth/code', { cookie, body: { code: codeAt(setup.json.secret, stepOf()) } })).status, 401, 'the code used to switch it on can’t be used again');
-  const next = codeAt(setup.json.secret, stepOf() + 1);
+  assert.equal((await call('localhost', 'POST', '/api/auth/code', { cookie, body: { code: codeAt(setup.json.secret, step) } })).status, 401, 'the code used to switch it on can’t be used again');
+  const next = codeAt(setup.json.secret, step + 1);
   assert.equal((await call('localhost', 'POST', '/api/auth/code', { cookie, body: { code: next } })).status, 200);
   assert.equal((await call('localhost', 'GET', '/api/admin/orgs', { cookie })).status, 200);
   const log = (await call('localhost', 'GET', '/api/admin/audit-log', { cookie })).json;

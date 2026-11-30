@@ -12,7 +12,15 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 - **The Resources tab in Web**: New toolbox, settings in a drawer (name, summary, public or board only, site, cover, its own topics and audiences), Publish, and **Add resources**. The picker groups what you can reach by plugin, says what a source still needs before it can go public, and takes links of your own (https only). Each card has its own drawer for title, summary, type, level, licence, topics, audiences, featured and order.
 - **Safe by design**: visitors get only published public toolboxes on public sites, and only the cards whose source is already in the public documents (server/public.js). Library documents and board toolboxes show only on a members portal, behind sign-in.
 - Examples (client test platform): Kestrel Bay gets a *Community giving toolkit* and a board-only *Board orientation kit*. The Halcyon hub gets three themed toolboxes and a board-only *Board and funder pack* on a new board portal.
-- Coming next: the one-pager with print and PDF, sections and threads, the manifest, the look and feel designer, sharing, and "Add to a toolbox" from the other plugins.
+- Coming next: sharing, and "Add to a toolbox" from the other plugins.
+
+### Web Resources, stage 2: toolbox parts and looks
+- **Sections and threads.** A toolbox's cards can sit all together, in sections side by side, or as a thread: one numbered path to follow, with a Done tick per step and a progress bar. Ticks stay on the visitor's device, and nothing is sent anywhere. Each section has its own name, a line about it, a view (grid, list, a row to scroll, or a numbered path) and an accent. Cards in no section show last, under "More".
+- **The one-pager.** Four short parts (who it's for, what it helps with, how to use it, who made it) open the toolbox. The same words make a one-page sheet to print or save as PDF, with the cover, what's inside, a QR code back to the box, the acknowledgement and the version.
+- **The manifest.** Every toolbox has a version. "New version" adds a line to its history. Visitors see "What's inside" (each resource's type, licence and source) and can download it as JSON (`dashi.toolbox.manifest/1`) for another org or an LMS.
+- **The look and feel designer** (Web → Resources → a toolbox → Look and feel) has a live desktop and phone preview. Choices: template (gallery, magazine, shelf, path), an accent from the 12-hue wheel, type, size and spacing, masthead (the site's banner, a cover, a pattern or words only), cards (shape, cover, spacing, what shows, chip colours), culture and place (words of welcome, a land or territory acknowledgement, languages, the org's own artwork with its credit, dividers) and print (paper, QR, cover). It starts from the site's look, and "Back to the site's look" resets it.
+- **Guard rails.** A picture can't be added without words for people who can't see it. A pale accent gets a deeper shade for words and links, so text always reads at 4.5:1. Cards still never change size.
+- Examples: every Example toolbox gets its parts. Kestrel's toolkit is in three sections with a welcome and an Example acknowledgement. Halcyon's classroom box is a path, its data box a magazine, and Life at sea a shelf. The board kits are threads.
 
 ## 0.8.5-alpha (2026-11-30): one AI plugin, and the mapper refresh
 

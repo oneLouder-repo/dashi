@@ -4,19 +4,23 @@ import { Store } from '../core/Store.js';
 import { applyCollectionOp, col } from '../core/collections.js';
 import { autosaveDoc, loadDoc } from '../platform/storage.js';
 import { Drawer } from '../ui/drawer.js';
-import { uiConfirm, uiAlert } from '../ui/dialog.js';
+import { uiConfirm, uiAlert, uiPrompt } from '../ui/dialog.js';
 import { readImage } from '../ui/images.js';
 import { setCrumbs } from '../ui/crumbs.js';
 import { reach } from '../plugins.js';
 import { standIn } from '../ui/standIn.js';
-import { migrateResources, blankResources, toolboxSlug, itemsOf, sourcesOf, itemFromSource, RESOURCE_TYPES, typeById, SOURCE_KINDS, TAXONOMY, LICENCES, levelLabel } from '../platform/resources.js';
+import { migrateResources, blankResources, toolboxSlug, itemsOf, sourcesOf, itemFromSource, sectionsOf, newVersion, RESOURCE_TYPES, typeById, SOURCE_KINDS, TAXONOMY, LICENCES, ONE_PAGER, SECTION_VIEWS, ACCENTS, levelLabel } from '../platform/resources.js';
+import { ToolboxDesigner } from './resourcesLook.js';
+import { WHEEL } from '../ui/wheel.js';
 import { TypeChip } from '../site/resources.js';
 
 /**
  * Web → Resources (before beta): the org's themed toolboxes and the cards in them.
  *
  *   #res           every toolbox, with what is live
- *   #res/<id>      one toolbox: its cards; Settings, Add resources and each card open in a drawer
+ *   #res/<id>      one toolbox: its cards, how they're arranged (together, in sections, as a thread);
+ *                  Settings, the one-pager, Sections, Add resources and each card open in a drawer
+ *   #res/<id>/look the toolbox's look and feel, with a live preview (src/sites/resourcesLook.js)
  *
  * A card points to something in its own plugin (see platform/resources.js). The picker lists only
  * plugins this person can use, and says why something can't be public yet.
@@ -83,21 +87,89 @@ export function resourcesAdmin({ org, docs, pagesDoc, placeDoc, today, siteUrl, 
     const items = itemsOf(doc(), tb.id);
     const [cls, label] = stateOf(tb);
     const site = org.sites[tb.siteId];
+    const ARR = [['all', 'All together'], ['sections', 'In sections'], ['thread', 'As a thread, step by step']];
+    const tiles = (list) => h('div', { class: 'wr-items' }, list.map((r) => ItemTile(r, tb)));
+    const body = !items.length
+      ? h('div', { class: 'empty-state' }, h('p', {}, 'Nothing in this toolbox yet.'), h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: () => picker(tb) }, icon('plus', 15), 'Add resources'))
+      : tb.arrange === 'sections'
+        ? h('div', {}, sectionsOf(tb, items).map((sec) => h('section', { class: 'wr-sec' },
+          h('p', { class: 'wr-group' }, sec.accent != null && h('i', { class: 'wr-dot', style: `background:${ACCENTS[sec.accent]}` }), sec.title || 'Cards', h('span', { class: 'muted' }, ` · ${sec.items.length} · ${SECTION_VIEWS.find((v) => v.id === sec.view)?.label ?? ''}`)),
+          sec.items.length ? tiles(sec.items) : h('p', { class: 'muted small' }, 'No cards here yet: open a card and pick this section.'))))
+        : tb.arrange === 'thread' ? h('ol', { class: 'wr-thread' }, items.map((r, i) => h('li', {}, h('span', { class: 'wr-step' }, String(i + 1)), ItemTile(r, tb)))) : tiles(items);
     return h('div', { class: 'cms' },
       h('header', { class: 'cms-head wr-head' },
         h('div', {},
           h('h2', {}, tb.visibility === 'board' ? [icon('lock', 16), ' ', tb.title] : tb.title),
           h('p', { class: 'muted' }, tb.summary || 'No summary yet: open Settings to say who this toolbox is for.'),
-          h('span', { class: 'wr-state' }, h('span', { class: `status-dot ${cls}` }), label, ` · ${items.length} resource${items.length === 1 ? '' : 's'}, ${items.filter((r) => r.status === 'published').length} published`)),
+          h('span', { class: 'wr-state' }, h('span', { class: `status-dot ${cls}` }), label, ` · ${items.length} resource${items.length === 1 ? '' : 's'}, ${items.filter((r) => r.status === 'published').length} published · version ${tb.manifest.version}`)),
         h('div', { class: 'flex gap-2 flex-wrap' },
           h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: () => picker(tb) }, icon('plus', 15), 'Add resources'),
           h('button', { type: 'button', class: 'btn btn-sm', onclick: () => settings(tb) }, icon('settings', 15), 'Settings'),
+          h('button', { type: 'button', class: 'btn btn-sm', onclick: () => onePager(tb) }, icon('fileText', 15), 'One-pager'),
+          h('a', { class: 'btn btn-sm', href: `#res/${tb.id}/look` }, icon('palette', 15), 'Look and feel'),
           tb.status === 'published'
             ? h('button', { type: 'button', class: 'btn btn-sm btn-ghost', onclick: () => save(tb, { status: 'draft' }) }, 'Unpublish')
             : h('button', { type: 'button', class: 'btn btn-sm btn-ghost', disabled: !site, title: site ? null : 'Choose a site in Settings first', onclick: () => save(tb, { status: 'published' }) }, 'Publish'),
           site && h('a', { class: 'btn btn-sm btn-ghost', href: siteUrl(site.id, { view: 'resources', toolbox: tb.slug }), target: '_blank', rel: 'noopener' }, icon('globe', 14), 'View on site'))),
-      items.length ? h('div', { class: 'wr-items' }, items.map((r) => ItemTile(r, tb)))
-        : h('div', { class: 'empty-state' }, h('p', {}, 'Nothing in this toolbox yet.'), h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: () => picker(tb) }, icon('plus', 15), 'Add resources')));
+      h('div', { class: 'wr-arrange' },
+        h('span', { class: 'lk-label' }, 'Arrange'),
+        h('div', { class: 'wr-seg', role: 'radiogroup', 'aria-label': 'How the cards are arranged' }, ARR.map(([id, l]) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(tb.arrange === id), class: tb.arrange === id ? 'on' : '', onclick: () => save(tb, { arrange: id }) }, l))),
+        tb.arrange === 'sections' && h('button', { type: 'button', class: 'btn btn-xs', onclick: () => sectionsDrawer(tb) }, icon('rows', 13), `Sections (${tb.sections.length})`),
+        tb.arrange === 'thread' && h('span', { class: 'muted small' }, 'Visitors follow the cards in this order, and can tick each one off. Open a card to move it earlier or later.'),
+        h('span', { class: 'spacer' }),
+        h('button', { type: 'button', class: 'btn btn-xs btn-ghost', title: 'Tell people who downloaded the manifest that the box has changed', onclick: () => bump(tb) }, icon('tag', 13), `New version (now ${tb.manifest.version})`)),
+      body);
+  }
+
+  async function bump(tb) {
+    const note = await uiPrompt('What changed, in a line? It shows in the manifest’s history.', '', { title: `Version ${tb.manifest.versions.length ? tb.manifest.version + 1 : tb.manifest.version} of “${tb.title}”`, ok: 'Make the new version', placeholder: 'e.g. Two new courses, and the 2026 data' });
+    if (note == null) return;
+    save(tb, newVersion(doc().toolboxes[tb.id], note, itemsOf(doc(), tb.id, { published: true }).length));
+  }
+
+  /** The one-pager's four parts, in a drawer. */
+  function onePager(tb) {
+    const cur = () => doc().toolboxes[tb.id];
+    const site = org.sites[tb.siteId];
+    const d = open({ title: 'One-pager', sub: tb.title, lead: h('span', { class: 'tc-lead', style: 'background:#2c4fa3' }, icon('fileText', 18)),
+      body: h('div', { class: 'grid gap-3' },
+        h('p', { class: 'muted small' }, 'A short overview at the top of the toolbox, and a sheet people can print or save as PDF to hand out. Leave a part empty to leave it out.'),
+        ONE_PAGER.map((f) => h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, f.label),
+          h('textarea', { class: 'textarea textarea-sm w-full', name: `op-${f.id}`, rows: 3, maxlength: 500, onchange: (e) => { touch(cur(), { onePager: { ...cur().onePager, [f.id]: e.target.value.trim() } }); rerender(); } }, cur().onePager[f.id]))),
+        site && h('a', { class: 'btn btn-sm justify-self-start', href: siteUrl(site.id, { view: 'resources', toolbox: tb.slug, sheet: '1' }), target: '_blank', rel: 'noopener' }, icon('filePdf', 14), 'Open the sheet to print')),
+      actions: [h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: () => d.close() }, 'Done')] });
+  }
+
+  /** A toolbox's sections: their names, short intros, views and accents, in order. */
+  function sectionsDrawer(tb) {
+    const cur = () => doc().toolboxes[tb.id];
+    const put = (sections) => { touch(cur(), { sections }); rerender(); draw(); };
+    const draw = () => {
+      const secs = cur().sections;
+      const edit = (i, patch) => put(secs.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+      d.setBody(h('div', { class: 'grid gap-3' },
+        h('p', { class: 'muted small' }, 'Sections sit side by side, each with its own cards. Put a card in a section from the card’s own drawer; cards in none show last, under “More”.'),
+        secs.map((sec, i) => h('div', { class: 'wr-pick wr-sec-edit' },
+          h('div', { class: 'grid gap-2' },
+            h('input', { class: 'input input-sm w-full', name: `sec-title-${i}`, 'aria-label': 'Section name', value: sec.title, onchange: (e) => edit(i, { title: e.target.value.trim() || 'Section' }) }),
+            h('input', { class: 'input input-sm w-full', name: `sec-intro-${i}`, 'aria-label': 'A line about the section', placeholder: 'A line about it (optional)', value: sec.intro, onchange: (e) => edit(i, { intro: e.target.value.trim() }) }),
+            h('div', { class: 'flex gap-2 flex-wrap' },
+              h('select', { class: 'select select-xs', name: `sec-view-${i}`, 'aria-label': 'How it shows', onchange: (e) => edit(i, { view: e.target.value }) }, options(SECTION_VIEWS, sec.view)),
+              h('select', { class: 'select select-xs', name: `sec-accent-${i}`, 'aria-label': 'Its accent', onchange: (e) => edit(i, { accent: e.target.value === '' ? null : Number(e.target.value) }) },
+                options([{ id: '', label: 'No accent' }, ...WHEEL.map((w, k) => ({ id: String(k), label: w.label }))], sec.accent == null ? '' : String(sec.accent))))),
+          h('div', { class: 'flex flex-col gap-1' },
+            h('button', { type: 'button', class: 'btn btn-xs btn-ghost', 'aria-label': 'Move up', disabled: i === 0, onclick: () => { const n = [...secs]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; put(n); } }, icon('chevronUp', 12)),
+            h('button', { type: 'button', class: 'btn btn-xs btn-ghost', 'aria-label': 'Move down', disabled: i === secs.length - 1, onclick: () => { const n = [...secs]; [n[i + 1], n[i]] = [n[i], n[i + 1]]; put(n); } }, icon('chevronDown', 12)),
+            h('button', { type: 'button', class: 'btn btn-xs btn-ghost', 'aria-label': 'Remove the section', onclick: async () => {
+              if (!(await uiConfirm(`Remove the section “${sec.title}”? Its cards stay, under “More”.`))) return;
+              store.apply(col.batch(itemsOf(doc(), tb.id).filter((r) => r.sectionId === sec.id).map((r) => col.update('items', r.id, { sectionId: null }))));
+              put(secs.filter((x) => x.id !== sec.id));
+            } }, icon('trash', 12))))),
+        h('button', { type: 'button', class: 'btn btn-sm justify-self-start', onclick: () => put([...secs, { id: `sec_${Math.random().toString(36).slice(2, 8)}`, title: `Section ${secs.length + 1}`, intro: '', view: 'grid', accent: null }]) }, icon('plus', 13), 'Add a section')));
+    };
+    const d = open({ title: 'Sections', sub: tb.title, lead: h('span', { class: 'tc-lead', style: 'background:#3e8fa6' }, icon('rows', 18)), body: h('div'),
+      actions: [h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: () => d.close() }, 'Done')] });
+    draw();
   }
 
   function ItemTile(r, tb) {
@@ -229,6 +301,8 @@ export function resourcesAdmin({ org, docs, pagesDoc, placeDoc, today, siteUrl, 
           field('Level', h('select', { class: 'select select-sm w-full', name: 'res-level', onchange: (e) => set({ level: e.target.value }) }, options([{ id: '', label: 'Not set' }, ...TAXONOMY.levels], cur.level))),
           field('Licence', h('select', { class: 'select select-sm w-full', name: 'res-licence', onchange: (e) => set({ licence: e.target.value }) }, options(LICENCES.map((x) => ({ id: x, label: x })), cur.licence))),
           field('Status', h('select', { class: 'select select-sm w-full', name: 'res-status', onchange: (e) => set({ status: e.target.value }) }, options([{ id: 'published', label: 'Published' }, { id: 'draft', label: 'Draft' }], cur.status)))),
+        box.arrange === 'sections' && field('Section', h('select', { class: 'select select-sm w-full', name: 'res-section', onchange: (e) => set({ sectionId: e.target.value || null }) },
+          options([{ id: '', label: 'None (shows under “More”)' }, ...box.sections.map((x) => ({ id: x.id, label: x.title }))], cur.sectionId ?? ''))),
         h('div', {}, h('span', { class: 'fieldset-legend' }, 'Topics'), tick('topics', [...new Set([...TAXONOMY.topics, ...box.terms.topics, ...cur.topics])])),
         h('div', {}, h('span', { class: 'fieldset-legend' }, 'For'), tick('audiences', [...new Set([...TAXONOMY.audiences, ...box.terms.audiences, ...cur.audiences])])),
         h('label', { class: 'label cursor-pointer justify-start gap-2' }, h('input', { type: 'checkbox', class: 'checkbox checkbox-sm', checked: cur.featured, onchange: (e) => set({ featured: e.target.checked }) }), 'Feature it at the top of the toolbox'),
@@ -254,10 +328,11 @@ export function resourcesAdmin({ org, docs, pagesDoc, placeDoc, today, siteUrl, 
     /** The page for a route, or null when the route isn't one of ours. */
     page(route) {
       if (route === 'res') return Overview();
-      const m = /^res\/(.+)$/.exec(route);
+      const m = /^res\/([^/]+)(\/look)?$/.exec(route);
       if (!m) return null;
       const tb = doc().toolboxes[m[1]];
-      return tb ? ToolboxPage(tb) : Overview();
+      if (!tb) return Overview();
+      return m[2] ? ToolboxDesigner({ tb, doc, org, siteUrl, touch }) : ToolboxPage(tb);
     },
   };
 }
