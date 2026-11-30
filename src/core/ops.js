@@ -89,6 +89,9 @@ export const ops = {
   updateGroup: (id, patch) => ({ op: 'updateGroup', id, patch }),
   removeGroup: (id) => ({ op: 'removeGroup', id }),
 
+  /** A loop's own name and note, kept by its key (see systems/loops.js); null data forgets them. */
+  setLoop: (key, data) => ({ op: 'setLoop', key, data }),
+
   setLens: (lensId) => ({ op: 'setLens', lensId }),
   renameMap: (name) => ({ op: 'renameMap', name }),
 
@@ -209,6 +212,13 @@ export const reducers = {
   },
   updateGroup(map, { id, patch }) {
     return ops.updateGroup(id, patchInPlace(must(map.groups?.[id], 'Group', id), patch));
+  },
+
+  setLoop(map, { key, data }) {
+    const before = map.loops?.[key] ?? null;
+    if (data) { map.loops ??= {}; map.loops[key] = structuredClone(data); }
+    else if (map.loops) delete map.loops[key];
+    return ops.setLoop(key, before && structuredClone(before));
   },
 
   setLens(map, { lensId }) {

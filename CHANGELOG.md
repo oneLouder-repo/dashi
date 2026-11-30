@@ -4,6 +4,14 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 
 
+## Unreleased: Ecosystem mapper refresh, stage 2 feedback loops
+
+- **Links can carry a sign.** In the Inspector, a link's **Effect** is *Not set*, **+ Same** (more here means more there) or **− Opposite** (more here means less there). The sign shows on a small disc near the link's head: white for +, black for −.
+- **A Loops section in the side nav** lists every feedback loop on the map, shortest first. Count a loop's − links: an even number makes it **reinforcing (R)**, an odd number **balancing (B)**. Loops are tagged R1, R2, B1… as Dashi chips.
+- **Choose a loop to light it**: the rest of the map dims, and an R or B badge with a circling arrow sits in its middle, the same size at any zoom. Give it a name and a note there. Escape, or choosing it again, puts the board back.
+- Links with an arrow but no sign can close a loop too. Those loops are listed apart as **not yet signed**, so the list shows what's still to decide.
+- Loop names and notes are kept by the loop's links, so a loop keeps its name however it's read. One undo takes a name back. New op `setLoop`; the search lives in `src/systems/loops.js` (each loop found once, at most 8 actors and 60 loops, so a dense map can't stall the board).
+
 ## Unreleased: Ecosystem mapper refresh, stage 1 touch-up
 
 - **What's chosen is clear.** A chosen note gets a blue ring outside its black edge, the same thickness at any zoom. Before, the outline turned the theme's ink colour, which looked just like the edge. A chosen link gets a soft blue band. The breathing outline is gone.

@@ -57,6 +57,11 @@ export function InspectorPanel(el, ctx) {
       field('Type', select(types, c.type, (v) => store.apply(ops.updateConnector(c.id, { type: v })))),
       field('Strength', h('div', { class: 'ip-strength', role: 'radiogroup', 'aria-label': 'Strength, 1 to 5' }, [1, 2, 3, 4, 5].map((n) =>
         h('button', { type: 'button', role: 'radio', class: n === (c.strength ?? 3) ? 'on' : '', 'aria-checked': String(n === (c.strength ?? 3)), title: `Strength ${n}`, onclick: () => store.apply(ops.updateConnector(c.id, { strength: n })) }, String(n))))),
+      field('Effect', h('div', { class: 'segmented ip-seg ip-effect', role: 'radiogroup', 'aria-label': 'Effect along this link' },
+        [['', 'Not set'], ['+', '+ Same'], ['-', '− Opposite']].map(([id, label]) => {
+          const on = (c.polarity ?? '') === id;
+          return h('button', { type: 'button', role: 'radio', class: on ? 'on' : '', 'aria-checked': String(on), onclick: () => !on && store.apply(ops.updateConnector(c.id, { polarity: id || null })) }, label);
+        })), c.polarity === '-' ? 'More here means less there. Loops use this sign.' : c.polarity === '+' ? 'More here means more there. Loops use this sign.' : 'For loops: does more here mean more there (+), or less (−)?'),
       field('Layer', select(layerOpts(), c.layerId ?? store.map.layers[0]?.id, (v) => store.apply(ops.updateConnector(c.id, { layerId: v })))),
       more(),
     ];
