@@ -208,14 +208,52 @@ function CartPage(id) {
 
 const EDGE = { adapted: { label: 'Adapted from', dash: '', width: 2.2, colour: '#16181d' }, next: { label: 'Follows on to', dash: '6 4', width: 1.8, colour: '#3d6b8f' }, shares: { label: 'Shares competencies or subjects', dash: '', width: 1, colour: '#b9bcc4' } };
 
+/** Cut a label to n characters, with an ellipsis. */
+const clip = (text, n) => (text.length > n ? `${text.slice(0, n - 1).trimEnd()}…` : text);
+/** Wrap a label at word breaks into at most `lines` lines of about `width` characters. */
+function wrapLabel(text, width, lines) {
+  const out = [];
+  let line = '';
+  for (const word of String(text).split(/\s+/).filter(Boolean)) {
+    if (!line) line = word;
+    else if ((line + ' ' + word).length <= width) line += ' ' + word;
+    else { out.push(line); line = word; }
+  }
+  if (line) out.push(line);
+  if (out.length <= lines) return out.map((l) => clip(l, width + 2));
+  const kept = out.slice(0, lines);
+  kept[lines - 1] = clip(`${kept[lines - 1]} ${out.slice(lines).join(' ')}`, width);
+  return kept;
+}
+
 function GraphPage() {
   if (!shelf) return page('graph', h('p', { class: 'muted ly-wait' }, 'Opening the shelf…'));
   const g = learningGraph(shelf.carts);
   if (!g.nodes.length) return page('graph', EmptyState({ icon: 'connect', title: 'Nothing on the shelf yet', text: 'When carts are shared, the graph draws itself.' }));
-  // Nodes on a ring, grouped by their first subject, so neighbours tend to be related.
+  // Nodes on a ring, grouped by their first subject, so neighbours tend to be related. Labels sit in a
+  // column either side of the ring, wrapped to two lines and pushed apart so long titles never overlap;
+  // a thin leader joins each label to its dot.
   const order = [...g.nodes].sort((a, b) => SUBJECTS.findIndex((s) => s.id === a.subjects[0]) - SUBJECTS.findIndex((s) => s.id === b.subjects[0]) || a.title.localeCompare(b.title));
-  const W = 760, H = 620, cx = W / 2, cy = H / 2, R = Math.min(W, H) / 2 - 120;
+  const labels = new Map(order.map((nd) => [nd.id, { title: wrapLabel(nd.title, 26, 2), org: clip(nd.org, 32) }]));
+  const blockH = (id) => labels.get(id).title.length * 14 + 13;
+  const GAP = 8, COL = 196;
+  const perSide = Math.ceil(order.length / 2);
+  const tallest = Math.max(...order.map((nd) => blockH(nd.id)));
+  const R = Math.max(200, Math.min(300, perSide * 26));
+  const H = Math.max(2 * R + 120, perSide * (tallest + GAP) + 60);
+  const W = 2 * R + 2 * (COL + 40), cx = W / 2, cy = H / 2;
   const at = new Map(order.map((nd, i) => { const t = (i / order.length) * Math.PI * 2 - Math.PI / 2; return [nd.id, { x: cx + R * Math.cos(t), y: cy + R * Math.sin(t), t }]; }));
+  // Each side's labels, top to bottom by their dot, then spread so no two blocks touch.
+  const place = new Map();
+  for (const right of [true, false]) {
+    const side = order.filter((nd) => (Math.cos(at.get(nd.id).t) >= -1e-9) === right).sort((a, b) => at.get(a.id).y - at.get(b.id).y);
+    const tops = side.map((nd) => at.get(nd.id).y - blockH(nd.id) / 2 + 5);
+    for (let i = 1; i < side.length; i++) tops[i] = Math.max(tops[i], tops[i - 1] + blockH(side[i - 1].id) + GAP);
+    const over = side.length ? tops[side.length - 1] + blockH(side[side.length - 1].id) - (H - 16) : 0;
+    // Ran off the bottom: lift the whole column, then spread again from the top edge.
+    if (over > 0) for (let i = 0; i < side.length; i++) tops[i] = Math.max(i ? tops[i - 1] + blockH(side[i - 1].id) + GAP : 16, tops[i] - over);
+    side.forEach((nd, i) => place.set(nd.id, { right, top: tops[i] }));
+  }
   const NS = 'http://www.w3.org/2000/svg';
   const s = (tag, attrs = {}, ...kids) => { const el = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) if (v != null) el.setAttribute(k, String(v)); el.append(...kids); return el; };
   const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'ly-graph', role: 'img', 'aria-label': `The learning graph: ${n(g.nodes.length, 'cart')} and ${n(g.edges.length, 'link')}` });
@@ -230,16 +268,26 @@ function GraphPage() {
     const st = EDGE[e.kind];
     edges.append(s('path', { d: `M${a.x} ${a.y} Q${mx} ${my} ${ex} ${ey}`, fill: 'none', stroke: st.colour, 'stroke-width': e.kind === 'shares' ? Math.min(3, st.width + e.weight * 0.6) : st.width, 'stroke-dasharray': st.dash || null, 'marker-end': e.kind === 'shares' ? null : `url(#ly-arrow-${e.kind})` }, s('title', {}, `${e.why}: ${g.nodes.find((x) => x.id === e.from)?.title} → ${g.nodes.find((x) => x.id === e.to)?.title}`)));
   }
-  svg.append(edges);
+  const leaders = s('g', { class: 'ly-leaders' });
+  svg.append(leaders, edges);
   for (const nd of order) {
     const p = at.get(nd.id);
-    const right = Math.cos(p.t) >= 0;
+    const { right, top } = place.get(nd.id);
+    const { title, org } = labels.get(nd.id);
     const tone = subjectTone(nd.subjects[0]);
+    const lx = right ? cx + R + 40 : cx - R - 40;
+    const anchor = right ? 'start' : 'end';
+    // Leader: out from the dot along its spoke, then across to the label's first line.
+    const ox = p.x + Math.cos(p.t) * 14, oy = p.y + Math.sin(p.t) * 14;
+    const ly = top + 6;
+    leaders.append(s('path', { d: `M${ox} ${oy} L${right ? Math.max(ox, lx - 22) : Math.min(ox, lx + 22)} ${ly} L${right ? lx - 6 : lx + 6} ${ly}`, fill: 'none', stroke: '#c9ccd3', 'stroke-width': 1 }));
+    const tt = s('text', { x: lx, y: top + 10, 'text-anchor': anchor, class: 'ly-node-title' },
+      ...title.map((line, i) => s('tspan', { x: lx, dy: i ? 14 : 0 }, line)));
     const a = s('a', { href: `#cart/${nd.id}`, class: 'ly-node' },
       s('title', {}, `${nd.title} (${nd.org})`),
       s('circle', { cx: p.x, cy: p.y, r: 10, fill: tone, stroke: '#16181d', 'stroke-width': 1.5 }),
-      s('text', { x: p.x + (right ? 16 : -16), y: p.y - 2, 'text-anchor': right ? 'start' : 'end', class: 'ly-node-title' }, nd.title.length > 34 ? `${nd.title.slice(0, 32)}…` : nd.title),
-      s('text', { x: p.x + (right ? 16 : -16), y: p.y + 12, 'text-anchor': right ? 'start' : 'end', class: 'ly-node-org' }, nd.org.length > 36 ? `${nd.org.slice(0, 34)}…` : nd.org));
+      tt,
+      s('text', { x: lx, y: top + 10 + title.length * 14, 'text-anchor': anchor, class: 'ly-node-org' }, org));
     svg.append(a);
   }
   const key = h('div', { class: 'ly-key' },
