@@ -34,6 +34,7 @@ import { loadMapContent, mapDocName, createMapIn } from './platform/maps.js';
 import { currentUser } from './platform/session.js';
 import { uiPrompt } from './ui/dialog.js';
 import { LoopsPanel } from './systems/LoopsPanel.js';
+import { PowerTray } from './systems/PowerTray.js';
 
 const org = loadOrg();
 Shell(document.querySelector('#shell'), { current: 'mapper', org });
@@ -315,6 +316,10 @@ const drawSide = () => {
     { title: 'Layers', body: layersEl, action: { icon: 'plus', label: 'Add layer', onclick: () => ctx.actions.addLayer() } },
     { title: 'Inspector', body: inspectorEl },
     { title: 'Loops', body: loopsEl },
+    // Alpha 0.9: systems views open in a tray beside the board; the map itself doesn't move.
+    { title: 'Views', items: [
+      { label: 'Power and interest', sub: 'Who shapes this work, who cares', icon: 'chart', onclick: () => PowerTray(ctx) },
+    ] },
     { title: 'Maps', items: [...mapItems(), newMapItem] },
   ] });
   if (side) side = swapSide(side, next); else { side = next; sideHost.append(side); }

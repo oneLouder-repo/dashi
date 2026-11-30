@@ -4,6 +4,14 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 
 
+## Unreleased: Ecosystem mapper refresh, stage 3 lenses, roles, power and interest
+
+- **Two new lenses.** **Iceberg**: events above the waterline; patterns, structures and mental models below it, the water darkening as it deepens, with the berg's outline behind the notes. **Three Horizons**: today's system, the transition and the future we want, with the three curves drawn across and time running left to right. Both use the shared depth scale, so actors land in the matching level when you switch. (The FSG six conditions and Meadows' leverage points were already lenses: Water of Systems Change and Twelve Leverage Points.)
+- A lens region can now name its own `color`.
+- **Roles on actors:** Convener, Funder, Connector and Gatekeeper, toggled as chips in the Inspector. They hang under the card as small Dashi chips (colour bar on the right) and hide when zoomed far out.
+- **Power and interest**, from a new **Views** section in the side nav, opens in a tray beside the board. Drag a name onto the grid (Keep satisfied, Manage closely, Monitor, Keep informed); drag it off to take it back. Arrow keys nudge a placed name, Shift for bigger steps. **Place from roles** puts actors that have roles at a first guess: funders and gatekeepers high on power, conveners and connectors high on interest. Click a name to choose it on the board. The map itself never moves.
+- Stored on the actor as `roles`, `power` and `interest` (0 to 1); every change is one undo.
+
 ## Unreleased: Ecosystem mapper refresh, stage 2 feedback loops
 
 - **Links can carry a sign.** In the Inspector, a link's **Effect** is *Not set*, **+ Same** (more here means more there) or **− Opposite** (more here means less there). The sign shows on a small disc near the link's head: white for +, black for −.

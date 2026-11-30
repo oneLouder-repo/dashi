@@ -2,6 +2,7 @@ import { h, options } from './dom.js';
 import { icon } from './icons.js';
 import { ItemDetails } from './Inspector.js';
 import { whereIs, linksOf, endName, groupsOf } from './mapInfo.js';
+import { ROLES } from '../systems/roles.js';
 
 /**
  * The Inspector section of the mapper's panel: edit whatever is selected
@@ -37,6 +38,12 @@ export function InspectorPanel(el, ctx) {
       field('Name', input(a.label, (v) => store.apply(ops.updateActor(a.id, { label: v.trim() })), { 'data-focus': 'name' })),
       field('Description', area(a.meta?.description, (v) => store.apply(ops.updateActor(a.id, { meta: { ...a.meta, description: v.trim() } })), { rows: 3, placeholder: 'A line or two: who they are, what they do', maxlength: 280 }), 'Shows on the sticky note.'),
       field('Category', select(cats, a.category, (v) => store.apply(ops.updateActor(a.id, { category: v })))),
+      h('div', { class: 'ip-field' }, h('span', { class: 'ip-label', id: 'ip-roles' }, 'Roles'),
+        h('div', { class: 'role-toggles', role: 'group', 'aria-labelledby': 'ip-roles' }, ROLES.map((r) => {
+          const on = (a.roles ?? []).includes(r.id);
+          return h('button', { type: 'button', class: 'chip role-chip', style: `--bar:${r.color}`, 'aria-pressed': String(on), title: r.hint,
+            onclick: () => store.apply(ops.updateActor(a.id, { roles: on ? a.roles.filter((x) => x !== r.id) : [...(a.roles ?? []), r.id] })) }, r.label);
+        }))),
       field('Layer', select(layerOpts(), a.layerId ?? store.map.layers[0]?.id, (v) => store.apply(ops.batch(ctx.actions.actorsToLayerOps([a.id], v))))),
       h('dl', { class: 'ip-facts' },
         h('dt', {}, 'Zone'), h('dd', {}, whereIs(lens, a)),

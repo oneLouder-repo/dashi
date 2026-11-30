@@ -121,6 +121,8 @@ export function zoneColours(lens) {
   const named = lens.palette?.name === 'systems' ? lens.palette.order : null;
   const seen = {};
   return new Map(lens.regions.map((r) => {
+    // A region may name its own colour (the Iceberg's light-to-deep water, the Three Horizons).
+    if (r.color) return [r.id, r.color];
     const g = groups.indexOf(r.group ?? r.id);
     const k = (seen[g] = (seen[g] ?? -1) + 1);
     const steps = named && SYSTEMS[named[g]];
@@ -195,6 +197,37 @@ const renderers = {
     });
     view.draw('text', { class: 'lens-axis', x: lens.width / 2, y: top - 46, 'text-anchor': 'end' }).textContent = 'breadth of change →';
   },
+};
+
+/*
+ * Alpha 0.9, stage 3: two lenses drawn on the bands' geometry, so actors
+ * land in them exactly as in any banded lens.
+ */
+/** Iceberg: the bands, a waterline under the first, and the berg's outline narrowing to its tip above the water. */
+renderers.iceberg = (view, lens, keep) => {
+  renderers.bands(view, lens, keep);
+  const bands = bandsOf(lens);
+  const w = lens.width / 2, y = bands[0].y1, top = bands[0].y0, bottom = bands.at(-1).y1;
+  // The berg: a narrow tip above the waterline, widening below it.
+  const berg = [[-w * 0.18, top + 18], [w * 0.12, top + 8], [w * 0.3, y], [w * 0.62, y + (bottom - y) * 0.45], [w * 0.5, bottom - 10], [-w * 0.46, bottom - 18], [-w * 0.66, y + (bottom - y) * 0.4], [-w * 0.34, y]];
+  view.draw('polygon', { class: 'lens-berg', points: berg.map((p) => p.join(',')).join(' ') });
+  let d = `M ${-w} ${y}`;
+  for (let x = -w; x < w; x += 60) d += ` q 15 -9 30 0 q 15 9 30 0`;
+  view.draw('path', { class: 'lens-waterline', d });
+  view.draw('text', { class: 'lens-axis', x: w - 18, y: y - 14, 'text-anchor': 'end' }).textContent = 'the waterline: above it what we see, below it what drives it';
+};
+
+/** Three Horizons: the bands, with the three curves across them and time running left to right. */
+renderers.horizons = (view, lens, keep) => {
+  renderers.bands(view, lens, keep);
+  const bands = bandsOf(lens);
+  const w = lens.width / 2, top = bands[0].y0, bottom = bands.at(-1).y1, h = bottom - top;
+  const curve = (cls, d) => view.draw('path', { class: `lens-horizon ${cls}`, d });
+  // H1 falls away, H3 rises, H2 swells in the middle and fades.
+  curve('h1', `M ${-w} ${top + h * 0.12} C ${-w * 0.2} ${top + h * 0.12}, ${w * 0.1} ${bottom - h * 0.1}, ${w} ${bottom - h * 0.06}`);
+  curve('h2', `M ${-w} ${bottom - h * 0.08} C ${-w * 0.35} ${bottom - h * 0.1}, ${-w * 0.2} ${top + h * 0.3}, ${0} ${top + h * 0.3} S ${w * 0.5} ${bottom - h * 0.1}, ${w} ${bottom - h * 0.08}`);
+  curve('h3', `M ${-w} ${bottom - h * 0.04} C ${-w * 0.1} ${bottom - h * 0.06}, ${w * 0.2} ${top + h * 0.1}, ${w} ${top + h * 0.08}`);
+  view.draw('text', { class: 'lens-axis', x: w, y: top - 22, 'text-anchor': 'end' }).textContent = 'time →';
 };
 
 function label(view, text, hint, x, y, anchor, region) {

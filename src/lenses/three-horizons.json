@@ -1,0 +1,47 @@
+{
+  "id": "three-horizons",
+  "name": "Three Horizons",
+  "description": "Bill Sharpe's Three Horizons: the first horizon is today's system, fading as it stops fitting; the third is the future we want, already present as seeds; the second is the space between, where innovations either prop up the first or carry us toward the third. Left to right is time.",
+  "harmony": {
+    "scheme": "triadic",
+    "start": "green"
+  },
+  "layout": "horizons",
+  "width": 2000,
+  "bandHeight": 300,
+  "regions": [
+    {
+      "id": "h1",
+      "label": "Horizon 1 · Today's system",
+      "hint": "Business as usual: what keeps the lights on, and what's losing its fit",
+      "depth": [
+        0,
+        0.333
+      ],
+      "tint": "#eef1f6",
+      "color": "#cd8071"
+    },
+    {
+      "id": "h2",
+      "label": "Horizon 2 · Transition",
+      "hint": "Innovations and experiments: do they prop up H1, or bridge to H3?",
+      "depth": [
+        0.333,
+        0.667
+      ],
+      "tint": "#fdf3e7",
+      "color": "#efc581"
+    },
+    {
+      "id": "h3",
+      "label": "Horizon 3 · The future we want",
+      "hint": "Seeds of the new system, already here in pockets",
+      "depth": [
+        0.667,
+        1
+      ],
+      "tint": "#e6f2ea",
+      "color": "#90c092"
+    }
+  ]
+}

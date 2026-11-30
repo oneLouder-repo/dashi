@@ -76,3 +76,49 @@
 .chip.loop-chip.R { --bar: #c2410c; }
 .chip.loop-chip.B { --bar: #1f6fd6; }
 .ip-effect button { flex: 1; white-space: nowrap; padding-inline: 4px; font-size: 12.5px; }
+
+/* Stage 3: the Iceberg and Three Horizons lenses. */
+#board .lens-berg { fill: rgb(255 255 255 / 0.34); stroke: rgb(255 255 255 / 0.9); stroke-width: 3; pointer-events: none; }
+#board .lens-waterline { fill: none; stroke: #fff; stroke-width: 4; pointer-events: none; }
+#board .lens-horizon { fill: none; stroke-width: 7; stroke-linecap: round; opacity: 0.75; pointer-events: none; }
+#board .lens-horizon.h1 { stroke: #16181d; stroke-dasharray: 2 14; }
+#board .lens-horizon.h2 { stroke: #fff; }
+#board .lens-horizon.h3 { stroke: #16181d; }
+#board .lens-axis { font-size: 16px; font-weight: 650; fill: #3a4256; pointer-events: none; }
+
+/* Stage 3: role chips hanging under a card (colour bar on the right). */
+#board .actor rect.role-chip-card { fill: #fff; stroke: #16181d; stroke-width: 1.2; stroke-opacity: 1; stroke-dasharray: none; filter: none; }
+#board .actor rect.role-chip-bar { stroke: none; filter: none; }
+#board .role-chip-text { font-size: 10.5px; font-weight: 700; fill: #16181d; pointer-events: none; }
+#board.far .actor-roles { display: none; }
+
+/* Role toggles in the Inspector, and chips in the Power and interest tray. */
+.role-toggles { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip.role-chip { --bar: #8a93a8; position: relative; display: inline-flex; align-items: center; height: 24px; padding: 0 16px 0 8px; font-size: 12px; font-weight: 650; color: #16181d; background: #fff; border: 1px solid rgb(22 24 29 / .22); border-radius: 4px; cursor: pointer; }
+.chip.role-chip::after { content: ''; position: absolute; right: 4px; top: 5px; bottom: 5px; width: 4px; border-radius: 1.5px; background: var(--bar); opacity: .35; }
+.chip.role-chip[aria-pressed="true"] { border-color: #16181d; box-shadow: inset 0 0 0 1px #16181d; }
+.chip.role-chip[aria-pressed="true"]::after { opacity: 1; }
+
+/* Stage 3: the Power and interest tray. */
+.power-tray { display: grid; gap: 18px; }
+.pi-frame { display: grid; grid-template: 'y grid' 1fr '. x' auto / auto 1fr; gap: 6px; }
+.pi-axis { font-size: 12px; font-weight: 700; color: var(--muted, #5d667c); letter-spacing: .03em; }
+.pi-axis.y { grid-area: y; writing-mode: vertical-rl; transform: rotate(180deg); text-align: center; }
+.pi-axis.x { grid-area: x; text-align: center; }
+.pi-grid { grid-area: grid; position: relative; display: grid; grid-template: 1fr 1fr / 1fr 1fr; height: min(54vh, 480px); border: 1.6px solid #16181d; border-radius: 8px; overflow: visible; background: #fff; }
+.pi-quad { padding: 10px 12px; display: grid; align-content: start; gap: 2px; border: 0 solid rgb(22 24 29 / .18); }
+.pi-quad b { font-size: 13px; }
+.pi-quad small { font-size: 11.5px; color: var(--muted, #5d667c); }
+.pi-quad.satisfy { border-right-width: 1px; border-bottom-width: 1px; background: #fbf7ef; }
+.pi-quad.manage { border-bottom-width: 1px; background: #f6eee0; }
+.pi-quad.monitor { border-right-width: 1px; background: #fff; }
+.pi-quad.inform { background: #fbf7ef; }
+.chip.pi-chip { --bar: #8a93a8; position: relative; display: inline-flex; align-items: center; max-width: 160px; height: 24px; padding: 0 16px 0 8px; font-size: 12px; font-weight: 650; color: #16181d; background: #fff; border: 1px solid #16181d; border-radius: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: grab; touch-action: none; }
+.chip.pi-chip::after { content: ''; position: absolute; right: 4px; top: 5px; bottom: 5px; width: 4px; border-radius: 1.5px; background: var(--bar); }
+.chip.pi-chip.placed { position: absolute; transform: translate(-50%, 50%); z-index: 1; box-shadow: 0 1px 2px rgb(20 30 60 / .16); }
+.chip.pi-chip.placed:hover, .chip.pi-chip.placed:focus-visible { z-index: 2; }
+.chip.pi-chip.dragging { opacity: .35; }
+.chip.pi-chip.pi-ghost { position: fixed; z-index: 10000; transform: translate(-50%, -50%); pointer-events: none; box-shadow: 0 8px 22px rgb(20 30 60 / .22); }
+.pi-waiting header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: 13px; }
+.pi-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.pi-clear { margin-top: 8px; }
