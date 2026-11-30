@@ -42,6 +42,7 @@ import { socialRoutes } from './social.js';
 import { networkRoutes, liveLinks, linkOrgs } from './network.js';
 import { conveneRoutes } from './convene.js';
 import { lyceumRoutes } from './lyceum.js';
+import { badgeRoutes } from './badges.js';
 import { aiRoutes } from './ai.js';
 import { clientRoutes, logBilling } from './clients.js';
 import { limitsNote } from '../src/platform/clientRecord.js';
@@ -462,6 +463,9 @@ export function createApp(db, options = {}) {
   const orgMail = orgMailRoutes({ q, now, orgById, sendMail, letter, resolver: options.resolver });
   const billingLog = (entry) => { try { logBilling(q, now, entry); } catch (err) { console.error('Billing log:', err.message); } };
   const lyceum = lyceumRoutes({ q, now, newId, orgById, readDoc, bump: (key, max) => bump(key, max), audit, mayShare: (a) => modeOf(a, 'teach') === 'write' });
+  // Signed Open Badges (server/badges.js, alpha 0.8): one platform key, sealed like the Stripe keys.
+  const badges = badgeRoutes({ q, now, newId, readDoc, orgById, origin: () => urlFor(config.baseDomain, '').replace(/\/+$/, ''), sealer: social.sealer,
+    mayRevoke: (a) => modeOf(a, 'teach') === 'write', audit });
   // The Claude proxy (server/ai.js): prompts checked, recorded and held for a person before any engine sees them.
   const ai = aiRoutes({
     q, now, newId, readDoc, bump: (key, max) => bump(key, max), audit, orgById, box: social.sealer, envKey: config.ai.key,
@@ -712,6 +716,7 @@ export function createApp(db, options = {}) {
     if (path.startsWith('/api/network') && (await network.handle(req, res, a, path)) !== false) return;
     if (path.startsWith('/api/convene') && (await convene.handle(req, res, a, path)) !== false) return;
     if (path.startsWith('/api/lyceum') && (await lyceum.handle(req, res, a, path)) !== false) return;
+    if (path.startsWith('/api/badges') && (await badges.handle(req, res, a, path)) !== false) return;
     if (path.startsWith('/api/ai/') && (await ai.handle(req, res, a, path, url)) !== false) return;
 
     // Forgot your password: email a link. The answer is the same whether or not the email has an account.

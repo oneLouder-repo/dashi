@@ -4,6 +4,14 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 
 
+## Unreleased: alpha 0.8 stage 2, signed Open Badges
+
+- **My badges** in Learn: finish every required part of a course and claim its badge. Dashi checks the course really is done, then signs an **Open Badges 3.0** credential (a W3C Verifiable Credential, as a VC-JWT, RS256) with one platform key.
+- Each badge has a **public check page** (`badge.html?id=…`) that says in plain words whether it is real, what it was for and who vouched for it. Downloads: the signed badge (.jwt) for a wallet, and the credential as JSON.
+- The person is named in the badge only by a salted hash of their email, so the check page never says who earned it.
+- The org's teachers can take a badge back; the check page then says so. Issuing and taking back go in the audit log.
+- The signing key is made on first use and sealed in the database under SOCIAL_SECRET_KEY, like the Stripe keys; a `BADGE_SIGNING_KEY` Fly secret (a PEM private key) wins. Only the public half is ever served (`/api/badges/key`). A saved key that can't be opened is never replaced, so issued badges keep checking out.
+
 ## Unreleased: alpha 0.8 stage 1, the Teach block manager
 
 - New **This course** tab in Teach's tool tray: every block in the course, week by week, with a search box. Tick blocks (or a whole week) and move them a week earlier or later, hide them from learners or show them again, or delete them together. Click a title to open the block. Ticks are shared with Shift-click on the timeline, so "Link into a pack" works on them too.
