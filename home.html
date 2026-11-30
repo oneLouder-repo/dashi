@@ -22,6 +22,7 @@
 <link rel="stylesheet" href="kit/backgrounds/backgrounds.css">
 <link rel="stylesheet" href="kit/layout/layout.css">
 <link rel="stylesheet" href="kit/icons/icon.css">
+<link rel="stylesheet" href="/ai-sales.css">
 <style>
 :root {
   --p-bg: #fbfaf8; --p-surface: #efeeed; --p-ink: #1f2430; --p-muted: #4a4d56;
@@ -178,6 +179,7 @@
               <a href="#publish">Podcasts<span>Shows with an RSS feed</span></a>
               <a href="#publish">Public sites<span>Pages in your colours</span></a>
               <a href="#library">Library<span>Documents and references</span></a>
+              <a href="/safe-ai.html">AI tools<span>temperAI and weaveAI</span></a>
             </div>
             <a class="menu-card span-3 start-10" href="#privacy">
               <div class="panel"><div class="stage stage--fade-br"><div class="at-corner" style="--ax:24px;--ay:24px">
@@ -194,6 +196,7 @@
           </div>
         </div>
       </div>
+      <div class="nav__item"><a class="nav__link" href="/safe-ai.html">AI</a></div>
       <div class="nav__item"><a class="nav__link" href="/pricing.html">Pricing</a></div>
       <div class="nav__item"><a class="nav__link" href="/about.html">About</a></div>
       <div class="nav__item"><a class="nav__link" href="/contact.html">Contact</a></div>
@@ -309,6 +312,64 @@
     </div>
   </section>
 
+  <section class="section ground-surface" id="ai" aria-labelledby="ai-h">
+    <div class="wrap">
+      <div class="grid">
+        <h2 class="span-5" id="ai-h">AI you can understand, check and switch off</h2>
+        <div class="span-6 start-7 stack-4">
+          <p class="muted">The AI plugin puts guard rails, plain-language training and a visual workbench around Claude. temperAI applies your AI policy to every ask. weaveAI lets you build and sign off the few AI helpers you need, grounded in your own maps and plans. Priced per organisation, not per seat.</p>
+          <a class="link" href="/safe-ai.html">See the AI tools and what they cost</a>
+        </div>
+      </div>
+      <figure class="ai-frame" aria-labelledby="home-pipe-cap">
+        <div class="ai-panel is-wide" data-m-loop style="--m-cycle: 4s; --m-still: .92">
+          <svg class="ai-fig pipe pipe--wide" viewBox="0 0 800 230" role="img" aria-labelledby="home-pipe-t">
+            <title id="home-pipe-t">A question goes through Dashi: a name is masked, two rule checks pass, Claude answers, and the answer comes back marked as made with AI, with a record of the ask.</title>
+            <path class="ln ln--soft" d="M190 75 H220 M330 75 H360 M470 75 H500 M610 75 H640"/>
+            <rect class="bx" x="20" y="40" width="170" height="70" rx="10"/>
+            <text class="tx--s" x="34" y="62">Your words</text>
+            <g class="raw"><text class="tx--m" x="34" y="86">Ask Jo Ellis about</text><text class="tx--m" x="34" y="101">the grant report</text></g>
+            <g class="masked"><text class="tx--m" x="34" y="86">Ask ‹name› about</text><text class="tx--m" x="34" y="101">the grant report</text></g>
+            <rect class="bx" x="220" y="40" width="110" height="70" rx="10"/>
+            <text class="tx" x="236" y="68">Mask</text><text class="tx--s" x="236" y="88">names, emails,</text><text class="tx--s" x="236" y="101">phone numbers</text>
+            <rect class="bx" x="360" y="40" width="110" height="70" rx="10"/>
+            <text class="tx" x="376" y="68">Your rules</text>
+            <path class="tick t1" d="M378 83 l4 4 l8 -9"/><text class="tx--s" x="396" y="88">policy</text>
+            <path class="tick t2" d="M378 97 l4 4 l8 -9"/><text class="tx--s" x="396" y="102">flag words</text>
+            <rect class="bx claude" x="500" y="40" width="110" height="70" rx="10"/>
+            <text class="tx" x="516" y="68">Claude</text><text class="tx--s" x="516" y="88">by Anthropic,</text><text class="tx--s" x="516" y="101">through Dashi</text>
+            <rect class="bx bx--soft" x="640" y="40" width="140" height="70" rx="10"/>
+            <g class="ans">
+              <text class="tx" x="656" y="68">Answer</text>
+              <rect class="bx--org" x="656" y="80" width="104" height="20" rx="4"/>
+              <text class="tx--s tx--w" x="664" y="94">Made with AI</text>
+            </g>
+            <circle class="dot" cx="196" cy="75" r="6"/>
+            <path class="ln ln--soft" d="M20 150 H780" stroke-dasharray="2 5"/>
+            <text class="tx--s" x="20" y="180">Every ask is recorded: who asked, what was masked, which checks ran, how much of your allowance it used.</text>
+            <text class="tx--m" x="20" y="204">30 Nov 14:02 · Grants team · 1 name masked · 2 checks passed · ask 41 of 200</text>
+          </svg>
+          <svg class="ai-fig pipe pipe--tall" viewBox="0 0 320 470" role="img" aria-labelledby="home-pipe-t2">
+            <title id="home-pipe-t2">A question goes through Dashi: a name is masked, two rule checks pass, Claude answers, and the answer comes back marked as made with AI.</title>
+            <path class="ln ln--soft" d="M40 66 V86 M40 146 V166 M40 226 V246 M40 306 V326"/>
+            <rect class="bx" x="0" y="0" width="320" height="66" rx="10"/><text class="tx--s" x="14" y="22">Your words</text>
+            <g class="masked"><text class="tx--m" x="14" y="46">Ask ‹name› about the grant report</text></g>
+            <rect class="bx" x="0" y="86" width="320" height="60" rx="10"/><text class="tx" x="14" y="112">Mask</text><text class="tx--s" x="14" y="131">names, emails, phone numbers</text>
+            <rect class="bx" x="0" y="166" width="320" height="60" rx="10"/><text class="tx" x="14" y="192">Your rules</text>
+            <path class="tick t1" d="M14 206 l4 4 l8 -9"/><text class="tx--s" x="32" y="212">policy</text><path class="tick t2" d="M90 206 l4 4 l8 -9"/><text class="tx--s" x="108" y="212">flag words</text>
+            <rect class="bx claude" x="0" y="246" width="320" height="60" rx="10"/><text class="tx" x="14" y="272">Claude</text><text class="tx--s" x="14" y="291">by Anthropic, through Dashi</text>
+            <rect class="bx bx--soft" x="0" y="326" width="320" height="60" rx="10"/><text class="tx" x="14" y="361">Answer</text>
+            <g class="ans"><rect class="bx--org" x="190" y="343" width="114" height="24" rx="4"/><text class="tx--s tx--w" x="202" y="359">Made with AI</text></g>
+            <text class="tx--s" x="0" y="420">Every ask is recorded: who asked, what was</text>
+            <text class="tx--s" x="0" y="438">masked, which checks ran, what it used.</text>
+            <text class="tx--m" x="0" y="462">1 name masked · 2 checks · ask 41 of 200</text>
+          </svg>
+        </div>
+        <figcaption id="home-pipe-cap" class="sr-only">How one question travels through Dashi's AI tools.</figcaption>
+      </figure>
+    </div>
+  </section>
+
   <section class="section" id="pricing" style="--hm: 2" aria-labelledby="pricing-h">
     <div class="wrap">
       <div class="section-head">
@@ -365,7 +426,7 @@
           <a class="nav__logo" href="#top"><img src="/media/brand/dashi-mark.svg" alt="" width="24" height="24">Dashi</a>
           <p class="footer__lede">Planning and impact software for nonprofits, run as a social enterprise and hosted in Canada.</p>
         </div>
-        <div class="span-2 footer__col"><h3>Product</h3><ul><li><a href="#plan">Strategy</a></li><li><a href="#library">Library</a></li><li><a href="#publish">Dashboards</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Product</h3><ul><li><a href="#plan">Strategy</a></li><li><a href="#library">Library</a></li><li><a href="#publish">Dashboards</a></li><li><a href="/safe-ai.html">AI tools</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Plans</h3><ul><li><a href="/pricing.html">Pricing</a></li><li><a href="/signup.html">Sign up</a></li><li><a href="/login.html?next=/">Sign in</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Company</h3><ul><li><a href="/about.html">About</a></li><li><a href="/about.html#security">Security</a></li><li><a href="/contact.html">Contact</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Legal</h3><ul><li><a href="/legal.html?doc=terms">Terms</a></li><li><a href="/legal.html?doc=privacy">Privacy</a></li><li><a href="/legal.html?doc=accessibility">Accessibility</a></li></ul></div>

@@ -4,6 +4,15 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 
 
+## Unreleased: the AI tools on Dashi's own site (final AI stage 8)
+
+- New page, `/safe-ai.html` ("AI" in the bar): temperAI and weaveAI for nonprofits, schools and public offices, built with the taste kit like the home page. It covers one question start to finish (masked, checked, answered, marked, recorded), the two tools, weaves, Muse, built-in literacy, symbolically grounded AI over your own maps and graph, and Dashi as the knowledge underneath systems-change work.
+- Four drawn SVG pictures with light CSS loops. Each holds its finished frame under reduced motion and on a phone, and the hero picture has its own upright layout for phones.
+- An honest price table: Microsoft 365 Copilot Business, Clio, Freed and Heidi Health, using only prices published on each company's own page. Each row links to its source, and the table is dated 30 November 2026. It says plainly that these tools do different jobs.
+- "What we won't tell you": no compliance or certification claim, Claude can be wrong, masked text does leave Canada for Claude, and masking can miss things.
+- The home page gets an AI section with the same picture, plus links in the Product menu and the footer. The sales pages' bar and footer link to it too.
+- Tests: every outside price links and is dated; no claim of compliance or certification. The page is added to the accessibility check (clean).
+
 ## Unreleased: Weaves travel, and Critique (final AI stage 7)
 
 - **Weaves.** Save a pipe from Pipes or Muse as a weave (Tools › Save as a weave). The new **AI › Weaves** tab lists them; an AI lead or the admin signs each version off, and a changed pipe needs signing again. Signed weaves can travel:

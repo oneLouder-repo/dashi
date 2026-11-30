@@ -25,7 +25,7 @@ const PORT = Number(process.env.A11Y_PORT || 5199);
 const ORG = `http://example.localhost:${PORT}/`;
 
 // Visitors (not signed in), then staff pages in the example org.
-const PUBLIC = ['index.html', 'login.html', 'signup.html', 'pricing.html', 'about.html', 'site.html'];
+const PUBLIC = ['index.html', 'login.html', 'signup.html', 'pricing.html', 'about.html', 'site.html', 'safe-ai.html'];
 const STAFF = ['home.html', 'mapper.html', 'org.html', 'pages.html', 'podcasts.html', 'place.html', 'rhizome.html',
   'plandoc.html', 'library.html', 'assets.html', 'learn.html', 'social.html', 'search.html', 'help.html', 'me.html'];
 
