@@ -17,6 +17,7 @@
  *                sign-in to another of the platform's hosts
  */
 import { BADGES_SCHEMA } from './badges.js';
+import { XAPI_SCHEMA } from './xapi.js';
 import { SUPPORT_SCHEMA } from './support.js';
 import { SOCIAL_SCHEMA } from './social.js';
 import { NETWORK_SCHEMA } from './network.js';
@@ -151,6 +152,8 @@ const SCHEMA = [
   'CREATE TABLE ai_digests (org_id TEXT NOT NULL REFERENCES orgs(id) ON DELETE CASCADE, month TEXT NOT NULL, sent_at TEXT NOT NULL, sent_to INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (org_id, month));',
   // Alpha 0.8: signed Open Badges (server/badges.js), one row per badge issued.
   ...BADGES_SCHEMA,
+  // Alpha 0.8: the LRS link, statements waiting to go, and cmi5 sessions (server/xapi.js).
+  ...XAPI_SCHEMA,
 ];
 
 export function openDb(dataDir) {

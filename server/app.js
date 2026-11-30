@@ -43,6 +43,7 @@ import { networkRoutes, liveLinks, linkOrgs } from './network.js';
 import { conveneRoutes } from './convene.js';
 import { lyceumRoutes } from './lyceum.js';
 import { badgeRoutes } from './badges.js';
+import { xapiRoutes } from './xapi.js';
 import { aiRoutes } from './ai.js';
 import { clientRoutes, logBilling } from './clients.js';
 import { limitsNote } from '../src/platform/clientRecord.js';
@@ -466,6 +467,11 @@ export function createApp(db, options = {}) {
   // Signed Open Badges (server/badges.js, alpha 0.8): one platform key, sealed like the Stripe keys.
   const badges = badgeRoutes({ q, now, newId, readDoc, orgById, origin: () => urlFor(config.baseDomain, '').replace(/\/+$/, ''), sealer: social.sealer,
     mayRevoke: (a) => modeOf(a, 'teach') === 'write', audit });
+  // xAPI out to an org's own LRS, and cmi5 packages in (server/xapi.js, alpha 0.8): Organization plan and up.
+  const xapi = xapiRoutes({ q, now, newId, readDoc, writeDoc, announce, orgById, originOf: (o) => urlFor(hostOf(o), '').replace(/\/+$/, ''),
+    platformOrigin: () => urlFor(config.baseDomain, '').replace(/\/+$/, ''), sealer: social.sealer,
+    mayLink: (org) => !!orgPlan(org).features.learningInterop, mayManage: (a) => modeOf(a, 'teach') === 'write', audit,
+    fetchImpl: options.xapiFetch ?? options.fetch ?? fetch, allowLocal: options.socialAllowLocal ?? process.env.SOCIAL_ALLOW_LOCAL === 'true' });
   // The Claude proxy (server/ai.js): prompts checked, recorded and held for a person before any engine sees them.
   const ai = aiRoutes({
     q, now, newId, readDoc, bump: (key, max) => bump(key, max), audit, orgById, box: social.sealer, envKey: config.ai.key,
@@ -518,7 +524,8 @@ export function createApp(db, options = {}) {
   setInterval(async () => {
     if (sweeping) return;
     sweeping = true;
-    try { await social.sweep({ readDoc, writeDoc, textFor: socialText }); } catch (e) { console.error('social sweep', e.message); } finally { sweeping = false; }
+    try { await social.sweep({ readDoc, writeDoc, textFor: socialText }); } catch (e) { console.error('social sweep', e.message); }
+    try { await xapi.sweep(); } catch (e) { console.error('xapi sweep', e.message); } finally { sweeping = false; }
   }, 60_000).unref();
 
   /**
@@ -680,6 +687,8 @@ export function createApp(db, options = {}) {
     // Stripe tells us about payments here; its signature, not a header, proves it's Stripe.
     if (path === '/api/stripe/webhook' && method === 'POST') return stripeWebhook(req, res);
     // Pages on this platform add this header; other sites' forms can't.
+    // cmi5 packages call Dashi's small LRS from their own sites, with a token instead of a cookie.
+    if (xapi.open(path)) return xapi.handle(req, res, a, path, url);
     if (mutating && req.headers['x-toolbox'] !== '1') throw new HttpError(403, 'Missing x-toolbox header');
     const needOrg = () => { if (!a.org) throw new HttpError(404, 'No organisation at this address'); };
     const needSuper = () => { if (!a.isSuper) throw new HttpError(403, 'Platform admin only'); };
@@ -717,6 +726,7 @@ export function createApp(db, options = {}) {
     if (path.startsWith('/api/convene') && (await convene.handle(req, res, a, path)) !== false) return;
     if (path.startsWith('/api/lyceum') && (await lyceum.handle(req, res, a, path)) !== false) return;
     if (path.startsWith('/api/badges') && (await badges.handle(req, res, a, path)) !== false) return;
+    if ((path.startsWith('/api/xapi/') || path.startsWith('/api/cmi5/')) && (await xapi.handle(req, res, a, path, url)) !== false) return;
     if (path.startsWith('/api/ai/') && (await ai.handle(req, res, a, path, url)) !== false) return;
 
     // Forgot your password: email a link. The answer is the same whether or not the email has an account.
@@ -857,8 +867,11 @@ export function createApp(db, options = {}) {
           }
           if (doc.name && doc.name !== a.org.name) q('UPDATE orgs SET name = ? WHERE id = ?').run(String(doc.name).slice(0, 200), a.org.id);
         }
+        const learnBefore = name === 'learn' ? readDoc(a.org.id, 'learn') : null;
         const version = writeDoc(a.org.id, name, doc, a.user.id);
         announce(a.org.id, name, a.tag);
+        // New lines in Learn's log go to the org's LRS, if it linked one.
+        if (name === 'learn') xapi.learnSaved(a.org.id, learnBefore, doc);
         return json(res, 200, { ok: true, version });
       }
     }
@@ -2076,5 +2089,5 @@ export function createApp(db, options = {}) {
     return true;
   }
 
-  return { handle, social, createOrg, deleteOrg, ensureUser, syncStaff, writeDoc, readDocs, hostOf, knownHost, aiDigests };
+  return { handle, social, xapi, createOrg, deleteOrg, ensureUser, syncStaff, writeDoc, readDocs, hostOf, knownHost, aiDigests };
 }

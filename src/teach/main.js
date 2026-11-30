@@ -27,6 +27,7 @@ import { About } from '../learning/About.js';
 import { Timeline, ZOOMS, HEAD_WIDTH } from './Timeline.js';
 import { WHEEL } from '../ui/wheel.js';
 import { Markdown } from '../ui/markdown.js';
+import { MOVE_ON } from '../learning/xapi.js';
 
 /**
  * Teach (eLearning stage 1, experimental): the cartridge editor. A DAW
@@ -100,6 +101,7 @@ function render() {
   if (view === 'c' && doc.cartridges[id]) page = sub === 'path' ? PathPage(doc.cartridges[id]) : sub === 'preview' ? PreviewPage(doc.cartridges[id]) : sub === 'checks' ? ChecksPage(doc.cartridges[id]) : sub === 'people' ? LearnersPage(doc.cartridges[id]) : TimelinePage(doc.cartridges[id]);
   else if (view === 'people') page = PeoplePage();
   else if (view === 'blocks') page = BlocksPage();
+  else if (view === 'records') page = RecordsPage();
   else if (view === 'about') page = h('div', { class: 'lx-wrap' }, tabs('about'), About({ arg: id, title: 'What Teach does', rerender: render,
     intro: 'Teach is where you make learning: courses, workshops, professional development and open offerings, each as a cartridge. A cartridge lays out tracks of blocks on a timeline of course days, like a song in a music editor, and checks itself for accessibility and good design as you work. Learners take it in Learn.',
     refs: [
@@ -118,6 +120,7 @@ function drawSide(view, id, id2) {
       { label: 'Cartridges', sub: `${n(list.length, 'cartridge')} · ${list.filter((c) => c.status === 'published').length} published`, icon: 'tiles', href: '#home', on: view === 'home' },
       { label: 'Learners', sub: `${n(Object.keys(doc.offers ?? {}).length, 'share')} · who’s taking what`, icon: 'users', href: '#people', on: view === 'people' },
       { label: 'Block types', sub: `${BLOCK_TYPES.length} kinds of block`, icon: 'listBullets', href: '#blocks', on: view === 'blocks' },
+      { label: 'Learning records', sub: 'Send them to your own LRS', icon: 'history', href: '#records', on: view === 'records' },
       { label: 'About', sub: 'Quick reference and tutorials', icon: 'help', href: '#about', on: view === 'about' },
     ] },
     view === 'c' && doc.cartridges[id] && !id2 && { title: 'Tools', items: [
@@ -137,7 +140,7 @@ function drawSide(view, id, id2) {
 }
 
 const tabs = (current) => PluginHeader('teach', {
-  tabs: [{ id: 'home', label: 'Cartridges', icon: 'tiles' }, { id: 'people', label: 'Learners', icon: 'users' }, { id: 'blocks', label: 'Block types', icon: 'listBullets' }, { id: 'about', label: 'About', icon: 'help' }],
+  tabs: [{ id: 'home', label: 'Cartridges', icon: 'tiles' }, { id: 'people', label: 'Learners', icon: 'users' }, { id: 'blocks', label: 'Block types', icon: 'listBullets' }, { id: 'records', label: 'Records', icon: 'history' }, { id: 'about', label: 'About', icon: 'help' }],
   current,
 });
 
@@ -421,6 +424,68 @@ function BlockManager(c) {
   const body = h('div', { class: 'tc-pal-body tc-bm' }, find, bar, list);
   if (outlineQ) filter(outlineQ);
   return body;
+}
+
+/* ------------------------------------------------------- learning records */
+
+/**
+ * Learning records (alpha 0.8, stage 3): link the org's own Learning Record Store, so what
+ * learners do in Learn goes there as xAPI statements. Organization plan and up. The secret is
+ * sealed on the server; only its last four show. Learners are named by their staff id, never
+ * their name or email.
+ */
+let lrsState = null;
+async function lrsCall(method, path, body) {
+  const res = await fetch(path, { method, headers: { 'content-type': 'application/json', 'x-toolbox': '1' }, body: body && JSON.stringify(body) });
+  const out = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(out.error || 'Something went wrong');
+  return out;
+}
+function RecordsPage() {
+  setCrumbs([]);
+  const wrap = (...kids) => h('div', { class: 'lx-wrap' }, tabs('records'),
+    h('p', { class: 'lx-note' }, 'A Learning Record Store (LRS) keeps learning records from many systems in one place, as xAPI statements. Link yours and Dashi sends a statement each time someone joins a course, finishes a block or answers a quiz. People are named by a staff number, never their name or email.'),
+    ...kids);
+  if (!isHosted()) return wrap(h('p', { class: 'lx-note' }, icon('alert', 13), ' Linking an LRS works on a hosted Dashi.'));
+  if (lrsState === null) {
+    lrsState = { loading: true };
+    lrsCall('GET', '/api/xapi/link').then((r) => { lrsState = { link: r.link }; }, (e) => { lrsState = { error: e.message }; }).finally(() => { if (location.hash.startsWith('#records')) render(); });
+  }
+  if (lrsState.loading) return wrap(h('p', { class: 'lx-note' }, 'Loading…'));
+  if (lrsState.error) return wrap(h('p', { class: 'lx-note' }, icon('alert', 13), ` ${lrsState.error}`));
+  const l = lrsState.link;
+  const f = { endpoint: h('input', { class: 'input input-sm', type: 'url', name: 'lrs-endpoint', value: l?.endpoint ?? '', placeholder: 'https://lrs.example.org/xapi/', disabled: !canEdit }),
+    username: h('input', { class: 'input input-sm', name: 'lrs-key', value: l?.username ?? '', autocomplete: 'off', disabled: !canEdit }),
+    password: h('input', { class: 'input input-sm', type: 'password', name: 'lrs-secret', value: '', autocomplete: 'new-password', placeholder: l?.hint ? `Saved (${l.hint}); paste a new one to change it` : '', disabled: !canEdit }),
+    enabled: h('input', { type: 'checkbox', class: 'checkbox checkbox-sm', name: 'lrs-on', checked: l ? l.enabled : true, disabled: !canEdit }) };
+  const note = h('p', { class: 'lx-note', role: 'status' });
+  const saveLink = async () => {
+    try { const r = await lrsCall('PUT', '/api/xapi/link', { endpoint: f.endpoint.value, username: f.username.value, password: f.password.value || undefined, enabled: f.enabled.checked }); lrsState = { link: r.link }; toast('LRS link saved'); render(); }
+    catch (e) { note.textContent = e.message; }
+  };
+  const test = async () => { note.textContent = 'Asking the LRS…'; try { const r = await lrsCall('POST', '/api/xapi/link/test'); note.textContent = r.note; } catch (e) { note.textContent = e.message; } };
+  const forget = async () => {
+    if (!(await uiConfirm('Statements not sent yet are dropped. What the LRS already has stays there.', { title: 'Forget this LRS link?', ok: 'Forget it', danger: true }))) return;
+    try { await lrsCall('DELETE', '/api/xapi/link'); lrsState = { link: null }; render(); } catch (e) { note.textContent = e.message; }
+  };
+  return wrap(
+    h('section', { class: 'lx-panel' }, h('h3', {}, 'Your LRS'),
+      h('div', { class: 'lx-form' },
+        field('Address (the xAPI endpoint)', f.endpoint, 'Your LRS shows it beside the key and secret. It must start with https://.'),
+        field('Key (user name)', f.username),
+        field('Secret', f.password, 'Sealed on the server. Only the last four characters ever show.'),
+        h('label', { class: 'lx-check' }, f.enabled, 'Send statements'),
+        canEdit && h('div', { class: 'lx-row' },
+          h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: saveLink }, 'Save'),
+          l && h('button', { type: 'button', class: 'btn btn-sm', onclick: test }, 'Test the link'),
+          l && h('button', { type: 'button', class: 'btn btn-sm btn-ghost', onclick: forget }, 'Forget it')),
+        note)),
+    l && h('section', { class: 'lx-panel' }, h('h3', {}, 'How sending is going'),
+      h('dl', { class: 'tc-lrs-stats' },
+        h('div', {}, h('dt', {}, 'Sent'), h('dd', {}, String(l.sent))),
+        h('div', {}, h('dt', {}, 'Waiting'), h('dd', {}, String(l.waiting))),
+        h('div', {}, h('dt', {}, 'Gave up on'), h('dd', {}, String(l.failed)))),
+      h('p', { class: 'lx-note' }, l.lastError ? `Last try: ${l.lastError}` : l.lastOkAt ? `Last sent ${l.lastOkAt.slice(0, 16).replace('T', ' ')} UTC.` : 'Nothing sent yet. Statements go within a minute of each save.')));
 }
 
 /** A stream's drawer: name and colour, its blocks, save as a template, unlink. */
@@ -1025,6 +1090,10 @@ function ContentEditor(c, b, set, titleEl = null) {
   if (['live', 'office', 'meetup', 'whiteboard'].includes(b.type)) secs.push(SessionFields(c, b, set));
   if (['resource', 'video'].includes(b.type)) extra.push(field(b.type === 'video' ? 'Video link' : b.type === 'resource' ? 'Link' : 'Meeting link (Zoom, Meet, Teams)', text(b.settings?.url, (v) => set({ settings: { ...b.settings, url: v } }), { type: 'url', placeholder: 'https://' })));
   if (b.type === 'whiteboard') secs.push(formSec('The board', 'palette', WhiteboardField(c, b, set)));
+  if (b.type === 'cmi5') {
+    extra.push(field('Package launch address', text(b.settings?.url, (v) => set({ settings: { ...b.settings, url: v.trim() } }), { type: 'url', placeholder: 'https://… the package’s index.html' }), 'Where the cmi5 package (its assignable unit) lives. It must start with https://.'));
+    extra.push(field('Done when', h('select', { class: 'select select-sm', disabled: !canEdit, onchange: (e) => set({ settings: { ...b.settings, moveOn: e.target.value } }) }, options(MOVE_ON, b.settings?.moveOn ?? 'CompletedOrPassed')), 'The package tells Dashi; Learn ticks the block off then.'));
+  }
   if (b.type === 'assignment') extra.push(field('Learners hand in', h('select', { class: 'select select-sm', disabled: !canEdit, onchange: (e) => set({ settings: { ...b.settings, handIn: e.target.value } }) }, options([{ id: 'doc', label: 'A Dashi doc' }, { id: 'file', label: 'A file' }, { id: 'any', label: 'Their choice: a doc, a file, audio or video' }], b.settings?.handIn ?? 'doc')), 'Offering a choice of format is the UDL way.'));
   if (b.type === 'page') extra.push(field('Web page', text(b.settings?.slug, (v) => set({ settings: { ...b.settings, slug: v } }), { placeholder: 'e.g. grants/how-to-apply' }), 'Link this block to a page in Web, or write a short one here.'));
   const t = blockType(b.type);
