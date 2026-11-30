@@ -123,7 +123,7 @@ function render() {
   const tabs = g ? [TABS[0], ...TABS.filter((t) => t.group === group)]
     : [TABS[0], { id: 'weave', label: 'weaveAI', icon: 'flow', href: '#pipes' }, { id: 'temper', label: 'temperAI', icon: 'shield', href: '#check' }];
   main.classList.toggle('ai-on-lab', view in LAB_TAB);
-  main.replaceChildren(h('div', { class: 'ai-page' }, PluginHeader('ai', { title: g ? `AI · ${g.label}` : undefined, tabs, current: view }), pages[view](view)));
+  main.replaceChildren(h('div', { class: 'ai-page' }, PluginHeader('ai', { title: g ? `AI · ${g.label}` : undefined, tabs, current: view }), (Object.hasOwn(pages, view) ? pages[view] : Home)(view)));
   if (view in LAB_TAB) lab?.setTab(LAB_TAB[view]);
 }
 
