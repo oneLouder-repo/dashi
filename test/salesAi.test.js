@@ -6,7 +6,9 @@ import { readFileSync } from 'node:fs';
 
 const page = readFileSync(new URL('../safe-ai.html', import.meta.url), 'utf8');
 const home = readFileSync(new URL('../home.html', import.meta.url), 'utf8');
-const text = page.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ').replace(/[<>]/g, ' ');
+// The page's words only: cut each <style> block by position, then the tags, then any stray angle brackets.
+const text = page.split('</style>').map((part) => { const at = part.indexOf('<style'); return at < 0 ? part : part.slice(0, at); }).join(' ')
+  .replace(/<[^>]*>/g, ' ').replace(/[<>]/g, ' ');
 
 test('sales AI page: every outside price links to the company’s own pricing page, with the date checked', () => {
   for (const host of ['microsoft.com', 'clio.com', 'getfreed.ai', 'heidihealth.com']) assert.match(page, new RegExp(`href="https://[\\w.]*${host.replace('.', '\\.')}[^"]*"`), host);
