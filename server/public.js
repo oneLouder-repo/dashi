@@ -15,6 +15,7 @@
  *   plandocs    published plan documents on public sites: their design and the snapshot taken when published
  *   plugin/critical-media  if the org has Critique on: where its prompts show and its own lessons
  *   place       if the org has Place on and shares its map: places that aren't held back and public data layers, never pins
+ *   resources   published public toolboxes on public sites, and their published cards whose source is public here
  *   maps        nothing
  */
 import { published } from '../src/platform/podcasts.js';
@@ -22,6 +23,7 @@ import { isLive } from '../src/platform/pages.js';
 import { measuresOf } from '../src/platform/dashboards.js';
 import { criticalOn, DOC as CRITICAL_DOC } from '../src/platform/criticalMedia.js';
 import { publicPlace } from '../src/place/model.js';
+import { publicResources } from '../src/platform/resources.js';
 
 const pick = (o, keys) => Object.fromEntries(keys.filter((k) => o?.[k] !== undefined).map((k) => [k, o[k]]));
 const pluginOn = (org, id) => !org.platform?.paused?.[id] && org.plugins?.[id] !== false;
@@ -115,6 +117,25 @@ export function publicDocs(docs, today = new Date().toISOString().slice(0, 10)) 
   // Place: the shared map (places, public layers), for [[map:…]] embeds and community pages.
   const place = pluginOn(org, 'place') && Object.keys(sites).length ? publicPlace(docs.place) : null;
   if (place) out.place = place;
+
+  // Resources (Web): a card shows only when what it points to is in the public documents above.
+  if (pluginOn(org, 'pages') && docs.resources) {
+    const has = (coll, id) => !!coll?.[id];
+    const isPublic = ({ kind, id, url }) => {
+      if (kind === 'link') return /^https:\/\//.test(url ?? '');
+      if (kind === 'lyceum') return typeof id === 'string' && !!id;
+      if (kind === 'page' || kind === 'article') return has(out.pages.pages, id);
+      if (kind === 'dashboard') return has(out.dashboards.dashboards, id);
+      if (kind === 'calculator') return has(out.dashboards.calculators, id);
+      if (kind === 'story') return has(out.dashboards.stories, id);
+      if (kind === 'episode') return has(out.podcasts.episodes, id);
+      if (kind === 'show') return has(out.podcasts.podcasts, id) && onSite(out.podcasts.station?.siteId);
+      if (kind === 'place') return has(out.place?.places, id);
+      if (kind === 'plan') return has(out.plandocs.docs, id);
+      return false;
+    };
+    out.resources = publicResources(docs.resources, { publicSite: onSite, isPublic });
+  }
 
   out.org = {
     ...pick(org, ['id', 'name', 'description', 'mission', 'contact', 'logo', 'mark', 'theme', 'plugins', 'platform']),

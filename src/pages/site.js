@@ -36,6 +36,8 @@ import { linkTo } from '../plugins.js';
 import { publicPlace, placeMemberships, kmBetween, kindLabel } from '../place/model.js';
 import { PublicMap } from '../site/publicMap.js';
 import { WHEEL } from '../ui/wheel.js';
+import { migrateResources } from '../platform/resources.js';
+import { ResourcesPage, resourcesOn, RESOURCES_VIEW } from '../site/resources.js';
 
 /**
  * A sample public site: site.html?site=<id>, with its own pages:
@@ -49,6 +51,7 @@ import { WHEEL } from '../ui/wheel.js';
  *   ?site=x&episode=<id>      an episode
  *   ?site=x&plan=<id>         a published strategic plan document (Plan designer), printable as PDF
  *   ?site=x&place=<id>        a community page, made from the shared Place map (e.g. a coalition's members site)
+ *   ?site=x&view=resources    the site's Resources: its toolboxes, their cards, search and filters (src/site/resources.js)
  *
  * A private site is a members-only portal, e.g. the board's: signed-in
  * staff and viewers see it, everyone else gets a sign-in panel. A board
@@ -80,6 +83,8 @@ const docs = {
 // Visitors get only published plan documents from the server; staff previews read their own.
 // The shared map: only what visitors may see, for staff too, so a preview shows the public map.
 docs.place = publicPlace(loadDoc('place'));
+// Resources (Web): visitors get only the public part from the server; members read the whole document.
+docs.resources = migrateResources(loadDoc('resources'));
 docs.plandocs = migratePlanDocs((!isHosted() || session()?.member ? loadPlanDocs() : loadDoc('plandocs')) ?? { docs: {} }, docs.strategy);
 function staffMember() { return !isHosted() || !!session()?.member; }
 /** Critique prompts on this site, if the org has the plugin on: its settings, else null. */
@@ -175,6 +180,7 @@ function render() {
   const portal = site?.visibility === 'private';
   if (!site) body = h('p', { class: 'empty' }, 'There is no site here.');
   else if (portal && !staffView) { title = site.name; body = SignIn(site); }
+  else if (p.view === RESOURCES_VIEW) { current = 'resources'; ({ title, body } = ResourcesPage({ doc: docs.resources, docs, site, link, params: p })); }
   else if (portal && (p.view || p.doc)) ({ current, title, body } = BoardPage(site, p, current, title));
   else if (portal) body = BoardHome(site);
   else if (p.page) {
@@ -255,11 +261,13 @@ function render() {
           navLink('home', link({}), 'Home'),
           board.governance.length > 0 && navLink('governance', link({ view: 'governance' }), 'Governance'),
           board.minutes.length > 0 && navLink('minutes', link({ view: 'minutes' }), 'Minutes'),
-          board.finance.length > 0 && navLink('finance', link({ view: 'finance' }), 'Finance')),
+          board.finance.length > 0 && navLink('finance', link({ view: 'finance' }), 'Finance'),
+          resourcesOn(docs.resources, id).length > 0 && navLink('resources', link({ view: RESOURCES_VIEW }), 'Resources')),
         site?.visibility === 'public' && h('nav', { class: 'site-nav', 'aria-label': site.name },
           navLink('home', link({}), 'Home'),
           content.nav.map((pg) => navLink(`page:${pg.slug}`, link({ page: pg.slug }), pg.title)),
           content.articles.length > 0 && navLink('news', link({ view: 'news' }), 'News'),
+          resourcesOn(docs.resources, id).length > 0 && navLink('resources', link({ view: RESOURCES_VIEW }), 'Resources'),
           plansHere.length > 0 && navLink('plan', link({ plan: plansHere[0].id }), 'Our plan'),
           // When the station is the homepage, Home is the station: no second link to it.
           hasStation && homeKind !== 'station' && navLink('station', link({ view: 'station' }), pod.station.name),

@@ -303,7 +303,7 @@ export const PLUGINS = [
     id: 'pages',
     // In a federation (alpha 0.6): what this plugin can publish down from a hub and share up from a branch.
     network: { down: ['brand', 'site-template'], up: [] },
-    owns: ['pages'],
+    owns: ['pages', 'resources'],
     reads: ['dashboards', 'data', 'plandocs', 'strategy', 'library'],
     short: 'Web',
     tone: '#4da65c',

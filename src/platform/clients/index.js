@@ -39,6 +39,7 @@ import { actuaMobilize, addMobilizeGoals } from '../../mobilize/actua.js';
 import { addStage2 } from '../../mobilize/actua2.js';
 import { addAcademic } from '../../mobilize/actua3.js';
 import { migrateStrategy } from '../strategy.js';
+import { resourcesFor } from './resources.js';
 
 /**
  * A fresh start for testing (0.2, PR 9): when this mark changes, the client
@@ -111,6 +112,9 @@ export const CLIENT_TOPUPS = [
     if (!mobilize || !Object.keys(mobilize.objects ?? {}).length) return {};
     return { mobilize: addAcademic(mobilize) };
   } },
+  // Web Resources (pre-beta): example toolboxes, one public and one board-only for Kestrel, four for the Halcyon hub.
+  { id: 'web-resources-kestrel', org: 'org-kestrel', label: 'example Resources toolboxes', run: (read) => resourcesFor('org-kestrel', read) },
+  { id: 'web-resources-halcyon', org: 'org-halcyon', label: 'example Resources toolboxes and a board portal', run: (read) => resourcesFor('org-halcyon', read) },
 ];
 
 export const CLIENT_ORGS = [

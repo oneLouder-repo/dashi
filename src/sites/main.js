@@ -36,6 +36,7 @@ import { today, short } from '../strategy/dates.js';
 import { PluginHeader } from '../ui/PluginHeader.js';
 import { uiAlert, uiConfirm, uiPrompt, uiPanel } from '../ui/dialog.js';
 import { linkTo } from '../plugins.js';
+import { resourcesAdmin } from './resources.js';
 
 /**
  * Web (formerly the Public Portal, Web views, and before that Sites & Pages): one
@@ -77,6 +78,8 @@ const route = () => decodeURIComponent(location.hash.slice(1)) || 'sites';
 const doc = () => store.doc;
 const siteUrl = (siteId, extra = {}) => `site.html?${new URLSearchParams({ site: siteId, ...extra })}`;
 const ctx = { doc: docs.podcasts, org, today: now, player, link: () => '#' };
+// Resources (Web): themed toolboxes of cards, for the public site and the board portal (src/sites/resources.js).
+const res = resourcesAdmin({ org, docs, pagesDoc: () => store.doc, placeDoc, today: now, siteUrl, rerender: () => render() });
 const liveEpisodes = () => Object.values(docs.podcasts.episodes).filter((e) => published(e, now)).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
 
 /** The Data Workbench's tools, as the Portal's side list shows them (src/palette/main.js has the tools themselves). */
@@ -109,6 +112,7 @@ function renderSide() {
       { label: 'News articles', sub: `${list('article').length} articles · ${list('article').filter((p) => isLive(p, now)).length} live`, icon: 'news', href: '#cms/news', on: r === 'cms/news' || doc().pages[r]?.kind === 'article' },
       { label: 'New page', sub: 'In a site’s menu', icon: 'plus', onclick: () => newPage('page') },
       { label: 'New article', sub: 'Dated news, with a cover', icon: 'plus', onclick: () => newPage('article') },
+      { label: 'Resources', sub: `${res.count()} toolbox${res.count() === 1 ? '' : 'es'} · ${res.live()} live`, icon: 'package', href: '#res', on: r === 'res' || r.startsWith('res/') },
       { label: 'Sites', sub: `${byVis('public').length} public${byVis('private').length ? ` · ${byVis('private').length} members only` : ''}`, icon: 'globe', href: '#cms/sites', on: r === 'cms/sites' || r.startsWith('site/') },
     ] },
   ].filter(Boolean) }));
@@ -198,7 +202,8 @@ function render() {
   const r = route();
   const p = doc().pages[r];
   const site = r.startsWith('site/') && org.sites[r.slice(5)];
-  main.replaceChildren(p ? Editor(p) : site ? SitePage(site) : r === 'look' || r.startsWith('look/') ? Look(r.slice(5)) : r === 'cms/pages' ? CmsList('page') : r === 'cms/news' ? CmsList('article') : r === 'cms/sites' ? CmsSites() : Sites());
+  const rp = res.page(r);
+  main.replaceChildren(rp ?? (p ? Editor(p) : site ? SitePage(site) : r === 'look' || r.startsWith('look/') ? Look(r.slice(5)) : r === 'cms/pages' ? CmsList('page') : r === 'cms/news' ? CmsList('article') : r === 'cms/sites' ? CmsSites() : Sites()));
 }
 
 function newPage(kind, forSite = null) {
@@ -817,6 +822,7 @@ function Editor(p) {
 }
 
 store.addEventListener('change', renderSide);
+res.store.addEventListener('change', renderSide);
 window.addEventListener('hashchange', () => { main.scrollTop = 0; render(); });
 render();
 window.sites = { store, docs };
