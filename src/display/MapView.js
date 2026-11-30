@@ -72,6 +72,7 @@ export class MapView extends EventDispatcher {
       place(view, conn);
     });
 
+    if (this.marks) this.mark(this.marks);
     const before = this.selection.size;
     for (const id of this.selection) if (!this.viewFor(id)) this.selection.delete(id);
     if (this.selection.size !== before) this.dispatchEvent('selection');
@@ -155,6 +156,22 @@ export class MapView extends EventDispatcher {
     for (const [id, view] of this.#actors) view.pulsing = Boolean(on?.has(id));
     for (const [id, view] of this.#connectors) view.node.classList.toggle('focus', Boolean(on?.has(id)));
     for (const [id, view] of this.#groups) view.node.classList.toggle('focus', Boolean(on?.has(id)));
+  }
+
+  /**
+   * Alpha 0.9: mark items on the board for a comparison or a what-if:
+   * { [id]: 'added' | 'changed' | 'gone' | 'cut' | 'carry' }, or null to clear.
+   * Marks are view state, like the selection; the map isn't touched.
+   */
+  mark(marks) {
+    this.marks = marks ?? null;
+    this.stage.svgEl.classList.toggle('marking', Boolean(marks));
+    for (const views of [this.#actors, this.#connectors, this.#groups]) {
+      for (const [id, view] of views) {
+        const m = marks?.[id];
+        if (view.node.dataset.mark !== (m ?? undefined)) { if (m) view.node.dataset.mark = m; else delete view.node.dataset.mark; }
+      }
+    }
   }
 
   selectedItems() {

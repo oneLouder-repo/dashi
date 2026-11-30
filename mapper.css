@@ -122,3 +122,44 @@
 .pi-waiting header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: 13px; }
 .pi-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .pi-clear { margin-top: 8px; }
+
+/* Stage 4: marks for Then and now, and What if. Everything unmarked steps back a little. */
+#board.marking .layer-actors > g:not([data-mark]), #board.marking .layer-connectors > g:not([data-mark]) { opacity: 0.45; }
+#board .actor[data-mark] rect.actor-halo { stroke-width: 4; vector-effect: non-scaling-stroke; fill: none; stroke-opacity: 1; }
+#board .actor[data-mark="added"] rect.actor-halo { stroke: #0f8a5f; }
+#board .actor[data-mark="changed"] rect.actor-halo { stroke: #d97706; stroke-dasharray: 8 5; }
+#board .actor[data-mark="cut"] rect.actor-halo { stroke: #c2410c; }
+#board .actor[data-mark="carry"] rect.actor-halo { stroke: #1f6fd6; stroke-dasharray: 8 5; }
+#board .actor[data-mark="gone"] { opacity: 0.3; }
+#board .actor[data-mark="gone"] rect.actor-note { stroke-dasharray: 6 5; }
+#board .connector[data-mark="gone"] .connector-line { stroke-dasharray: 4 6 !important; opacity: 0.45; }
+#board .connector[data-mark="added"] .connector-hit { stroke: #0f8a5f; stroke-opacity: 0.3; stroke-width: 12; }
+#board .connector[data-mark="changed"] .connector-hit { stroke: #d97706; stroke-opacity: 0.3; stroke-width: 12; }
+
+.board-note { position: absolute; z-index: 6; top: 12px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; max-width: min(760px, calc(100% - 32px)); padding: 8px 10px 8px 14px; background: #fff; border: 1.4px solid #16181d; border-radius: 8px; box-shadow: 0 6px 18px rgb(20 30 60 / .16); font-size: 13px; }
+.board-note-text { min-width: 0; }
+.board-note-key { display: flex; gap: 6px; flex: none; }
+.mark-key { --bar: #8a93a8; position: relative; display: inline-flex; align-items: center; height: 20px; padding: 0 13px 0 6px; font-size: 11.5px; font-weight: 700; background: #fff; border: 1px solid rgb(22 24 29 / .25); border-radius: 4px; }
+.mark-key::after { content: ''; position: absolute; right: 3px; top: 4px; bottom: 4px; width: 4px; border-radius: 1.5px; background: var(--bar); }
+.mark-key.added { --bar: #0f8a5f; } .mark-key.changed { --bar: #d97706; } .mark-key.gone { --bar: #16181d; } .mark-key.cut { --bar: #c2410c; } .mark-key.carry { --bar: #1f6fd6; }
+main { position: relative; }
+
+/* What if, in the Inspector. */
+.ip-whatif-go { justify-content: flex-start; }
+.ip-whatif { border: 1.4px solid #16181d; border-radius: 8px; padding: 10px 12px; display: grid; gap: 6px; background: #fff; }
+.ip-whatif ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 12.5px; }
+.ip-whatif .ip-title small { font-weight: 450; color: var(--muted, #5d667c); }
+
+/* The Then and now tray. */
+.thennow { display: grid; gap: 22px; }
+.thennow h3 { font-size: 13px; font-weight: 700; margin: 0 0 8px; }
+.thennow h4 { font-size: 12.5px; margin: 0 0 4px; display: flex; align-items: center; gap: 6px; }
+.tn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.tn-row .input { flex: 1; min-width: 180px; }
+.tn-sum { margin: 10px 0; font-size: 13px; }
+.tn-lists { display: grid; gap: 12px; margin-bottom: 12px; }
+.tn-group ul, .tn-list ul { margin: 0; padding-left: 18px; font-size: 12.5px; display: grid; gap: 2px; }
+.tn-list ul { list-style: none; padding: 0; gap: 8px; }
+.tn-list li { display: flex; gap: 8px; align-items: baseline; font-size: 13px; }
+.tn-list small { color: var(--muted, #5d667c); }
+.chip.tn-date { flex: none; display: inline-flex; align-items: center; height: 22px; padding: 0 8px; font-size: 11.5px; font-weight: 700; background: #fff; border: 1px solid rgb(22 24 29 / .25); border-radius: 4px; }

@@ -4,6 +4,14 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 
 
+## Unreleased: Ecosystem mapper refresh, stage 4 then and now, what if
+
+- **Then and now**, in the side nav's Views, opens a tray. **Save a snapshot** of the map with an optional name ("Before the summit"); it keeps names, kinds, categories, places, roles and every link's ends, type, label, sign and strength. The newest 24 per map are kept, in their own document (`mapsnaps/<map>`), so the map stays small.
+- **Compare** any snapshot with the map now or with another snapshot: how many are new, changed (and what changed: name, place, roles, sign…) and gone, each listed by name. A small nudge doesn't count as a move.
+- **Show on the board** closes the tray and marks new items green and changed ones amber, with everything else stepping back. A note at the top of the board names what's gone; **Stop** or Escape clears it.
+- **What if they left?** in the Inspector for an actor, and **What if this link broke?** for a link. A preview: nothing is deleted. It says what share of the shortest ways between others go through them (a broker), who would be cut off from the rest, how many pairs could no longer reach each other, how many links would go, and who would carry more. The board marks it: gone (faded), cut off (red) and carries more (blue).
+- The same broker maths as Rhizome and the graph (`graphAlgo.js`); the mapper's side is `src/systems/whatIf.js` and `src/systems/snapshots.js`, with tests.
+
 ## Unreleased: Ecosystem mapper refresh, stage 3 lenses, roles, power and interest
 
 - **Two new lenses.** **Iceberg**: events above the waterline; patterns, structures and mental models below it, the water darkening as it deepens, with the berg's outline behind the notes. **Three Horizons**: today's system, the transition and the future we want, with the three curves drawn across and time running left to right. Both use the shared depth scale, so actors land in the matching level when you switch. (The FSG six conditions and Meadows' leverage points were already lenses: Water of Systems Change and Twelve Leverage Points.)

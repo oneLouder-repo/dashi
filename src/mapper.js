@@ -35,6 +35,7 @@ import { currentUser } from './platform/session.js';
 import { uiPrompt } from './ui/dialog.js';
 import { LoopsPanel } from './systems/LoopsPanel.js';
 import { PowerTray } from './systems/PowerTray.js';
+import { ThenNowTray } from './systems/ThenNowTray.js';
 
 const org = loadOrg();
 Shell(document.querySelector('#shell'), { current: 'mapper', org });
@@ -319,6 +320,7 @@ const drawSide = () => {
     // Alpha 0.9: systems views open in a tray beside the board; the map itself doesn't move.
     { title: 'Views', items: [
       { label: 'Power and interest', sub: 'Who shapes this work, who cares', icon: 'chart', onclick: () => PowerTray(ctx) },
+      { label: 'Then and now', sub: 'Snapshots, and what changed since', icon: 'timeline', onclick: () => ThenNowTray(ctx) },
     ] },
     { title: 'Maps', items: [...mapItems(), newMapItem] },
   ] });

@@ -3,6 +3,8 @@ import { icon } from './icons.js';
 import { ItemDetails } from './Inspector.js';
 import { whereIs, linksOf, endName, groupsOf } from './mapInfo.js';
 import { ROLES } from '../systems/roles.js';
+import { whatIf } from '../systems/whatIf.js';
+import { boardNote, stopBoardNote } from '../systems/boardNote.js';
 
 /**
  * The Inspector section of the mapper's panel: edit whatever is selected
@@ -50,6 +52,7 @@ export function InspectorPanel(el, ctx) {
         h('dt', {}, 'Links'), h('dd', {}, links.length ? `${links.length} · ${links.slice(0, 3).map((l) => l.other?.label || 'floating').join(', ')}${links.length > 3 ? '…' : ''}` : 'None yet'),
         groups.length ? [h('dt', {}, 'Groups'), h('dd', {}, groups.map((g) => g.label).join(', '))] : null,
         a.meta?.notes ? [h('dt', {}, 'Details'), h('dd', { class: 'ip-clip' }, a.meta.notes)] : null),
+      whatIfPart({ actorIds: [a.id] }, 'What if they left?'),
       more(),
     ];
   }
@@ -70,8 +73,41 @@ export function InspectorPanel(el, ctx) {
           return h('button', { type: 'button', role: 'radio', class: on ? 'on' : '', 'aria-checked': String(on), onclick: () => !on && store.apply(ops.updateConnector(c.id, { polarity: id || null })) }, label);
         })), c.polarity === '-' ? 'More here means less there. Loops use this sign.' : c.polarity === '+' ? 'More here means more there. Loops use this sign.' : 'For loops: does more here mean more there (+), or less (−)?'),
       field('Layer', select(layerOpts(), c.layerId ?? store.map.layers[0]?.id, (v) => store.apply(ops.updateConnector(c.id, { layerId: v })))),
+      c.from?.actorId && c.to?.actorId && whatIfPart({ connectorIds: [c.id] }, 'What if this link broke?'),
       more(),
     ];
+  }
+
+  /*
+   * What if… (alpha 0.9, stage 4): a preview of what the network loses if
+   * this actor left or this link broke. The board marks it; nothing is deleted.
+   */
+  let asked = null; // the item whose what-if is showing
+  function whatIfPart(drop, label) {
+    const id = drop.actorIds?.[0] ?? drop.connectorIds[0];
+    if (asked !== id) return h('button', { type: 'button', class: 'btn btn-sm btn-ghost ip-whatif-go', onclick: () => { showWhatIf(drop); asked = id; render(); } }, icon('eyeOff', 15), label);
+    const r = whatIf(store.map, drop);
+    const name = (x) => store.map.actors[x]?.label || 'Untitled';
+    const cut = r.cutOff.flat();
+    return h('div', { class: 'ip-whatif', role: 'status' },
+      h('p', { class: 'ip-title' }, label),
+      h('small', { class: 'ip-hint' }, 'A preview on the board. Nothing is deleted.'),
+      h('ul', {},
+        r.share != null && h('li', {}, r.share >= 0.05 ? h('span', {}, 'Sits on ', h('b', {}, `${Math.round(r.share * 100)}%`), ' of the shortest ways between others: a broker.') : 'Few others go through them to reach each other.'),
+        h('li', {}, cut.length ? h('span', {}, h('b', {}, `${cut.length} cut off`), `: ${cut.slice(0, 6).map(name).join(', ')}${cut.length > 6 ? '…' : ''}`) : 'No one would be cut off from the rest.'),
+        r.pairsLost > 0 && h('li', {}, `${r.pairsLost} pairs could no longer reach each other.`),
+        drop.actorIds && h('li', {}, `${r.linksLost.length} links would go with them.`),
+        r.carriers.length > 0 && h('li', {}, 'More would go through ', r.carriers.map((x) => name(x.id)).join(', '), '.')),
+      h('button', { type: 'button', class: 'btn btn-xs btn-ghost', onclick: () => stopBoardNote() }, 'Stop the preview'));
+  }
+  function showWhatIf(drop) {
+    const r = whatIf(store.map, drop);
+    const marks = {};
+    for (const x of [...(drop.actorIds ?? []), ...(drop.connectorIds ?? []), ...r.linksLost]) marks[x] = 'gone';
+    for (const x of r.cutOff.flat()) marks[x] = 'cut';
+    for (const x of r.carriers) marks[x.id] = 'carry';
+    mapView.mark(marks);
+    boardNote({ text: 'What if: a preview, nothing is deleted', key: [['gone', 'Gone'], ['cut', 'Cut off'], ['carry', 'Carries more']], onStop: () => { asked = null; mapView.mark(null); render(); } });
   }
 
   function group(g) {
@@ -123,7 +159,7 @@ export function InspectorPanel(el, ctx) {
     el.replaceChildren(...parts.flat(Infinity).filter(Boolean));
   }
 
-  mapView.addEventListener('selection', render);
+  mapView.addEventListener('selection', () => { if (asked && !mapView.selection.has(asked)) stopBoardNote(); render(); });
   store.addEventListener('change', render);
   el.addEventListener('focusout', () => setTimeout(render));
   render();
