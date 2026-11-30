@@ -67,6 +67,7 @@ export const MODULES = {
   spectrum: { label: 'Spectrum', short: 'Spect.', cat: 'Displays', look: 'analog', hp: 12, ins: ['in'], outs: ['thru'], params: { field: 'degree' }, blurb: 'A bar spectrum of one number across the rows, so you can see the spread at a glance.' },
   venn: { label: 'Venn', cat: 'Displays', look: 'analog', hp: 12, ins: ['a', 'b', 'c'], outs: ['all'], params: {}, blurb: 'Three circles and the counts in every overlap. Out: what is in all the circles you patched.' },
   visualiser: { label: 'AI visualiser', cat: 'Engines', look: 'digital', hp: 42, ins: ['in'], outs: ['out'], params: { q: DEFAULT_QUESTION, weights: { ...DEFAULT_WEIGHTS }, mode: 'ask', pick: 0 }, blurb: 'A tiny, see-through inference engine: ask it a question, or feed it the rack’s statements from a Say module, and watch, step by step, how a system turns words into an answer, and where it can go wrong.' },
+  weave: { label: 'Weave', cat: 'Engines', look: 'digital', hp: 12, ins: ['in'], outs: ['out'], params: { weave: null, answer: '', at: '', basis: '' }, blurb: 'A weave from AI › Weaves, signed off by an AI lead: the findings that come in become its prompt and run through its blocks to Claude, through Dashi’s proxy. The answer comes back out as findings, each marked as made with AI. The module keeps a copy of the signed version.' },
   claude: { label: 'Claude engine', cat: 'Engines', look: 'digital', hp: 12, ins: ['in'], outs: ['out'], params: { q: CLAUDE_QUESTION, answer: '', at: '', basis: '' }, blurb: 'Findings in, a question to Claude through Dashi’s proxy (checked, recorded, held for review when it needs it), and its answer back out as findings, each marked as made with AI. Patch a Verifier after it to check the answer against your facts.' },
   // Neuro-symbolic tools (d, 2026-11-27): Claude tools, mocked until the AI plugin's Claude proxy (alpha 0.7).
   translator: { label: 'Translator', short: 'Transl.', cat: 'Neuro-symbolic', look: 'digital', hp: 14, neuro: true, ins: [], outs: ['out'], params: { q: 'Which of our partners are barely connected but sit between groups?' }, blurb: 'Plain words in, a patch out: Claude proposes the modules for your question, and the rack runs them on your facts. Unfold puts them in the rack.' },
@@ -369,6 +370,15 @@ export function runPatch(patch, ctx) {
       traces[id] = { tool: 'claude', prompt, items: itemsOf(ins.in).length, answered: !!p.answer, stale, at: p.at ?? '' };
       out.out = { kind: 'findings', findings: lines.map((text, i) => ({ id: `${id}:${i}`, score: 0.5, text, items: [], rows: [], ai: true,
         trail: [{ kind: 'cite', ok: !stale, text: `made with AI through Dashi’s proxy${p.at ? ` on ${String(p.at).slice(0, 10)}` : ''}${stale ? '; the input has changed since, so ask again' : ''}. Check it against your facts.` }] })) };
+    } else if (m.type === 'weave') {
+      // A weave (final AI stage 7): the findings in are its words; a person runs it from the face, and the answer flows on.
+      const words = itemsOf(ins.in).map((t, i) => `${i + 1}. ${t}`).join('\n');
+      const basis = hashOf(`${p.weave?.hash ?? ''}|${words}`);
+      const lines = String(p.answer ?? '').split(/\n+/).map((x) => x.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim()).filter(Boolean).slice(0, 12);
+      const stale = !!p.answer && p.basis !== basis;
+      traces[id] = { tool: 'weave', words, basis, name: p.weave?.name ?? '', items: itemsOf(ins.in).length, answered: !!p.answer, stale, at: p.at ?? '' };
+      out.out = { kind: 'findings', findings: lines.map((text, i) => ({ id: `${id}:${i}`, score: 0.5, text, items: [], rows: [], ai: true,
+        trail: [{ kind: 'cite', ok: !stale, text: `made with AI through the weave “${p.weave?.name ?? ''}” and Dashi’s proxy${p.at ? ` on ${String(p.at).slice(0, 10)}` : ''}${stale ? '; the input has changed since, so run it again' : ''}. Check it against your facts.` }] })) };
     } else if (m.type === 'slot') out.out = empty(); // room for another engine later
     signals[id] = out;
   }

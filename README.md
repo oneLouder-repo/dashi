@@ -39,7 +39,7 @@ Two example organisations come built in (switch from the menu at the top left). 
 ### Plugins released in alpha.5
 
 - **Plain Words** (on by default): reading grade, long sentences, hard words and plainer swaps, worked out in the browser.
-- **AI Policy Studio**, **AI Use Register**, **Prompt Commons** and **Critical Media** are off until an org switches them on (Organisation → Plugins). Critical Media offers original media-literacy lessons, inspired by NALA's *Facts Matter* and Be Media Smart, and can suggest a lesson beside articles and charts on the org's public sites. It is on for the example STEM org.
+- **AI Policy Studio**, **AI Use Register**, **Prompt Commons** and **Critique** (was Critical Media) are off until an org switches them on (Organisation → Plugins). Critique offers original media-literacy lessons, inspired by NALA's *Facts Matter* and Be Media Smart, and can suggest a lesson beside articles and charts on the org's public sites. It is on for the example STEM org.
 
 ### Podcasts and public sites, quickly
 

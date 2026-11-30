@@ -211,7 +211,7 @@ function PromptCommons(ctx) {
     })));
 }
 
-/* ------------------------------------------------------------------ Critical Media */
+/* ------------------------------------------------------------------ Critique */
 const cm = { tab: 'lessons', open: null };
 function CriticalMedia(ctx) {
   const doc = migrateCritical(ctx.doc('plugin/critical-media'));

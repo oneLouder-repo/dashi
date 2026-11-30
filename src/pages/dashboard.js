@@ -8,11 +8,12 @@ import { statusById } from '../platform/strategy.js';
 import { addDays, short, today } from '../strategy/dates.js';
 import { libraryTags } from '../platform/library.js';
 import { MiniMap } from '../ui/MiniMap.js';
-import { SideNav, swapSide } from '../ui/SideNav.js';
+import { SideNav } from '../ui/SideNav.js';
 import { PluginHeader } from '../ui/PluginHeader.js';
 import { CommandBox } from '../ui/CommandBox.js';
 import { orgIndex, helpIndex } from '../ui/SearchBox.js';
 import { aiOn } from '../ai/askUi.js';
+import { loadDoc } from '../platform/storage.js';
 
 /**
  * The organisation's home: what needs you, what's moving, where the
@@ -43,6 +44,7 @@ const ago = (iso) => {
 const hour = new Date().getHours();
 const hello = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
 
+/** @param {string} title @param {string} glyph @param {{ more?: { href: string, label: string }, cls?: string, toneId?: string }} [opts] @param {...any} body */
 function Card(title, glyph, { more, cls = '', toneId } = {}, ...body) {
   return h('section', { class: `card home-card ${cls}`, style: toneId ? `--tone:${tone(toneId)}` : '' },
     h('div', { class: 'home-card-head' }, h('h2', {}, icon(glyph, 18), title), more && h('a', { href: more.href }, more.label)),
@@ -199,54 +201,53 @@ async function askContext() {
 }
 const graph = has('rhizome');
 const { GRAPH_INTENTS, LAB_INTENTS, GRAPH_EXAMPLES } = graph ? await import('../rhizome/ask.js') : { GRAPH_INTENTS: [], LAB_INTENTS: [], GRAPH_EXAMPLES: [] };
-// Lab commands (">") first, then the network questions, then the plain ones.
-const ask = CommandBox({ ctx: askContext, empty: () => MyWork(), orgId: org.id, extra: [...LAB_INTENTS, ...GRAPH_INTENTS], examples: GRAPH_EXAMPLES });
+// Helper packs: weaves an AI lead signed off and switched on for the command box ("Plain words: our report…").
+const WEAVE_INTENTS = aiOn(org) ? (await import('../ai/weaveGate.js')).weaveIntents(() => loadDoc('ai')?.weaves ?? {}, (text, w) => {
+  const u = new URL(linkTo('ai', '#pipes'), location.href);
+  u.searchParams.set('weave', w.id); u.searchParams.set('q', text);
+  return u.href;
+}) : [];
+// Lab commands (">") first, then helper packs, then the network questions, then the plain ones.
+const ask = CommandBox({ ctx: askContext, empty: () => MyWork(), orgId: org.id, extra: [...LAB_INTENTS, ...WEAVE_INTENTS, ...GRAPH_INTENTS], examples: GRAPH_EXAMPLES });
 
 /*
- * The NS AI Lab (testing and dev): a Home tab, for people who can ask Claude
- * here, with the NS AI tools, the ontology bench and Pipes. It loads the
- * first time someone opens it. What's typed in the command box comes along.
+ * The NS AI Lab moved into the AI plugin as weaveAI (d, 2026-11-30): one AI
+ * tool, with weaveAI for making and temperAI for looking after AI use. Old
+ * links to Home's #lab land on Pipes; the card below carries what was typed.
  */
 const labOn = aiOn(org);
-const labView = h('div', { class: 'page home-lab', hidden: true });
-let lab = null;
-async function showLab() {
-  if (!lab) {
-    const { NsLab } = await import('../ai/sandbox.js');
-    lab = NsLab({ ctx: askContext, profile: org.aiProfile ?? '', orgId: org.id, onSide: (sections) => setSide(sections) });
-    labView.append(lab.el);
-    lab.show();
-  }
-  const typed = /** @type {HTMLInputElement | null} */ (ask.querySelector('.cb-input'))?.value.trim();
-  if (typed) lab.setQuestion(typed);
-  setSide(lab.side());
-}
+if (labOn && location.hash.startsWith('#lab')) location.replace(linkTo('ai', '#pipes'));
 
-/* The side nav: Home's own, or (in the Lab's Pipes) the editor's tools, scenarios and Inspector, like the mapper's panel. */
-let side = null;
-let sideIsLab = false;
-function setSide(sections) {
-  if (!sections && !sideIsLab) return;
-  const next = sections
-    ? SideNav({ label: 'NS AI Lab', sections: [{ title: 'Home', items: [{ label: 'Overview', sub: 'Back to your organisation today', icon: 'home', href: '#overview' }] }, ...sections] })
-    : HomeNav();
-  side = swapSide(side, next);
-  sideIsLab = !!sections;
+/* A small card for weaveAI: what people can make with AI here, one click away. */
+function Weave() {
+  if (!labOn) return null;
+  const go = (hash) => () => {
+    const typed = /** @type {HTMLInputElement | null} */ (ask.querySelector('.cb-input'))?.value.trim();
+    const url = new URL(linkTo('ai', hash), location.href);
+    if (typed) url.searchParams.set('q', typed);
+    location.href = url.href;
+  };
+  const row = (glyph, label, sub, hash) => h('li', {}, h('button', { type: 'button', class: 'home-weave-row', onclick: go(hash) }, icon(glyph, 14), h('span', {}, h('strong', {}, label), h('small', {}, sub))));
+  return Card('weaveAI', 'flow', { more: { href: linkTo('ai', '#pipes'), label: 'AI →' }, toneId: 'ai' },
+    h('ul', { class: 'home-weave' },
+      row('flow', 'Pipes', 'Shape a prompt, block by block', '#pipes'),
+      row('spark', 'Muse', 'Create with limits, boxes and roles', '#muse'),
+      row('sparkle', 'NS tools', 'Ground a question in your facts', '#ns'),
+      row('books', 'Ontology bench', 'Plug in a vocabulary and a guard', '#bench')));
 }
 
 const app = document.querySelector('#app');
 app.classList.add('frame', 'home-app');
-side = HomeNav();
+const side = HomeNav();
 app.replaceChildren(
   side,
   h('section', { class: 'palette-main home-col' },
-    PluginHeader('home', { title: org.name, tabs: labOn ? [{ id: 'overview', label: 'Overview', href: '#overview' }, { id: 'lab', label: 'NS AI Lab', href: '#lab' }] : undefined, current: 'overview' }),
-    labView,
+    PluginHeader('home', { title: org.name }),
     h('div', { class: 'page home' },
       ask,
       h('div', { class: 'home-grid' },
         h('div', { class: 'home-main' }, Moving(), Strategy()),
-        h('div', { class: 'home-side' }, Ecosystem(), Team(), Reading(), Sites())),
+        h('div', { class: 'home-side' }, Ecosystem(), Weave(), Team(), Reading(), Sites())),
       h('h2', { class: 'home-plugins-title', id: 'plugins' }, 'Your plugins'),
       h('div', { class: 'home-plugins' },
         // Sub-plugins show inside their parent's tile (0.2: Data Workbench in the Portal, Library in Assets, Studio in Strategy).
@@ -260,20 +261,3 @@ app.replaceChildren(
         })),
       h('p', { class: 'note' }, 'Dashi is in alpha. Something odd, or an idea? Use Feedback at the bottom right of any page.'))),
 );
-
-/* Overview or the Lab, by the address, so the Lab survives a reload and can be linked. */
-const overview = /** @type {HTMLElement} */ (app.querySelector('.page.home'));
-function route() {
-  const onLab = labOn && location.hash.startsWith('#lab');
-  overview.hidden = onLab;
-  labView.hidden = !onLab;
-  for (const a of app.querySelectorAll('.plugin-tabs a')) {
-    const on = a.getAttribute('href') === (onLab ? '#lab' : '#overview');
-    a.classList.toggle('on', on);
-    if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
-  }
-  app.classList.toggle('home-on-lab', onLab);
-  if (onLab) showLab(); else setSide(null);
-}
-addEventListener('hashchange', route);
-route();

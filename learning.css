@@ -811,3 +811,20 @@ body.ln-focus #app.frame > .side-nav { display: none; }
 .cw-badge-action { display: flex; gap: 8px; }
 .cw-badge > .btn { justify-self: start; }
 .cw-badge-action { align-items: center; }
+
+/* Weave blocks (final AI stage 7): Claude is open to the wild, so it says so plainly. */
+.tc-weave-warn { background: #fff6e6; border: 1px solid #ecc27a; border-radius: 4px; padding: 10px 12px; }
+.tc-weave-warn h4 { color: #7a4f00; }
+.tc-weave-warn p, .tc-weave-warn ul { margin: 4px 0; font-size: 13px; }
+.tc-weave-warn ul { padding-left: 18px; }
+.tc-weave-ack { align-items: flex-start; gap: 8px; }
+.tc-weave-notice { margin: 4px 0; padding: 6px 8px; font-size: 12.5px; background: #f4f3ef; border-radius: 3px; }
+.tc-weave-gate.ok h4 { color: #155e4d; }
+.tc-weave-gate.wait h4 { color: #a8321e; }
+.tc-weave-gate ul { margin: 4px 0; padding-left: 18px; font-size: 13px; }
+.ln-ai-notice { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; background: #eef4fb; border-left: 3px solid #2a78d6; border-radius: 3px; font-size: 13.5px; }
+.ln-ai-notice p { margin: 0 0 4px; }
+.ln-ai-answer { padding: 10px 12px; border: 1px solid #d9d6ce; border-radius: 4px; }
+.ln-ai-made { display: flex; align-items: center; gap: 4px; color: #6b6b6b; margin-bottom: 6px; }
+.ln-ai-flags { margin: 8px 0 0; padding-left: 18px; font-size: 12.5px; color: #7a4f00; }
+.ln-ai-notice > svg { flex: none; width: 16px; height: 16px; margin-top: 2px; color: #2a78d6; }
