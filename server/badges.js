@@ -14,9 +14,11 @@
  *   POST /api/badges/claim                 { cartridgeId }  issue my badge for a finished course (once)
  *   POST /api/badges/<id>/revoke           { reason }  the org's teachers take a badge back
  */
-import { createHash, createPrivateKey, createPublicKey, generateKeyPairSync, randomBytes, sign, verify } from 'node:crypto';
+import { createHash, randomBytes, sign, verify } from 'node:crypto';
 import { HttpError, json, readJson } from './http.js';
-import { credentialFor, jwtClaims, decodeJwt, earnedOf, issuerProfile } from '../src/learning/badges.js';
+import { platformKey } from './platformKey.js';
+import { credentialFor, jwtClaims, decodeJwt, earnedOf, issuerProfile, badgeName } from '../src/learning/badges.js';
+import { openCourseOf } from '../src/learning/lyceum.js';
 
 export const BADGES_SCHEMA = [
   `CREATE TABLE badges (
@@ -62,33 +64,21 @@ export function verifyJwt(jwt, publicKey) {
  *   envKey?: string }} deps
  */
 export function badgeRoutes({ q, now, newId, readDoc, orgById, origin, sealer, mayRevoke, audit, envKey = process.env.BADGE_SIGNING_KEY }) {
-  let cached = null;
-  /** The platform key: the Fly secret, else the saved one, else a new one saved now. */
-  function key() {
-    if (cached) return cached;
-    let pem = envKey || null;
-    if (!pem) {
-      const row = q("SELECT sealed FROM platform_secrets WHERE name = 'badge_signing_key'").get();
-      // A saved key that won't open (SOCIAL_SECRET_KEY changed) is never replaced: every badge already
-      // issued would stop checking out. Put the old SOCIAL_SECRET_KEY back, or set BADGE_SIGNING_KEY.
-      if (row) {
-        try { pem = sealer.open(row.sealed).v ?? null; } catch { pem = null; }
-        if (!pem) throw new HttpError(503, 'The badge signing key can’t be opened. Badges can’t be signed or checked until it can.');
-      }
-    }
-    if (!pem) {
-      pem = generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
-      q("INSERT INTO platform_secrets (name, sealed, hint, set_at, set_by) VALUES ('badge_signing_key', ?, ?, ?, 'platform')")
-        .run(sealer.seal({ v: pem }), null, now());
-    }
-    const privateKey = createPrivateKey(pem);
-    const publicKey = createPublicKey(privateKey);
-    const jwk = /** @type {any} */ (publicKey.export({ format: 'jwk' }));
-    const thumb = createHash('sha256').update(JSON.stringify({ e: jwk.e, kty: jwk.kty, n: jwk.n })).digest('base64url');
-    cached = { privateKey, publicKey, jwk: { ...jwk, kid: thumb, use: 'sig', alg: 'RS256' }, thumb };
-    return cached;
-  }
+  /** The platform key: the Fly secret, else the saved one, else a new one saved now (server/platformKey.js). */
+  const key = platformKey({ q, now, sealer, name: 'badge_signing_key', envKey, what: 'badge signing' });
   const kidUrl = () => `${origin()}/api/badges/key`;
+
+  /** Sign and keep one badge. `course` is a cartridge, or an open course (openCourseOf). → the badge id */
+  function issue({ orgId, orgName, staffId = '', user, course, cartridgeId, lyceumId = null }) {
+    const id = newId('bdg');
+    const salt = randomBytes(8).toString('hex');
+    const recipientHash = `sha256$${createHash('sha256').update(String(user.email ?? '').trim().toLowerCase() + salt).digest('hex')}`;
+    const credential = credentialFor({ id, c: course, org: orgName, origin: origin(), issuer: 'Dashi', recipientHash, salt, issuedOn: now() });
+    const jwt = signJwt(jwtClaims(credential), key().privateKey, kidUrl());
+    q('INSERT INTO badges (id, org_id, staff_id, user_id, cartridge_id, name, jwt, issued_at, lyceum_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(id, orgId, staffId, user.id, cartridgeId, credential.name, jwt, credential.validFrom, lyceumId);
+    return id;
+  }
 
   const view = (r, { withJwt = true } = {}) => {
     const { ok, payload, why } = verifyJwt(r.jwt, key().publicKey);
@@ -135,15 +125,8 @@ export function badgeRoutes({ q, now, newId, readDoc, orgById, origin, sealer, m
       if (!earnedOf(c, e)) throw new HttpError(400, 'Finish every required part of the course first');
       const had = q('SELECT * FROM badges WHERE org_id = ? AND staff_id = ? AND cartridge_id = ? AND revoked_at IS NULL').get(a.org.id, a.staffId, cid);
       if (had) return json(res, 200, view(had));
-      const id = newId('bdg');
-      const salt = randomBytes(8).toString('hex');
-      const recipientHash = `sha256$${createHash('sha256').update(String(a.user.email ?? '').trim().toLowerCase() + salt).digest('hex')}`;
-      const org = orgById(a.org.id);
-      const credential = credentialFor({ id, c, org: org?.name ?? a.org.name, origin: origin(), issuer: 'Dashi', recipientHash, salt, issuedOn: now() });
-      const jwt = signJwt(jwtClaims(credential), key().privateKey, kidUrl());
-      q('INSERT INTO badges (id, org_id, staff_id, user_id, cartridge_id, name, jwt, issued_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-        .run(id, a.org.id, a.staffId, a.user.id, cid, credential.name, jwt, credential.validFrom);
-      audit(a, 'badge.issue', credential.name, { badge: id, cartridge: cid }, req);
+      const id = issue({ orgId: a.org.id, orgName: orgById(a.org.id)?.name ?? a.org.name, staffId: a.staffId, user: a.user, course: c, cartridgeId: cid });
+      audit(a, 'badge.issue', badgeName(c), { badge: id, cartridge: cid }, req);
       return json(res, 200, view(q('SELECT * FROM badges WHERE id = ?').get(id)));
     }
     if ((m = path.match(/^\/api\/badges\/(bdg_[\w-]+)\/revoke$/)) && method === 'POST') {
@@ -157,5 +140,18 @@ export function badgeRoutes({ q, now, newId, readDoc, orgById, origin, sealer, m
     }
     return false;
   }
-  return { handle, key };
+  /**
+   * An open badge from the Lyceum (alpha 0.8, stage 6), once per person and shelf cart. The org that
+   * shared the course is named as its creator; the platform signs. → the badge, as /api/badges/<id> shows it
+   */
+  function issueOpen({ cart, user }) {
+    const had = q('SELECT * FROM badges WHERE user_id = ? AND lyceum_id = ? AND revoked_at IS NULL').get(user.id, cart.id);
+    if (had) return view(had);
+    const id = issue({ orgId: cart.orgId, orgName: cart.org?.name ?? null, user, course: openCourseOf(cart), cartridgeId: cart.id, lyceumId: cart.id });
+    return view(q('SELECT * FROM badges WHERE id = ?').get(id));
+  }
+  /** My open badges, and the one for a given shelf cart. */
+  const openOf = (userId) => q('SELECT * FROM badges WHERE user_id = ? AND lyceum_id IS NOT NULL ORDER BY issued_at DESC').all(userId).map((r) => view(r, { withJwt: false }));
+  const openFor = (userId, cartId) => { const r = q('SELECT * FROM badges WHERE user_id = ? AND lyceum_id = ? AND revoked_at IS NULL').get(userId, cartId); return r ? view(r, { withJwt: false }) : null; };
+  return { handle, key, issueOpen, openOf, openFor };
 }

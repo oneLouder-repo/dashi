@@ -23,10 +23,10 @@ import { importPodBeam } from './podBeam.js';
 import { seedTrialShows } from './trialShows.js';
 import { fileURLToPath } from 'node:url';
 
-/** @param {{ port?: number, quiet?: boolean, resolver?: any, stripeFetch?: typeof fetch }} [opts] */
-export async function start({ port = config.port, quiet = false, resolver, stripeFetch, xapiFetch } = {}) {
+/** @param {{ port?: number, quiet?: boolean, resolver?: any, stripeFetch?: typeof fetch, xapiFetch?: typeof fetch, ltiFetch?: typeof fetch }} [opts] */
+export async function start({ port = config.port, quiet = false, resolver, stripeFetch, xapiFetch, ltiFetch } = {}) {
   const db = openDb(config.dataDir);
-  const app = createApp(db, { resolver, ...(stripeFetch && { stripeFetch }), ...(xapiFetch && { xapiFetch }) });
+  const app = createApp(db, { resolver, ...(stripeFetch && { stripeFetch }), ...(xapiFetch && { xapiFetch }), ...(ltiFetch && { ltiFetch }) });
   const log = quiet ? () => {} : (...a) => console.log(...a);
 
   // The platform admin: you.
@@ -143,7 +143,7 @@ async function seedClientPlatform(db, app) {
     const id = lyceumId(ex.key);
     if (q('SELECT 1 FROM lyceum_carts WHERE id = ?').get(id) || !q('SELECT 1 FROM orgs WHERE id = ?').get(ex.orgId)) continue;
     const cartridge = ex.from ? { ...ex.cartridge, adaptedFrom: { lyceumId: lyceumId(ex.from) } } : ex.cartridge;
-    shareCart(q, () => id, () => new Date().toISOString(), { orgId: ex.orgId, cartridge, licence: ex.licence, subjects: ex.subjects, level: ex.level, next: ex.next.map(lyceumId) });
+    shareCart(q, () => id, () => new Date().toISOString(), { orgId: ex.orgId, cartridge, licence: ex.licence, subjects: ex.subjects, level: ex.level, next: ex.next.map(lyceumId), badge: !!ex.badge });
     carts++;
   }
   if (carts) added.push(`${carts} example carts in the Lyceum`);

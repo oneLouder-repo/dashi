@@ -28,6 +28,9 @@ import { Timeline, ZOOMS, HEAD_WIDTH } from './Timeline.js';
 import { WHEEL } from '../ui/wheel.js';
 import { Markdown } from '../ui/markdown.js';
 import { MOVE_ON } from '../learning/xapi.js';
+import { toCommonCartridge, fromCommonCartridge } from '../learning/commonCartridge.js';
+import { zipBytes } from '../core/zip.js';
+import { unzip } from '../core/unzip.js';
 
 /**
  * Teach (eLearning stage 1, experimental): the cartridge editor. A DAW
@@ -149,11 +152,7 @@ const tabs = (current) => PluginHeader('teach', {
 function Home() {
   setCrumbs([]);
   const list = cartridges();
-  const input = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: async () => {
-    const f = input.files?.[0];
-    if (!f) return;
-    try { const c = importCartridge(await f.text()); setCartridge(c, `Imported “${c.title}”`); location.hash = `#c/${c.id}`; } catch (e) { toast(e.message, 'error'); }
-  } });
+  const input = importInput();
   return h('div', { class: 'lx-wrap' }, tabs('home'),
     h('div', { class: 'tc-toolbar' },
       h('p', { class: 'lx-note' }, 'A cartridge is one course, workshop or module: tracks of blocks on a timeline of course days. Open one to edit it, or start a new one.'),
@@ -161,6 +160,35 @@ function Home() {
       canEdit && h('button', { type: 'button', class: 'btn btn-sm', onclick: () => input.click() }, icon('upload', 14), 'Import'), input,
       canEdit && h('a', { class: 'btn btn-sm btn-primary', href: '#new' }, icon('plus', 14), 'New cartridge')),
     list.length ? h('div', { class: 'tc-cards' }, list.map(Card)) : h('p', { class: 'lx-note' }, 'No cartridges yet.'));
+}
+
+/**
+ * Import: a Dashi .cartridge.json, or a Common Cartridge (.imscc, or a .zip of one) from Moodle,
+ * Canvas, Brightspace or Blackboard (alpha 0.8, stage 4). It comes in as a draft.
+ */
+function importInput() {
+  const input = h('input', { type: 'file', accept: '.json,application/json,.imscc,.zip,application/zip', hidden: true, onchange: async () => {
+    const f = input.files?.[0];
+    input.value = '';
+    if (!f) return;
+    try {
+      if (/\.(imscc|zip)$/i.test(f.name)) {
+        if (f.size > 200 * 1048576) throw new Error('That package is over 200 MB: too big to open here.');
+        const { cartridge: c, report } = fromCommonCartridge(await unzip(new Uint8Array(await f.arrayBuffer())));
+        setCartridge(c, report.dashi ? `Imported “${c.title}”` : `Imported “${c.title}”: ${n(report.blocks, 'block')}${report.skipped.length ? `, ${report.skipped.length} left out` : ''}`);
+        if (report.skipped.length) toast(`Left out: ${report.skipped.slice(0, 4).join('; ')}${report.skipped.length > 4 ? '…' : ''}`);
+        location.hash = `#c/${c.id}`;
+      } else { const c = importCartridge(await f.text()); setCartridge(c, `Imported “${c.title}”`); location.hash = `#c/${c.id}`; }
+    } catch (e) { toast(e.message, 'error'); }
+  } });
+  return input;
+}
+const fileSlug = (c) => c.title.replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'course';
+async function exportImscc(c) {
+  const bytes = await zipBytes(toCommonCartridge(c));
+  const a = h('a', { href: URL.createObjectURL(new Blob([bytes], { type: 'application/zip' })), download: `${fileSlug(c)}.imscc` });
+  a.click();
+  URL.revokeObjectURL(a.href);
 }
 
 /** A cartridge card: a little picture of its timeline, so each looks like itself. */
@@ -290,7 +318,7 @@ const TRAY_TOOLS = [
   { id: 'access', label: 'Accessibility pass', icon: 'eye', blurb: 'Walk through every block missing captions, alt text or a reading version.' },
   { id: 'quizgen', label: 'Draft a quiz from a lesson', icon: 'sparkle', blurb: 'With the AI plugin: questions drafted from a lesson’s words, for you to edit.' },
   { id: 'cohort', label: 'Clone for a new cohort', icon: 'copy', blurb: 'The same cartridge, a new start date, a fresh run in Convene.' },
-  { id: 'import', label: 'Import a Common Cartridge', icon: 'upload', blurb: 'Bring in a course from Moodle, Canvas or Brightspace.' },
+  { id: 'import', label: 'Import a Common Cartridge', icon: 'upload', blurb: 'Bring in a course from Moodle, Canvas or Brightspace.', ready: true },
   { id: 'align', label: 'Map to competencies', icon: 'target', blurb: 'See which blocks build which skill, and where the gaps are.' },
 ];
 
@@ -345,9 +373,9 @@ function Palette(c) {
       }));
   } else if (paletteTab === 'tools') {
     body = h('div', { class: 'tc-pal-body' },
-      h('p', { class: 'tc-pal-tip' }, 'Coming tools, shown so you can see where Teach is going.'),
-      h('ul', { class: 'tc-pal-tools' }, TRAY_TOOLS.map((t) => h('li', {}, h('button', { type: 'button', onclick: () => toast(`${t.label} is coming: ${t.blurb}`) },
-        icon(t.icon, 14), h('span', {}, h('b', {}, t.label), h('small', {}, t.blurb)), h('span', { class: 'tc-soon' }, 'Soon'))))));
+      h('p', { class: 'tc-pal-tip' }, 'Tools for the whole course. Those marked Soon show where Teach is going.'),
+      h('ul', { class: 'tc-pal-tools' }, TRAY_TOOLS.map((t) => h('li', {}, h('button', { type: 'button', onclick: () => { if (t.id === 'import') { const inp = importInput(); document.body.append(inp); inp.click(); setTimeout(() => inp.remove(), 60_000); } else toast(`${t.label} is coming: ${t.blurb}`); } },
+        icon(t.icon, 14), h('span', {}, h('b', {}, t.label), h('small', {}, t.blurb)), t.ready ? h('span', { class: 'tc-soon' }, 'Ready') : h('span', { class: 'tc-soon' }, 'Soon'))))));
   } else {
     body = h('div', { class: 'tc-pal-body' },
       h('p', { class: 'tc-pal-tip' }, 'Drag onto a track, or click to add.'),
@@ -445,7 +473,7 @@ function RecordsPage() {
   setCrumbs([]);
   const wrap = (...kids) => h('div', { class: 'lx-wrap' }, tabs('records'),
     h('p', { class: 'lx-note' }, 'A Learning Record Store (LRS) keeps learning records from many systems in one place, as xAPI statements. Link yours and Dashi sends a statement each time someone joins a course, finishes a block or answers a quiz. People are named by a staff number, never their name or email.'),
-    ...kids);
+    ...kids, isHosted() && LtiPanel());
   if (!isHosted()) return wrap(h('p', { class: 'lx-note' }, icon('alert', 13), ' Linking an LRS works on a hosted Dashi.'));
   if (lrsState === null) {
     lrsState = { loading: true };
@@ -486,6 +514,71 @@ function RecordsPage() {
         h('div', {}, h('dt', {}, 'Waiting'), h('dd', {}, String(l.waiting))),
         h('div', {}, h('dt', {}, 'Gave up on'), h('dd', {}, String(l.failed)))),
       h('p', { class: 'lx-note' }, l.lastError ? `Last try: ${l.lastError}` : l.lastOkAt ? `Last sent ${l.lastOkAt.slice(0, 16).replace('T', ' ')} UTC.` : 'Nothing sent yet. Statements go within a minute of each save.')));
+}
+
+/**
+ * LTI 1.3 (alpha 0.8, stage 5): Dashi as a tool inside the org's own LMS. Teach writers copy Dashi's
+ * addresses into the LMS, then register the LMS here with what it shows back. Organization plan and up.
+ */
+let ltiState = null;
+const LTI_FIELDS = [
+  ['name', 'Name', 'Your own name for it, such as “Our Moodle”.', 'text'],
+  ['issuer', 'Platform id (issuer)', 'Moodle shows it as “Platform ID”; Canvas uses https://canvas.instructure.com.', 'url'],
+  ['clientId', 'Client id', 'The LMS makes it when you add Dashi as a tool.', 'text'],
+  ['deploymentIds', 'Deployment id(s)', 'Leave it empty to accept any deployment of this client. Separate several with commas.', 'text'],
+  ['authUrl', 'Authentication request address', 'Moodle: …/mod/lti/auth.php', 'url'],
+  ['tokenUrl', 'Access token address', 'Needed to send grades back. Moodle: …/mod/lti/token.php', 'url'],
+  ['jwksUrl', 'Public keyset address', 'Moodle: …/mod/lti/certs.php', 'url'],
+  ['siteUrl', 'LMS web address', 'Where people open the LMS, if it isn’t the platform id’s address (Canvas: your school’s address). It may show Dashi in a frame.', 'url'],
+];
+function openLtiPlatform(p = null) {
+  const inputs = Object.fromEntries(LTI_FIELDS.map(([k, , , type]) => [k, h('input', { class: 'input input-sm', type, name: `lti-${k}`, autocomplete: 'off',
+    value: k === 'deploymentIds' ? (p?.deploymentIds ?? []).join(', ') : p?.[k] ?? '' })]));
+  const note = h('p', { class: 'lx-note', role: 'status' });
+  const saveIt = async () => {
+    try {
+      const body = Object.fromEntries(Object.entries(inputs).map(([k, el]) => [k, el.value]));
+      const r = await lrsCall('POST', '/api/lti/platforms', { ...body, id: p?.id });
+      ltiState = { setup: r }; drawer?.close(); toast(p ? 'LMS changed' : 'LMS registered'); render();
+    } catch (e) { note.textContent = e.message; }
+  };
+  openDrawer({ title: p ? p.name : 'Register an LMS', sub: 'LTI 1.3', lead: h('span', { class: 'tc-lead', style: 'background:#3d6b8f' }, icon('link', 18)),
+    actions: [h('button', { type: 'button', class: 'btn btn-sm btn-ghost', onclick: () => drawer?.close() }, 'Cancel'), h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: saveIt }, 'Save')] });
+  drawer.setBody(h('div', { class: 'lx-form' }, LTI_FIELDS.map(([k, label, help]) => field(label, inputs[k], help)), note));
+}
+function LtiPanel() {
+  const head = [h('h3', {}, 'Your LMS (LTI 1.3)'),
+    h('p', { class: 'lx-note' }, 'Open Dashi courses inside Moodle, Canvas, Brightspace or Blackboard. Learners see the course in the LMS without a Dashi account, mark parts done, and their score goes to the LMS’s grade column. Dashi knows them only by the LMS’s id for them.')];
+  if (ltiState === null) {
+    ltiState = { loading: true };
+    lrsCall('GET', '/api/lti/setup').then((r) => { ltiState = { setup: r }; }, (e) => { ltiState = { error: e.message }; }).finally(() => { if (location.hash.startsWith('#records')) render(); });
+  }
+  if (ltiState.loading) return h('section', { class: 'lx-panel' }, head, h('p', { class: 'lx-note' }, 'Loading…'));
+  if (ltiState.error) return h('section', { class: 'lx-panel' }, head, h('p', { class: 'lx-note' }, icon('alert', 13), ` ${ltiState.error}`));
+  const { tool, platforms } = ltiState.setup;
+  const note = h('p', { class: 'lx-note', role: 'status' });
+  const copy = async (v) => { try { await navigator.clipboard.writeText(v); toast('Copied'); } catch { toast(v); } };
+  const urls = [['Tool URL (target link)', tool.launchUrl], ['Initiate login URL', tool.loginUrl], ['Redirection URI', tool.launchUrl], ['Public keyset URL', tool.jwksUrl], ['Deep linking (content picker)', tool.deepLinkUrl], ['Domain', tool.domain]];
+  const test = async (p) => { note.textContent = `Asking ${p.name} for its keys…`; try { note.textContent = (await lrsCall('POST', `/api/lti/platforms/${p.id}/test`)).note; } catch (e) { note.textContent = e.message; } };
+  const forget = async (p) => {
+    if (!(await uiConfirm('Courses added from it stop opening until it’s registered again. Learners’ progress is dropped.', { title: `Forget ${p.name}?`, ok: 'Forget it', danger: true }))) return;
+    try { ltiState = { setup: await lrsCall('DELETE', `/api/lti/platforms/${p.id}`) }; render(); } catch (e) { note.textContent = e.message; }
+  };
+  return h('section', { class: 'lx-panel' }, head,
+    h('h4', {}, '1. Add Dashi to your LMS as an LTI 1.3 tool'),
+    h('dl', { class: 'tc-lti-urls' }, urls.map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd', {}, v), h('button', { type: 'button', class: 'btn btn-ghost btn-xs', 'aria-label': `Copy ${k}`, onclick: () => copy(v) }, 'Copy')))),
+    h('p', { class: 'lx-note' }, 'Turn on deep linking (content-item selection) and grade sync (Assignment and Grade Services) if the LMS asks. Dashi doesn’t need names or emails: leave those off.'),
+    h('h4', {}, '2. Register the LMS here'),
+    platforms.length ? h('ul', { class: 'tc-lti-list' }, platforms.map((p) => h('li', {},
+      h('div', {}, h('b', {}, p.name), h('small', {}, `${p.issuer} · client ${p.clientId}`),
+        h('small', {}, p.lastError ? `Last launch failed: ${p.lastError}` : p.lastLaunchAt ? `Last launch ${p.lastLaunchAt.slice(0, 16).replace('T', ' ')} UTC · ${p.learners} learner${p.learners === 1 ? '' : 's'}` : 'No launches yet')),
+      h('div', { class: 'lx-row' },
+        h('button', { type: 'button', class: 'btn btn-sm', onclick: () => test(p) }, 'Test'),
+        canEdit && h('button', { type: 'button', class: 'btn btn-sm', onclick: () => openLtiPlatform(p) }, 'Change'),
+        canEdit && h('button', { type: 'button', class: 'btn btn-sm btn-ghost', onclick: () => forget(p) }, 'Forget'))))) : h('p', { class: 'lx-note' }, 'No LMS registered yet.'),
+    canEdit && h('div', { class: 'lx-row' }, h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: () => openLtiPlatform() }, icon('plus', 14), 'Register an LMS')),
+    note,
+    h('p', { class: 'lx-note' }, 'Then, in the LMS, add an activity with Dashi: its content picker lists your published courses.'));
 }
 
 /** A stream's drawer: name and colour, its blocks, save as a template, unlink. */
@@ -1380,7 +1473,7 @@ function LyceumShare(cid, redraw) {
     return box;
   }
   const shared = lyceumMine.find((x) => x.cartridgeId === cid);
-  const pick = { licence: LICENCES.some((l) => l.id === c.licence) ? c.licence : 'CC BY 4.0', subjects: [...(shared?.subjects ?? [])], level: shared?.level ?? 'intro', next: [...(shared?.next ?? [])] };
+  const pick = { licence: LICENCES.some((l) => l.id === c.licence) ? c.licence : 'CC BY 4.0', subjects: [...(shared?.subjects ?? [])], level: shared?.level ?? 'intro', next: [...(shared?.next ?? [])], badge: shared ? !!shared.badge : true };
   const problems = h('ul', { class: 'small tc-ly-problems' });
   const showProblems = () => { const r = shareCheck(doc.cartridges[cid], pick); problems.replaceChildren(...r.problems.map((p) => h('li', {}, p))); shareBtn.disabled = !canEdit || !r.ok; };
   const subjects = h('div', { class: 'tc-ly-subjects', role: 'group', 'aria-label': 'Subjects (up to four)' }, SUBJECTS.map((sub) => h('label', { class: 'lx-check' },
@@ -1406,6 +1499,8 @@ function LyceumShare(cid, redraw) {
       field('Level', h('select', { class: 'select select-sm', disabled: !canEdit, onchange: (e) => { pick.level = e.target.value; } }, options(LY_LEVELS, pick.level))),
       field('Follows on to (optional)', h('select', { class: 'select select-sm', disabled: !canEdit, onchange: (e) => { pick.next = e.target.value ? [e.target.value] : []; } }, options([{ id: '', label: 'Nothing yet' }, ...others.map((x) => ({ id: x.id, label: `${x.title} (${x.org?.name ?? ''})` }))], pick.next[0] ?? '')), 'A cart on the shelf that’s a good next step.')),
     field('Subjects', subjects),
+    h('label', { class: 'lx-check' }, h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', name: 'ly-badge', disabled: !canEdit, checked: pick.badge, onchange: (e) => { pick.badge = e.target.checked; } }),
+      `Anyone signed in to Dashi can earn its badge (“${c.credential?.name || c.title}”) from the courseware page`),
     problems,
     h('div', { class: 'lx-row' }, shareBtn,
       shared?.status === 'open' && canEdit && h('button', { type: 'button', class: 'btn btn-sm btn-ghost', onclick: async () => {
@@ -1458,9 +1553,10 @@ function openSettings(cid) {
           canEdit && h('button', { type: 'button', class: 'btn btn-ghost btn-xs btn-square', 'aria-label': `Edit ${t.name}`, onclick: () => openTrack(cid, t.id) }, icon('pencil', 13))))),
         canEdit && h('div', { class: 'lx-row' }, TRACK_KINDS.map((k) => h('button', { type: 'button', class: 'btn btn-xs', onclick: () => { setCartridge(addTrack(doc.cartridges[cid], k.id), `${k.label} track added`); render(); drawer.setBody(draw()); } }, icon('plus', 12), k.label)))),
       LyceumShare(cid, () => drawer?.setBody(draw())),
-      field('Credential (coming in a later stage)', text(c.credential?.name, (v) => set({ credential: { ...c.credential, name: v } }), { placeholder: 'e.g. Kestrel Grantmaking Volunteer' }), c.competencies?.length ? `Builds: ${c.competencies.map((k) => k.name).join(', ')}` : 'Microcredentials arrive with stage 5.'),
+      field('Badge name', text(c.credential?.name, (v) => set({ credential: { ...c.credential, name: v } }), { placeholder: 'e.g. Kestrel Grantmaking Volunteer' }), c.competencies?.length ? `Builds: ${c.competencies.map((k) => k.name).join(', ')}` : 'Microcredentials arrive with stage 5.'),
       h('div', { class: 'lx-row' },
         h('button', { type: 'button', class: 'btn btn-sm', onclick: () => { const blob = new Blob([exportCartridge(c)], { type: 'application/json' }); const a = h('a', { href: URL.createObjectURL(blob), download: `${c.title.replace(/[^\w]+/g, '-').toLowerCase()}.cartridge.json` }); a.click(); URL.revokeObjectURL(a.href); } }, icon('download', 14), 'Save as .json'),
+        h('button', { type: 'button', class: 'btn btn-sm', title: 'IMS Common Cartridge 1.3: opens in Moodle, Canvas, Brightspace and Blackboard', onclick: () => exportImscc(c) }, icon('download', 14), 'Common Cartridge (.imscc)'),
         canEdit && c.status === 'published' && h('button', { type: 'button', class: 'btn btn-sm', onclick: () => { set({ status: 'draft' }, 'Back to draft: learners keep the version they have'); } }, 'Unpublish'),
         canEdit && h('button', { type: 'button', class: 'btn btn-sm btn-ghost text-error', onclick: async () => { if (await uiConfirm(`Delete “${c.title}” and all its blocks?`, { ok: 'Delete', danger: true })) { const next = { ...doc.cartridges }; delete next[cid]; doc = { ...doc, cartridges: next }; save('Cartridge deleted'); drawer.close(); location.hash = '#home'; } } }, icon('trash', 14), 'Delete')));
   };

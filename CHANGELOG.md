@@ -20,12 +20,81 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 - Home's Lab tab is replaced by a small **weaveAI** card. It carries whatever was typed in the command box into the Lab, and old `#lab` links on Home land on Pipes.
 
 ## Unreleased: alpha 0.8 stage 3, learning records out (xAPI) and cmi5 packages in
+## Unreleased: 0.8.1 fixes
+
+- Lyceum learning graph: long cart titles no longer overlap. Labels sit in a column either side of the ring, wrap to two lines, and are spaced apart, with a thin leader to each dot.
+
+## 0.8.0-alpha (2026-11-30): learning that travels
+
+Alpha 0.8 makes Dashi's courses travel. Badges are signed and can be checked anywhere. Learning records go to the org's own LRS. Courses move in and out as Common Cartridges. Dashi opens inside a school's LMS through LTI 1.3 and sends grades back. Open courses on the Lyceum carry badges anyone can earn. The release also gathers the AI governance work done since 0.7 (sector profiles, rule cards, graph health, the AI literacy path), the live-test preparation, and the first two stages of the Ecosystem mapper refresh. Interop follows the open standards; it hasn't been tried against a live Moodle yet.
+
+### Alpha 0.8 stage 6, open courses with badges on the Lyceum
+
+- **Open badges on the shelf.** When a Teach writer shares a course in the Lyceum, a new tick box (on by default) lets anyone signed in to Dashi earn its badge. They can be from any organisation.
+- **Earning it.** On the courseware page, the reader marks each part that counts as Done, watches a progress bar fill, and claims the badge. Reading still needs no account; only the marks do.
+- **The badge** is a signed Open Badges 3.0 credential, like the ones from stage 2:
+  - the sharing organisation is named as its creator;
+  - the platform key signs it;
+  - the reader is named only by a salted hash of their email.
+
+  It has the same public check page, and the sharing organisation's teachers can take it back. Each shelf cart is its own achievement, so the same course shared by two organisations makes two different badges.
+- **The four AI literacy courses are on the shelf** of the test platform, open with badges, shared by the made-up Kestrel Bay Community Foundation and marked Example:
+  1. Asking well
+  2. Keeping people safe
+  3. Checking what comes back
+  4. Rules worth writing down. This one is built from example rules, not any organisation's real ones.
+- **Shelf cards** show a Badge chip, and a cart's page says what it takes to earn its badge.
+- **Storage:** new tables `lyceum_progress` (marks per person and cart) and a `lyceum_id` column on badges.
+
+### Ecosystem mapper refresh, stage 2 feedback loops
+
+- **Links can carry a sign.** In the Inspector, a link's **Effect** is *Not set*, **+ Same** (more here means more there) or **− Opposite** (more here means less there). The sign shows on a small disc near the link's head: white for +, black for −.
+- **A Loops section in the side nav** lists every feedback loop on the map, shortest first. Count a loop's − links: an even number makes it **reinforcing (R)**, an odd number **balancing (B)**. Loops are tagged R1, R2, B1… as Dashi chips.
+- **Choose a loop to light it**: the rest of the map dims, and an R or B badge with a circling arrow sits in its middle, the same size at any zoom. Give it a name and a note there. Escape, or choosing it again, puts the board back.
+- Links with an arrow but no sign can close a loop too. Those loops are listed apart as **not yet signed**, so the list shows what's still to decide.
+- Loop names and notes are kept by the loop's links, so a loop keeps its name however it's read. One undo takes a name back. New op `setLoop`; the search lives in `src/systems/loops.js` (each loop found once, at most 8 actors and 60 loops, so a dense map can't stall the board).
+
+### Ecosystem mapper refresh, stage 1 touch-up
+
+- **What's chosen is clear.** A chosen note gets a blue ring outside its black edge, the same thickness at any zoom. Before, the outline turned the theme's ink colour, which looked just like the edge. A chosen link gets a soft blue band. The breathing outline is gone.
+- **Link labels sit on small white cards**, so they read over zones and other lines. They still hide when zoomed far out.
+- **Group names are Dashi chips:** a small white card with a colour bar on the right. The frame is rounded and softer.
+- **The connect handle** (the small box at a note's top-left corner) shows only on the note you point at, a chosen note, or while connecting. On touch screens it stays faintly visible.
+- The look lives in one new stylesheet, `mapper.css`, loaded last on the mapper page. Same side nav, tools, shortcuts and lenses as before.
+
+### Alpha 0.8 stage 5, Dashi inside your LMS (LTI 1.3)
+
+- **Dashi as an LTI 1.3 tool** (Organization plan and up). Teach's Records page shows the six addresses to paste into Moodle, Canvas, Brightspace or Blackboard, with a Copy button each. Then the LMS is registered in a drawer: its platform id, client id, deployment ids and three addresses. **Test** fetches its public keys.
+- **Learners open a Dashi course inside the LMS**, with no Dashi account. They read it week by week, as on the Lyceum's courseware page, and mark each part **Done**. Progress is kept for the next launch.
+- **Grades go back** to the LMS's grade column through Assignment and Grade Services (one point per required part). Dashi asks for a token with a request signed by its own key.
+- **Deep linking:** a teacher adding Dashi in the LMS picks a published course from a list. Dashi signs the answer.
+- **Launches are checked properly.** Every launch is checked against the LMS's published keys, and so are its issuer, audience, expiry, nonce, version and deployment. The login state is used once and kept on the server, not in a cookie, so it works inside a frame.
+- **Framing is limited.** Only the registered LMS addresses may frame the LTI pages; every other page still refuses to be framed.
+- **Privacy:** learners are known only by the LMS's opaque id. No names or emails are asked for or kept.
+- **One more platform key** (`lti_signing_key`), sealed like the badge key. An `LTI_SIGNING_KEY` env var (a PEM) wins. Key handling for both now lives in `server/platformKey.js`.
+- **Limits:** built to the open standard and tested against a pretend LMS, not yet a live Moodle (d, 2026-11-30: fine for now). Parts that use media kept in Dashi (episodes, assets) say so instead of showing inside the LMS.
+
+### Alpha 0.8 stage 4, Common Cartridge in and out
+
+- **Export as IMS Common Cartridge 1.3** (.imscc) from a cartridge's Settings, for Moodle, Canvas, Brightspace and Blackboard. Each week becomes a module and each block an item:
+  - lessons, readings and the rest become web pages;
+  - links become web links;
+  - quizzes with questions become QTI 1.2 multiple-choice assessments;
+  - discussions become discussion topics.
+
+  Teacher-only blocks and muted tracks stay home. The Dashi cartridge rides along inside, so Dashi to Dashi loses nothing.
+- **Import a Common Cartridge** from Teach's Import button, or from the tool tray, where it is no longer a mock-up. It comes in as a draft, with the package's top items as weeks and their items as blocks, in order. Anything Dashi can't use yet, such as an LTI link to another tool, is listed rather than dropped silently.
+- New small helpers: a zip reader (`src/core/unzip.js`; stored and deflated files) and a forgiving XML reader (`src/core/xml.js`).
+- Built to the open standard and tested with packages Dashi makes; not yet tried against a live Moodle (d, 2026-11-30: fine for now).
+- The Settings field "Credential (coming in a later stage)" is now "Badge name", since badges are signed now.
+
+### Alpha 0.8 stage 3, learning records out (xAPI) and cmi5 packages in
 
 - **Learning records** in Teach (Organization plan and up): link your own Learning Record Store with its address, key and secret. Each time Learn saves, new lines (joined, finished a block, answered) go there as xAPI 1.0.3 statements within a minute, in batches, retried up to six times. Statement ids come from the line, so a re-send never makes a duplicate. People are named by staff id under the org's address, never by name or email. The secret is sealed under SOCIAL_SECRET_KEY; only its last four show. Test the link, see sent, waiting and given-up counts, or forget it.
 - New **cmi5 activity** block: point it at a cmi5 package hosted elsewhere and choose when it counts as done (finished, passed, both, either, or on opening). Learn opens it in a new tab with the five cmi5 launch parameters and a one-time token. Dashi plays the LMS with a small LRS (launch data, state, learner preferences, statements) and ticks the block off when the package reports back. Those ticks go on to the org's LRS too.
 - New plan feature `learningInterop` (Organization, Network, Custom), which LTI will use as well.
 
-## Unreleased: alpha 0.8 stage 2, signed Open Badges
+### Alpha 0.8 stage 2, signed Open Badges
 
 - **My badges** in Learn: finish every required part of a course and claim its badge. Dashi checks the course really is done, then signs an **Open Badges 3.0** credential (a W3C Verifiable Credential, as a VC-JWT, RS256) with one platform key.
 - Each badge has a **public check page** (`badge.html?id=…`) that says in plain words whether it is real, what it was for and who vouched for it. Downloads: the signed badge (.jwt) for a wallet, and the credential as JSON.
@@ -33,18 +102,18 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 - The org's teachers can take a badge back; the check page then says so. Issuing and taking back go in the audit log.
 - The signing key is made on first use and sealed in the database under SOCIAL_SECRET_KEY, like the Stripe keys; a `BADGE_SIGNING_KEY` Fly secret (a PEM private key) wins. Only the public half is ever served (`/api/badges/key`). A saved key that can't be opened is never replaced, so issued badges keep checking out.
 
-## Unreleased: alpha 0.8 stage 1, the Teach block manager
+### Alpha 0.8 stage 1, the Teach block manager
 
 - New **This course** tab in Teach's tool tray: every block in the course, week by week, with a search box. Tick blocks (or a whole week) and move them a week earlier or later, hide them from learners or show them again, or delete them together. Click a title to open the block. Ticks are shared with Shift-click on the timeline, so "Link into a pack" works on them too.
 - The action bar and rows keep fixed heights, so nothing shifts as you tick.
 - The 3-column tool tray and the steady Assets map from the follow-up list already shipped on 2026-11-27.
 
-## Unreleased: Saltbox Hardware test org; co-designed kit as a placeholder
+### Saltbox Hardware test org; co-designed kit as a placeholder
 
 - New made-up test org **Saltbox Hardware and Supply** (`saltbox-hardware`), a family hardware store in Kestrel Bay with seven staff and its own three rules, fitted to the small business (FIBO) profile.
 - The "Starter kits, co-designed" card on the Profiles shelf is now marked **Placeholder**: nothing is planned yet.
 
-## Unreleased: small business (FIBO), non-profit and municipal profiles; profiles as assets
+### Small business (FIBO), non-profit and municipal profiles; profiles as assets
 
 - **Three new sector profiles** on the Profiles shelf (Organization plan and up, all marked Example):
   - **Small business**: card and bank details and staff records never sent, tax and contracts checked by an accountant or lawyer, people decide about applicants and credit. Speaks a **FIBO** slice (the EDM Council's Financial Industry Business Ontology, MIT licence: legal forms, owners, agreements, accounts, loans) and new small business words, crosswalked to FIBO.
@@ -54,21 +123,21 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 - The Indigenous-led pack is off the shelf. In its place is a "Starter kits, co-designed" card: kits written with equity-seeking groups, paid for their time and owned by them.
 - **Installed profiles are assets**: each shows in the asset manager under **AI profiles**, with its version, licence, record count and who signed it off. Rhizome and graph health see them as facts. It links back to the AI plugin, where a profile is installed and changed.
 
-## Unreleased: AI literacy path, near misses and the board briefing
+### AI literacy path, near misses and the board briefing
 
 - **Your AI literacy path** at the top of AI › Practice: pick your role (staff, team lead, board, AI lead), say Yes, Partly or Not yet to a few plain statements, and see the gaps and the courses that fill them. Answers stay with you.
 - **Four AI literacy courses for Teach**, offered to everyone: Asking well, Keeping people safe, Checking what comes back, and **Our AI rules**, built from your own rules (each in a plain sentence, with a short quiz). Each ends in a badge whose description is shaped as an Open Badges 3.0 Achievement, aligned to its competencies (signing and issuing come later). The admin adds them from the path with one button, and can refresh "Our AI rules" when the rules change.
 - **Near misses**: anyone can report something that nearly went wrong with AI (or did) from Rule cards: what happened, which rule it touches, who caught it, and any harm. It goes to the rule's owner or the AI leads, shows on the rule card, and is counted in the monthly digest. No prompt text is kept.
 - **Board briefing** tab: one page with the AI tools in use, the rules, what happened this month, near misses, AI literacy progress and graph health. Counts and plain sentences only, no prompts and no names; prints cleanly or saves as PDF.
 
-## Unreleased: AI literacy tools (Practice, Why did it say that?)
+### AI literacy tools (Practice, Why did it say that?)
 
 - New **AI › Practice** tab, for everyone, nothing sent or logged:
   - **Prompt Gym**: pick a scenario (general ones plus your sector's), write a prompt, and get live scores for clarity, care and grounding, with coaching from the literacy check and your own AI policy. A prompt the checks would stop scores zero for care.
   - **Spot the Slip**: an AI answer seeded with mistakes (a made-up source, a wrong date or figure, a leaked detail, an overreach). Pick the sentences you wouldn't trust, then see what you found, missed or doubted, and why each slip matters. Four rounds: a funder report, a law office note, a clinic handout, a school newsletter.
 - **Why did it say that?** on every answered prompt: what went in and what was taken out first, which rules touched it, which of your field's words it landed on, what the answer brought in that the prompt didn't, and which lines to check (figures, dates, sources, and anything your sector's scope check flags).
 
-## Unreleased: Graph health
+### Graph health
 
 - AI Home now has **Graph health**: the facts the NS AI tools give Claude (Rhizome's fact layer, over what the person can see), checked four ways, with one score out of 100 and a fix list.
   - **Shape**: Rhizome's shapes (an actor tied to nothing, a task with no workplan, a person with no title). An asset nobody has used yet isn't counted as broken.
@@ -78,24 +147,24 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 - Each check opens a drawer with every finding and what to do about it; leaks lead the fix list.
 - Rhizome's facts now carry `updatedAt` for assets and plan items, so freshness can be checked.
 
-## Unreleased: Education profile
+### Education profile
 
 - **Education** pack on AI › Profiles (Organization plan and up, Example): student records, program plans, discipline and "did they cheat?" never sent; grading and letters to families held for a person; lesson plans, rubrics and newsletters fine. 3 principles, 8 use rules, 3 starter prompts (rubric tied to outcomes, lesson plan with adaptations, parent newsletter), 3 register entries.
 - Two new bundled vocabularies: school words (Example) and the core terms of 1EdTech CASE and Open Badges 3.0, with crosswalks between them.
 - NS AI Lab: an education sector profile (masks student numbers, stops program plans and discipline; the scope check flags grades, labels and cheating claims), and two Pipes scenarios: a rubric grounded in CASE outcomes, and a student record that stays in the record.
 - New Example test org: Driftwood Regional Centre for Education (made up), a small school board office with the education profile.
 
-## Unreleased: Law office and Healthcare network profiles
+### Law office and Healthcare network profiles
 
 - Two sector packs on the AI › Profiles shelf (Organization plan and up, Example): **Law office** (privilege, trust records and legal advice to the public never sent; client matters, limitation dates and research held for a person; plain-language guides and clause spotting fine) and **Healthcare network** (patient details, doses, diagnoses and mental health about a person never sent; lab results and letter templates held; handouts and outreach planning fine). Each adds 3 principles, 8 use rules, 3 starter prompts and 3 register entries, and names the vocabularies it speaks (SALI LMSS, CUAD, LegalRuleML; FHIR, LOINC, ICD-10-CA and SNOMED CT with your own licence).
 - The pack that fits your organisation is marked and shown first. Each card says what it adds; the side nav lists every installed pack.
 - Check a prompt now applies your AI policy rules too (an org's own and any profile's), the same way the proxy does, with red rules first. A rule whose words are all covered by another at the same level shows once, so an org's own rule beside a profile's doesn't repeat.
 
-## Unreleased: AI leads picker on Rule cards
+### AI leads picker on Rule cards
 
 - AI leads show as chips (face, name, role, a × to remove) instead of a tick list of everyone. The admin adds a lead from a search box: type a name or role, pick with the mouse or the arrow keys and Enter. The list floats over the page, so nothing below moves, and it stays short in large orgs. Everyone else sees the chips only.
 
-## Unreleased: podcast station show and episode pages refreshed
+### Podcast station show and episode pages refreshed
 
 - A show's public page (`site.html?show=…`): a calmer hero (cover, words, two actions, and RSS, download, share and listen-on as a quiet row of links instead of a stack of full-width buttons), the facts between hairlines, then the archive.
 - Seasons: an index down the side, newest first, each with its years and episode count; the season showing wears the colour bar on its right edge. On a phone it becomes a strip that scrolls sideways. The season and the newest/oldest order sit in the address (`&season=14&order=oldest`), so links and reloads keep them. Play a whole season; search the show across every season.
@@ -104,7 +173,7 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 - The station's own archive (seasons layout) uses the same season index. Styles in `station.css`, which follow the Nordic tokens on a Nordic site and the app's own on a Classic one.
 
 
-## Unreleased: AI governance, stage 2 (rule cards and AI leads)
+### AI governance, stage 2 (rule cards and AI leads)
 
 - AI › Rule cards: every rule that can stop or hold a prompt (the org's AI policy and Dashi's own checks) as a card with one plain sentence, who looks after it, and a review date (a year on by default). Leads can edit the sentence, owner and date.
 - AI leads: the admin names people as AI leads. Leads (and the admin) sign off profiles, own rules nobody else owns, answer flags, and get the monthly digest.
@@ -112,14 +181,14 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 - Monthly digest email (first week of each month, once): rules that fired, flags, reviews due and unowned rules, counts only, to the AI leads or else the admins. New table `ai_digests`; new email template "Monthly AI rules digest".
 - `src/ai/rulecards.js` (pure), `test/rulecards.test.js`, `test/aiDigest.test.js`.
 
-## Unreleased: AI governance, stage 1 (sector profiles)
+### AI governance, stage 1 (sector profiles)
 
 - AI › Profiles: a shelf of sector profile packs. A pack installs principles and use rules into AI Policy Studio (the Claude proxy enforces its red and amber rules straight away), tools into the AI Use Register and starter prompts into Prompt Commons, signed off by the org admin.
 - Blank (on every plan): three principles, three use rules, two starter prompts and Claude in the register. Sector packs (Organization and up) show as coming: law office, healthcare network, education, non-profit, municipal, Indigenous-led (co-designed).
 - Records carry where they came from (`fromPack` with a fingerprint), so upgrades update untouched records, keep the ones the org changed, and drop what a new version dropped. Taking a pack out keeps changed records as the org's own.
 - `src/ai/profiles.js` (pure) and `test/profiles.test.js`.
 
-## Unreleased: Stripe checkout fix
+### Stripe checkout fix
 
 - Checkout sessions now use Stripe API `2026-04-22.dahlia` and send `managed_payments[enabled]`, so accounts with Managed Payments switched on no longer refuse them ("Managed Payments is not supported on API version 2024-06-20"). Other Stripe calls keep `2024-06-20`.
 - Payments, Tax card: new choice "Stripe Managed Payments". With it, Stripe is the merchant of record and handles sales tax; Dashi stops sending automatic tax, tax rates, tax id and address collection.
@@ -127,7 +196,7 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 - Email check: the DKIM selector box takes the selector or the whole record name (…._domainkey.yourdomain).
 - Payments, Tax card: its own “Save tax” button (before, only the Save under Prices saved the tax settings).
 
-## Unreleased: getting ready for the live test
+### Getting ready for the live test
 
 - **Stripe card (Platform admin › Payments):** paste the Stripe secret key and the webhook signing secret right in the card. They are sealed on the server with `SOCIAL_SECRET_KEY` (new `platform_secrets` table) and only their last four ever come back. The card shows test or live mode, whether the webhook is signed, and where each secret comes from; **Check the key** asks Stripe whose account it is; keys can be swapped or removed, and a live key asks first. The Fly secrets `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` still win. Every save and removal goes in the audit log, never the secret.
 - **Stripe sync check (Payments):** compares each organisation's plan in Dashi with its subscription in Stripe and lists the mismatches: plan differs, status out of date, a paid plan with nothing paid, a free account Stripe still charges, an unknown price, a subscription Dashi can't find, or one that belongs to no organisation. **Use Stripe's** sets the plan and billing record the way a webhook would and writes it in the billing log.

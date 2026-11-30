@@ -44,6 +44,8 @@ import { conveneRoutes } from './convene.js';
 import { lyceumRoutes } from './lyceum.js';
 import { badgeRoutes } from './badges.js';
 import { xapiRoutes } from './xapi.js';
+import { ltiRoutes } from './lti.js';
+import { platformKey } from './platformKey.js';
 import { aiRoutes } from './ai.js';
 import { clientRoutes, logBilling } from './clients.js';
 import { limitsNote } from '../src/platform/clientRecord.js';
@@ -463,7 +465,7 @@ export function createApp(db, options = {}) {
   const clients = clientRoutes({ q, now, newId, orgById, orgPlan, readDocs, storageUsed: (id) => storageUsed(id), summary: (o) => orgSummary(o) });
   const orgMail = orgMailRoutes({ q, now, orgById, sendMail, letter, resolver: options.resolver });
   const billingLog = (entry) => { try { logBilling(q, now, entry); } catch (err) { console.error('Billing log:', err.message); } };
-  const lyceum = lyceumRoutes({ q, now, newId, orgById, readDoc, bump: (key, max) => bump(key, max), audit, mayShare: (a) => modeOf(a, 'teach') === 'write' });
+  const lyceum = lyceumRoutes({ q, now, newId, orgById, readDoc, bump: (key, max) => bump(key, max), audit, mayShare: (a) => modeOf(a, 'teach') === 'write', badges: () => badges });
   // Signed Open Badges (server/badges.js, alpha 0.8): one platform key, sealed like the Stripe keys.
   const badges = badgeRoutes({ q, now, newId, readDoc, orgById, origin: () => urlFor(config.baseDomain, '').replace(/\/+$/, ''), sealer: social.sealer,
     mayRevoke: (a) => modeOf(a, 'teach') === 'write', audit });
@@ -472,6 +474,11 @@ export function createApp(db, options = {}) {
     platformOrigin: () => urlFor(config.baseDomain, '').replace(/\/+$/, ''), sealer: social.sealer,
     mayLink: (org) => !!orgPlan(org).features.learningInterop, mayManage: (a) => modeOf(a, 'teach') === 'write', audit,
     fetchImpl: options.xapiFetch ?? options.fetch ?? fetch, allowLocal: options.socialAllowLocal ?? process.env.SOCIAL_ALLOW_LOCAL === 'true' });
+  // LTI 1.3 (server/lti.js, alpha 0.8): Dashi as a tool in an org's own LMS. Organization plan and up.
+  const lti = ltiRoutes({ q, now, newId, readDoc, orgById, originOf: (o) => urlFor(hostOf(o), '').replace(/\/+$/, ''),
+    key: platformKey({ q, now, sealer: social.sealer, name: 'lti_signing_key', envKey: process.env.LTI_SIGNING_KEY || null, what: 'LTI signing' }),
+    mayLink: (org) => !!org && !!orgPlan(org).features.learningInterop, mayManage: (a) => modeOf(a, 'teach') === 'write', audit,
+    fetchImpl: options.ltiFetch ?? options.fetch ?? fetch, allowLocal: options.socialAllowLocal ?? process.env.SOCIAL_ALLOW_LOCAL === 'true' });
   // The Claude proxy (server/ai.js): prompts checked, recorded and held for a person before any engine sees them.
   const ai = aiRoutes({
     q, now, newId, readDoc, bump: (key, max) => bump(key, max), audit, orgById, box: social.sealer, envKey: config.ai.key,
@@ -727,6 +734,7 @@ export function createApp(db, options = {}) {
     if (path.startsWith('/api/lyceum') && (await lyceum.handle(req, res, a, path)) !== false) return;
     if (path.startsWith('/api/badges') && (await badges.handle(req, res, a, path)) !== false) return;
     if ((path.startsWith('/api/xapi/') || path.startsWith('/api/cmi5/')) && (await xapi.handle(req, res, a, path, url)) !== false) return;
+    if (path.startsWith('/api/lti/') && (await lti.api(req, res, a, path)) !== false) return;
     if (path.startsWith('/api/ai/') && (await ai.handle(req, res, a, path, url)) !== false) return;
 
     // Forgot your password: email a link. The answer is the same whether or not the email has an account.
@@ -2049,7 +2057,10 @@ export function createApp(db, options = {}) {
         return;
       }
       if (path.startsWith('/auth/')) return await auth(req, res, a, path, url);
+      // LTI 1.3: the LMS starts sign-in and posts launches here, inside its own frame (server/lti.js).
+      if (path.startsWith('/lti/')) return await lti.pages(req, res, a, path, url);
       if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed');
+      if (path === '/lti.html') lti.frameable(res, a.org, url.searchParams.get('s'));
       return files(req, res, a, path);
     } catch (err) {
       const status = err instanceof HttpError ? err.status : 500;
