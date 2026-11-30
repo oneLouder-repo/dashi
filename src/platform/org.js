@@ -134,7 +134,7 @@ export function migrateOrg(org) {
   org.plugins ??= {};
   // Radio & Podcasts became Podcasts.
   if ('radio' in org.plugins) { org.plugins.podcasts ??= org.plugins.radio; delete org.plugins.radio; }
-  // Critical Media is off unless an org switches it on; the STEM example has it on.
+  // Critique is off unless an org switches it on; the STEM example has it on.
   if (org.id === 'org-example') org.plugins['critical-media'] ??= true;
   org.staff ??= {};
   org.teams ??= {};

@@ -416,8 +416,8 @@ export const SCAFFOLDS = [
       { id: 'alt', label: 'Alt text', fields: [f('image', 'Image', 'reference'), f('alt', 'Alt text', 'longtext', { required: true }), f('reviewed', 'Reviewed', 'boolean')] }] }] },
   }, 'First release: a reading-level checker that runs in the browser, plain-word suggestions, and saved checks. On by default.'),
   release({
-    id: 'critical-media', name: 'Critical Media', short: 'Media smart', category: 'Knowledge',
-    blurb: 'Lessons in reading the media with a critical eye, after NALA’s Facts Matter, and short Stop, Think, Check prompts beside your public news and charts.',
+    id: 'critical-media', name: 'Critique', short: 'Media smart', category: 'Knowledge',
+    blurb: 'Critical reading and media skills: lessons in reading the media with a critical eye, after NALA’s Facts Matter, and short Stop, Think, Check prompts beside your public news and charts.',
     look: { tone: '#b0472f', icon: 'news', accent: 'soft' },
     features: [
       feat('lessons', 'Ten lessons', 'Hour-long lessons for a group, from “what counts as media?” to “respect, connect, act”, each with a STEM twist.'),
@@ -426,7 +426,7 @@ export const SCAFFOLDS = [
       feat('corner', 'Media smart corner', 'A page on your public site with the lessons and cards.'),
       feat('sessions', 'Sessions log', 'When you ran a lesson, with whom, and what you learned.'),
     ],
-    dataModel: { docs: [{ name: 'plugin/critical-media', label: 'Critical media', description: 'Your own lessons, the sessions you ran, and where prompts show.', collections: [
+    dataModel: { docs: [{ name: 'plugin/critical-media', label: 'Critique', description: 'Your own lessons, the sessions you ran, and where prompts show.', collections: [
       { id: 'lessons', label: 'Our own lessons', fields: [f('title', 'Title', 'text', { required: true }), f('minutes', 'Minutes', 'number'), f('aims', 'Aims', 'list'), f('warmUp', 'Warm-up', 'longtext'), f('activity', 'Activity', 'longtext'), f('takeAway', 'Take away', 'longtext')] },
       { id: 'sessions', label: 'Sessions run', fields: [f('lesson', 'Lesson', 'text', { required: true }), f('date', 'Date', 'date'), f('group', 'Group'), f('people', 'People there', 'number'), f('facilitator', 'Facilitator', 'person'), f('notes', 'What we learned', 'longtext')] }] }] },
   }, 'First release: ten original lessons after NALA’s Facts Matter, toolkit cards, prompts beside public news and charts, and a sessions log.'),

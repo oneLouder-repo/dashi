@@ -1,5 +1,5 @@
 /**
- * Critical Media: lessons in reading the media with a critical eye, for
+ * Critique: lessons in reading the media with a critical eye, for
  * staff, volunteers and the people an org works with, and short prompts
  * shown beside an org's public news and charts when it switches them on.
  *
@@ -152,7 +152,7 @@ export function migrateCritical(doc) {
   return doc;
 }
 
-/** Is Critical Media on for this org? Off unless switched on; the STEM example org has it on. */
+/** Is Critique on for this org? Off unless switched on; the STEM example org has it on. */
 export const criticalOn = (org) => !org?.platform?.paused?.[PLUGIN_ID] && (org?.plugins?.[PLUGIN_ID] ?? org?.id === 'org-example') === true;
 
 /** Does a site show the prompts? */

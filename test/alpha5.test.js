@@ -10,7 +10,7 @@ import { seedStrategy } from '../src/platform/strategySeed.js';
 import { migrateStrategy } from '../src/platform/strategy.js';
 import { publicDocs } from '../server/public.js';
 
-test('released plugins: only Plain Words is on by default; Critical Media is on for the STEM example', () => {
+test('released plugins: only Plain Words is on by default; Critique is on for the STEM example', () => {
   applyRegistry(registryView(mergeRegistry({})));
   const on = (org) => enabledPlugins(org).map((p) => p.id);
   const stem = seedOrg();
@@ -21,7 +21,7 @@ test('released plugins: only Plain Words is on by default; Critical Media is on 
   }
   assert.ok(on(stem).includes('plain-words') && on(river).includes('plain-words'), 'Plain Words is on by default');
   assert.ok(!on({ ...river, plugins: { 'plain-words': false } }).includes('plain-words'), 'and can be switched off');
-  assert.ok(on(stem).includes('critical-media'), 'Critical Media is on for the STEM org');
+  assert.ok(on(stem).includes('critical-media'), 'Critique is on for the STEM org');
   assert.ok(!on(river).includes('critical-media'), 'and off for others');
   assert.equal(chosenByOrg(migrateOrg({ id: 'org-example', plugins: { 'critical-media': false } }), PLUGINS.find((p) => p.id === 'critical-media')), false, 'the STEM org can still switch it off');
   // The designer keeps the switch when a manifest is cleaned and saved.
@@ -43,7 +43,7 @@ test('Plain Words grades hard and easy text, and suggests plainer words', () => 
   assert.match(applySwaps('In order to commence, utilise the form.'), /^To start, use the form\.$/);
 });
 
-test('Critical Media suggests a fitting lesson, keeps its credit, and shares only settings and own lessons', () => {
+test('Critique suggests a fitting lesson, keeps its credit, and shares only settings and own lessons', () => {
   assert.equal(LESSONS.length, 10);
   for (const l of LESSONS) assert.ok(l.title && l.activity && l.takeAway && l.builds.startsWith(`Session ${l.n}:`), l.id);
   assert.equal(suggestFor('Programs reach 46% girls now').id, 'cm-tricks');

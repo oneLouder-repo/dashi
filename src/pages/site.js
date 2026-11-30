@@ -82,7 +82,7 @@ const docs = {
 docs.place = publicPlace(loadDoc('place'));
 docs.plandocs = migratePlanDocs((!isHosted() || session()?.member ? loadPlanDocs() : loadDoc('plandocs')) ?? { docs: {} }, docs.strategy);
 function staffMember() { return !isHosted() || !!session()?.member; }
-/** Critical Media prompts on this site, if the org has the plugin on: its settings, else null. */
+/** Critique prompts on this site, if the org has the plugin on: its settings, else null. */
 const media = (siteId) => (criticalOn(docs.org) && onSiteFor(docs.critical.settings, siteId) ? docs.critical.settings : null);
 const root = document.querySelector('#site');
 const now = today();
@@ -561,7 +561,7 @@ function FeedbackCard(form) {
   } });
 }
 
-/* Critical Media on the public site: prompts that help visitors read what we publish. */
+/* Critique on the public site: prompts that help visitors read what we publish. */
 function FactCheckTip(text) {
   const lessons = lessonsOf(docs.critical);
   const l = suggestFor(text, lessons);
