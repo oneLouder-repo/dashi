@@ -119,9 +119,12 @@ export function xapiRoutes({ q, now, newId, readDoc, writeDoc, announce, orgById
   /* ---------------------------------------------------------- cmi5 */
 
   const sessionOf = (req) => {
-    const m = String(req.headers.authorization ?? '').match(/^Basic\s+(.+)$/i);
-    if (!m) return null;
-    const [, token] = Buffer.from(m[1], 'base64').toString('utf8').split(':');
+    // Plain string work, no regular expression: the header is the caller's to fill.
+    const raw = String(req.headers.authorization ?? '').slice(0, 1000);
+    if (raw.slice(0, 6).toLowerCase() !== 'basic ') return null;
+    const cred = raw.slice(6).trim();
+    if (!cred) return null;
+    const [, token] = Buffer.from(cred, 'base64').toString('utf8').split(':');
     return token ? q('SELECT * FROM cmi5_sessions WHERE token = ?').get(token) : null;
   };
   /** A statement from a package: keep its verb, and mark the block done once moveOn is met. */
