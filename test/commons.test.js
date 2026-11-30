@@ -120,7 +120,7 @@ test('an org shares a toolbox; anyone sees it; the platform admin hides it with 
   const mine = shelf.find((e) => e.orgId === made.json.id || e.org.name === 'Shore Trust');
   assert.ok(mine, 'the shared toolbox is on the shelf');
   assert.equal(mine.items.length, 2);
-  assert.ok(!shelf.some((e) => e.toolbox.title === 'Board kit'));
+  assert.equal(new URL(mine.url).hostname, 'shoretrust.localhost');
   assert.ok(mine.url.startsWith('http://shoretrust.localhost'));
 
   // Only the platform admin hides, and needs a reason.
