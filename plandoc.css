@@ -107,9 +107,8 @@
 .pd-contact dd { margin: 0; }
 .pd-made { margin-top: auto; font-size: 12px; opacity: 0.75; }
 .pd-editorial .pd-closing { background: var(--pd-paper); color: var(--pd-ink); border-top: 12px solid var(--pd-c0); }
-.pd-back-logo { position: absolute; right: 64px; bottom: 56px; background: #fff; padding: 10px; border-radius: 6px; line-height: 0; }
-.pd-back-logo img { height: 52px; max-width: 180px; object-fit: contain; }
-.pd-editorial .pd-back-logo, .pd-minimal .pd-back-logo { background: transparent; padding: 0; }
+.pd-back-logo { position: absolute; right: 64px; bottom: 56px; line-height: 0; }
+.pd-back-logo img { height: 60px; max-width: 180px; object-fit: contain; }
 .pd-logo { max-width: 240px; object-fit: contain; }
 .pd-logo-pick { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .pd-logo-pick img { height: 40px; max-width: 120px; object-fit: contain; }

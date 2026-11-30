@@ -9,8 +9,10 @@ import { actuaOrg, ACTUA_COLOURS } from '../src/platform/clients/actua.js';
 
 test('migrateOrg gives every org mark settings, and cleans bad ones', () => {
   const org = migrateOrg({ id: 'o', name: 'Riverbend Food Hub' });
-  assert.deepEqual(org.mark, { style: 'monogram', hue: 'auto', letters: '', worn: false, onDocs: true });
-  const bad = migrateMark({ name: 'X', mark: { style: 'sparkle', hue: 'neon', letters: 'a-b-c-d', onDocs: 0 } });
+  assert.deepEqual(org.mark, { style: 'monogram', hue: 'auto', letters: '', place: 'center', font: 'sans', worn: false, onDocs: true });
+  const bad = migrateMark({ name: 'X', mark: { style: 'sparkle', hue: 'neon', letters: 'a-b-c-d', place: 'middle', font: 'comic', onDocs: 0 } });
+  assert.equal(bad.mark.place, 'center');
+  assert.equal(bad.mark.font, 'sans');
   assert.equal(bad.mark.style, 'monogram');
   assert.equal(bad.mark.hue, 'auto');
   assert.equal(bad.mark.letters, 'ABC');
@@ -32,14 +34,22 @@ test('the colour follows a wheel pick, then the brand colour, then the name', ()
 });
 
 test('every style draws safe SVG, and an uploaded logo wins', () => {
+  assert.equal(MARK_STYLES.filter((s) => s.group === 'nordic').length, 6);
+  assert.equal(MARK_STYLES.filter((s) => s.group === 'bauhaus').length, 6);
   for (const st of MARK_STYLES) {
-    for (const worn of [false, true]) {
-      const svg = markSvg({ name: 'Kestrel <Bay> & Co', mark: { style: st.id, worn } });
+    for (const [worn, place, font] of [[false, 'center', 'sans'], [true, 'topright', 'serif'], [false, 'bottomleft', 'sans']]) {
+      const svg = markSvg({ name: 'Kestrel <Bay> & Co', mark: { style: st.id, worn, place, font } });
       assert.match(svg, /^<svg xmlns="http:\/\/www.w3.org\/2000\/svg" viewBox="0 0 100 100"/);
       assert.ok(!svg.includes('<Bay>'), 'names are escaped');
       assert.equal(svg.includes('feTurbulence'), worn);
+      assert.ok(!/NaN|undefined/.test(svg), `${st.id} draws cleanly`);
+      assert.equal(svg.includes('Georgia'), font === 'serif');
+      assert.ok(svg.includes(`text-anchor="${{ center: 'middle', topright: 'end', bottomleft: 'start' }[place]}"`));
     }
   }
+  // Bauhaus marks take the org's own theme colours.
+  const themed = markSvg({ name: 'Actua', theme: { palette: 'custom', colors: { primary: '#1f3fbf', secondary: '#00857f', accent: '#f2a03d' } }, mark: { style: 'bh-grid' } });
+  for (const c of ['#1f3fbf', '#00857f', '#f2a03d']) assert.ok(themed.includes(c), c);
   assert.match(orgLogoUrl({ name: 'A' }), /^data:image\/svg\+xml;base64,/);
   assert.equal(orgLogoUrl({ name: 'A', logo: 'https://x.example/logo.png' }), 'https://x.example/logo.png');
   assert.equal(markOnDocs({ mark: { onDocs: false } }), false);
@@ -62,16 +72,18 @@ test('plan documents carry the logo or the drawn mark, front and back by default
   assert.equal(logoPlace({ logo: 'sideways' }), 'both');
 });
 
-test('the PDF writer puts the mark on the last page only', () => {
-  // A 1×1 JPEG's bytes stand in: the writer copies them as they are.
-  const bytes = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0xff, 0xd9]);
+test('the PDF writer puts the mark, see-through, on the last page only', () => {
+  // A 2×1 picture: one red pixel, one see-through.
+  const bytes = new Uint8Array([200, 10, 10, 0, 0, 0]);
+  const alpha = new Uint8Array([255, 0]);
   const blocks = parseMarkdown(Array.from({ length: 80 }, (_, i) => `Paragraph ${i} with some words in it to fill the page.`).join('\n\n'));
-  const out = Buffer.from(pdf(blocks, { title: 'T' }, { mark: { bytes, w: 1, h: 1, name: 'Riverbend' } })).toString('latin1');
-  assert.equal((out.match(/\/Subtype \/Image/g) ?? []).length, 1);
+  const out = Buffer.from(pdf(blocks, { title: 'T' }, { mark: { rgb: bytes, alpha, w: 2, h: 1, flate: false, name: 'Riverbend' } })).toString('latin1');
+  assert.equal((out.match(/\/Subtype \/Image/g) ?? []).length, 2, 'colours and a soft mask');
+  assert.match(out, /\/ColorSpace \/DeviceRGB \/BitsPerComponent 8 \/SMask \d+ 0 R/);
   assert.equal((out.match(/\/XObject << \/M1/g) ?? []).length, 1);
   assert.ok(out.includes('/M1 Do'));
   assert.ok(out.includes('(Riverbend) Tj'));
-  assert.ok(out.includes(Buffer.from(bytes).toString('latin1')), 'the JPEG goes in byte for byte');
+  assert.ok(out.includes(Buffer.from(bytes).toString('latin1')), 'the pixels go in byte for byte');
   const plain = Buffer.from(pdf(blocks, { title: 'T' })).toString('latin1');
   assert.ok(!plain.includes('/XObject'));
   // The xref offsets still point at objects.

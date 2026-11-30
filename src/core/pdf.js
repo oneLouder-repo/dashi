@@ -7,9 +7,10 @@
  *
  *   pdf(blocks, dc, { mark }) → Uint8Array
  *
- * mark (optional) is the org's logo as a JPEG, { bytes, w, h, name }: it is
- * drawn small, centred near the foot of the last page, with the org's name
- * under it (a new last page if the words reach the bottom).
+ * mark (optional) is the org's logo as pixels, { rgb, alpha, w, h, flate, name }
+ * (see ui/orgMarkImage.js; flate = both are zlib-compressed): it is drawn
+ * small, centred near the foot of the last page, transparent where the logo
+ * is, with the org's name under it (a new last page if the words reach the bottom).
  *
  * The Dublin Core record goes in the file's Info dictionary and its XMP
  * metadata, which PDF readers show as the document's properties.
@@ -185,7 +186,8 @@ export function pdf(blocks, dc = {}, { mark = null } = {}) {
   }
   // The back mark: the org's logo, small, at the foot of the last page.
   const MARK = 34;
-  if (mark?.bytes?.length) {
+  const hasMark = !!(mark?.rgb?.length && mark.w && mark.h);
+  if (hasMark) {
     if (y < PAGE.m + MARK + 40) { pages.push(ops); ops = []; y = PAGE.h - PAGE.m; }
     const k = MARK / Math.max(mark.w, mark.h);
     const w = mark.w * k, hh = mark.h * k;
@@ -201,7 +203,7 @@ export function pdf(blocks, dc = {}, { mark = null } = {}) {
 
   // Page numbers.
   pages.forEach((p, i) => p.push(`BT 0.45 0.45 0.45 rg /R 9 Tf ${PAGE.w / 2 - 10} 40 Td (${i + 1} / ${pages.length}) Tj ET`));
-  return assemble(pages, dc, mark?.bytes?.length ? mark : null);
+  return assemble(pages, dc, hasMark ? mark : null);
 }
 
 function latin1(bytes) {
@@ -217,8 +219,11 @@ function assemble(pages, dc, mark = null) {
   const pagesId = add(null);
   const fontIds = Object.fromEntries(KEYS.map((k) => [k, add(`<< /Type /Font /Subtype /Type1 /BaseFont /${FONTS[k]} /Encoding /WinAnsiEncoding >>`)]));
   const fontDict = `<< ${KEYS.map((k) => `/${k} ${fontIds[k]} 0 R`).join(' ')} >>`;
-  // The mark's JPEG goes in as it is (DCTDecode): bytes as Latin-1 characters, written out byte for byte below.
-  const markId = mark && add(`<< /Type /XObject /Subtype /Image /Width ${mark.w} /Height ${mark.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${mark.bytes.length} >>\nstream\n${latin1(mark.bytes)}\nendstream`);
+  // The mark: its colours, and its transparency as a soft mask. Bytes go in as
+  // Latin-1 characters, written out byte for byte below.
+  const filter = mark?.flate ? ' /Filter /FlateDecode' : '';
+  const maskId = mark?.alpha?.length && add(`<< /Type /XObject /Subtype /Image /Width ${mark.w} /Height ${mark.h} /ColorSpace /DeviceGray /BitsPerComponent 8${filter} /Length ${mark.alpha.length} >>\nstream\n${latin1(mark.alpha)}\nendstream`);
+  const markId = mark && add(`<< /Type /XObject /Subtype /Image /Width ${mark.w} /Height ${mark.h} /ColorSpace /DeviceRGB /BitsPerComponent 8${filter}${maskId ? ` /SMask ${maskId} 0 R` : ''} /Length ${mark.rgb.length} >>\nstream\n${latin1(mark.rgb)}\nendstream`);
   const kids = [];
   pages.forEach((p, i) => {
     const stream = p.join('\n');

@@ -12,7 +12,7 @@ import { loadOrg, loadLibrary } from '../platform/docs.js';
 import { SHARE_KINDS, shareOf } from '../platform/network.js';
 import { ROLES, staffList, teamList, membersOf } from '../platform/org.js';
 import { renameOrg } from '../platform/session.js';
-import { MARK_STYLES, markUrl, markColour, markLetters, cleanLetters } from '../platform/orgMark.js';
+import { MARK_GROUPS, MARK_STYLES, MARK_PLACES, MARK_FONTS, markUrl, markColour, markLetters, cleanLetters } from '../platform/orgMark.js';
 import { WHEEL } from '../ui/wheel.js';
 import { PLUGINS, pausedForOrg, featureOn, chosenByOrg, roleHas, linkTo, orderPlugins } from '../plugins.js';
 import { LIMITS, FEATURES, PLAN_IDS, PLAN_PLUGINS, amount } from '../platform/plans.js';
@@ -126,6 +126,13 @@ function Profile(org) {
  * Whichever it is shows in the header, on public sites, on Plan designer
  * covers and back pages, and small on the back of documents and exports.
  */
+/** A small row of choices (a radio group drawn as chips). */
+function choice(label, name, items, current, onPick) {
+  return h('div', { class: 'mark-choice', role: 'radiogroup', 'aria-label': label },
+    h('span', { class: 'mark-group-label' }, label),
+    h('div', { class: 'mark-chips' }, items.map((x) => h('button', { type: 'button', role: 'radio', name, class: `mark-chip${current === x.id ? ' on' : ''}`, 'aria-checked': String(current === x.id), onclick: () => onPick(x.id) }, x.label))));
+}
+
 function LogoPanel(org) {
   const mark = org.mark ?? {};
   const setMark = (k, v) => set('mark', { ...mark, [k]: v });
@@ -135,10 +142,15 @@ function LogoPanel(org) {
     h('p', { class: 'muted' }, 'Shown in the header, on your public sites, on the front and back of plan documents, and small on the back of documents and PDFs you export. A square image or SVG works best; a wide one fits too.'),
     imagePicker({ name: 'logo', current: org.logo, preview: Logo(org, 72), onPick: (url) => set('logo', url), onClear: () => set('logo', null), max: 640 }),
     h('h3', { class: 'logo-sub' }, org.logo ? 'If you remove your logo' : 'Until you upload one'),
-    h('p', { class: 'muted' }, org.logo ? 'Dashi draws this mark in its place.' : 'Dashi draws a small mark from your name. Pick a style and a colour.'),
-    h('div', { class: 'mark-styles', role: 'radiogroup', 'aria-label': 'Mark style' },
-      MARK_STYLES.map((st) => h('button', { type: 'button', role: 'radio', class: `mark-style${mark.style === st.id ? ' on' : ''}`, 'aria-checked': String(mark.style === st.id), title: st.blurb, onclick: () => setMark('style', st.id) },
-        h('img', { src: markUrl(drawn({ style: st.id })), alt: '', width: 48, height: 48 }), h('span', {}, st.label)))),
+    h('p', { class: 'muted' }, org.logo ? 'Dashi draws this mark in its place.' : 'Dashi draws a small mark from your name. Pick a style and a colour. “Auto” uses your theme’s colours.'),
+    MARK_GROUPS.map((g) => h('div', { class: 'mark-group' },
+      h('span', { class: 'mark-group-label' }, g.label),
+      h('div', { class: 'mark-styles', role: 'radiogroup', 'aria-label': `${g.label} mark styles` },
+        MARK_STYLES.filter((st) => st.group === g.id).map((st) => h('button', { type: 'button', role: 'radio', class: `mark-style${mark.style === st.id ? ' on' : ''}`, 'aria-checked': String(mark.style === st.id), title: st.blurb, onclick: () => setMark('style', st.id) },
+          h('img', { src: markUrl(drawn({ style: st.id })), alt: '', width: 48, height: 48 }), h('span', {}, st.label)))))),
+    h('div', { class: 'mark-row' },
+      choice('Letters go', 'mark-place', MARK_PLACES, mark.place ?? 'center', (v) => setMark('place', v)),
+      choice('Type', 'mark-font', MARK_FONTS, mark.font ?? 'sans', (v) => setMark('font', v))),
     h('div', { class: 'mark-row' },
       h('div', { class: 'mark-hues', role: 'radiogroup', 'aria-label': 'Mark colour' },
         [{ id: 'auto', label: org.theme?.palette === 'custom' ? 'Your brand colour' : 'Picked from your name', hex: markColour(drawn({ hue: 'auto' })) }, ...WHEEL].map((w) => h('button', {

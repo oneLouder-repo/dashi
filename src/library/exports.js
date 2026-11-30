@@ -10,7 +10,7 @@ import { toBibtex, toRis } from '../platform/citeStyles.js';
 import { dublinCore, dublinCoreXml, cslJson, apaReference, runsToHtml, runsToMarkdown, sortKey, creatorsBy, fullName, apaDate } from '../platform/library.js';
 import { uiAlert } from '../ui/dialog.js';
 import { orgLogoUrl, markOnDocs } from '../platform/orgMark.js';
-import { logoJpeg } from '../ui/orgMarkImage.js';
+import { logoImage } from '../ui/orgMarkImage.js';
 
 export const FORMATS = [
   { id: 'pdf', label: 'PDF', ext: 'pdf', type: 'application/pdf' },
@@ -87,7 +87,7 @@ export async function renderMarkdown(markdown, format, { title = 'Untitled', dc 
   const f = FORMATS.find((x) => x.id === format);
   switch (format) {
     case 'pdf': {
-      const img = org && markOnDocs(org) ? await logoJpeg(orgLogoUrl(org)) : null;
+      const img = org && markOnDocs(org) ? await logoImage(orgLogoUrl(org)) : null;
       return new Blob([pdf(blocks, { ...dc, title }, { mark: img && { ...img, name: org.name } })], { type: f.type });
     }
     case 'docx': return new Blob([await docx(blocks, { ...dc, title })], { type: f.type });
