@@ -18,6 +18,7 @@
  */
 import { BADGES_SCHEMA } from './badges.js';
 import { XAPI_SCHEMA } from './xapi.js';
+import { LTI_SCHEMA } from './lti.js';
 import { SUPPORT_SCHEMA } from './support.js';
 import { SOCIAL_SCHEMA } from './social.js';
 import { NETWORK_SCHEMA } from './network.js';
@@ -154,6 +155,8 @@ const SCHEMA = [
   ...BADGES_SCHEMA,
   // Alpha 0.8: the LRS link, statements waiting to go, and cmi5 sessions (server/xapi.js).
   ...XAPI_SCHEMA,
+  // Alpha 0.8: LTI 1.3 (server/lti.js): registered LMSs, login states, launches and LTI learners' progress.
+  ...LTI_SCHEMA,
 ];
 
 export function openDb(dataDir) {

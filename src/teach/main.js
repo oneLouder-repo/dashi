@@ -473,7 +473,7 @@ function RecordsPage() {
   setCrumbs([]);
   const wrap = (...kids) => h('div', { class: 'lx-wrap' }, tabs('records'),
     h('p', { class: 'lx-note' }, 'A Learning Record Store (LRS) keeps learning records from many systems in one place, as xAPI statements. Link yours and Dashi sends a statement each time someone joins a course, finishes a block or answers a quiz. People are named by a staff number, never their name or email.'),
-    ...kids);
+    ...kids, isHosted() && LtiPanel());
   if (!isHosted()) return wrap(h('p', { class: 'lx-note' }, icon('alert', 13), ' Linking an LRS works on a hosted Dashi.'));
   if (lrsState === null) {
     lrsState = { loading: true };
@@ -514,6 +514,71 @@ function RecordsPage() {
         h('div', {}, h('dt', {}, 'Waiting'), h('dd', {}, String(l.waiting))),
         h('div', {}, h('dt', {}, 'Gave up on'), h('dd', {}, String(l.failed)))),
       h('p', { class: 'lx-note' }, l.lastError ? `Last try: ${l.lastError}` : l.lastOkAt ? `Last sent ${l.lastOkAt.slice(0, 16).replace('T', ' ')} UTC.` : 'Nothing sent yet. Statements go within a minute of each save.')));
+}
+
+/**
+ * LTI 1.3 (alpha 0.8, stage 5): Dashi as a tool inside the org's own LMS. Teach writers copy Dashi's
+ * addresses into the LMS, then register the LMS here with what it shows back. Organization plan and up.
+ */
+let ltiState = null;
+const LTI_FIELDS = [
+  ['name', 'Name', 'Your own name for it, such as “Our Moodle”.', 'text'],
+  ['issuer', 'Platform id (issuer)', 'Moodle shows it as “Platform ID”; Canvas uses https://canvas.instructure.com.', 'url'],
+  ['clientId', 'Client id', 'The LMS makes it when you add Dashi as a tool.', 'text'],
+  ['deploymentIds', 'Deployment id(s)', 'Leave it empty to accept any deployment of this client. Separate several with commas.', 'text'],
+  ['authUrl', 'Authentication request address', 'Moodle: …/mod/lti/auth.php', 'url'],
+  ['tokenUrl', 'Access token address', 'Needed to send grades back. Moodle: …/mod/lti/token.php', 'url'],
+  ['jwksUrl', 'Public keyset address', 'Moodle: …/mod/lti/certs.php', 'url'],
+  ['siteUrl', 'LMS web address', 'Where people open the LMS, if it isn’t the platform id’s address (Canvas: your school’s address). It may show Dashi in a frame.', 'url'],
+];
+function openLtiPlatform(p = null) {
+  const inputs = Object.fromEntries(LTI_FIELDS.map(([k, , , type]) => [k, h('input', { class: 'input input-sm', type, name: `lti-${k}`, autocomplete: 'off',
+    value: k === 'deploymentIds' ? (p?.deploymentIds ?? []).join(', ') : p?.[k] ?? '' })]));
+  const note = h('p', { class: 'lx-note', role: 'status' });
+  const saveIt = async () => {
+    try {
+      const body = Object.fromEntries(Object.entries(inputs).map(([k, el]) => [k, el.value]));
+      const r = await lrsCall('POST', '/api/lti/platforms', { ...body, id: p?.id });
+      ltiState = { setup: r }; drawer?.close(); toast(p ? 'LMS changed' : 'LMS registered'); render();
+    } catch (e) { note.textContent = e.message; }
+  };
+  openDrawer({ title: p ? p.name : 'Register an LMS', sub: 'LTI 1.3', lead: h('span', { class: 'tc-lead', style: 'background:#3d6b8f' }, icon('link', 18)),
+    actions: [h('button', { type: 'button', class: 'btn btn-sm btn-ghost', onclick: () => drawer?.close() }, 'Cancel'), h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: saveIt }, 'Save')] });
+  drawer.setBody(h('div', { class: 'lx-form' }, LTI_FIELDS.map(([k, label, help]) => field(label, inputs[k], help)), note));
+}
+function LtiPanel() {
+  const head = [h('h3', {}, 'Your LMS (LTI 1.3)'),
+    h('p', { class: 'lx-note' }, 'Open Dashi courses inside Moodle, Canvas, Brightspace or Blackboard. Learners see the course in the LMS without a Dashi account, mark parts done, and their score goes to the LMS’s grade column. Dashi knows them only by the LMS’s id for them.')];
+  if (ltiState === null) {
+    ltiState = { loading: true };
+    lrsCall('GET', '/api/lti/setup').then((r) => { ltiState = { setup: r }; }, (e) => { ltiState = { error: e.message }; }).finally(() => { if (location.hash.startsWith('#records')) render(); });
+  }
+  if (ltiState.loading) return h('section', { class: 'lx-panel' }, head, h('p', { class: 'lx-note' }, 'Loading…'));
+  if (ltiState.error) return h('section', { class: 'lx-panel' }, head, h('p', { class: 'lx-note' }, icon('alert', 13), ` ${ltiState.error}`));
+  const { tool, platforms } = ltiState.setup;
+  const note = h('p', { class: 'lx-note', role: 'status' });
+  const copy = async (v) => { try { await navigator.clipboard.writeText(v); toast('Copied'); } catch { toast(v); } };
+  const urls = [['Tool URL (target link)', tool.launchUrl], ['Initiate login URL', tool.loginUrl], ['Redirection URI', tool.launchUrl], ['Public keyset URL', tool.jwksUrl], ['Deep linking (content picker)', tool.deepLinkUrl], ['Domain', tool.domain]];
+  const test = async (p) => { note.textContent = `Asking ${p.name} for its keys…`; try { note.textContent = (await lrsCall('POST', `/api/lti/platforms/${p.id}/test`)).note; } catch (e) { note.textContent = e.message; } };
+  const forget = async (p) => {
+    if (!(await uiConfirm('Courses added from it stop opening until it’s registered again. Learners’ progress is dropped.', { title: `Forget ${p.name}?`, ok: 'Forget it', danger: true }))) return;
+    try { ltiState = { setup: await lrsCall('DELETE', `/api/lti/platforms/${p.id}`) }; render(); } catch (e) { note.textContent = e.message; }
+  };
+  return h('section', { class: 'lx-panel' }, head,
+    h('h4', {}, '1. Add Dashi to your LMS as an LTI 1.3 tool'),
+    h('dl', { class: 'tc-lti-urls' }, urls.map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd', {}, v), h('button', { type: 'button', class: 'btn btn-ghost btn-xs', 'aria-label': `Copy ${k}`, onclick: () => copy(v) }, 'Copy')))),
+    h('p', { class: 'lx-note' }, 'Turn on deep linking (content-item selection) and grade sync (Assignment and Grade Services) if the LMS asks. Dashi doesn’t need names or emails: leave those off.'),
+    h('h4', {}, '2. Register the LMS here'),
+    platforms.length ? h('ul', { class: 'tc-lti-list' }, platforms.map((p) => h('li', {},
+      h('div', {}, h('b', {}, p.name), h('small', {}, `${p.issuer} · client ${p.clientId}`),
+        h('small', {}, p.lastError ? `Last launch failed: ${p.lastError}` : p.lastLaunchAt ? `Last launch ${p.lastLaunchAt.slice(0, 16).replace('T', ' ')} UTC · ${p.learners} learner${p.learners === 1 ? '' : 's'}` : 'No launches yet')),
+      h('div', { class: 'lx-row' },
+        h('button', { type: 'button', class: 'btn btn-sm', onclick: () => test(p) }, 'Test'),
+        canEdit && h('button', { type: 'button', class: 'btn btn-sm', onclick: () => openLtiPlatform(p) }, 'Change'),
+        canEdit && h('button', { type: 'button', class: 'btn btn-sm btn-ghost', onclick: () => forget(p) }, 'Forget'))))) : h('p', { class: 'lx-note' }, 'No LMS registered yet.'),
+    canEdit && h('div', { class: 'lx-row' }, h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: () => openLtiPlatform() }, icon('plus', 14), 'Register an LMS')),
+    note,
+    h('p', { class: 'lx-note' }, 'Then, in the LMS, add an activity with Dashi: its content picker lists your published courses.'));
 }
 
 /** A stream's drawer: name and colour, its blocks, save as a template, unlink. */

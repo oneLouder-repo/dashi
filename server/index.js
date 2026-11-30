@@ -23,10 +23,10 @@ import { importPodBeam } from './podBeam.js';
 import { seedTrialShows } from './trialShows.js';
 import { fileURLToPath } from 'node:url';
 
-/** @param {{ port?: number, quiet?: boolean, resolver?: any, stripeFetch?: typeof fetch }} [opts] */
-export async function start({ port = config.port, quiet = false, resolver, stripeFetch, xapiFetch } = {}) {
+/** @param {{ port?: number, quiet?: boolean, resolver?: any, stripeFetch?: typeof fetch, xapiFetch?: typeof fetch, ltiFetch?: typeof fetch }} [opts] */
+export async function start({ port = config.port, quiet = false, resolver, stripeFetch, xapiFetch, ltiFetch } = {}) {
   const db = openDb(config.dataDir);
-  const app = createApp(db, { resolver, ...(stripeFetch && { stripeFetch }), ...(xapiFetch && { xapiFetch }) });
+  const app = createApp(db, { resolver, ...(stripeFetch && { stripeFetch }), ...(xapiFetch && { xapiFetch }), ...(ltiFetch && { ltiFetch }) });
   const log = quiet ? () => {} : (...a) => console.log(...a);
 
   // The platform admin: you.
