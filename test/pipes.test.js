@@ -1,7 +1,7 @@
 // NS AI Lab › Pipes: blocks, pipes and the run.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { blankPipes, addBlock, pipe, unpipe, removeBlock, flowOrder, starter, runPipes, composePrompt, cantPipe } from '../src/ai/pipes.js';
+import { blankPipes, addBlock, pipe, unpipe, removeBlock, flowOrder, starter, runPipes, composePrompt, cantPipe, readsOf, carries, wireInfo, insertBetween, boundsOf, emptyPacket } from '../src/ai/pipes.js';
 import { CATALOGUE, indexPack, SECTOR_PROFILES } from '../src/ai/ontology.js';
 
 const packs = new Map();
@@ -132,4 +132,40 @@ test('pipes: the education student scenario masks the number and stops before Cl
   const { out } = await runPipes(p, { packOf, answers: {} });
   const claude = p.blocks.find((b) => b.type === 'claude' || b.t === 'claude');
   assert.equal(out[claude.id].stopped, true);
+});
+
+test('pipes v3: typed ports say what a pipe carries and warn when the far end can’t use it yet', () => {
+  const p = blankPipes();
+  const a = addBlock(p, 'prompt'), o = addBlock(p, 'ontology'), s = addBlock(p, 'scope'), c = addBlock(p, 'claude'), z = addBlock(p, 'answer');
+  assert.equal(readsOf('scope'), 'answer');
+  assert.equal(readsOf('claude'), 'prompt');
+  assert.equal(readsOf('frame'), 'any');
+  pipe(p, a.id, o.id);
+  pipe(p, o.id, s.id);
+  assert.equal(carries(p, o.id), 'prompt');
+  const early = wireInfo(p, o.id, s.id, { ...emptyPacket(), text: 'What do we owe the client?', concepts: [{}, {}] });
+  assert.equal(early.kind, 'prompt');
+  assert.match(early.warn, /no Claude block feeds this pipe/);
+  assert.deepEqual(early.counts, [[6, 'word'], [2, 'concept']]);
+  assert.match(early.does, /advice, doses/);
+  unpipe(p, o.id, s.id);
+  pipe(p, o.id, c.id);
+  pipe(p, c.id, s.id);
+  pipe(p, s.id, z.id);
+  assert.equal(carries(p, s.id), 'answer');
+  assert.equal(wireInfo(p, c.id, s.id).warn, '');
+  assert.equal(wireInfo(p, s.id, z.id).kind, 'answer');
+});
+
+test('pipes v3: insert a block in the middle of a pipe', () => {
+  const p = blankPipes();
+  const a = addBlock(p, 'prompt', 0, 0), c = addBlock(p, 'claude', 400, 0);
+  pipe(p, a.id, c.id);
+  const g = insertBetween(p, a.id, c.id, 'guard');
+  assert.equal(typeof g, 'object');
+  assert.equal(g.x, 200);
+  assert.deepEqual(p.pipes.map((x) => `${x.from}>${x.to}`).sort(), [`${a.id}>${g.id}`, `${g.id}>${c.id}`].sort());
+  assert.match(String(insertBetween(p, a.id, c.id, 'frame')), /isn’t here/);
+  assert.match(String(insertBetween(p, a.id, g.id, 'note')), /can’t sit in the middle/);
+  assert.deepEqual(boundsOf(p, 200, () => 100), { x: 0, y: 0, w: 600, h: 160 });
 });

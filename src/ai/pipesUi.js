@@ -1,34 +1,47 @@
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
+import { DockPanels } from '../ui/DockPanels.js';
 import { ask } from './ask.js';
 import { SECTOR_PROFILES } from './ontology.js';
-import { BLOCKS, GROUPS, PIPE_PACKS, SCENARIOS, X0, CELL_X, reach, flowOrder, addBlock, removeBlock, pipe, unpipe, cantPipe, runPipes, loadScenario, tidy, blankPipes } from './pipes.js';
+import { BLOCKS, GROUPS, PIPE_PACKS, SCENARIOS, X0, CELL_X, reach, flowOrder, addBlock, removeBlock, pipe, unpipe, cantPipe, runPipes, loadScenario, tidy, blankPipes, readsOf, carries, wireInfo, insertBetween, boundsOf } from './pipes.js';
 
 /**
- * The Pipes editor (NS AI Lab), laid out like the Ecosystem mapper: the
- * canvas fills the page, a floating tray holds the blocks (drag one onto the
- * canvas, or click it), and the Home side nav becomes the editor's panel with
- * Tools, Scenarios and the Inspector for whatever is picked.
+ * The Pipes editor (weaveAI, in the AI plugin), v3 (d, 2026-11-30): built to
+ * the Ecosystem mapper's standard. The canvas fills the page and zooms and
+ * pans; tool panels (Blocks, Connection, Overview) float over it and dock at
+ * either edge, like the mapper's; the side nav carries Tools, the Inspector
+ * and Scenarios while Pipes is open.
  *
- * Pipes are drawn from a block's outlet (right dot) to another block. Every
- * block runs as you change it except Claude, which waits for Ask, so nothing
- * is sent by accident. The patch is kept in this browser only.
+ * Two kinds of thing flow along a pipe: the prompt, on its way to Claude
+ * (green), and Claude's answer, on its way to a person (violet). Inlets show
+ * what a block reads. A pipe whose far end can't use what it carries yet is
+ * drawn amber, and the Connection panel says why, so people can build in any
+ * order. Every block runs as you change it except Claude, which waits for
+ * Ask, so nothing is sent by accident. The patch is kept in this browser only.
  *
  *   PipesCanvas({ orgId, env: { packOf, facts, verify, profile }, question })
  *     → { el, sections() }   sections() are the side nav's sections while Pipes is open
  *
- * Keyboard: Tab to a block, arrow keys move it, Delete removes it; the
- * Inspector's "Sends to" list joins blocks without a mouse.
+ * Mouse: drag a block by its title; drag from its right-hand dot to pipe it;
+ * drag the empty canvas to pan; Ctrl or ⌘ + wheel to zoom.
+ * Keys (when you're not typing): ⌘/Ctrl+Z undo, Shift+⌘/Ctrl+Z redo, + and −
+ * zoom, 0 back to 100%, F fits every block. Tab to a block, arrow keys move
+ * it, Delete removes it; the Inspector's "Sends to" list joins blocks without
+ * a mouse.
  */
 
 const W = 204;
 const PORT_Y = 17;
+const ZMIN = 0.3, ZMAX = 2;
 const STORE = (orgId) => `dashi.ns-pipes.v2.${orgId}`;
-const TRAY = 'dashi.ns-pipes.tray.v1';
+const PANELS = 'dashi.ns-pipes.panels.v1';
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k) ?? 'null'); } catch { return null; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private window: this visit only */ } };
 const SVGNS = 'http://www.w3.org/2000/svg';
+const svgEl = (tag, attrs = {}) => { const n = document.createElementNS(SVGNS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v)); return n; };
 const LEVEL_WORD = { ok: 'ok', note: 'note', mask: 'masked', stop: 'stopped' };
+const KIND_WORD = { prompt: 'Carries the prompt, on its way to Claude', answer: 'Carries Claude’s answer, on its way to a person' };
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const firstScenario = (profile) => ({ law: 'law-newsletter', health: 'health-brief', education: 'education-rubric' }[profile] ?? 'facts-loop');
 
 /** @param {{ orgId: string, env?: { packOf?: Function, facts?: Function, verify?: Function, profile?: string }, question?: () => string }} p */
@@ -37,57 +50,70 @@ export function PipesCanvas({ orgId, env = {}, question = () => '' }) {
   const st = {
     patch: saved?.patch ?? loadScenario(firstScenario(env.profile)),
     answers: saved?.answers ?? {},
+    zoom: Math.min(ZMAX, Math.max(ZMIN, Number(saved?.zoom) || 1)),
     sel: null, // { block: id } or { pipe: [from, to] }
     asking: new Set(),
-    undo: null,
   };
   let result = { out: {}, summary: {} };
-  const save = () => write(STORE(orgId), { patch: st.patch, answers: st.answers });
+  const save = () => write(STORE(orgId), { patch: st.patch, answers: st.answers, zoom: st.zoom });
 
-  const svg = document.createElementNS(SVGNS, 'svg');
-  svg.setAttribute('class', 'np-wires');
-  svg.setAttribute('aria-hidden', 'true');
+  /* ---------------------------------------------------------- undo and redo */
+  // Snapshots of the patch before each change people make; answers stay as they are.
+  const past = [], future = [];
+  let lastParam = { key: '', at: 0 };
+  function commit() {
+    past.push(structuredClone(st.patch));
+    if (past.length > 60) past.shift();
+    future.length = 0;
+    drawHistory();
+  }
+  /** A typed change counts once per block per pause, so undo steps back a word-run, not a letter. */
+  function commitParam(id, key) {
+    const now = Date.now(), k = `${id}:${key}`;
+    if (lastParam.key !== k || now - lastParam.at > 1500) commit();
+    lastParam = { key: k, at: now };
+  }
+  function undo() {
+    if (!past.length) { flash('Nothing to undo.'); return; }
+    future.push(structuredClone(st.patch));
+    st.patch = past.pop();
+    lastParam = { key: '', at: 0 };
+    save(); drawAll(); flash('Undone.');
+  }
+  function redo() {
+    if (!future.length) { flash('Nothing to redo.'); return; }
+    past.push(structuredClone(st.patch));
+    st.patch = future.pop();
+    save(); drawAll(); flash('Redone.');
+  }
+
+  const svg = svgEl('svg', { class: 'np-wires', 'aria-hidden': 'true' });
   const field = h('div', { class: 'np-field' }, svg);
-  const canvas = h('div', { class: 'np-canvas', tabindex: '-1' }, field);
+  const sizer = h('div', { class: 'np-sizer' }, field);
+  const canvas = h('div', { class: 'np-canvas', tabindex: '-1', 'aria-label': 'Pipes canvas' }, sizer);
   const inspector = h('div', { class: 'np-inspector', 'aria-live': 'polite' });
+  const connBox = h('div', { class: 'np-conn', 'aria-live': 'polite' });
+  const overview = svgEl('svg', { class: 'np-overview', role: 'img', 'aria-label': 'Overview of the canvas: click to go there' });
   const status = h('p', { class: 'np-status', role: 'status' });
   const banner = h('div', { class: 'np-banner' });
   const els = new Map();
   const flash = (msg, action = null) => { status.replaceChildren(msg, action ? h('button', { type: 'button', class: 'btn btn-xs btn-ghost', onclick: action.do }, action.label) : ''); };
+  /** A pointer's place on the canvas, in canvas units (whatever the zoom). */
+  const at = (ev) => { const fr = field.getBoundingClientRect(); return { x: (ev.clientX - fr.left) / st.zoom, y: (ev.clientY - fr.top) / st.zoom }; };
 
-  /* ---------------------------------------------------------- the tray */
-  const trayPos = read(TRAY) ?? { x: 10, y: 10, open: true };
-  const trayBody = h('div', { class: 'np-tray-body', hidden: !trayPos.open },
+  /* ---------------------------------------------------------- the Blocks panel */
+  const trayBody = h('div', { class: 'np-tray-body' },
     GROUPS.map((g) => h('div', { class: 'np-group' },
       h('h4', {}, g),
       h('div', { class: 'np-chips' }, Object.entries(BLOCKS).filter(([, d]) => d.group === g).map(([type, d]) => {
-        const chip = h('button', { type: 'button', class: `np-chip t-${type}`, title: `${d.blurb}\n\nDrag onto the canvas, or click to add.` }, d.label);
+        const kind = readsOf(type);
+        const chip = h('button', { type: 'button', class: `np-chip t-${type}`, title: `${d.blurb}${kind === 'answer' ? '\n\nReads Claude’s answer.' : ''}\n\nDrag onto the canvas, or click to add.` }, d.label, kind === 'answer' && h('span', { class: 'np-chip-kind', 'aria-hidden': 'true' }, 'answer'));
         chip.addEventListener('pointerdown', (e) => dragNew(e, type, chip));
         chip.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); add(type); } });
         return chip;
       })))));
-  const trayFold = h('button', { type: 'button', class: 'np-x', 'aria-expanded': String(trayPos.open), 'aria-label': 'Fold the block tray', onclick: () => {
-    trayPos.open = trayBody.hidden; trayBody.hidden = !trayPos.open; trayFold.setAttribute('aria-expanded', String(trayPos.open)); write(TRAY, trayPos);
-  } }, h('span', { 'aria-hidden': 'true' }, '▾'));
-  const trayHead = h('header', { class: 'np-tray-head', title: 'Drag blocks onto the canvas. Drag here to move the tray.' }, icon('dragHandle', 12), h('strong', {}, 'Blocks'), trayFold);
-  const tray = h('div', { class: 'np-tray', role: 'toolbar', 'aria-label': 'Blocks', style: `left:${trayPos.x}px;top:${trayPos.y}px` }, trayHead, trayBody);
-  trayHead.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('button')) return;
-    e.preventDefault();
-    const sx = e.clientX - trayPos.x, sy = e.clientY - trayPos.y;
-    trayHead.setPointerCapture(e.pointerId);
-    const move = (ev) => {
-      const r = stage.getBoundingClientRect();
-      trayPos.x = Math.max(0, Math.min(r.width - 120, ev.clientX - sx));
-      trayPos.y = Math.max(0, Math.min(r.height - 40, ev.clientY - sy));
-      tray.style.left = `${trayPos.x}px`; tray.style.top = `${trayPos.y}px`;
-    };
-    const up = () => { trayHead.removeEventListener('pointermove', move); trayHead.removeEventListener('pointerup', up); write(TRAY, trayPos); };
-    trayHead.addEventListener('pointermove', move);
-    trayHead.addEventListener('pointerup', up);
-  });
 
-  /** Drag a new block out of the tray; a click without moving adds it at the next free spot. */
+  /** Drag a new block out of the panel; a click without moving adds it at the next free spot in view. */
   function dragNew(e, type, chip) {
     if (e.button !== 0) return;
     e.preventDefault();
@@ -105,8 +131,8 @@ export function PipesCanvas({ orgId, env = {}, question = () => '' }) {
       if (!ghost) { add(type); chip.focus(); return; }
       ghost.remove();
       if (!overCanvas(ev)) return;
-      const fr = field.getBoundingClientRect();
-      add(type, Math.max(0, Math.round(ev.clientX - fr.left - 20)), Math.max(0, Math.round(ev.clientY - fr.top - 14)));
+      const q = at(ev);
+      add(type, Math.max(0, Math.round(q.x - 20)), Math.max(0, Math.round(q.y - 14)));
     };
     addEventListener('pointermove', move);
     addEventListener('pointerup', up);
@@ -114,15 +140,16 @@ export function PipesCanvas({ orgId, env = {}, question = () => '' }) {
   const overCanvas = (ev) => {
     const r = canvas.getBoundingClientRect();
     const inside = ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom;
-    return inside && !tray.contains(document.elementFromPoint(ev.clientX, ev.clientY));
+    return inside && !document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.dock-panel');
   };
 
   function add(type, x = null, y = null) {
     if (x == null) {
       const n = st.patch.blocks.length;
-      x = canvas.scrollLeft + X0 + CELL_X + (n % 3) * CELL_X;
-      y = canvas.scrollTop + 30 + (Math.floor(n / 3) % 3) * 220;
+      x = Math.round(canvas.scrollLeft / st.zoom) + X0 + (n % 3) * CELL_X;
+      y = Math.round(canvas.scrollTop / st.zoom) + 30 + (Math.floor(n / 3) % 3) * 220;
     }
+    commit();
     const b = addBlock(st.patch, type, x, y);
     save(); drawAll(); select({ block: b.id });
     els.get(b.id)?.focus({ preventScroll: true });
@@ -132,13 +159,14 @@ export function PipesCanvas({ orgId, env = {}, question = () => '' }) {
   /* ---------------------------------------------------------- blocks */
   function Block(b) {
     const d = BLOCKS[b.type];
-    const set = (patch) => { Object.assign(b.params, patch); save(); refresh(); };
+    const set = (patch) => { commitParam(b.id, Object.keys(patch).join()); Object.assign(b.params, patch); save(); refresh(); };
+    const reads = readsOf(b.type);
     const head = h('header', { class: 'np-head' },
       h('strong', {}, d.label),
       h('button', { type: 'button', class: 'np-x', 'aria-label': `Remove ${d.label}`, title: 'Remove', onclick: (e) => { e.stopPropagation(); drop(b.id); } }, icon('close', 11)));
     const sum = h('p', { class: 'np-sum' });
     const el = h('div', { class: `np-block t-${b.type}`, tabindex: '0', role: 'group', 'aria-label': `${d.label} block`, 'data-id': b.id, style: `left:${b.x}px;top:${b.y}px;width:${W}px` },
-      d.ins !== 0 && h('span', { class: 'np-in', 'data-id': b.id, title: 'Inlet: drop a pipe here' }),
+      d.ins !== 0 && h('span', { class: `np-in r-${reads}`, 'data-id': b.id, title: reads === 'answer' ? 'Inlet: reads Claude’s answer' : reads === 'prompt' ? 'Inlet: whatever arrives becomes the prompt' : 'Inlet: takes the prompt or the answer' }),
       head, h('div', { class: 'np-body' }, Controls(b, set)), sum,
       d.outs !== 0 && h('span', { class: 'np-out', 'data-id': b.id, title: 'Outlet: drag from here to another block' }));
     el.addEventListener('pointerdown', (e) => { if (!e.target.closest('.np-out,.np-x') && st.sel?.block !== b.id) select({ block: b.id }); });
@@ -147,18 +175,24 @@ export function PipesCanvas({ orgId, env = {}, question = () => '' }) {
       if (e.target !== el) return;
       const step = e.shiftKey ? 40 : 10;
       const mv = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
-      if (mv) { e.preventDefault(); b.x = Math.max(0, b.x + mv[0]); b.y = Math.max(0, b.y + mv[1]); place(b); save(); }
+      if (mv) { e.preventDefault(); commitParam(b.id, 'move'); b.x = Math.max(0, b.x + mv[0]); b.y = Math.max(0, b.y + mv[1]); place(b); save(); }
       if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); drop(b.id); }
     });
     // Drag by the header. Nothing else redraws while it moves.
     head.addEventListener('pointerdown', (e) => {
       if (e.target.closest('button') || e.button !== 0) return;
       e.preventDefault();
-      const sx = e.clientX - b.x, sy = e.clientY - b.y;
+      const start = { x: e.clientX, y: e.clientY, bx: b.x, by: b.y };
+      let moved = false;
       head.setPointerCapture(e.pointerId);
       el.classList.add('moving');
-      const move = (ev) => { b.x = Math.max(0, Math.round(ev.clientX - sx)); b.y = Math.max(0, Math.round(ev.clientY - sy)); place(b); };
-      const up = () => { head.removeEventListener('pointermove', move); head.removeEventListener('pointerup', up); el.classList.remove('moving'); save(); };
+      const move = (ev) => {
+        if (!moved) { moved = true; commit(); }
+        b.x = Math.max(0, Math.round(start.bx + (ev.clientX - start.x) / st.zoom));
+        b.y = Math.max(0, Math.round(start.by + (ev.clientY - start.y) / st.zoom));
+        place(b);
+      };
+      const up = () => { head.removeEventListener('pointermove', move); head.removeEventListener('pointerup', up); el.classList.remove('moving'); if (moved) save(); };
       head.addEventListener('pointermove', move);
       head.addEventListener('pointerup', up);
     });
@@ -221,18 +255,22 @@ export function PipesCanvas({ orgId, env = {}, question = () => '' }) {
   function startPipe(e, b) {
     e.preventDefault(); e.stopPropagation();
     const from = portAt(b, 'out');
-    ghostWire = document.createElementNS(SVGNS, 'path');
-    ghostWire.setAttribute('class', 'np-wire ghost');
+    ghostWire = svgEl('path', { class: 'np-wire ghost' });
     svg.append(ghostWire);
-    const move = (ev) => { const fr = field.getBoundingClientRect(); ghostWire.setAttribute('d', curve(from, { x: ev.clientX - fr.left, y: ev.clientY - fr.top })); };
+    const move = (ev) => { ghostWire.setAttribute('d', curve(from, at(ev))); };
     const up = (ev) => {
       removeEventListener('pointermove', move); removeEventListener('pointerup', up);
       ghostWire?.remove(); ghostWire = null;
       const target = /** @type {HTMLElement | null} */ (document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.np-block'));
       const to = target?.dataset.id;
       if (!to || to === b.id) return;
-      const res = pipe(st.patch, b.id, to);
-      if (res === true) { save(); refresh(); flash(`Piped ${BLOCKS[b.type].label} into ${BLOCKS[st.patch.blocks.find((x) => x.id === to).type].label}.`); } else flash(res);
+      const why = cantPipe(st.patch, b.id, to);
+      if (why) { flash(why); return; }
+      commit();
+      pipe(st.patch, b.id, to);
+      save(); refresh(); select({ pipe: [b.id, to] });
+      const info = wireInfo(st.patch, b.id, to);
+      flash(info.warn || `Piped ${info.from} into ${info.to}.`);
     };
     addEventListener('pointermove', move);
     addEventListener('pointerup', up);
@@ -247,27 +285,173 @@ export function PipesCanvas({ orgId, env = {}, question = () => '' }) {
       if (!a || !z) continue;
       const d = curve(portAt(a, 'out'), portAt(z, 'in'));
       const pk = result.out[p.from];
+      const info = wireInfo(st.patch, p.from, p.to, pk);
       const on = st.sel?.pipe && st.sel.pipe[0] === p.from && st.sel.pipe[1] === p.to;
-      const line = document.createElementNS(SVGNS, 'path');
-      line.setAttribute('d', d);
-      line.setAttribute('class', `np-wire${pk?.stopped ? ' stopped' : pk?.answer != null ? ' answer' : ''}${on ? ' on' : ''}`);
-      const hit = document.createElementNS(SVGNS, 'path');
-      hit.setAttribute('d', d); hit.setAttribute('class', 'np-wire-hit');
+      const line = svgEl('path', { d, class: `np-wire k-${info.kind}${pk?.stopped ? ' stopped' : ''}${info.warn ? ' warn' : ''}${on ? ' on' : ''}` });
+      const hit = svgEl('path', { d, class: 'np-wire-hit' });
       hit.addEventListener('pointerdown', (e) => { e.stopPropagation(); select({ pipe: [p.from, p.to] }); });
-      hit.addEventListener('dblclick', () => { unpipe(st.patch, p.from, p.to); st.sel = null; save(); refresh(); });
+      hit.addEventListener('dblclick', () => { commit(); unpipe(st.patch, p.from, p.to); st.sel = null; save(); refresh(); });
       svg.append(line, hit);
+      if (info.warn) {
+        // A small mark halfway along, so a pipe that can't do anything yet is easy to spot.
+        const mx = (portAt(a, 'out').x + portAt(z, 'in').x) / 2, my = (portAt(a, 'out').y + portAt(z, 'in').y) / 2;
+        const mark = svgEl('g', { class: 'np-wire-mark', transform: `translate(${mx},${my})` });
+        mark.append(svgEl('circle', { r: 8 }), Object.assign(svgEl('text', { 'text-anchor': 'middle', dy: '4' }), { textContent: '!' }));
+        mark.addEventListener('pointerdown', (e) => { e.stopPropagation(); select({ pipe: [p.from, p.to] }); });
+        svg.append(mark);
+      }
     }
     if (keep) svg.append(keep);
-    const wMax = Math.max(canvas.clientWidth - 2, ...st.patch.blocks.map((b) => b.x + W + 80));
-    const hMax = Math.max(canvas.clientHeight - 2, ...st.patch.blocks.map((b) => b.y + (els.get(b.id)?.offsetHeight ?? 160) + 60));
+    const z = st.zoom;
+    const wMax = Math.max(canvas.clientWidth / z - 2, ...st.patch.blocks.map((b) => b.x + W + 120));
+    const hMax = Math.max(canvas.clientHeight / z - 2, ...st.patch.blocks.map((b) => b.y + (els.get(b.id)?.offsetHeight ?? 160) + 120));
     field.style.width = `${wMax}px`; field.style.height = `${hMax}px`;
+    field.style.transform = `scale(${z})`;
+    sizer.style.width = `${Math.ceil(wMax * z)}px`; sizer.style.height = `${Math.ceil(hMax * z)}px`;
     svg.setAttribute('width', String(wMax)); svg.setAttribute('height', String(hMax));
+    paintPorts();
+    drawOverview();
+    drawConn();
+  }
+
+  /** Outlets take the colour of what they carry: green for the prompt, violet once Claude has answered above them. */
+  function paintPorts() {
+    for (const b of st.patch.blocks) els.get(b.id)?.querySelector('.np-out')?.setAttribute('data-kind', carries(st.patch, b.id));
   }
 
   function place(b) {
     const el = els.get(b.id);
     if (el) { el.style.left = `${b.x}px`; el.style.top = `${b.y}px`; }
     drawWires();
+  }
+
+  /* ---------------------------------------------------------- zoom, pan, fit */
+  const zoomWord = h('button', { type: 'button', class: 'btn btn-xs btn-ghost np-zoomword', title: 'Back to 100% (0)', onclick: () => zoomTo(1) }, '100%');
+  /** Zoom to z, keeping the canvas point under (cx, cy) (or the middle) where it is. */
+  function zoomTo(z, cx = null, cy = null) {
+    const next = Math.min(ZMAX, Math.max(ZMIN, Math.round(z * 100) / 100));
+    const r = canvas.getBoundingClientRect();
+    const ox = (cx ?? r.left + r.width / 2) - r.left, oy = (cy ?? r.top + r.height / 2) - r.top;
+    const px = (canvas.scrollLeft + ox) / st.zoom, py = (canvas.scrollTop + oy) / st.zoom;
+    st.zoom = next;
+    drawWires();
+    canvas.scrollLeft = px * next - ox; canvas.scrollTop = py * next - oy;
+    zoomWord.textContent = `${Math.round(next * 100)}%`;
+    save();
+  }
+  /** Fit every block in view. */
+  function fit() {
+    const b = boundsOf(st.patch, W, (x) => els.get(x.id)?.offsetHeight ?? 160);
+    if (!b.w) { zoomTo(1); canvas.scrollTo({ left: 0, top: 0 }); return; }
+    // Leave room for the panels docked at either edge, so no block ends up under one.
+    const col = (side) => { const c = stage.querySelector(`.dock-${side}`); return c && c.childElementCount ? c.getBoundingClientRect().width + 20 : 0; };
+    const left = col('left'), right = col('right'), pad = 32;
+    const z = Math.min(1, (canvas.clientWidth - left - right - pad * 2) / b.w, (canvas.clientHeight - pad * 2) / b.h);
+    zoomTo(z);
+    canvas.scrollLeft = b.x * st.zoom - pad - left; canvas.scrollTop = b.y * st.zoom - pad;
+    // Near the top-left the canvas can't scroll further, so shift the blocks right instead.
+    if (canvas.scrollLeft < 1 && b.x * st.zoom < left + pad) {
+      const dx = Math.ceil((left + pad) / st.zoom - b.x);
+      for (const x of st.patch.blocks) x.x += dx;
+      save();
+      for (const x of st.patch.blocks) { const e = els.get(x.id); if (e) e.style.left = `${x.x}px`; }
+      drawWires();
+    }
+    drawOverview();
+  }
+  canvas.addEventListener('wheel', (e) => {
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    zoomTo(st.zoom * Math.exp(-e.deltaY * 0.01), e.clientX, e.clientY);
+  }, { passive: false });
+  // Drag the empty canvas to pan; a click without moving clears the selection.
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!(e.target === canvas || e.target === field || e.target === sizer || e.target === svg)) return;
+    if (e.button !== 0 && e.button !== 1) return;
+    const start = { x: e.clientX, y: e.clientY, l: canvas.scrollLeft, t: canvas.scrollTop };
+    let moved = false;
+    const move = (ev) => {
+      if (!moved && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < 4) return;
+      if (!moved) { moved = true; canvas.classList.add('panning'); }
+      canvas.scrollLeft = start.l - (ev.clientX - start.x); canvas.scrollTop = start.t - (ev.clientY - start.y);
+    };
+    const up = () => {
+      removeEventListener('pointermove', move); removeEventListener('pointerup', up);
+      canvas.classList.remove('panning');
+      if (!moved) select(null);
+    };
+    addEventListener('pointermove', move);
+    addEventListener('pointerup', up);
+  });
+  canvas.addEventListener('scroll', () => drawOverview(), { passive: true });
+
+  /* ---------------------------------------------------------- the Overview panel */
+  function drawOverview() {
+    const fw = parseFloat(field.style.width) || 1, fh = parseFloat(field.style.height) || 1;
+    overview.setAttribute('viewBox', `0 0 ${fw} ${fh}`);
+    overview.replaceChildren();
+    for (const b of st.patch.blocks) overview.append(svgEl('rect', { x: b.x, y: b.y, width: W, height: els.get(b.id)?.offsetHeight ?? 160, rx: 6, class: `np-ov-block t-${b.type}${st.sel?.block === b.id ? ' on' : ''}` }));
+    const z = st.zoom;
+    overview.append(svgEl('rect', { x: canvas.scrollLeft / z, y: canvas.scrollTop / z, width: canvas.clientWidth / z, height: canvas.clientHeight / z, class: 'np-ov-view' }));
+  }
+  overview.addEventListener('pointerdown', (e) => {
+    const go = (ev) => {
+      const r = overview.getBoundingClientRect();
+      const fw = parseFloat(field.style.width) || 1, fh = parseFloat(field.style.height) || 1;
+      const s = Math.min(r.width / fw, r.height / fh);
+      const ox = (r.width - fw * s) / 2, oy = (r.height - fh * s) / 2;
+      const x = (ev.clientX - r.left - ox) / s, y = (ev.clientY - r.top - oy) / s;
+      canvas.scrollLeft = x * st.zoom - canvas.clientWidth / 2; canvas.scrollTop = y * st.zoom - canvas.clientHeight / 2;
+    };
+    go(e);
+    const up = () => { removeEventListener('pointermove', go); removeEventListener('pointerup', up); };
+    addEventListener('pointermove', go);
+    addEventListener('pointerup', up);
+  });
+
+  /* ---------------------------------------------------------- the Connection panel */
+  function drawConn() {
+    const sel = st.sel?.pipe;
+    if (!sel) {
+      const all = st.patch.pipes.map((p) => ({ p, info: wireInfo(st.patch, p.from, p.to, result.out[p.from]) }));
+      const warn = all.filter((x) => x.info.warn);
+      connBox.replaceChildren(
+        h('p', { class: 'np-lede' }, all.length ? `${plural(all.length, 'pipe')}${warn.length ? `, ${warn.length} to look at` : ''}. Pick one to see what flows along it.` : 'No pipes yet. Drag from a block’s right-hand dot to another block.'),
+        h('ul', { class: 'np-conn-list' }, [...warn, ...all.filter((x) => !x.info.warn)].slice(0, 14).map(({ p, info }) => h('li', {},
+          h('button', { type: 'button', class: `np-conn-row k-${info.kind}${info.warn ? ' warn' : ''}${info.stopped ? ' stopped' : ''}`, onclick: () => select({ pipe: [p.from, p.to] }) },
+            h('i', { 'aria-hidden': 'true' }), `${info.from} → ${info.to}`, info.warn ? h('small', {}, 'can’t use it yet') : info.stopped ? h('small', {}, 'stopped') : null)))),
+        h('div', { class: 'np-legend' },
+          h('span', { class: 'k-prompt' }, h('i', { 'aria-hidden': 'true' }), 'Prompt'),
+          h('span', { class: 'k-answer' }, h('i', { 'aria-hidden': 'true' }), 'Answer'),
+          h('span', { class: 'warn' }, h('i', { 'aria-hidden': 'true' }), 'Can’t use it yet'),
+          h('span', { class: 'stopped' }, h('i', { 'aria-hidden': 'true' }), 'Stopped')));
+      return;
+    }
+    const [f, t] = sel;
+    const info = wireInfo(st.patch, f, t, result.out[f]);
+    const insertable = Object.entries(BLOCKS).filter(([, d]) => d.ins !== 0 && d.outs !== 0);
+    const pick = h('select', { class: 'select select-xs', 'aria-label': 'Block to put in the middle of this pipe' },
+      h('option', { value: '' }, 'Put a block in the middle…'),
+      GROUPS.map((g) => h('optgroup', { label: g }, insertable.filter(([, d]) => d.group === g).map(([type, d]) => h('option', { value: type }, d.label)))));
+    pick.addEventListener('change', () => {
+      const type = pick.value;
+      if (!type) return;
+      commit();
+      const b = insertBetween(st.patch, f, t, type);
+      if (typeof b === 'string') { past.pop(); flash(b); return; }
+      save(); drawAll(); select({ block: b.id });
+      flash(`Put ${BLOCKS[type].label} in the middle of the pipe.`);
+    });
+    connBox.replaceChildren(
+      h('h3', { class: 'np-conn-head' }, info.from, h('span', { 'aria-hidden': 'true' }, ' → '), info.to),
+      h('p', { class: `np-conn-kind k-${info.kind}${info.stopped ? ' stopped' : ''}` }, h('i', { 'aria-hidden': 'true' }), info.stopped ? 'Stopped: nothing goes on until a person changes what stopped it' : KIND_WORD[info.kind]),
+      info.warn && h('p', { class: 'np-conn-warn' }, icon('alert', 13), info.warn),
+      info.does && h('p', { class: 'np-conn-does' }, h('b', {}, 'At the far end: '), info.does),
+      h('div', { class: 'np-conn-counts' }, info.counts.length ? info.counts.map(([n, w]) => h('span', {}, plural(n, w))) : h('span', { class: 'muted' }, 'Nothing has flowed yet')),
+      h('div', { class: 'np-conn-actions' },
+        pick,
+        h('button', { type: 'button', class: 'btn btn-xs', onclick: () => { commit(); unpipe(st.patch, f, t); st.sel = null; save(); refresh(); flash('Pipe removed.', { label: 'Undo', do: undo }); } }, icon('close', 11), 'Remove pipe'),
+        h('button', { type: 'button', class: 'btn btn-xs btn-ghost', onclick: () => select(null) }, 'All pipes')));
   }
 
   /* ---------------------------------------------------------- selection and the Inspector */
@@ -280,12 +464,12 @@ export function PipesCanvas({ orgId, env = {}, question = () => '' }) {
 
   function drop(id) {
     const b = st.patch.blocks.find((x) => x.id === id);
-    const before = structuredClone(st.patch);
+    commit();
     removeBlock(st.patch, id);
     delete st.answers[id];
     if (st.sel?.block === id) st.sel = null;
     save(); drawAll();
-    flash(`Removed ${BLOCKS[b?.type]?.label ?? 'the block'}.`, { label: 'Undo', do: () => { st.patch = before; save(); drawAll(); flash('Put back.'); } });
+    flash(`Removed ${BLOCKS[b?.type]?.label ?? 'the block'}.`, { label: 'Undo', do: undo });
   }
 
   function drawInspector() {
@@ -456,37 +640,72 @@ export function PipesCanvas({ orgId, env = {}, question = () => '' }) {
     els.clear();
     for (const b of st.patch.blocks) { const el = Block(b); els.set(b.id, el); field.append(el); }
     drawBanner();
-    select(st.sel && (st.sel.pipe || st.patch.blocks.some((b) => b.id === st.sel.block)) ? st.sel : null);
+    select(st.sel && (st.sel.pipe ? st.patch.pipes.some((p) => p.from === st.sel.pipe[0] && p.to === st.sel.pipe[1]) : st.patch.blocks.some((b) => b.id === st.sel.block)) ? st.sel : null);
+    drawHistory();
     refresh();
   }
 
   function replace(next, msg) {
-    const before = { patch: structuredClone(st.patch), answers: { ...st.answers } };
+    commit();
     st.patch = next; st.answers = {}; st.sel = null;
-    save(); drawAll(); canvas.scrollTo({ left: 0, top: 0 });
-    flash(msg, { label: 'Undo', do: () => { st.patch = before.patch; st.answers = before.answers; save(); drawAll(); flash('Put back.'); } });
+    save(); drawAll();
+    requestAnimationFrame(() => fit());
+    flash(msg, { label: 'Undo', do: undo });
   }
 
-  canvas.addEventListener('pointerdown', (e) => { if (e.target === canvas || e.target === field || e.target === svg) select(null); });
   canvas.addEventListener('keydown', (e) => {
-    if ((e.key === 'Delete' || e.key === 'Backspace') && st.sel?.pipe && !e.target.closest('input,textarea,select')) { unpipe(st.patch, ...st.sel.pipe); st.sel = null; save(); refresh(); }
+    if ((e.key === 'Delete' || e.key === 'Backspace') && st.sel?.pipe && !e.target.closest('input,textarea,select')) { commit(); unpipe(st.patch, ...st.sel.pipe); st.sel = null; save(); refresh(); }
+  });
+  // Keys for the whole editor, while it's on screen and nobody is typing.
+  addEventListener('keydown', (e) => {
+    if (!el.isConnected || el.offsetParent === null) return;
+    if (e.target instanceof Element && e.target.closest('input,textarea,select,[contenteditable="true"]')) return;
+    const mod = e.metaKey || e.ctrlKey;
+    if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
+    if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
+    if (mod || e.altKey) return;
+    if (e.key === '+' || e.key === '=') { e.preventDefault(); zoomTo(st.zoom * 1.2); } else if (e.key === '-' || e.key === '_') { e.preventDefault(); zoomTo(st.zoom / 1.2); } else if (e.key === '0') { e.preventDefault(); zoomTo(1); } else if (e.key === 'f' || e.key === 'F') { e.preventDefault(); fit(); }
   });
 
+  /* ---------------------------------------------------------- the bar */
+  const undoBtn = h('button', { type: 'button', class: 'btn btn-xs btn-ghost', title: 'Undo (⌘/Ctrl+Z)', 'aria-label': 'Undo', onclick: () => undo() }, icon('undo', 14));
+  const redoBtn = h('button', { type: 'button', class: 'btn btn-xs btn-ghost', title: 'Redo (Shift+⌘/Ctrl+Z)', 'aria-label': 'Redo', onclick: () => redo() }, icon('redo', 14));
+  function drawHistory() { undoBtn.disabled = !past.length; redoBtn.disabled = !future.length; }
   const transport = h('div', { class: 'np-transport', role: 'group', 'aria-label': 'Play and reset' },
     h('button', { type: 'button', class: 'btn btn-sm btn-primary', title: 'Play: send every prompt down its pipes again, and ask each Claude afresh', onclick: () => play() }, icon('play', 13), 'Play'),
     h('button', { type: 'button', class: 'btn btn-sm', title: 'Reset: clear every answer', onclick: () => reset() }, icon('eraser', 13), 'Reset'));
-  const stage = h('div', { class: 'np-stage' }, canvas, tray);
-  const el = h('div', { class: 'np' }, h('div', { class: 'np-bar' }, transport, banner, status), stage);
-  queueMicrotask(drawAll);
+  const viewTools = h('div', { class: 'np-viewtools', role: 'group', 'aria-label': 'History and zoom' },
+    undoBtn, redoBtn, h('span', { class: 'np-sep', 'aria-hidden': 'true' }),
+    h('button', { type: 'button', class: 'btn btn-xs btn-ghost', title: 'Zoom out (−)', 'aria-label': 'Zoom out', onclick: () => zoomTo(st.zoom / 1.2) }, icon('M5 12 H19', 14)),
+    zoomWord,
+    h('button', { type: 'button', class: 'btn btn-xs btn-ghost', title: 'Zoom in (+)', 'aria-label': 'Zoom in', onclick: () => zoomTo(st.zoom * 1.2) }, icon('plus', 14)),
+    h('button', { type: 'button', class: 'btn btn-xs btn-ghost', title: 'Fit every block in view (F)', onclick: () => fit() }, icon('fit', 14), 'Fit'));
+
+  const stage = h('div', { class: 'np-stage' }, canvas);
+  const dock = DockPanels(stage, [
+    { id: 'blocks', title: 'Blocks', body: trayBody, dock: 'left', width: 158 },
+    { id: 'conn', title: 'Connection', body: connBox, dock: 'right', width: 264 },
+    { id: 'overview', title: 'Overview', body: overview, dock: 'right', width: 200 },
+  ], { key: PANELS });
+  const panelsMenu = h('details', { class: 'np-panels' },
+    h('summary', { class: 'btn btn-xs btn-ghost' }, icon('sidebar', 14), 'Panels'),
+    h('div', { class: 'np-panels-menu' },
+      dock.panels.map((pn) => h('label', {}, h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', checked: !dock.state[pn.id].hidden, onchange: (e) => dock.toggle(pn.id, e.target.checked) }), pn.title)),
+      h('button', { type: 'button', class: 'btn btn-xs', onclick: () => { for (const pn of dock.panels) dock.toggle(pn.id, true); dock.tidy(); panelsMenu.open = false; for (const c of panelsMenu.querySelectorAll('input')) c.checked = true; } }, 'Put them all back')));
+  panelsMenu.addEventListener('toggle', () => { if (panelsMenu.open) panelsMenu.querySelectorAll('input').forEach((c, i) => { c.checked = !dock.state[dock.panels[i].id].hidden; }); });
+
+  const el = h('div', { class: 'np' }, h('div', { class: 'np-bar' }, transport, viewTools, panelsMenu, banner, status), stage);
+  queueMicrotask(() => { drawAll(); zoomWord.textContent = `${Math.round(st.zoom * 100)}%`; if (saved?.zoom == null) requestAnimationFrame(() => fit()); });
   addEventListener('resize', () => drawWires());
 
-  /** The side nav's sections while Pipes is open: tools, scenarios and the Inspector. */
+  /** The side nav's sections while Pipes is open: tools, the Inspector and scenarios. */
   function sections() {
     return [
       { title: 'Tools', items: [
         { label: 'Play', sub: 'Send the prompts again, ask each Claude afresh', icon: 'play', onclick: () => play() },
         { label: 'Reset', sub: 'Clear every answer', icon: 'eraser', onclick: () => reset() },
-        { label: 'Tidy the canvas', sub: 'Line blocks up by how they flow', icon: 'listBullets', onclick: () => { tidy(st.patch); save(); drawAll(); flash('Tidied.'); } },
+        { label: 'Fit to the blocks', sub: 'Every block in view (F)', icon: 'fit', onclick: () => fit() },
+        { label: 'Tidy the canvas', sub: 'Line blocks up by how they flow', icon: 'listBullets', onclick: () => { commit(); tidy(st.patch); save(); drawAll(); requestAnimationFrame(() => fit()); flash('Tidied.', { label: 'Undo', do: undo }); } },
         { label: 'Empty canvas', sub: 'Start from nothing', icon: 'plus', onclick: () => replace(blankPipes(), 'Empty canvas.') },
       ] },
       { title: 'Inspector', body: inspector },

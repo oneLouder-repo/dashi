@@ -4,6 +4,15 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 
 
+## Unreleased: Pipes v3, the new editor (final AI stage 2, to try)
+
+- **Zoom, pan and fit.** Ctrl or ⌘ + wheel zooms where you point; + and − zoom, 0 goes back to 100%, F fits every block in view (leaving room for the panels). Drag the empty canvas to pan. The zoom is remembered.
+- **Panels like the mapper's.** Blocks, Connection and Overview are tool panels that dock at either edge, float anywhere, fold and hide (DockPanels), remembered per browser. A Panels menu shows them again or puts them all back.
+- **Typed pipes.** Green pipes carry the prompt on its way to Claude; violet ones carry Claude's answer. Inlets show what a block reads, and the answer checks are marked "answer" in the Blocks panel. A pipe whose far end can't use what it carries yet (say, Scope check fed straight from a Prompt) is drawn amber with a "!" and a plain sentence why. Nothing is refused, so you can build in any order.
+- **The Connection panel.** Pick a pipe to see what it carries, what happens at the far end, what has flowed along it (words, concepts, facts, instructions, notes, answer lines, flags) and any warning. Put a block in the middle of a pipe, or remove it. With no pipe picked it lists every pipe, the ones to look at first.
+- **Overview.** A small picture of the whole canvas with the part in view; click or drag it to go there.
+- **Undo and redo** for every change (⌘/Ctrl+Z, Shift+⌘/Ctrl+Z), up to 60 steps; typing in a block counts once per pause.
+
 ## Unreleased: one AI tool, with weaveAI and temperAI (final AI stage 1)
 
 - The **AI** plugin now holds every AI tool, in two groups. **weaveAI** is for making with AI: Pipes, the NS tools, the Ontology bench and Practice. **temperAI** is for looking after how the organisation uses AI: Check a prompt, the prompt log, Review, Profiles, Rule cards, the board briefing, AI tools, Keys and the Claude proxy. The rules kept in temperAI are what weaveAI's guards run on.

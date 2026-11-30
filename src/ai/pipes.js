@@ -142,6 +142,91 @@ export function flowOrder(patch) {
   return order;
 }
 
+/* ------------------------------------------------------------ typed ports (Pipes v3) */
+
+/*
+ * Two kinds of thing flow along a pipe: the prompt (on its way to Claude) and
+ * Claude's answer (on its way to a person). Most blocks take either. The
+ * answer checks only make sense once there is an answer, and Claude itself
+ * takes whatever reaches it as its prompt (a second Claude can check the
+ * first). Nothing is refused for this: a pipe that can't do anything yet is
+ * drawn as a warning, with a sentence saying why, so people can build in any
+ * order.
+ */
+const ANSWER_READERS = new Set(['scope', 'cover', 'cove', 'plain', 'verify', 'answer']);
+/** What a block reads: 'answer' (Claude's answer), 'prompt' (Claude: what it is asked) or 'any'. */
+export const readsOf = (type) => (ANSWER_READERS.has(type) ? 'answer' : type === 'claude' ? 'prompt' : 'any');
+
+/** What flows out of a block: 'answer' once a Claude block is at or above it, else 'prompt'. */
+export function carries(patch, id) {
+  const typeOf = (x) => patch.blocks.find((b) => b.id === x)?.type;
+  if (typeOf(id) === 'claude') return 'answer';
+  for (const x of reach(patch, id, { up: true })) if (typeOf(x) === 'claude') return 'answer';
+  return 'prompt';
+}
+
+/** What happens to what arrives at each kind of block, in a sentence. */
+const DOES = {
+  ontology: 'Its words are looked up in the ontologies you ticked, and the concepts found travel on.',
+  expand: 'Each concept gains its broader terms and other names, so Claude sees where a word sits.',
+  triples: 'The concepts are written out as subject | relation | object lines, like a small graph.',
+  facts: 'What in your own facts speaks to it is found and travels on, with what each line rests on.',
+  guard: 'The sector guard masks numbers that identify people, and stops record-like material.',
+  words: 'Your own words or names are masked, or the pipe stops when one turns up.',
+  frame: 'An instruction for Claude is added: who it is for, how long, what to avoid.',
+  ground: 'Claude is told which concepts are in play, so it stays in your vocabulary.',
+  claude: 'All of it becomes one prompt, sent to Claude through Dashi’s proxy when you press Ask.',
+  scope: 'The answer is read line by line for advice, doses, diagnoses and citations.',
+  cover: 'The answer is checked for the terms it must use; anything missing is flagged.',
+  cove: 'The answer’s claims become short questions, ready for a second Claude to check.',
+  plain: 'The answer gets a reading grade, and long sentences and unexplained terms are noted.',
+  verify: 'Names and ties in the answer are checked against your facts.',
+  monitor: 'It is shown on the canvas and passed on unchanged.',
+  answer: 'A person reads the answer here, with every flag from the blocks before it.',
+};
+
+/**
+ * A pipe, in plain words: what it carries, what happens at the far end, and a
+ * warning when the far end can't use it yet. `packet` is what the run sent
+ * along it (runPipes' out[from]), if it has run.
+ *   → { kind: 'prompt' | 'answer', stopped, warn, does, counts: [[n, word]] }
+ */
+export function wireInfo(patch, from, to, packet = null) {
+  const a = patch.blocks.find((b) => b.id === from), z = patch.blocks.find((b) => b.id === to);
+  const kind = carries(patch, from);
+  const za = z ? BLOCKS[z.type].label : 'that block';
+  const warn = z && readsOf(z.type) === 'answer' && kind === 'prompt'
+    ? `${za} reads Claude’s answer, and no Claude block feeds this pipe yet. Put a Claude block before it.`
+    : '';
+  const p = packet ?? emptyPacket();
+  const words = (p.text ?? '').trim() ? p.text.trim().split(/\s+/).length : 0;
+  const lines = p.answer != null ? String(p.answer).split(/\n+/).filter((l) => l.trim()).length : 0;
+  const counts = [[words, 'word'], [p.concepts?.length ?? 0, 'concept'], [p.context?.length ?? 0, 'fact'], [p.frames?.length ?? 0, 'instruction'], [p.notes?.length ?? 0, 'note'], [lines, 'answer line'], [p.flags?.length ?? 0, 'flag']].filter(([n]) => n > 0);
+  return { from: a ? BLOCKS[a.type].label : '', to: za, kind, stopped: !!p.stopped, warn, does: (z && DOES[z.type]) || '', counts };
+}
+
+/** Put a new block of a kind in the middle of a pipe. → the block, or a sentence saying why not. */
+export function insertBetween(patch, from, to, type) {
+  const a = patch.blocks.find((b) => b.id === from), z = patch.blocks.find((b) => b.id === to);
+  if (!a || !z || !patch.pipes.some((p) => p.from === from && p.to === to)) return 'That pipe isn’t here.';
+  const def = BLOCKS[type];
+  if (!def) return `No block called ${type}.`;
+  if (def.ins === 0 || def.outs === 0) return `${def.label} can’t sit in the middle of a pipe.`;
+  const b = addBlock(patch, type, Math.round((a.x + z.x) / 2), Math.round((a.y + z.y) / 2) + 60);
+  unpipe(patch, from, to);
+  patch.pipes.push({ from, to: b.id }, { from: b.id, to });
+  return b;
+}
+
+/** The box around every block: { x, y, w, h } (heights are a guess; the canvas knows the real ones). */
+/** @param {{ blocks: any[] }} patch @param {number} [w] @param {(b: any) => number} [hOf] */
+export function boundsOf(patch, w = 204, hOf = (_b) => 160) {
+  if (!patch.blocks.length) return { x: 0, y: 0, w: 0, h: 0 };
+  const xs = patch.blocks.map((b) => b.x), ys = patch.blocks.map((b) => b.y);
+  const x = Math.min(...xs), y = Math.min(...ys);
+  return { x, y, w: Math.max(...patch.blocks.map((b) => b.x + w)) - x, h: Math.max(...patch.blocks.map((b) => b.y + hOf(b))) - y };
+}
+
 /* ------------------------------------------------------------ the starters */
 
 /** Starter patches: plain, law office, health clinic. Each one a straight pipe, ready to change. */
