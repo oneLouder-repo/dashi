@@ -33,6 +33,8 @@ import { Drawer } from '../ui/drawer.js';
 import { PLUGINS } from '../plugins.js';
 import { AskClaude, aiOn } from '../ai/askUi.js';
 import { loadOrg } from '../platform/docs.js';
+import { loadDoc } from '../platform/storage.js';
+import { usable, isSigned } from '../ai/weaveGate.js';
 
 const svgNS = 'http://www.w3.org/2000/svg';
 const svg = (tag, attrs = {}, parent = null) => {
@@ -175,7 +177,7 @@ export function Rack(env, patchId) {
     const outs = signals[m.id] ?? {};
     const p = m.params ?? {};
     const set = (patchParams, note = null) => { Object.assign(m.params, patchParams); commit(note); };
-    const face = m.type === 'visualiser' ? VisFace(m, p, set) : m.type === 'claude' ? ClaudeFace(m, def, ins, outs, p, set) : def.neuro ? NeuroFace(m, def, ins, outs, p, set) : def.look === 'digital' ? Digital(m, def, ins) : Face(m, def, ins, outs, p, set);
+    const face = m.type === 'visualiser' ? VisFace(m, p, set) : m.type === 'claude' ? ClaudeFace(m, def, ins, outs, p, set) : m.type === 'weave' ? WeaveFace(m, ins, outs, p, set) : def.neuro ? NeuroFace(m, def, ins, outs, p, set) : def.look === 'digital' ? Digital(m, def, ins) : Face(m, def, ins, outs, p, set);
     const movable = canSet && m.type !== 'patchbay';
     return h('div', { class: `rk-mod ${def.look}${def.neuro ? ' neuro' : ''} t-${m.type}${v2 ? ` fam-${FAMILY_OF[m.type] ?? FAMILY[def.cat] ?? 'sampler'}` : ''}${v2 && selected === m.id ? ' sel' : ''}`, style: `flex:${def.hp} 1 0;--c:${CAT_TONE[def.cat]}`, 'data-mod': m.id },
       h('header', { onclick: v2 ? (e) => { if (e.target.closest('button')) return; selected = selected === m.id ? null : m.id; if (selected) trayTab = 'inspect'; env.render(); } : null, title: v2 ? 'Click to inspect' : null },
@@ -664,6 +666,45 @@ export function Rack(env, patchId) {
         Pad('ASK', ask, { disabled: !on || !tr.items, title: on ? 'Send the prompt through Dashi’s proxy' : 'Switch on the AI plugin to ask Claude' }),
         Pad('READ', () => openReadout(outs.out, 'Claude engine'), { alt: true, disabled: !said.length }),
         canSet && p.answer ? Pad('CLEAR', () => set({ answer: '', at: '', basis: '' }, 'Claude’s answer is out of the rack'), { alt: true, title: 'Take the answer out of the rack' }) : null,
+        Led('out', said.length, 'green')),
+      p.at ? h('small', { class: 'rk-usage' }, `Made with AI · ${String(p.at).slice(0, 10)}`) : null);
+  }
+
+  /** A weave from AI › Weaves (final AI stage 7): pick a signed one, run it on the findings coming in. */
+  function WeaveFace(m, ins, outs, p, set) {
+    const tr = traces[m.id] ?? {};
+    const on = aiOn(loadOrg());
+    const offered = usable(loadDoc('ai')?.weaves, 'rack');
+    const said = outs.out?.findings ?? [];
+    const ok = p.weave && isSigned(p.weave);
+    const Pad = (label, onclick, opts = {}) => h('button', { type: 'button', class: `rk-pad${opts.alt ? ' alt' : ''}`, disabled: opts.disabled ?? false, title: opts.title ?? label, onclick }, label);
+    let running = false;
+    const run = async () => {
+      if (running) return;
+      running = true;
+      try {
+        const [{ runWeave }, { ask }] = await Promise.all([import('../ai/weaves.js'), import('../ai/ask.js')]);
+        const r = await runWeave(p.weave, tr.words ?? '', { ask, purpose: `Rhizome: weave “${p.weave.name}”`, plugin: 'rhizome', task: 'weave', mask: true });
+        if (r.status === 'answered') set({ answer: r.answer, at: new Date().toISOString(), basis: tr.basis }, `The weave answered: read it, and check it${r.flags.length ? ` (${n(r.flags.length, 'flag')} on it)` : ''}`);
+        else set({}, r.note || 'The weave didn’t answer.');
+      } catch (e) { set({}, e.message); }
+      running = false;
+    };
+    return h('div', { class: 'rk-face rk-neuro' },
+      h('select', { class: 'rk-lcd-in', disabled: !canSet, 'aria-label': 'Which weave', onchange: (e) => { const w = offered.find((x) => x.id === e.target.value); set({ weave: w ? structuredClone(w) : null, answer: '', at: '', basis: '' }, w ? `The rack now runs “${w.name}”` : 'No weave'); } },
+        h('option', { value: '' }, offered.length ? 'Pick a weave…' : 'No weaves offered to the rack'),
+        p.weave && !offered.some((x) => x.id === p.weave.id) && h('option', { value: p.weave.id, selected: true }, `${p.weave.name} (kept copy)`),
+        offered.map((w) => h('option', { value: w.id, selected: p.weave?.id === w.id }, w.name))),
+      h('div', { class: 'rk-lcd tall' },
+        h('div', { class: 'rk-lcd-head' }, h('span', {}, tr.stale ? 'INPUT CHANGED' : tr.answered ? 'ANSWERED' : 'WEAVE'), h('span', {}, `${tr.items ?? 0} IN`)),
+        !ins.in ? h('p', { class: 'rk-nosig' }, 'PATCH FINDINGS IN')
+          : !p.weave ? h('p', {}, 'PICK A SIGNED-OFF WEAVE')
+            : !ok ? h('p', {}, 'THIS COPY ISN’T SIGNED OFF')
+              : said.length ? h('ol', {}, said.slice(0, 4).map((f) => h('li', {}, f.text)))
+                : h('p', {}, on ? 'PRESS RUN TO SEND IT THROUGH THE PROXY' : 'SWITCH ON THE AI PLUGIN TO RUN')),
+      h('div', { class: 'rk-switchrow' },
+        Pad('RUN', run, { disabled: !on || !ok || !tr.items || !canSet, title: 'Run the weave on what comes in, through Dashi’s proxy' }),
+        Pad('READ', () => openReadout(outs.out, `Weave: ${p.weave?.name ?? ''}`), { alt: true, disabled: !said.length }),
         Led('out', said.length, 'green')),
       p.at ? h('small', { class: 'rk-usage' }, `Made with AI · ${String(p.at).slice(0, 10)}`) : null);
   }

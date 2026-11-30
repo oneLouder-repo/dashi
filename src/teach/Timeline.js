@@ -14,7 +14,8 @@
  */
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { phases, dateOf, dayOf, shortDate, weekLoad, blockType, trackKind, moveBlock, resizeBlock, blockEnd, ROOM, streamSpan, streamBlocks, moveStream } from '../learning/cartridge.js';
+import { AiMark } from '../learning/aiMark.js';
+import { phases, dateOf, dayOf, shortDate, weekLoad, blockType, isAiBlock, trackKind, moveBlock, resizeBlock, blockEnd, ROOM, streamSpan, streamBlocks, moveStream } from '../learning/cartridge.js';
 import { bestInk, issuesFor } from '../learning/checks.js';
 
 export const HEAD_WIDTH = 224;
@@ -82,9 +83,10 @@ export function Timeline({ cartridge: c, issues = [], ppd = 20, today = new Date
       const sp = streamSpan(c, st.id);
       if (!sp) return null;
       const n = streamBlocks(c, st.id).length;
+      const ai = streamBlocks(c, st.id).filter(isAiBlock).length;
       const bar = h('div', { class: 'tl-stream', 'data-sid': st.id, style: `left:${x(sp.start) + 1}px;width:${(sp.end - sp.start) * ppd - 2}px;--tone:${st.tone}`, tabindex: '0', role: 'button',
         title: `${st.name}: ${n} linked blocks. Drag to move them together; click to edit.`, 'aria-label': `Pack ${st.name}, ${n} blocks` },
-      icon('link', 12), h('span', {}, st.name), h('small', {}, String(n)));
+      icon('link', 12), h('span', {}, st.name), ai ? AiMark({ size: 11, count: ai }) : null, h('small', {}, String(n)));
       bar.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onStream?.(st.id); }
         if (canEdit && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); onChange?.(moveStream(c, st.id, e.key === 'ArrowRight' ? 1 : -1), null); }
@@ -163,9 +165,9 @@ export function Timeline({ cartridge: c, issues = [], ppd = 20, today = new Date
       style: `left:${x(b.start) + 1}px;width:${Math.max(ppd - 2, b.length * ppd - 2)}px;top:${PAD + row * ROW}px;--tone:${t.tone};--ink:${ink}${b.streamId ? `;--stream:${c.streams?.[b.streamId]?.tone ?? '#16181d'}` : ''}`,
       ...(b.streamId ? { 'data-stream': b.streamId } : {}),
       tabindex: '0', role: 'button',
-      'aria-label': `${type.label}: ${b.title}, ${shortDate(dateOf(c.run.start, b.start))}${b.length > 1 ? ` to ${shortDate(dateOf(c.run.start, b.start + b.length - 1))}` : ''}${mine.length ? `, ${mine.length} to look at` : ''}`,
-      title: `${type.label}: ${b.title}\n${shortDate(dateOf(c.run.start, b.start))}${b.length > 1 ? ` – ${shortDate(dateOf(c.run.start, b.start + b.length - 1))}` : ''}${b.at ? ` at ${b.at}` : ''} · ${b.minutes} min${worst ? `\n${worst.title}` : ''}`,
-    }, icon(type.icon, 13), h('span', { class: 'tl-clip-title' }, b.title),
+      'aria-label': `${isAiBlock(b) ? 'Uses AI. ' : ''}${type.label}: ${b.title}, ${shortDate(dateOf(c.run.start, b.start))}${b.length > 1 ? ` to ${shortDate(dateOf(c.run.start, b.start + b.length - 1))}` : ''}${mine.length ? `, ${mine.length} to look at` : ''}`,
+      title: `${isAiBlock(b) ? '⚠ Uses AI: learners’ words go to Claude\n' : ''}${type.label}: ${b.title}\n${shortDate(dateOf(c.run.start, b.start))}${b.length > 1 ? ` – ${shortDate(dateOf(c.run.start, b.start + b.length - 1))}` : ''}${b.at ? ` at ${b.at}` : ''} · ${b.minutes} min${worst ? `\n${worst.title}` : ''}`,
+    }, isAiBlock(b) ? AiMark({ size: 12 }) : icon(type.icon, 13), h('span', { class: 'tl-clip-title' }, b.title),
     worst && h('i', { class: `tl-dot l-${worst.level}`, 'aria-hidden': 'true' }),
     canEdit && h('span', { class: 'tl-grip', 'aria-hidden': 'true' }));
     el.addEventListener('keydown', (e) => {

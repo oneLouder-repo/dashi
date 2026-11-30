@@ -23,6 +23,19 @@ export class MapView extends EventDispatcher {
   #actors = new Map();
   #connectors = new Map();
   #groups = new Map();
+  #glides = new Map();
+  #gliding = false;
+
+  /**
+   * Call just before applying someone else's move: these actors glide from
+   * where they are now to their new place, links following, instead of
+   * jumping. Reduced motion, and moves of many at once, just jump.
+   */
+  glide(ids) {
+    if (ids.length > 5 || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const t0 = performance.now();
+    for (const id of ids) { const a = this.world.actors[id]; if (a) this.#glides.set(id, { x: a.x, y: a.y, t0 }); }
+  }
 
   constructor(stage, store, lenses) {
     super();
@@ -50,6 +63,22 @@ export class MapView extends EventDispatcher {
     // A tidied lens shows its own arrangement; otherwise each actor's own place.
     const arranged = map.arrangements?.[lens.id] ?? {};
     for (const a of Object.values(map.actors)) actors[a.id] = { ...a, ...project(lens, arranged[a.id] ?? a.place), shownAt: arranged[a.id] ?? a.place };
+    // Facilitation mode: someone else's move glides there in about a quarter second (see glide()).
+    if (this.#glides.size) {
+      const t = performance.now();
+      for (const [id, g] of this.#glides) {
+        const a = actors[id];
+        const k = a ? Math.min(1, (t - g.t0) / 260) : 1;
+        if (k >= 1) { this.#glides.delete(id); continue; }
+        const e = 1 - (1 - k) ** 3; // ease-out: quick, then settling
+        a.x = g.x + (a.x - g.x) * e;
+        a.y = g.y + (a.y - g.y) * e;
+      }
+      if (this.#glides.size && !this.#gliding) {
+        this.#gliding = true;
+        requestAnimationFrame(() => { this.#gliding = false; this.sync(); });
+      }
+    }
     this.world = { actors, connectors: map.connectors, groups: map.groups ?? {} };
 
     const layers = new Map(map.layers.map((l) => [l.id, l]));
@@ -72,6 +101,7 @@ export class MapView extends EventDispatcher {
       place(view, conn);
     });
 
+    if (this.marks) this.mark(this.marks);
     const before = this.selection.size;
     for (const id of this.selection) if (!this.viewFor(id)) this.selection.delete(id);
     if (this.selection.size !== before) this.dispatchEvent('selection');
@@ -155,6 +185,22 @@ export class MapView extends EventDispatcher {
     for (const [id, view] of this.#actors) view.pulsing = Boolean(on?.has(id));
     for (const [id, view] of this.#connectors) view.node.classList.toggle('focus', Boolean(on?.has(id)));
     for (const [id, view] of this.#groups) view.node.classList.toggle('focus', Boolean(on?.has(id)));
+  }
+
+  /**
+   * Alpha 0.9: mark items on the board for a comparison or a what-if:
+   * { [id]: 'added' | 'changed' | 'gone' | 'cut' | 'carry' }, or null to clear.
+   * Marks are view state, like the selection; the map isn't touched.
+   */
+  mark(marks) {
+    this.marks = marks ?? null;
+    this.stage.svgEl.classList.toggle('marking', Boolean(marks));
+    for (const views of [this.#actors, this.#connectors, this.#groups]) {
+      for (const [id, view] of views) {
+        const m = marks?.[id];
+        if (view.node.dataset.mark !== (m ?? undefined)) { if (m) view.node.dataset.mark = m; else delete view.node.dataset.mark; }
+      }
+    }
   }
 
   selectedItems() {

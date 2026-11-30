@@ -20,6 +20,7 @@
  *   A private site is a members-only portal (the board, funders): anyone in the org who signs in sees it, board directors and guests included.
  */
 import { mark } from '../ui/avatars.js';
+import { migrateMark } from './orgMark.js';
 export const SITE_HEROES = [
   { id: 'band', label: 'Colour band', blurb: 'A band in your main colour behind the title' },
   { id: 'soft', label: 'Soft wash', blurb: 'A light tint that fades into the page' },
@@ -128,11 +129,12 @@ export function migrateOrg(org) {
   org.mission ??= '';
   org.contact = { email: '', phone: '', website: '', address: '', ...org.contact };
   org.logo ??= null;
+  migrateMark(org);
   org.theme = { palette: 'corporate', shape: 'rounded', ...org.theme };
   org.plugins ??= {};
   // Radio & Podcasts became Podcasts.
   if ('radio' in org.plugins) { org.plugins.podcasts ??= org.plugins.radio; delete org.plugins.radio; }
-  // Critical Media is off unless an org switches it on; the STEM example has it on.
+  // Critique is off unless an org switches it on; the STEM example has it on.
   if (org.id === 'org-example') org.plugins['critical-media'] ??= true;
   org.staff ??= {};
   org.teams ??= {};

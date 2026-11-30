@@ -1,7 +1,7 @@
 // NS AI Lab › Pipes: blocks, pipes and the run.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { blankPipes, addBlock, pipe, unpipe, removeBlock, flowOrder, starter, runPipes, composePrompt, cantPipe } from '../src/ai/pipes.js';
+import { blankPipes, addBlock, pipe, unpipe, removeBlock, flowOrder, starter, runPipes, composePrompt, cantPipe, readsOf, carries, wireInfo, insertBetween, boundsOf, emptyPacket } from '../src/ai/pipes.js';
 import { CATALOGUE, indexPack, SECTOR_PROFILES } from '../src/ai/ontology.js';
 
 const packs = new Map();
@@ -132,4 +132,97 @@ test('pipes: the education student scenario masks the number and stops before Cl
   const { out } = await runPipes(p, { packOf, answers: {} });
   const claude = p.blocks.find((b) => b.type === 'claude' || b.t === 'claude');
   assert.equal(out[claude.id].stopped, true);
+});
+
+test('pipes v3: typed ports say what a pipe carries and warn when the far end can’t use it yet', () => {
+  const p = blankPipes();
+  const a = addBlock(p, 'prompt'), o = addBlock(p, 'ontology'), s = addBlock(p, 'scope'), c = addBlock(p, 'claude'), z = addBlock(p, 'answer');
+  assert.equal(readsOf('scope'), 'answer');
+  assert.equal(readsOf('claude'), 'prompt');
+  assert.equal(readsOf('frame'), 'any');
+  pipe(p, a.id, o.id);
+  pipe(p, o.id, s.id);
+  assert.equal(carries(p, o.id), 'prompt');
+  const early = wireInfo(p, o.id, s.id, { ...emptyPacket(), text: 'What do we owe the client?', concepts: [{}, {}] });
+  assert.equal(early.kind, 'prompt');
+  assert.match(early.warn, /no Claude block feeds this pipe/);
+  assert.deepEqual(early.counts, [[6, 'word'], [2, 'concept']]);
+  assert.match(early.does, /advice, doses/);
+  unpipe(p, o.id, s.id);
+  pipe(p, o.id, c.id);
+  pipe(p, c.id, s.id);
+  pipe(p, s.id, z.id);
+  assert.equal(carries(p, s.id), 'answer');
+  assert.equal(wireInfo(p, c.id, s.id).warn, '');
+  assert.equal(wireInfo(p, s.id, z.id).kind, 'answer');
+});
+
+test('pipes v3: insert a block in the middle of a pipe', () => {
+  const p = blankPipes();
+  const a = addBlock(p, 'prompt', 0, 0), c = addBlock(p, 'claude', 400, 0);
+  pipe(p, a.id, c.id);
+  const g = insertBetween(p, a.id, c.id, 'guard');
+  assert.equal(typeof g, 'object');
+  assert.equal(g.x, 200);
+  assert.deepEqual(p.pipes.map((x) => `${x.from}>${x.to}`).sort(), [`${a.id}>${g.id}`, `${g.id}>${c.id}`].sort());
+  assert.match(String(insertBetween(p, a.id, c.id, 'frame')), /isn’t here/);
+  assert.match(String(insertBetween(p, a.id, g.id, 'note')), /can’t sit in the middle/);
+  assert.deepEqual(boundsOf(p, 200, () => 100), { x: 0, y: 0, w: 600, h: 160 });
+});
+
+test('pipes: the Rule check block stops on a Red rule, notes Amber and Green, and flags the answer', async () => {
+  const { compileRules } = await import('../src/ai/rulecheck.js');
+  const rules = compileRules({ collections: { rules: {
+    r1: { id: 'r1', useCase: 'Donor lists', light: 'Red', words: 'donor list' },
+    r2: { id: 'r2', useCase: 'Grant reports', light: 'Green', words: 'grant report', safeguards: 'Check every figure' },
+    r3: { id: 'r3', useCase: 'Hiring', light: 'Amber', words: 'applicant' },
+  } } });
+  const p = blankPipes();
+  const a = addBlock(p, 'prompt', 0, 0, { text: 'Turn our donor list into a grant report.' }), r = addBlock(p, 'rules'), c = addBlock(p, 'claude'), r2 = addBlock(p, 'rules'), z = addBlock(p, 'answer');
+  pipe(p, a.id, r.id); pipe(p, r.id, c.id); pipe(p, c.id, r2.id); pipe(p, r2.id, z.id);
+  const one = await runPipes(p, { rules, answers: {} });
+  assert.equal(one.out[r.id].stopped, true);
+  assert.equal(one.summary[r.id].level, 'stop');
+  assert.ok(one.out[r.id].notes.some((n) => /Check every figure/.test(n.msg)));
+  p.blocks[0].params.text = 'Draft the grant report.';
+  const two = await runPipes(p, { rules, answers: { [c.id]: { text: 'We screened every applicant.', status: 'answered' } } });
+  assert.equal(two.out[r.id].stopped, false);
+  assert.ok(two.out[z.id].flags.some((f) => f.by === 'Rule check' && /Hold for a person/.test(f.why)));
+  assert.equal((await runPipes(p, { answers: {} })).summary[r.id].level, 'note');
+});
+
+test('pipes: the Graph slice block sends only the part of the graph the prompt names, held things kept out', async () => {
+  const facts = { entities: {
+    a: { id: 'a', type: 'actor', name: 'Harbour Food Bank', attrs: {} }, b: { id: 'b', type: 'actor', name: 'Northshore Library', attrs: {} },
+    s: { id: 's', type: 'asset', name: 'Staff salaries', attrs: { sensitivity: 'restricted' } },
+  }, relations: [{ from: 'a', rel: 'works with', to: 'b' }, { from: 'a', rel: 'pays', to: 's' }] };
+  const p = blankPipes();
+  const a = addBlock(p, 'prompt', 0, 0, { text: 'Who does Harbour Food Bank work with?' }), g = addBlock(p, 'slice');
+  pipe(p, a.id, g.id);
+  const r = await runPipes(p, { graph: async () => ({ facts, held: [] }), answers: {} });
+  assert.ok(r.out[g.id].context.includes('Harbour Food Bank | works with | Northshore Library'));
+  assert.ok(!r.out[g.id].context.join(' ').includes('salaries'));
+  assert.ok(r.out[g.id].notes.some((n) => /kept out/.test(n.msg)));
+  assert.match(r.summary[g.id].text, /2 of 3 things, 1 tie/);
+  assert.equal((await runPipes(p, { answers: {} })).summary[g.id].level, 'note');
+});
+
+test('pipes: the Agreement block asks a few times, sends the steadiest answer on and flags what only one says', async () => {
+  const p = blankPipes();
+  const a = addBlock(p, 'prompt', 0, 0, { text: 'What does the food bank do?' }), g = addBlock(p, 'agree'), z = addBlock(p, 'answer');
+  pipe(p, a.id, g.id); pipe(p, g.id, z.id);
+  assert.equal(readsOf('agree'), 'prompt');
+  assert.equal(carries(p, g.id), 'answer');
+  assert.match((await runPipes(p, { answers: {} })).summary[g.id].text, /press Ask 3 times/);
+  const prompt = (await runPipes(p, { answers: {} })).out[g.id].prompt;
+  const same = ['- The food bank serves 400 families a week.\n- Volunteers sort donations on Tuesdays.', '- The food bank serves about 400 families each week.\n- Volunteers sort donations on Tuesdays.', '- Around 400 families a week use the food bank.\n- Volunteers sort donations every Tuesday.'];
+  const one = await runPipes(p, { answers: { [g.id]: { prompt, texts: same, status: 'answered' } } });
+  assert.equal(one.summary[g.id].level, 'ok');
+  assert.ok(same.includes(one.out[z.id].answer));
+  assert.ok(!one.out[z.id].flags.length);
+  const differ = ['The makerspace opened in 2019.\nIt is funded by the Harbour Foundation.', 'The makerspace opened in 2021 with city money.', 'Teens run a coding club on Fridays.'];
+  const two = await runPipes(p, { answers: { [g.id]: { prompt, texts: differ, status: 'answered' } } });
+  assert.equal(two.summary[g.id].level, 'mask');
+  assert.ok(two.out[z.id].flags.some((f) => /Low agreement/.test(f.why)));
+  assert.ok(two.out[z.id].flags.some((f) => /Only one of 3/.test(f.why)));
 });

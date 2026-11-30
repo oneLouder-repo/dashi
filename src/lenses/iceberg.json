@@ -1,0 +1,58 @@
+{
+  "id": "iceberg",
+  "name": "Iceberg",
+  "description": "The iceberg model of systems thinking: the events we see sit above the waterline; the patterns, structures and mental models that drive them sit below it, each deeper level harder to see and with more leverage.",
+  "harmony": {
+    "scheme": "monochromatic",
+    "start": "blue"
+  },
+  "layout": "iceberg",
+  "width": 2000,
+  "bandHeight": 250,
+  "regions": [
+    {
+      "id": "ice-events",
+      "label": "Events",
+      "hint": "What just happened? What we see and react to",
+      "depth": [
+        0,
+        0.25
+      ],
+      "tint": "#eef1f6",
+      "color": "#dcebf5"
+    },
+    {
+      "id": "ice-patterns",
+      "label": "Patterns and trends",
+      "hint": "What keeps happening over time?",
+      "depth": [
+        0.25,
+        0.5
+      ],
+      "tint": "#e6f2f8",
+      "color": "#9cc0de"
+    },
+    {
+      "id": "ice-structures",
+      "label": "Structures",
+      "hint": "What shapes the patterns? Policies, rules, resource flows, relationships, power",
+      "depth": [
+        0.5,
+        0.75
+      ],
+      "tint": "#d9ecf4",
+      "color": "#5a8cc4"
+    },
+    {
+      "id": "ice-mental-models",
+      "label": "Mental models",
+      "hint": "What beliefs and assumptions hold the structures in place?",
+      "depth": [
+        0.75,
+        1
+      ],
+      "tint": "#cbe3ef",
+      "color": "#2f5a96"
+    }
+  ]
+}

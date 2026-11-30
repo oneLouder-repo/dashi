@@ -13,7 +13,7 @@
  *   podcasts    the station, its shows, and episodes that are out
  *   pages       pages and articles that are out, on public sites
  *   plandocs    published plan documents on public sites: their design and the snapshot taken when published
- *   plugin/critical-media  if the org has Critical Media on: where its prompts show and its own lessons
+ *   plugin/critical-media  if the org has Critique on: where its prompts show and its own lessons
  *   place       if the org has Place on and shares its map: places that aren't held back and public data layers, never pins
  *   maps        nothing
  */
@@ -106,7 +106,7 @@ export function publicDocs(docs, today = new Date().toISOString().slice(0, 10)) 
       ? { ...pick(d, ['id', 'planId', 'siteId', 'status', 'publishedAt']), release: pick(d.release, ['version', 'at', 'design', 'snapshot']), snapshot: d.release.snapshot }
       : pick(d, ['id', 'planId', 'template', 'palette', 'text', 'rich', 'hidden', 'images', 'colours', 'paper', 'fonts', 'background', 'cover', 'scale', 'siteId', 'status', 'publishedAt', 'snapshot'])])) };
 
-  // Critical Media: where its prompts show, and the org's own lessons (never the sessions log).
+  // Critique: where its prompts show, and the org's own lessons (never the sessions log).
   if (criticalOn(org)) {
     const cm = docs[CRITICAL_DOC] ?? {};
     out[CRITICAL_DOC] = { id: CRITICAL_DOC, settings: cm.settings ?? {}, collections: { lessons: cm.collections?.lessons ?? {}, sessions: {} } };
@@ -117,7 +117,7 @@ export function publicDocs(docs, today = new Date().toISOString().slice(0, 10)) 
   if (place) out.place = place;
 
   out.org = {
-    ...pick(org, ['id', 'name', 'description', 'mission', 'contact', 'logo', 'theme', 'plugins', 'platform']),
+    ...pick(org, ['id', 'name', 'description', 'mission', 'contact', 'logo', 'mark', 'theme', 'plugins', 'platform']),
     sites: { ...sites, ...portals },
     teams: {},
     staff: Object.fromEntries([...people].filter((id) => org.staff?.[id]).map((id) => [id, pick(org.staff[id], ['id', 'name', 'title', 'avatar'])])),

@@ -10,7 +10,8 @@ import { isHosted, canWriteDoc } from '../platform/storage.js';
 import { loadOrg } from '../platform/docs.js';
 import { linkTo } from '../plugins.js';
 import { wheel, tint, inkOn } from '../ui/wheel.js';
-import { blockType } from '../learning/cartridge.js';
+import { blockType, isAiBlock, aiBlocksOf } from '../learning/cartridge.js';
+import { AiMark } from '../learning/aiMark.js';
 import { SUBJECTS, subjectById, LEVELS, levelLabel, licenceById, search, learningGraph, familyOf, outline, factsOf, attribution } from '../learning/lyceum.js';
 
 /**
@@ -116,7 +117,7 @@ function Card(c) {
     h('span', { class: 'ly-cover', style: `--tone:${tone};--tint:${tint(tone, 0.82)};color:${inkOn(tone)}`, 'aria-hidden': 'true' },
       icon('sec-lyceum', 22), h('small', {}, subjectById[lead]?.label ?? '')),
     h('span', { class: 'ly-card-text' },
-      h('strong', {}, c.title),
+      h('strong', {}, c.title, aiBlocksOf(c.snapshot?.blocks).length ? [' ', AiMark({ size: 13, count: aiBlocksOf(c.snapshot?.blocks).length })] : null),
       h('small', { class: 'ly-by' }, c.org?.name ?? ''),
       h('span', { class: 'ly-sum' }, c.summary),
       h('span', { class: 'ly-tags' },
@@ -175,6 +176,7 @@ function CartPage(id) {
         h('p', { class: 'ly-kicker' }, c.subjects.map((s) => subjectById[s]?.label).filter(Boolean).join(' · ')),
         h('h2', {}, c.title),
         c.subtitle && h('p', { class: 'ly-sub' }, c.subtitle),
+        aiBlocksOf(c.snapshot?.blocks).length ? h('p', { class: 'ly-ai' }, AiMark({ size: 14 }), ` Has AI in it: ${aiBlocksOf(c.snapshot.blocks).length === 1 ? 'one block sends' : `${aiBlocksOf(c.snapshot.blocks).length} blocks send`} learners’ words to Claude. A copy stays off until your own AI lead signs it off.`) : null,
         h('p', { class: 'ly-by' }, `Shared by ${c.org?.name ?? 'a Dashi organisation'} · version ${c.version} · ${factsOf(c)} · ${levelLabel(c.level)}`),
         h('div', { class: 'ly-actions' },
           copyHref && mayCopy() ? h('a', { class: 'btn btn-sm btn-primary', href: copyHref }, icon('copy', 14), 'Copy into Teach') : h('span', { class: 'muted small' }, 'Copying needs Teach, with permission to change it.'),
@@ -188,7 +190,7 @@ function CartPage(id) {
           h('h3', {}, 'What’s in it'),
           weeks.map((w) => h('section', { class: 'ly-week' },
             h('h4', {}, w.label),
-            h('ul', {}, w.blocks.map((b) => h('li', {}, h('span', { class: 'ly-btype', 'aria-hidden': 'true' }, icon(blockType(b.type).icon, 14)), h('span', {}, h('strong', {}, b.title), h('small', {}, `${blockType(b.type).label}${b.minutes ? ` · ${b.minutes} min` : ''}${b.needs ? ' · bring your own media' : ''}`))))))),
+            h('ul', {}, w.blocks.map((b) => h('li', {}, h('span', { class: 'ly-btype', 'aria-hidden': 'true' }, icon(blockType(b.type).icon, 14)), h('span', {}, h('strong', {}, b.title, isAiBlock(b) ? [' ', AiMark({ size: 11 })] : null), h('small', {}, `${blockType(b.type).label}${b.minutes ? ` · ${b.minutes} min` : ''}${b.needs ? ' · bring your own media' : ''}`))))))),
           c.snapshot.needs?.length ? h('aside', { class: 'ly-needs' }, h('strong', {}, 'Bring your own'), h('p', { class: 'small' }, 'These linked things from the original organisation’s Dashi stay behind. The copy says where to link your own.'), h('ul', {}, c.snapshot.needs.map((x) => h('li', { class: 'small' }, x.label)))) : null),
         h('aside', { class: 'ly-cart-side' },
           h('section', { class: 'ly-box' }, h('h3', {}, 'Licence'),

@@ -24,6 +24,7 @@
 import { blankCartridge, blockType, weekOf, weekLabel, kindLabel, FORMAT, FORMAT_VERSION } from './cartridge.js';
 import { badgeName } from './badges.js';
 import { requiredOf } from './lti.js';
+import { weaveForLyceum } from '../ai/weaveGate.js';
 
 /** Open licences a cart can be shared under (Creative Commons 4.0 and CC0). */
 export const LICENCES = [
@@ -78,6 +79,11 @@ function travel(b, needs) {
   }
   if (b.settings?.images?.length) settings.images = b.settings.images.filter((im) => openSrc(im.src)).map((im) => ({ src: im.src, alt: im.alt ?? '' }));
   if (b.ref) needs.push({ plugin: b.ref.plugin, label: `${b.title}: ${PLUGIN_WORDS[b.ref.plugin] ?? 'something from your own Dashi'}` });
+  // A Weave block travels with its weave only when an AI lead signed it off for open use; the author's tick never travels.
+  if (b.type === 'weave') {
+    Object.assign(settings, weaveForLyceum(b.settings));
+    if (!settings.weave) needs.push({ plugin: 'ai', label: `${b.title}: a weave your AI lead signs off` });
+  }
   return {
     id: b.id, trackId: b.trackId, type: b.type, title: b.title, start: b.start, length: b.length,
     minutes: b.minutes, required: !!b.required, body: b.body ?? '', settings, competencies: b.competencies ?? [],
@@ -153,6 +159,8 @@ export function copyOf(cart, { by = null, start = null } = {}) {
     needs: undefined,
   }]));
   for (const b of Object.values(blocks)) delete b.needs;
+  // A copied Weave block needs this org's own say: the author's tick and an AI lead's open-use sign-off.
+  for (const b of Object.values(blocks)) if (b.type === 'weave') { delete b.settings.ack; delete b.settings.openOk; }
   return {
     ...base, format: FORMAT, formatVersion: FORMAT_VERSION,
     subtitle: s.subtitle, summary: s.summary, span: { ...base.span, ...s.span }, hoursPerWeek: s.hoursPerWeek ?? base.hoursPerWeek,

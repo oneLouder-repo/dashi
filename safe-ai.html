@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="soft" data-ground="sand" data-buttons="pill" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dashi AI: safe, understandable AI for organisations</title>
+<meta name="description" content="temperAI and weaveAI: guard rails, AI literacy and a visual workbench around Claude for nonprofits, schools and public offices, grounded in your own maps and rules.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Dashi AI: safe, understandable AI for organisations">
+<meta property="og:description" content="Guard rails, AI literacy and a visual workbench around Claude, priced per organisation.">
+<meta property="og:image" content="/media/brand/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/media/brand/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbfaf8">
+<!-- <link rel="canonical" href="https://dashi.ca/"> once the live domain is confirmed -->
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="stylesheet" href="kit/fonts/fonts.css">
+<link rel="stylesheet" href="kit/system.css">
+<link rel="stylesheet" href="kit/ui/cards.css">
+<link rel="stylesheet" href="kit/motion/motion.css">
+<link rel="stylesheet" href="kit/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="kit/layout/layout.css">
+<link rel="stylesheet" href="kit/icons/icon.css">
+<style>
+:root {
+  --p-bg: #fbfaf8; --p-surface: #efeeed; --p-ink: #1f2430; --p-muted: #4a4d56;
+  --p-accent: #d0621b; --p-accent-ink: #111111; --p-action: #d0621b; --p-action-ink: #111111;
+  --p-inv-bg: #1f2430; --p-inv-surface: #2c313c; --p-inv-ink: #fbfaf8; --p-inv-muted: #9fa1a6;
+  --p-inv-accent: #d0621b; --p-inv-accent-ink: #111111; --p-inv-action: #d0621b; --p-inv-action-ink: #111111;
+  --font-display: "Mona Sans", system-ui, sans-serif;
+  --font-text: "Mona Sans", system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.03em;
+  --display-tracking-xl: -0.04em;
+  --display-stretch: 104%;
+  --ly-scale: 0.96;
+}
+  /* real Dashi screens (media/home), captured from the Kestrel Bay demo */
+  .dmap__shot { display: block; width: 100%; height: auto; }
+  .hero--centred .hero__window { min-height: clamp(380px, 60svh, 620px); }
+  @media (max-width: 639px) { .hero--centred .hero__window { min-height: 300px; } }
+  .shot { display: block; max-width: none; height: auto; border-radius: 10px; background: #fff;
+          box-shadow: 0 0 0 1px rgb(31 36 48 / .08), 0 22px 50px -26px rgb(31 36 48 / .45); }
+  .shot--corner { width: 780px; }
+  .at-corner.wide .shot--corner { width: var(--w, 680px); }
+  .shot-frame { margin: var(--s-7) 0 0; border-radius: var(--u-r, 14px); overflow: hidden; background: #fff;
+                box-shadow: 0 0 0 1px rgb(31 36 48 / .08), 0 30px 70px -34px rgb(31 36 48 / .45); }
+  .shot-frame .shot { width: 100%; border-radius: 0; box-shadow: none; }
+  @media (max-width: 639px) { .shot--corner { width: 460px; } }
+</style>
+<link rel="stylesheet" href="kit/ui/base.css">
+<link rel="stylesheet" href="kit/ui/window/fragment.css">
+<link rel="stylesheet" href="kit/ui/doc/fragment.css">
+<link rel="stylesheet" href="kit/ui/files/fragment.css">
+<link rel="stylesheet" href="kit/ui/stat/fragment.css">
+<link rel="stylesheet" href="kit/ui/notify/fragment.css">
+<link rel="stylesheet" href="kit/ui/toggles/fragment.css">
+<link rel="stylesheet" href="kit/ui/checklist/fragment.css">
+<script src="kit/backgrounds/backgrounds.js"></script>
+<script src="kit/head.js"></script>
+<link rel="modulepreload" href="kit/moments/moments.js">
+<link rel="modulepreload" href="kit/moments/lib.js">
+<link rel="modulepreload" href="kit/moments/liquid-type/moment.js">
+<!-- page CSS: inside visuals only, plus one --p-h per card group -->
+<style>
+  /* the logo: Dashi's own mark beside the name */
+  .nav__logo img, .dashi-mark { width: 24px; height: 24px; flex: none; }
+  h1 .dashi-mark { width: .8em; height: .8em; vertical-align: -.06em; margin-right: .12em; }
+
+  /* the nav's hover: soft, in Dashi's look (d, 2026-11-27). The words get a thin orange line, not a dark bar;
+     Product opens a floating white card under the word, not a full-width band with dark rules. */
+  .nav__link::before, .nav__link[aria-current="page"]::after { height: 2px; bottom: 2px; background: color-mix(in oklab, var(--p-accent) 70%, transparent); }
+  .nav__link:hover, .nav__item:hover > .nav__link { color: var(--p-ink); }
+  @media (min-width: 1024px) {
+    .nav__item:has(> .nav__menu) { position: relative; }
+    .nav__menu { left: -12px; right: auto; top: calc(100% - 6px); width: min(760px, 86vw); padding: 10px; border: 0; border-radius: 16px;
+      background: #fff; box-shadow: 0 0 0 1px rgb(31 36 48 / .06), 0 18px 44px -18px rgb(31 36 48 / .28); }
+    .nav__menu > .wrap.grid { display: grid; grid-template-columns: 1fr 1fr 230px; gap: 6px; padding: 0; width: auto; max-width: none; margin: 0; }
+    .nav__menu > .wrap.grid > * { grid-column: auto / span 1; }
+  }
+  .nav__menu .menu-col { gap: 0; padding: 8px 4px; }
+  .nav__menu .menu-col > .t-label { margin: 0 10px 6px; font-size: 12px; letter-spacing: .04em; }
+  .nav__menu .menu-col a { padding: 8px 10px; border-radius: 10px; gap: 2px; font-size: 15px; transition: background-color 150ms ease; }
+  .nav__menu .menu-col a span { font-size: 13px; }
+  .nav__menu .menu-col a:hover, .nav__menu .menu-col a:focus-visible { color: var(--p-ink); background: color-mix(in oklab, var(--p-accent) 8%, #fff); }
+  .nav__menu .menu-card { align-content: start; gap: 6px; padding: 8px; border-radius: 12px; background: #faf8f5; transition: background-color 150ms ease; }
+  .nav__menu .menu-card:hover { background: color-mix(in oklab, var(--p-accent) 7%, #faf8f5); }
+  .nav__menu .menu-card .panel { border-radius: 10px; box-shadow: none; }
+  .nav__menu .menu-card .t-card { font-size: 15px; }
+
+  /* the hero window: Dashi's ecosystem mapper as live HTML (its own screen, light) */
+  .dmap { background: #fff; color: #1f2430; border-radius: 14px; overflow: hidden; text-align: left;
+          font: 400 13px/1.4 var(--font-text); box-shadow: 0 0 0 1px rgb(31 36 48 / .08), 0 24px 60px -28px rgb(31 36 48 / .45); }
+  .dmap__bar { display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 14px; border-bottom: 1px solid rgb(31 36 48 / .08); color: #5c616b; }
+  .dmap__bar b { color: #1f2430; font-weight: 500; }
+  .dmap__dots { display: flex; gap: 6px; } .dmap__dots i { width: 10px; height: 10px; border-radius: 50%; background: #e2e1de; }
+  .dmap__sp { flex: 1; }
+  .dmap__lens { padding: 3px 10px; border: 1px solid rgb(31 36 48 / .12); border-radius: 99px; font-size: 12px; }
+  .dmap__body { display: grid; grid-template-columns: minmax(0, 1fr) 240px; }
+  .dmap__map { position: relative; background: #f4f2ee; }
+  .dmap__map svg { display: block; width: 100%; height: 300px; }
+  .dmap__map .ln { stroke: #8a8d95; stroke-width: 1.6; fill: none; }
+  .dmap__map .ln--loop { stroke: #d0621b; stroke-width: 2; stroke-dasharray: 5 4; }
+  .dmap__map .nd { fill: #fff; stroke: #1f2430; stroke-width: 2.4; }
+  .dmap__map .nd--org { fill: #d0621b; stroke: #d0621b; }
+  .dmap__map .tx { font: 400 13px var(--font-text); fill: #1f2430; }
+  .dmap__map .tx--org { font-weight: 500; }
+  .dmap__side { border-left: 1px solid rgb(31 36 48 / .08); padding: 14px 16px; display: grid; align-content: start; gap: 10px; }
+  .dmap__kind { font-size: 12px; color: #5c616b; }
+  .dmap__name { font-size: 15px; font-weight: 500; }
+  .dmap__rows { display: grid; gap: 8px; }
+  .dmap__row { padding: 6px 0; border-bottom: 1px solid rgb(31 36 48 / .1); white-space: nowrap; overflow: hidden; }
+  .dmap__row small { font-size: 12px; color: #4a4d56; margin-right: 4px; }
+  .dmap__row--loop small { color: #a8480f; }
+  @media (max-width: 1023px) { .dmap__body { grid-template-columns: minmax(0, 1fr); } .dmap__side { display: none; } }
+  @media (max-width: 639px) { .dmap__lens, .dmap__dots { display: none; } .dmap__map svg { height: 240px; } }
+
+  /* the app frame (sections-library app-frame) */
+  .app.ui { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); margin-top: var(--s-7); background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--u-r); box-shadow: var(--u-shadow); }
+  .app > .app__pane { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+  .app > .app__pane + .app__pane { border-left: 1px solid var(--u-line); }
+  .app > .app__pane > .ui-panel, .app > .app__pane > .ui { width: 100%; border: 0; border-radius: 0; box-shadow: none; }
+  .app > .app__pane::after { content: ""; position: absolute; inset: auto 0 0 0; height: 64px; background: linear-gradient(transparent, var(--u-bg)); pointer-events: none; }
+  @media (min-width: 1024px) and (max-width: 1279px) { .app.ui { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); } }
+  @media (max-width: 1023px) {
+    .app.ui { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+    .app > .app__pane--list { max-height: 252px; }
+    .app > .app__pane--list::after { display: none; }
+    .app .ui-win__side { display: none; }
+    .app .ui-win__body { grid-template-columns: minmax(0, 1fr); }
+    .app > .app__pane + .app__pane { border-left: 0; border-top: 1px solid var(--u-line); }
+  }
+  @media (max-width: 639px) {
+    .app.ui { grid-template-rows: minmax(0, 1fr); }
+    .app > .app__pane--list { display: none; }
+    .app > .app__pane + .app__pane { border-top: 0; }
+  }
+
+  .plan-ics { display: flex; flex-wrap: wrap; gap: 8px; color: var(--ink); }
+  .plan-ic { flex: none; }
+  .card--plan > .plan-flag { align-self: flex-start; }
+  @media (max-width: 639px) { #pricing .checks li:nth-child(3) { display: none; } }
+  #publish .panel { --p-h: 340px; }
+  @media (min-width: 1024px) and (max-width: 1279px) { #publish .panel { --p-h: 300px; } }
+  @media (min-width: 640px) and (max-width: 1023px) { #publish { --h: 1; } #publish > .wrap { display: flex; flex-direction: column; row-gap: var(--s-6); } #publish .panel { --p-h: 200px; } }
+  @media (max-width: 639px) { #publish .panel { --p-h: 180px; } }
+</style>
+<link rel="stylesheet" href="/ai-sales.css">
+</head>
+<body>
+<!-- type: software (Dashi's AI tools page, stage 8 of the final AI plan, d 2026-11-30)
+     same deal as home.html: hero centred, nav nav-mega, close close-type, footer footer-statement, surface-pairs, pill buttons
+     moments: liquid-type on the #grounded statement. visuals: inline SVG drawn in Dashi's ink and orange, each a [data-m-loop]
+     that holds its finished picture (--m-still) under reduced motion and on a phone. Prices: only published, linked, dated. -->
+
+<header class="nav">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <a class="nav__logo" href="/"><img src="/media/brand/dashi-mark.svg" alt="" width="24" height="24">Dashi</a>
+    <nav class="nav__links" aria-label="Main">
+      <div class="nav__item">
+        <a class="nav__link" href="/#plan">Product <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <div class="nav__menu">
+          <div class="wrap grid">
+            <div class="menu-col span-3">
+              <p class="t-label">Plan the work</p>
+              <a href="/#plan">Strategy<span>Mission down to tasks</span></a>
+              <a href="/#plan">Planning studio<span>SOAR board and framework</span></a>
+              <a href="/#top">Ecosystem map<span>Partners, funders, loops</span></a>
+            </div>
+            <div class="menu-col span-3">
+              <p class="t-label">Show the work</p>
+              <a href="/#publish">Dashboards<span>Charts from program data</span></a>
+              <a href="/#publish">Podcasts<span>Shows with an RSS feed</span></a>
+              <a href="/#publish">Public sites<span>Pages in your colours</span></a>
+              <a href="/#library">Library<span>Documents and references</span></a>
+              <a href="/safe-ai.html">AI tools<span>temperAI and weaveAI</span></a>
+            </div>
+            <a class="menu-card span-3 start-10" href="/#privacy">
+              <div class="panel"><div class="stage stage--fade-br"><div class="at-corner" style="--ax:24px;--ay:24px">
+                <div class="ui ui-notify" data-ui="notify" data-ui-still>
+                  <ul class="ui-notify__list" data-notify-list>
+                    <li class="ui-note"><span class="ui-avatar ui-note__av" data-tone="2">GC</span><span class="ui-note__text"><span class="ui-note__title">Grace Chen joined as Board director<time>now</time></span><span class="ui-note__body">Can read the plan and the board portal</span></span></li>
+                    <li class="ui-note"><span class="ui-avatar ui-note__av" data-tone="4">OT</span><span class="ui-note__text"><span class="ui-note__title">Owen Tremblay joined as Guest<time>3m</time></span><span class="ui-note__body">Read-only, no edits</span></span></li>
+                  </ul>
+                </div>
+              </div></div></div>
+              <span class="t-card">Board and guest roles</span>
+              <span class="t-small muted">Read-only seats for your board</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="nav__item"><a class="nav__link" href="/safe-ai.html" aria-current="page">AI</a></div>
+      <div class="nav__item"><a class="nav__link" href="/pricing.html">Pricing</a></div>
+      <div class="nav__item"><a class="nav__link" href="/about.html">About</a></div>
+      <div class="nav__item"><a class="nav__link" href="/contact.html">Contact</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="nav__link" href="/login.html?next=/">Sign in</a>
+      <a class="btn btn--primary" href="/signup.html">Start free</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero hero--centred" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text">
+      <div class="hero__c">
+        <a class="pill" href="#tools"><span>New: temperAI and weaveAI</span></a>
+        <h1 id="hero-h">AI your whole organisation can understand</h1>
+        <p class="hero__lead">Dashi puts guard rails, plain-language training and a visual workbench around Claude, so a nonprofit, a school or a public office can use AI on purpose, see what it did, and stop it when it should stop.</p>
+        <div class="btn-row"><a class="btn btn--primary" href="/signup.html?plan=standard">Try it on Organization</a><a class="btn btn--secondary" href="#costs">See what it costs</a></div>
+      </div>
+      <div class="hero__window" data-fx="painterly-landscape" data-fx-seed="11" data-fx-palette='{"bg":"#b7aea3","accent":"#d0621b"}' data-fx-params='{"blur":1,"brush":0.35,"slope":0,"hillY":0.3,"horizon":0.62}'>
+        <figure class="ai-frame ly-piece" aria-labelledby="pipe-cap">
+        <div class="ai-panel is-wide" data-m-loop style="--m-cycle: 4s; --m-still: .92">
+          <svg class="ai-fig pipe pipe--wide" viewBox="0 0 800 230" role="img" aria-labelledby="pipe-t">
+            <title id="pipe-t">A question goes through Dashi: a name is masked, two rule checks pass, Claude answers, and the answer comes back marked as made with AI, with a record of the ask.</title>
+            <path class="ln ln--soft" d="M190 75 H220 M330 75 H360 M470 75 H500 M610 75 H640"/>
+            <rect class="bx" x="20" y="40" width="170" height="70" rx="10"/>
+            <text class="tx--s" x="34" y="62">Your words</text>
+            <g class="raw"><text class="tx--m" x="34" y="86">Ask Jo Ellis about</text><text class="tx--m" x="34" y="101">the grant report</text></g>
+            <g class="masked"><text class="tx--m" x="34" y="86">Ask ‹name› about</text><text class="tx--m" x="34" y="101">the grant report</text></g>
+            <rect class="bx" x="220" y="40" width="110" height="70" rx="10"/>
+            <text class="tx" x="236" y="68">Mask</text><text class="tx--s" x="236" y="88">names, emails,</text><text class="tx--s" x="236" y="101">phone numbers</text>
+            <rect class="bx" x="360" y="40" width="110" height="70" rx="10"/>
+            <text class="tx" x="376" y="68">Your rules</text>
+            <path class="tick t1" d="M378 83 l4 4 l8 -9"/><text class="tx--s" x="396" y="88">policy</text>
+            <path class="tick t2" d="M378 97 l4 4 l8 -9"/><text class="tx--s" x="396" y="102">flag words</text>
+            <rect class="bx claude" x="500" y="40" width="110" height="70" rx="10"/>
+            <text class="tx" x="516" y="68">Claude</text><text class="tx--s" x="516" y="88">by Anthropic,</text><text class="tx--s" x="516" y="101">through Dashi</text>
+            <rect class="bx bx--soft" x="640" y="40" width="140" height="70" rx="10"/>
+            <g class="ans">
+              <text class="tx" x="656" y="68">Answer</text>
+              <rect class="bx--org" x="656" y="80" width="104" height="20" rx="4"/>
+              <text class="tx--s tx--w" x="664" y="94">Made with AI</text>
+            </g>
+            <circle class="dot" cx="196" cy="75" r="6"/>
+            <path class="ln ln--soft" d="M20 150 H780" stroke-dasharray="2 5"/>
+            <text class="tx--s" x="20" y="180">Every ask is recorded: who asked, what was masked, which checks ran, how much of your allowance it used.</text>
+            <text class="tx--m" x="20" y="204">30 Nov 14:02 · Grants team · 1 name masked · 2 checks passed · ask 41 of 200</text>
+          </svg>
+          <svg class="ai-fig pipe pipe--tall" viewBox="0 0 320 470" role="img" aria-labelledby="pipe-t2">
+            <title id="pipe-t2">A question goes through Dashi: a name is masked, two rule checks pass, Claude answers, and the answer comes back marked as made with AI.</title>
+            <path class="ln ln--soft" d="M40 66 V86 M40 146 V166 M40 226 V246 M40 306 V326"/>
+            <rect class="bx" x="0" y="0" width="320" height="66" rx="10"/><text class="tx--s" x="14" y="22">Your words</text>
+            <g class="masked"><text class="tx--m" x="14" y="46">Ask ‹name› about the grant report</text></g>
+            <rect class="bx" x="0" y="86" width="320" height="60" rx="10"/><text class="tx" x="14" y="112">Mask</text><text class="tx--s" x="14" y="131">names, emails, phone numbers</text>
+            <rect class="bx" x="0" y="166" width="320" height="60" rx="10"/><text class="tx" x="14" y="192">Your rules</text>
+            <path class="tick t1" d="M14 206 l4 4 l8 -9"/><text class="tx--s" x="32" y="212">policy</text><path class="tick t2" d="M90 206 l4 4 l8 -9"/><text class="tx--s" x="108" y="212">flag words</text>
+            <rect class="bx claude" x="0" y="246" width="320" height="60" rx="10"/><text class="tx" x="14" y="272">Claude</text><text class="tx--s" x="14" y="291">by Anthropic, through Dashi</text>
+            <rect class="bx bx--soft" x="0" y="326" width="320" height="60" rx="10"/><text class="tx" x="14" y="361">Answer</text>
+            <g class="ans"><rect class="bx--org" x="190" y="343" width="114" height="24" rx="4"/><text class="tx--s tx--w" x="202" y="359">Made with AI</text></g>
+            <text class="tx--s" x="0" y="420">Every ask is recorded: who asked, what was</text>
+            <text class="tx--s" x="0" y="438">masked, which checks ran, what it used.</text>
+            <text class="tx--m" x="0" y="462">1 name masked · 2 checks · ask 41 of 200</text>
+          </svg>
+        </div>
+        <figcaption id="pipe-cap" class="sr-only">How one question travels through Dashi's AI tools.</figcaption>
+      </figure>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="section" id="why" aria-labelledby="why-h">
+    <div class="wrap">
+      <div class="grid">
+        <h2 class="span-5" id="why-h">Most teams already use AI. Few can say how.</h2>
+        <div class="span-6 start-7 stack-4">
+          <p class="muted">Staff paste board minutes into chat windows. Volunteers draft grant reports with tools nobody chose. A teacher finds out what an assistant said to a student a week later. None of that is a scandal. It is just AI with no shared rules, no record and no off switch.</p>
+          <p class="muted">Dashi turns that into something you can manage: one place where your organisation writes its AI rules in plain words, learns what the tools can and can't do, and builds the few AI helpers it actually needs.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section g2" id="tools" aria-labelledby="tools-h">
+    <div class="wrap">
+      <div class="group">
+      <div class="section-head">
+        <h2 id="tools-h">One AI plugin, two tools. <span class="muted">One keeps you safe, one helps you build.</span></h2>
+      </div>
+      <div class="grid">
+        <article class="card card--row card--open span-6 m-nolift">
+          <p class="t-label">temperAI</p>
+          <h3>Guard rails your board can read</h3>
+          <p>Write your AI policy once and Dashi enforces it on every ask: masking personal details, holding anything that trips a flag word for a person to look at, and stopping at the allowance you set.</p>
+          <div class="panel ai-panel" data-m-loop style="--m-cycle: 3.6s; --m-still: .9">
+            <svg class="ai-fig guard" viewBox="0 0 420 250" role="img" aria-labelledby="guard-t">
+              <title id="guard-t">Three rule cards tick in turn, one ask is held for a person, and the month's AI allowance fills to sixty per cent.</title>
+              <rect class="bx" x="0" y="0" width="420" height="44" rx="8"/><path class="tick g1" d="M16 22 l5 5 l10 -11"/><text class="tx" x="42" y="27">No client names leave the building</text>
+              <rect class="bx" x="0" y="54" width="420" height="44" rx="8"/><path class="tick g2" d="M16 76 l5 5 l10 -11"/><text class="tx" x="42" y="81">A person checks anything about health</text>
+              <rect class="bx" x="0" y="108" width="420" height="44" rx="8"/><path class="tick g3" d="M16 130 l5 5 l10 -11"/><text class="tx" x="42" y="135">Mark every AI draft as made with AI</text>
+              <g class="held"><rect class="bx--org" x="300" y="116" width="108" height="28" rx="6"/><text class="tx--s tx--w" x="312" y="134">1 held for review</text></g>
+              <text class="tx--s" x="0" y="184">This month's AI allowance</text>
+              <rect class="bx bx--soft" x="0" y="194" width="420" height="14" rx="7"/>
+              <rect class="bx--org meter" x="0" y="194" width="252" height="14" rx="7"/>
+              <text class="tx--m" x="0" y="232">60% used · stops at 100% · off switch any time</text>
+            </svg>
+          </div>
+        </article>
+        <article class="card card--row card--open span-6 m-nolift">
+          <p class="t-label">weaveAI</p>
+          <h3>A workbench where you can see the thinking</h3>
+          <p>Wire blocks together on a canvas: a prompt, a check, Claude, a second opinion, an answer. Save the ones that work as weaves. An AI lead signs off each version before anyone else can use it.</p>
+          <div class="panel ai-panel" data-m-loop style="--m-cycle: 3.6s; --m-still: .9">
+            <svg class="ai-fig weave" viewBox="0 0 420 250" role="img" aria-labelledby="weave-t">
+              <title id="weave-t">Four blocks joined by pipes: a prompt, a plain-words frame, Claude, and three asks that must agree. The weave is stamped signed off.</title>
+              <path class="ln ln--org ln--flow" d="M120 40 H160 M280 40 C320 40 320 130 280 130 M160 130 H120 M60 160 V190"/>
+              <rect class="bx" x="0" y="16" width="120" height="48" rx="8"/><text class="tx--s" x="12" y="34">Prompt</text><text class="tx" x="12" y="53">Your draft</text>
+              <rect class="bx" x="160" y="16" width="120" height="48" rx="8"/><text class="tx--s" x="172" y="34">Frame</text><text class="tx" x="172" y="53">Plain words</text>
+              <rect class="bx" x="160" y="106" width="120" height="48" rx="8"/><text class="tx--s" x="172" y="124">Claude</text><text class="tx" x="172" y="143">Rewrite</text>
+              <rect class="bx" x="0" y="106" width="120" height="48" rx="8"/><text class="tx--s" x="12" y="124">Agreement</text><text class="tx" x="12" y="143">Ask 3 times</text>
+              <rect class="bx bx--soft" x="0" y="190" width="200" height="44" rx="8"/><text class="tx--s" x="12" y="208">Answer</text><text class="tx" x="12" y="226">3 of 3 agree</text>
+              <g class="seal"><circle class="bx--org" cx="352" cy="204" r="38"/><text class="tx--s tx--w" x="352" y="200" text-anchor="middle">Signed off</text><text class="tx--s tx--w" x="352" y="215" text-anchor="middle">v3</text></g>
+            </svg>
+          </div>
+        </article>
+      </div>
+      </div>
+      <div class="grid">
+        <div class="span-4 stack-3">
+          <h3>Weaves go where the work is</h3>
+          <p class="muted">A signed weave can become a helper in the command box, a block in a Teach course, or a module in Rhizome, Dashi's report rack. Each place keeps a copy of the version that was signed, so a later edit never reaches people until someone picks it up.</p>
+        </div>
+        <div class="span-4 stack-3">
+          <h3>Muse, for the creative side</h3>
+          <p class="muted">Constraint decks, a possibility box and role cards (critic, librarian, devil's advocate) push Claude past its first, safest answer, with Dashi checking that each constraint was actually kept.</p>
+        </div>
+        <div class="span-4 stack-3">
+          <h3>Literacy built in</h3>
+          <p class="muted">Short plain-language lessons sit next to the tools: what a model is, where it goes wrong, how to read an answer. Your team learns by using the thing, not by watching a webinar.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section statement" id="grounded" data-moment="liquid-type" aria-labelledby="grounded-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 class="mo-lt__type" id="grounded-h">Symbolically grounded AI</h2>
+        <p class="t-lead">Your rules, your maps and your graph do the parts that have to be exact. Claude does the language.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="grounding" aria-labelledby="grounding-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-5 stack-6">
+          <h2 id="grounding-h">Answers that start from what your organisation knows</h2>
+          <p class="t-lead">A language model guesses the next word well. It does not know who your partners are, which funder needs what, or what your policy says about client data. Dashi does.</p>
+          <ul class="ai-list">
+            <li>Your ecosystem and asset maps, as a graph Claude can be pointed at</li>
+            <li>Ontologies for law, health and privacy, so a term means one thing</li>
+            <li>Rule checks that run before and after Claude, in code, every time</li>
+            <li>Graph and semantic search across plans, documents and maps</li>
+          </ul>
+          <p class="muted">It won't make Claude right every time. It makes the gaps easier to see, because the facts it leaned on are listed beside the answer.</p>
+        </div>
+        <div class="frame frame--split span-6 start-7" data-visual>
+          <div class="ai-panel" data-m-loop style="--m-cycle: 4s; --m-still: .9; width: 100%; align-self: stretch">
+            <svg class="ai-fig ground" viewBox="0 0 420 300" role="img" aria-labelledby="ground-t">
+              <title id="ground-t">A small knowledge graph: the organisation, a funder, a program and a report deadline. The path between them lights up, then an answer sentence is written that cites those three facts.</title>
+              <path class="ln ln--soft" d="M70 70 L210 40 L370 130 M70 70 L120 170 L210 40 M120 170 L300 190 L370 130 M300 190 L210 40"/>
+              <path class="ln ln--org path" pathLength="100" d="M70 70 L210 40 L300 190 L370 130"/>
+              <circle class="bx bx--org" cx="70" cy="70" r="12"/><text class="tx" x="40" y="104">Your org</text>
+              <circle class="bx n1" cx="210" cy="40" r="12"/><text class="tx" x="226" y="36">Fernhill Fund</text>
+              <circle class="bx n2" cx="300" cy="190" r="12"/><text class="tx" x="232" y="220">Youth program</text>
+              <circle class="bx n3" cx="370" cy="130" r="12"/><text class="tx" x="350" y="164">Report,</text><text class="tx" x="350" y="180">15 Jan</text>
+              <circle class="bx" cx="120" cy="170" r="10"/><text class="tx--s" x="70" y="200">Library</text>
+              <g class="say">
+                <rect class="bx" x="0" y="238" width="420" height="58" rx="8"/>
+                <text class="tx--m" x="14" y="260">“The Fernhill Fund report for the youth</text>
+                <text class="tx--m" x="14" y="278">program is due 15 January.” · 3 facts</text>
+              </g>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section ground-surface" id="who" aria-labelledby="who-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="who-h">Made for the places AI mistakes cost the most</h2>
+        <p>Dashi started as planning and ecosystem-mapping software for nonprofits. The AI tools sit on the same knowledge, so they fit anywhere people do careful work for others.</p>
+      </div>
+      <div class="grid">
+        <div class="span-4 aud stack-4">
+          <h3>Nonprofits and charities</h3>
+          <ul>
+            <li>An AI policy staff actually follow, because the tools follow it too</li>
+            <li>Grant drafts and board summaries grounded in your own plan and map</li>
+            <li>A monthly allowance, so AI never becomes a surprise bill</li>
+            <li>A plain record for your board of what AI did and for whom</li>
+          </ul>
+        </div>
+        <div class="span-4 aud stack-4">
+          <h3>Schools and educators</h3>
+          <ul>
+            <li>AI literacy courses in Teach, with Critique for media and reading skills</li>
+            <li>A Weave block that runs only after the author ticks that they understand it is a door to the outside</li>
+            <li>A notice learners see before they type, a cap per course and an off switch</li>
+            <li>Names and contact details masked before anything leaves the course</li>
+          </ul>
+        </div>
+        <div class="span-4 aud stack-4">
+          <h3>Public offices and agencies</h3>
+          <ul>
+            <li>Rule cards and ontologies for law, health and privacy terms</li>
+            <li>Sign-off per version: change a weave and it must be signed again</li>
+            <li>A record of every ask, kept as long as you choose</li>
+            <li>Plain-language briefings for leaders who need to decide, not code</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="systems" aria-labelledby="systems-h">
+    <div class="wrap">
+      <div class="grid">
+        <h2 class="span-5" id="systems-h">AI is the newest part. The knowledge underneath is the point.</h2>
+        <div class="span-6 start-7 stack-4">
+          <p class="muted">Dashi is where an organisation keeps what it knows about its own system: the ecosystem and asset maps, the strategic plan, the library, the dashboards, the courses. That is what systems-change work runs on, and it is what makes the AI tools useful instead of generic.</p>
+          <p class="muted">Turn the AI plugin off and the rest of Dashi works just the same.</p>
+          <a class="link" href="/">See the rest of Dashi</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section ground-surface g2" id="costs" aria-labelledby="costs-h">
+    <div class="wrap">
+      <div class="group">
+      <div class="section-head">
+        <h2 id="costs-h">What AI tools cost. <span class="muted">Honestly.</span></h2>
+        <p>Prices other companies publish on their own pages, next to ours. These tools do different jobs: Clio runs a law practice, Freed and Heidi write clinical notes, and Dashi does neither. Look at the shape of the bill. Most AI is priced per person, so it grows with every seat. Dashi is priced per organisation, with the AI tools in the plan.</p>
+      </div>
+      <table class="prices">
+        <caption class="sr-only">Published prices for AI tools, checked 30 November 2026</caption>
+        <thead><tr><th scope="col">Tool</th><th scope="col">Published price</th><th scope="col">For a team of 30</th></tr></thead>
+        <tbody>
+          <tr class="is-dashi">
+            <th scope="row">Dashi Organization<small>Plans, maps, courses and guarded AI for everyone</small></th>
+            <td data-k="Published price"><span class="num">C$119 / US$89</span> a month for up to 30 people, with a monthly AI allowance<small><a href="/pricing.html">Dashi pricing</a></small></td>
+            <td data-k="For a team of 30" class="num">US$89 a month</td>
+          </tr>
+          <tr>
+            <th scope="row">Microsoft 365 Copilot Business<small>AI in Word, Outlook, Teams and the rest of Microsoft 365</small></th>
+            <td data-k="Published price"><span class="num">US$21</span> per user a month, paid yearly (US$18 for the first year on an offer that ends 31 December 2026)<small><a href="https://www.microsoft.com/en-us/copilot/pricing/business" rel="noopener">microsoft.com</a></small></td>
+            <td data-k="For a team of 30" class="num">US$630 a month</td>
+          </tr>
+          <tr>
+            <th scope="row">Clio<small>Law practice software, AI from the Core plan up</small></th>
+            <td data-k="Published price">From <span class="num">C$69</span> per user a month. Prices for each plan and for Clio Work are given on request<small><a href="https://www.clio.com/en-ca/pricing/" rel="noopener">clio.com</a></small></td>
+            <td data-k="For a team of 30" class="num">From C$2,070 a month</td>
+          </tr>
+          <tr>
+            <th scope="row">Freed<small>Writing clinical notes from a visit</small></th>
+            <td data-k="Published price">Plans listed from <span class="num">$39</span> to <span class="num">$119</span> a month per clinician; groups talk to sales<small><a href="https://www.getfreed.ai/pricing" rel="noopener">getfreed.ai</a></small></td>
+            <td data-k="For a team of 30">Group price on request</td>
+          </tr>
+          <tr>
+            <th scope="row">Heidi Health<small>Writing clinical notes and documents</small></th>
+            <td data-k="Published price">Free tier; Pro <span class="num">US$90</span> per user a month; Practice <span class="num">US$120</span> per user a month, billed yearly<small><a href="https://webflow.heidihealth.com/pricing" rel="noopener">heidihealth.com</a></small></td>
+            <td data-k="For a team of 30" class="num">US$2,700 a month on Pro</td>
+          </tr>
+        </tbody>
+      </table>
+      </div>
+      <div class="group" id="honest">
+        <h3 class="t-h3">What we won't tell you</h3>
+        <p class="muted">Selling AI safety invites big promises. Here are the ones we leave out.</p>
+        <ul class="wont">
+          <li><b>That Dashi makes you compliant.</b>It helps you write, apply and show your rules. Whether that meets a law or a standard is for you and your advisers to judge. Dashi isn't certified for any of them.</li>
+          <li><b>That Claude is always right.</b>Claude can be wrong, sound sure and still be wrong. That's why answers are marked, facts are listed, and a person signs off.</li>
+          <li><b>That nothing leaves Canada.</b>Your Dashi data lives in Toronto. What you send to Claude goes, masked, to Anthropic's servers, which may be outside Canada.</li>
+          <li><b>That masking catches everything.</b>It catches names, emails, phone numbers and the like. It can miss a detail that only identifies someone in context, so the rules still matter.</li>
+        </ul>
+        <p class="fine">Checked on 30 November 2026 on each company's own pricing page. Prices change, so follow the links for today's. Team-of-30 figures are simple multiplication of the listed per-person price, before tax or discounts. Dashi's AI allowance is shared across the organisation, and heavy use can reach it. On Network and Custom you can use your own Claude key instead. Many large legal and health AI products don't publish prices at all, so we haven't guessed at them.</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+
+<footer class="footer closing footer--statement g2m" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--type">
+      <div class="section-head">
+        <h2 id="close-h">Bring your AI into the open</h2>
+        <p class="t-small muted">The AI plugin comes with Organization and Network. Start free, and switch it on when you are ready.</p>
+      </div>
+      <a class="btn btn--primary btn--xl btn--wide" href="/signup.html">Start free<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-4">
+          <a class="nav__logo" href="/"><img src="/media/brand/dashi-mark.svg" alt="" width="24" height="24">Dashi</a>
+          <p class="footer__lede">Planning and impact software for nonprofits, run as a social enterprise and hosted in Canada.</p>
+        </div>
+        <div class="span-2 footer__col"><h3>Product</h3><ul><li><a href="/#plan">Strategy</a></li><li><a href="/#library">Library</a></li><li><a href="/#publish">Dashboards</a></li><li><a href="/safe-ai.html">AI tools</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Plans</h3><ul><li><a href="/pricing.html">Pricing</a></li><li><a href="/signup.html">Sign up</a></li><li><a href="/login.html?next=/">Sign in</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Company</h3><ul><li><a href="/about.html">About</a></li><li><a href="/about.html#security">Security</a></li><li><a href="/contact.html">Contact</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Legal</h3><ul><li><a href="/legal.html?doc=terms">Terms</a></li><li><a href="/legal.html?doc=privacy">Privacy</a></li><li><a href="/legal.html?doc=accessibility">Accessibility</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 2026 Dashi &nbsp; <a href="/legal.html?doc=privacy">Privacy</a> &nbsp; <a href="/legal.html?doc=terms">Terms</a></span>
+        <div class="socials"></div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="kit/system.js"></script>
+<script type="module" src="kit/motion/motion.js"></script>
+<script type="module" src="kit/layout/layout.js"></script>
+</body>
+</html>

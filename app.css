@@ -33,6 +33,10 @@
 .logo-initials { border-radius: var(--radius-field); background: var(--color-base-100); color: var(--ink); }
 .avatar-img { flex: none; border-radius: 50%; object-fit: cover; }
 .logo-img { flex: none; object-fit: contain; background: #fff; border-radius: var(--radius-field); }
+.logo-img.logo-mark { background: transparent; border-radius: 0; }
+/* The small mark on the back of documents and reports (BackMark in src/ui/Shell.js). */
+.back-mark { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 32px auto 0; font-size: 10.5px; color: #7a7f88; break-inside: avoid; }
+.back-mark img { height: 32px; width: auto; max-width: 140px; object-fit: contain; }
 
 /* Plain pages: dashboard, org overview */
 .page { max-width: 1180px; margin: 0 auto; padding: 28px 24px 60px; }
@@ -540,6 +544,25 @@ a.secondary:hover { border-color: var(--ink); }
 .settings-grid .input, .settings-grid .textarea, .settings-grid .select { width: 100%; }
 .image-picker { display: flex; align-items: center; gap: 16px; }
 .image-picker > div { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+/* Org logo panel: the mark Dashi draws until a logo is uploaded (src/platform/orgMark.js). */
+.logo-panel .image-picker .logo-img { max-width: 160px; width: auto !important; }
+.logo-sub { font-size: .95rem; font-weight: 600; margin-top: 12px; }
+.mark-styles { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 8px; }
+.mark-style { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 10px 6px; background: var(--color-base-100); border: 1px solid var(--color-base-300); border-radius: var(--radius-field); font-size: .8rem; cursor: pointer; }
+.mark-style:hover { border-color: var(--ink, #16181d); }
+.mark-style.on { border-color: var(--ink, #16181d); box-shadow: inset 0 0 0 1px var(--ink, #16181d); font-weight: 600; }
+.mark-group { display: flex; flex-direction: column; gap: 2px; }
+.mark-group-label { font-size: .72rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--color-base-content); opacity: .6; }
+.mark-choice { display: flex; flex-direction: column; gap: 4px; padding-bottom: 10px; }
+.mark-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.mark-chip { font-size: .8rem; padding: 4px 10px; background: var(--color-base-100); border: 1px solid var(--color-base-300); border-radius: 4px; cursor: pointer; }
+.mark-chip.on { border-color: var(--ink, #16181d); box-shadow: inset 0 0 0 1px var(--ink, #16181d); font-weight: 600; }
+.mark-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 20px; }
+.mark-hues { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 10px; }
+.mark-hue { width: 24px; height: 24px; border-radius: 4px; background: var(--hue); border: 1px solid rgb(0 0 0 / .25); cursor: pointer; }
+.mark-hue.auto { width: auto; padding: 0 8px; font-size: .75rem; font-weight: 600; color: #fff; text-shadow: 0 1px 1px rgb(0 0 0 / .4); }
+.mark-hue.on { outline: 2px solid var(--ink, #16181d); outline-offset: 2px; }
+.mark-check { gap: 8px; cursor: pointer; white-space: normal; padding-bottom: 10px; }
 .palette-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
 .palette-option, .shape-option { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; padding: 8px; border: 1px solid var(--line) !important; border-radius: var(--radius-box) !important; background: var(--panel) !important; font-size: 13px; text-align: left; }
 .palette-option.on, .shape-option.on { border-color: var(--accent) !important; box-shadow: 0 0 0 2px var(--accent-soft); }
@@ -3647,10 +3670,17 @@ body.site-page.tpl-field { background: color-mix(in oklab, var(--color-primary) 
 .cr-steps li p { grid-column: 1 / -1; margin: 0 0 0 26px; }
 
 /* NS AI sandbox (testing and dev): a switch under Home's command box and a draggable window. */
-/* NS AI Lab: a Home tab (was a floating window until 2026-11-29). */
-.home-lab[hidden], .page.home[hidden] { display: none; }
+/* NS AI Lab: weaveAI in the AI plugin (a Home tab until 2026-11-30, a floating window before that). */
 .nsx-lab { display: flex; flex-direction: column; gap: 10px; }
-.home-lab { padding-top: 6px; }
+.ai-lab { padding-top: 6px; }
+.ai-lab-note { display: flex; align-items: center; gap: 5px; margin: 4px 0 0; }
+/* Home's weaveAI card: three ways in. */
+.home-weave { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.home-weave-row { display: flex; align-items: flex-start; gap: 8px; width: 100%; padding: 6px 4px; border: 0; background: none; text-align: left; cursor: pointer; border-radius: 4px; color: inherit; font: inherit; }
+.home-weave-row:hover, .home-weave-row:focus-visible { background: var(--line-soft, #eee); }
+.home-weave-row svg { margin-top: 2px; flex: none; }
+.home-weave-row span { display: grid; }
+.home-weave-row small { color: var(--muted); font-size: 12px; }
 .nsx-lab-head { display: flex; align-items: flex-end; gap: 10px; border-bottom: 1px solid var(--line-soft); }
 .nsx-lab-head .nsx-tabs { border-bottom: none; }
 .nsx-lab-head small { margin-left: auto; padding-bottom: 5px; font-size: 11px; color: var(--muted); }
@@ -3749,20 +3779,17 @@ body.site-page.tpl-field { background: color-mix(in oklab, var(--color-primary) 
 .np-stage { position: relative; min-width: 0; }
 .np-canvas { position: relative; height: calc(100vh - 290px); min-height: 520px; overflow: auto; border: 1px solid var(--ink, #111); border-radius: 4px; background-color: var(--bg, #f6f6f4); background-image: radial-gradient(circle, rgb(0 0 0 / .09) 1px, transparent 1.2px); background-size: 20px 20px; }
 .np-canvas.drop { outline: 2px dashed #2a78d6; outline-offset: -4px; }
-.np-field { position: relative; }
+.np-sizer { position: relative; }
+.np-field { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .np-wires { position: absolute; inset: 0; overflow: visible; }
 .np-wire { fill: none; stroke: #1f8a70; stroke-width: 2.5; }
-.np-wire.answer { stroke: #7a5cff; }
+.np-wire.k-answer { stroke: #7a5cff; }
+.np-wire.warn { stroke: #d08a12; stroke-dasharray: 3 5; }
 .np-wire.stopped { stroke: #a8321e; stroke-dasharray: 6 5; }
 .np-wire.ghost { stroke: var(--ink, #111); stroke-dasharray: 4 4; }
 .np-wire.on { stroke-width: 4.5; }
 .np-wire-hit { fill: none; stroke: transparent; stroke-width: 14; cursor: pointer; pointer-events: stroke; }
-.np-tray { position: absolute; z-index: 4; width: 146px; max-height: calc(100% - 24px); overflow: auto; background: var(--panel, #fff); border: 1px solid var(--ink, #111); border-radius: 6px; box-shadow: 0 8px 24px rgb(0 0 0 / .14); }
-.np-tray-head { position: sticky; top: 0; display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 8px; border-bottom: 1px solid var(--line-soft); background: var(--panel, #fff); cursor: grab; user-select: none; touch-action: none; }
-.np-tray-head small { color: var(--muted); font-size: 10.5px; }
-.np-tray-head .np-x { margin-left: auto; }
-.np-tray-body { padding: 6px 7px 8px; display: flex; flex-direction: column; gap: 6px; }
-.np-tray-body[hidden] { display: none; }
+.np-tray-body { padding: 0 1px 4px; display: flex; flex-direction: column; gap: 6px; }
 .np-group h4 { margin: 0 0 3px; font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
 .np-chips { display: flex; flex-direction: column; gap: 3px; }
 .np-chip { position: relative; text-align: left; padding: 3px 10px 3px 7px; font-size: 11.5px; border: 1px solid var(--line-soft); border-radius: 3px; background: var(--panel, #fff); cursor: grab; touch-action: none; user-select: none; }
@@ -3817,6 +3844,52 @@ body.site-page.tpl-field { background: color-mix(in oklab, var(--color-primary) 
 .np-scope { margin: 0; max-height: 200px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 11.5px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background: #15171a; color: #d7f5e3; padding: 6px 8px; border-radius: 3px; }
 .t-monitor { --np: #15171a; }
 .np-whole { margin: 0 0 4px; padding-left: 16px; font-size: 11.5px; color: #a36a00; }
+/* Pipes v3 (2026-11-30): zoom and pan, typed ports, the Connection and Overview panels, the bar. */
+.np-canvas.panning { cursor: grabbing; }
+.np-canvas { cursor: default; }
+.np-wire-mark circle { fill: #fff4dc; stroke: #d08a12; stroke-width: 1.5; cursor: pointer; }
+.np-wire-mark text { font: 700 11px system-ui, sans-serif; fill: #8a5a00; pointer-events: none; }
+.np-in.r-answer { background: #7a5cff; }
+.np-in.r-prompt { background: #1f8a70; }
+.np-out[data-kind="answer"] { background: #7a5cff; }
+.np-out[data-kind="prompt"] { background: #1f8a70; }
+.np-chip-kind { float: right; margin-left: 6px; font-size: 9.5px; color: #7a5cff; text-transform: uppercase; letter-spacing: .04em; }
+.np-bar .np-viewtools { display: flex; align-items: center; gap: 2px; padding: 0 6px; border-left: 1px solid var(--line-soft); }
+.np-sep { width: 1px; height: 18px; margin: 0 4px; background: var(--line-soft); }
+.np-zoomword { min-width: 48px; font-variant-numeric: tabular-nums; }
+.np-panels { position: relative; }
+.np-panels > summary { list-style: none; }
+.np-panels > summary::-webkit-details-marker { display: none; }
+.np-panels-menu { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; display: grid; gap: 6px; min-width: 170px; padding: 8px 10px; background: var(--panel, #fff); border: 1px solid var(--line-soft); border-radius: 8px; box-shadow: 0 10px 30px rgb(30 30 40 / .12); font-size: 12px; }
+.np-panels-menu label { display: flex; align-items: center; gap: 6px; }
+.np-overview { display: block; width: 100%; height: 130px; background: var(--bg, #f6f6f4); border-radius: 6px; cursor: pointer; touch-action: none; }
+.np-ov-block { fill: #fff; stroke: var(--ink, #111); stroke-width: 3; }
+.np-ov-block.on { fill: #e4f3ee; stroke: #1f8a70; stroke-width: 6; }
+.np-ov-block.t-note { fill: #fff8d9; stroke: #e3c35a; }
+.np-ov-view { fill: rgb(42 120 214 / .08); stroke: #2a78d6; stroke-width: 6; vector-effect: non-scaling-stroke; }
+.np-conn { display: flex; flex-direction: column; gap: 7px; font-size: 12px; padding: 2px 2px 4px; }
+.np-conn .np-lede { margin: 0; color: var(--muted); }
+.np-conn-head { margin: 0; font-size: 13.5px; }
+.np-conn-head span { color: var(--muted); }
+.np-conn-kind, .np-legend span, .np-conn-row { display: flex; align-items: center; gap: 6px; }
+.np-conn-kind { margin: 0; }
+.np-conn i, .np-legend i { flex: none; width: 18px; height: 0; border-top: 3px solid #1f8a70; border-radius: 2px; }
+.np-conn .k-answer i, .np-legend .k-answer i { border-top-color: #7a5cff; }
+.np-conn .warn i, .np-legend .warn i { border-top: 3px dashed #d08a12; }
+.np-conn .stopped i, .np-legend .stopped i { border-top: 3px dashed #a8321e; }
+.np-conn-warn { display: flex; gap: 6px; margin: 0; padding: 6px 8px; background: #fff4dc; border: 1px solid #e8c37a; border-radius: 6px; color: #6b4600; }
+.np-conn-warn svg { flex: none; margin-top: 1px; }
+.np-conn-does { margin: 0; }
+.np-conn-counts { display: flex; flex-wrap: wrap; gap: 4px; }
+.np-conn-counts span { padding: 1px 7px; border: 1px solid var(--line-soft); border-radius: 3px; font-size: 11px; background: var(--panel, #fff); }
+.np-conn-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.np-conn-actions .select { flex: 1 1 100%; }
+.np-conn-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
+.np-conn-row { width: 100%; padding: 4px 4px; border: 0; background: none; border-radius: 4px; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.np-conn-row:hover, .np-conn-row:focus-visible { background: var(--bg, #f1f1ef); }
+.np-conn-row small { margin-left: auto; color: #8a5a00; font-size: 10.5px; }
+.np-conn-row.stopped small { color: #a8321e; }
+.np-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; padding-top: 6px; border-top: 1px solid var(--line-soft); font-size: 11px; color: var(--muted); }
 /* The Inspector, in the side nav. */
 .np-inspector { display: flex; flex-direction: column; gap: 6px; padding: 2px 4px 8px; font-size: 12px; min-width: 0; }
 .np-inspector h3 { position: relative; margin: 0; padding-right: 10px; font-size: 14px; }
@@ -3836,10 +3909,22 @@ body.site-page.tpl-field { background: color-mix(in oklab, var(--color-primary) 
 .np-notes li.mask b { color: #a36a00; }
 .np-stopped { display: flex; align-items: center; gap: 5px; margin: 0; color: #a8321e; font-weight: 600; }
 .t-prompt, .t-note { --np: #1d1d1f; }
-.t-ontology, .t-facts, .t-expand, .t-triples { --np: #2a78d6; }
-.t-guard, .t-words { --np: #e3a33b; }
+.t-ontology, .t-facts, .t-expand, .t-triples, .t-slice { --np: #2a78d6; }
+.t-guard, .t-words, .t-rules { --np: #e3a33b; }
 .t-frame, .t-ground { --np: #1f8a70; }
-.t-claude { --np: #d0621b; }
+.t-deck, .t-box, .t-role { --np: #c2408a; }
+.t-deck .np-checks { display: grid; grid-template-columns: 1fr 1fr; column-gap: 6px; }
+.np-dim span { min-width: 58px; font-size: 11px; color: var(--muted, #6b6b6b); }
+.np-letter { width: 2.4em; text-align: center; }
+.t-claude, .t-agree { --np: #d0621b; }
 .t-scope, .t-verify, .t-answer, .t-cover, .t-cove, .t-plain { --np: #7a5cff; }
 .t-note { --np: #e3c35a; }
 }
+
+/* The AI warning triangle (src/learning/aiMark.js): on Teach blocks, packs and courses with AI, and Lyceum carts. */
+.ai-mark { display: inline-flex; align-items: center; gap: 4px; vertical-align: -0.12em; flex: none; line-height: 1; }
+.ai-mark-tri { display: block; flex: none; }
+.ai-mark.with-label { font-size: 12px; font-weight: 600; color: #6b4a00; }
+.tc-ai-line, .ly-ai { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; font-size: 12.5px; color: #6b4a00; }
+.tc-tray-edit .tc-ai-line, .lx-form > .tc-ai-line { padding: 8px 10px; border-radius: 6px; background: #fdf3d6; font-size: 13px; }
+.ly-ai { font-size: 13.5px; }

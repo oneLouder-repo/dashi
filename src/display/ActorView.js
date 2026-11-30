@@ -1,4 +1,5 @@
 import { Sprite } from '../core/Sprite.js';
+import { ROLE_BY_ID } from '../systems/roles.js';
 
 /**
  * One actor on the board, drawn as a white card with its category's colour
@@ -36,6 +37,8 @@ export class ActorView extends Sprite {
     this.desc = this.draw('text', { class: 'actor-desc' });
     this.badge = this.draw('text', { class: 'actor-badge' });
     this.farText = this.draw('text', { class: 'actor-far' });
+    // Stage 3: its roles, as Dashi chips hanging from the card's bottom edge.
+    this.roleChips = this.draw('g', { class: 'actor-roles' });
     this.dock = this.draw('rect', { class: 'actor-dock', width: 16, height: 16, rx: 3, 'data-dock': '' });
     this.dock.append(Object.assign(document.createElementNS('http://www.w3.org/2000/svg', 'title'), { textContent: 'Drag to connect' }));
   }
@@ -83,7 +86,32 @@ export class ActorView extends Sprite {
     this.badge.setAttribute('y', h / 2 - 9);
     const categoryLabel = category ? category.label : `unmapped: ${actor.category}`;
     this.badge.textContent = agent ? `Agent · ${categoryLabel}` : categoryLabel;
+    this.#roles(actor.roles ?? [], w, h);
   }
+
+  #roles(ids, w, h) {
+    const roles = ids.map((id) => ROLE_BY_ID[id]).filter(Boolean);
+    const key = roles.map((r) => r.id).join() + `@${w}x${h}`;
+    if (key === this.#roleKey) return;
+    this.#roleKey = key;
+    this.roleChips.replaceChildren();
+    let x = w / 2 - 6;
+    for (const r of [...roles].reverse()) {
+      const cw = r.label.length * 6.4 + 22;
+      x -= cw;
+      const g = this.draw('g', { class: 'role-chip' });
+      g.append(
+        this.draw('rect', { class: 'role-chip-card', x, y: h / 2 - 3, width: cw, height: 19, rx: 4 }),
+        this.draw('rect', { class: 'role-chip-bar', x: x + cw - 8, y: h / 2 + 1, width: 4, height: 11, rx: 1.5, style: `fill:${r.color}` }),
+      );
+      const t = this.draw('text', { class: 'role-chip-text', x: x + 7, y: h / 2 + 10.5 });
+      t.textContent = r.label;
+      g.append(t);
+      this.roleChips.append(g);
+      x -= 4;
+    }
+  }
+  #roleKey = '';
 
   #lines(el, lines, x, top, lineHeight) {
     el.replaceChildren();

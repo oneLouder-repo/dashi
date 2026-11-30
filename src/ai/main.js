@@ -1,6 +1,6 @@
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { Shell, toast, Avatar } from '../ui/Shell.js';
+import { Shell, toast, Avatar, BackMark } from '../ui/Shell.js';
 import { SideNav, swapSide } from '../ui/SideNav.js';
 import { PluginHeader } from '../ui/PluginHeader.js';
 import { setCrumbs } from '../ui/crumbs.js';
@@ -15,10 +15,12 @@ import { LEVELS } from './literacy.js';
 import { ask, requests as listRequests, review as reviewRequest } from './ask.js';
 import { STATUS_LABELS, REVIEW_DEFAULT, KEEP_DAYS_DEFAULT, KEY_MODES, costOf, scanPrompt, policyRules } from './proxy.js';
 import { PACKS, PACK_TARGETS, VOCAB_NAMES, installPlan, uninstallPlan, packAllowed, packStatus } from './profiles.js';
-import { uiConfirm } from '../ui/dialog.js';
+import { uiConfirm, uiForm } from '../ui/dialog.js';
+import { makeWeave, updateWeave, signOff, isSigned, weaveFacts, withInput } from './weaves.js';
 import { cardsOf, mayLead, newFlag, digestOf, digestLines, newNearMiss, CAUGHT, HARM } from './rulecards.js';
 import { ROLES, SELF_CHECK, ANSWERS, pathFor, withAiLiteracy, literacyOf, LITERACY_PACK } from './path.js';
 import { briefingOf, monthName } from './briefing.js';
+import { compileRules, contradictions, ruleText } from './rulecheck.js';
 import { SLIPS, SLIP_KINDS, scoreSlips, GYM, gymScore, whyOf } from './gym.js';
 
 /**
@@ -32,6 +34,8 @@ import { SLIPS, SLIP_KINDS, scoreSlips, GYM, gymScore, whyOf } from './gym.js';
  * and answered by the mock engine until a key is added (alpha 0.7).
  *
  *   #home      what AI is for here, and where everything is
+ *   weaveAI (make): #pipes, #muse (creative pipes), #ns (the NS tools), #bench (ontology bench), #practice
+ *   temperAI (guard): the rest below, plus #profiles, #rules, #briefing
  *   #check     AI literacy: look a prompt over before it goes anywhere
  *   #log       the org's prompt log (redacted text only)
  *   #review    human in the loop: prompts waiting for a person to look
@@ -60,19 +64,37 @@ const save = (note) => { saveDoc('ai', doc); if (note) toast(note); };
 const staffNames = Object.values(org.staff ?? {}).map((s) => s.name).filter(Boolean);
 const nameOf = (id) => org.staff?.[id]?.name ?? 'Someone';
 
+/*
+ * Two sub-tools under one AI plugin (d, 2026-11-30): weaveAI, where people make
+ * things with AI (Pipes, the NS tools, the ontology bench, practice), and
+ * temperAI, where the organisation looks after how AI is used (checks, log,
+ * review, profiles, rule cards, briefing, keys). Making and guarding are the
+ * same job from two sides: the rules kept in temperAI are what weaveAI runs on.
+ */
+const GROUPS = [
+  { id: 'weave', label: 'weaveAI', sub: 'Make with AI: shape what goes in and what comes out' },
+  { id: 'temper', label: 'temperAI', sub: 'Look after how your organisation uses AI' },
+];
 const TABS = [
   { id: 'home', label: 'Home', icon: 'home' },
-  { id: 'check', label: 'Check a prompt', icon: 'checklist' },
-  { id: 'log', label: 'Prompt log', icon: 'history' },
-  { id: 'review', label: 'Review', icon: 'handshake' },
-  { id: 'tools', label: 'AI tools', icon: 'plug' },
-  { id: 'profiles', label: 'Profiles', icon: 'package' },
-  { id: 'rules', label: 'Rule cards', icon: 'scales' },
-  { id: 'practice', label: 'Practice', icon: 'sec-learn' },
-  { id: 'briefing', label: 'Board briefing', icon: 'doc' },
-  { id: 'keys', label: 'Keys', icon: 'key', more: true },
-  { id: 'proxy', label: 'Claude proxy', icon: 'flow', more: true },
+  { id: 'pipes', label: 'Pipes', icon: 'flow', group: 'weave' },
+  { id: 'muse', label: 'Muse', icon: 'spark', group: 'weave' },
+  { id: 'weaves', label: 'Weaves', icon: 'seal', group: 'weave' },
+  { id: 'ns', label: 'NS tools', icon: 'sparkle', group: 'weave' },
+  { id: 'bench', label: 'Ontology bench', icon: 'books', group: 'weave' },
+  { id: 'practice', label: 'Practice', icon: 'sec-learn', group: 'weave' },
+  { id: 'check', label: 'Check a prompt', icon: 'checklist', group: 'temper' },
+  { id: 'log', label: 'Prompt log', icon: 'history', group: 'temper' },
+  { id: 'review', label: 'Review', icon: 'handshake', group: 'temper' },
+  { id: 'profiles', label: 'Profiles', icon: 'package', group: 'temper' },
+  { id: 'rules', label: 'Rule cards', icon: 'scales', group: 'temper' },
+  { id: 'briefing', label: 'Board briefing', icon: 'doc', group: 'temper' },
+  { id: 'tools', label: 'AI tools', icon: 'plug', group: 'temper', more: true },
+  { id: 'keys', label: 'Keys', icon: 'key', group: 'temper', more: true },
+  { id: 'proxy', label: 'Claude proxy', icon: 'flow', group: 'temper', more: true },
 ];
+/* The Lab's sub-tabs, by the AI plugin's route. */
+const LAB_TAB = { pipes: 'pipes', muse: 'muse', ns: 'tools', bench: 'bench' };
 const tools = () => AI_TOOLS.map((id) => PLUGINS.find((p) => p.id === id)).filter((p) => p && plugins.has(p.id));
 const waiting = () => Object.values(doc.log).filter((x) => x.status === 'review');
 /** What the Claude proxy has on the server: loaded when the log or review is opened. */
@@ -94,16 +116,124 @@ function render() {
   drawSide(view);
   setCrumbs([]);
   if (proxy.list === null && !proxy.loading) loadProxy();
-  const pages = { home: Home, check: Check, log: Log, review: Review, tools: Tools, profiles: Profiles, rules: Rules, practice: Practice, briefing: Briefing, keys: Keys, proxy: Proxy };
-  main.replaceChildren(h('div', { class: 'ai-page' }, PluginHeader('ai', { tabs: TABS, current: view }), pages[view]()));
+  const pages = { home: Home, check: Check, log: Log, review: Review, tools: Tools, profiles: Profiles, rules: Rules, practice: Practice, briefing: Briefing, keys: Keys, proxy: Proxy, pipes: Lab, muse: Lab, weaves: Weaves, ns: Lab, bench: Lab };
+  const group = TABS.find((t) => t.id === view)?.group;
+  const g = GROUPS.find((x) => x.id === group);
+  // The header's tabs: the open sub-tool's own, or (on Home) the two sub-tools.
+  const tabs = g ? [TABS[0], ...TABS.filter((t) => t.group === group)]
+    : [TABS[0], { id: 'weave', label: 'weaveAI', icon: 'flow', href: '#pipes' }, { id: 'temper', label: 'temperAI', icon: 'shield', href: '#check' }];
+  main.classList.toggle('ai-on-lab', view in LAB_TAB);
+  main.replaceChildren(h('div', { class: 'ai-page' }, PluginHeader('ai', { title: g ? `AI · ${g.label}` : undefined, tabs, current: view }), (Object.hasOwn(pages, view) ? pages[view] : Home)(view)));
+  if (view in LAB_TAB) lab?.setTab(LAB_TAB[view]);
 }
 
 function drawSide(view) {
-  const subs = { home: 'AI as a collaborator, people in charge', check: 'Look it over before it goes anywhere', log: n(Object.keys(doc.log).length + (proxy.list?.length ?? 0), 'prompt'), review: waiting().length + proxyHeld().length ? `${n(waiting().length + proxyHeld().length, 'prompt')} waiting` : 'Nothing waiting', tools: n(tools().length, 'tool'), profiles: Object.keys(doc.profiles ?? {}).length ? `${PACKS.filter((p) => doc.profiles?.[p.id]).map((p) => p.name).join(', ') || 'A pack'} installed` : 'Packs for your sector', rules: openFlags() ? `${n(openFlags(), 'flag')} to look at` : 'Who looks after each rule', practice: 'Your learning path, Prompt Gym, Spot the Slip', briefing: 'One page for the board', keys: keyState ? keyState.label : 'Platform, turnkey or your own', proxy: 'Mocked until a key is added' };
+  const subs = { home: 'AI as a collaborator, people in charge', check: 'Look it over before it goes anywhere', log: n(Object.keys(doc.log).length + (proxy.list?.length ?? 0), 'prompt'), review: waiting().length + proxyHeld().length ? `${n(waiting().length + proxyHeld().length, 'prompt')} waiting` : 'Nothing waiting', tools: n(tools().length, 'tool'), profiles: Object.keys(doc.profiles ?? {}).length ? `${PACKS.filter((p) => doc.profiles?.[p.id]).map((p) => p.name).join(', ') || 'A pack'} installed` : 'Packs for your sector', rules: openFlags() ? `${n(openFlags(), 'flag')} to look at` : 'Who looks after each rule', practice: 'Your learning path, Prompt Gym, Spot the Slip', pipes: 'Blocks and pipes that carry a prompt through', muse: 'Constraints, possibilities and roles for creative work', weaves: Object.keys(doc.weaves ?? {}).length ? `${n(Object.values(doc.weaves).filter(isSigned).length, 'weave')} signed off` : 'Saved pipes that travel', ns: 'The neuro-symbolic tools on your facts', bench: 'Ontologies, sector guards, scope checks', briefing: 'One page for the board', keys: keyState ? keyState.label : 'Platform, turnkey or your own', proxy: 'Mocked until a key is added' };
+  const item = (t) => ({ label: t.label, sub: subs[t.id], icon: t.icon, href: `#${t.id}`, on: view === t.id, badge: t.id === 'review' && waiting().length + proxyHeld().length ? String(waiting().length + proxyHeld().length) : t.id === 'rules' && openFlags() && leading() ? String(openFlags()) : null });
   side = swapSide(side, SideNav({ label: 'AI', sections: [
-    { title: 'AI · experimental', items: TABS.map((t) => ({ label: t.label, sub: subs[t.id], icon: t.icon, href: `#${t.id}`, on: view === t.id, badge: t.id === 'review' && waiting().length + proxyHeld().length ? String(waiting().length + proxyHeld().length) : t.id === 'rules' && openFlags() && leading() ? String(openFlags()) : null })) },
+    { title: 'AI · experimental', items: [item(TABS[0])] },
+    ...GROUPS.map((g) => ({ title: g.label, items: TABS.filter((t) => t.group === g.id).map(item) })),
     tools().length > 0 && { title: 'AI tools', items: tools().map((p) => ({ label: p.name, sub: p.short, icon: p.icon ?? 'plug', href: linkTo(p.id) })) },
   ].filter(Boolean) }));
+}
+
+/* ------------------------------------------------------------- weaveAI lab */
+/*
+ * The NS AI Lab (Pipes, the NS tools and the ontology bench) lives here now;
+ * it was a tab on Home until 2026-11-30. One Lab for the page, so a pipe or a
+ * question survives moving between the tabs. While Pipes is open the side nav
+ * carries its tools, scenarios and Inspector, like the mapper's panel.
+ */
+let lab = null;
+let labLoading = false;
+const labHost = h('div', { class: 'ai-lab' });
+let labFacts = null;
+async function labContext() {
+  if (!labFacts) {
+    const [D, { loadAllMaps }, { buildFacts }] = await Promise.all([import('../platform/docs.js'), import('../platform/maps.js'), import('../rhizome/facts.js'), import('../rhizome/adapters.js')]);
+    const on = plugins;
+    const safe = (fn) => { try { return fn(); } catch { return null; } };
+    const maps = on.has('mapper') ? safe(D.loadMaps) : null;
+    const facts = on.has('rhizome') ? safe(() => buildFacts({
+      org, maps, mapContents: maps ? loadAllMaps(maps) : {},
+      assets: on.has('assets') ? D.loadAssets() : null, library: on.has('library') ? D.loadLibrary() : null, podcasts: on.has('podcasts') ? D.loadPodcasts() : null,
+      strategy: on.has('strategy') ? D.loadStrategy() : null, studio: on.has('studio') ? D.loadStudio() : null, place: on.has('place') ? loadDoc('place') : null, ai: doc,
+    }, { plugins: on })) : null;
+    labFacts = { facts, rhizome: on.has('rhizome') ? safe(D.loadRhizome) : null };
+  }
+  return { ...labFacts, plugins: [...plugins], me, today: new Date().toISOString().slice(0, 10) };
+}
+function labSide(sections) {
+  if (sections && (route() === 'pipes' || route() === 'muse')) side = swapSide(side, SideNav({ label: 'weaveAI', sections: [{ title: 'AI', items: [{ label: 'AI home', sub: 'weaveAI and temperAI', icon: 'home', href: '#home' }] }, ...sections] }));
+}
+
+/* ------------------------------------------------------------------ weaves */
+/** Pipes and Muse save weaves here, and list them in their side nav. */
+const weaveHooks = {
+  async save(patch) {
+    if (!canEdit) { toast('You can look, but not save weaves here.'); return; }
+    if (!patch.blocks.some((b) => b.type === 'prompt')) { toast('A weave starts from a Prompt block: add one first.'); return; }
+    const v = await uiForm({ title: 'Save as a weave', message: 'A weave is a copy of this pipe that can travel: into a Teach block, the command box or the rack. An AI lead signs it off before it is used anywhere.',
+      fields: [{ name: 'name', label: 'Name', required: true, placeholder: 'Plain-words check' }, { name: 'purpose', label: 'What it is for', type: 'textarea', placeholder: 'Turns a draft into plain words for families, and flags jargon.' }], ok: 'Save weave' });
+    if (!v) return;
+    doc.weaves ??= {};
+    const same = Object.values(doc.weaves).find((w) => w.name.toLowerCase() === String(v.name).trim().toLowerCase());
+    const w = same ? { ...updateWeave(same, patch), purpose: String(v.purpose ?? '').trim() || same.purpose } : makeWeave(patch, { id: uid('wv'), name: v.name, purpose: v.purpose, by: me?.id ?? null });
+    doc.weaves[w.id] = w;
+    save(same ? `Saved a new version of “${w.name}”. ${isSigned(w) ? '' : 'It needs signing off again.'}` : `Saved “${w.name}”. An AI lead signs it off in AI › Weaves.`);
+    labSide(lab?.side());
+  },
+  list: () => Object.values(doc.weaves ?? {}).map((w) => ({ ...w, signed: isSigned(w) })),
+};
+
+function Weaves() {
+  const all = Object.values(doc.weaves ?? {}).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  const who = (id) => (id === me?.id ? 'you' : nameOf(id));
+  const set = (w, patch, note) => { doc.weaves[w.id] = { ...w, ...patch }; save(note); render(); };
+  const card = (w) => {
+    const f = weaveFacts(w), ok = isSigned(w);
+    return h('article', { class: `card ai-weave${ok ? ' signed' : ''}` },
+      h('header', { class: 'ai-weave-head' }, icon('flow', 16), h('h3', {}, w.name),
+        h('span', { class: `ai-weave-state ${ok ? 'ok' : 'wait'}` }, ok ? `Signed off by ${who(w.signedBy)}` : w.signedBy ? 'Changed since sign-off' : 'Waiting for sign-off')),
+      w.purpose && h('p', {}, w.purpose),
+      h('p', { class: 'muted small' }, `${f.blocks.join(' → ')}. Each run asks Claude ${f.asks === 1 ? 'once' : `${f.asks} times`}, through Dashi’s proxy.`),
+      h('div', { class: 'ai-weave-uses' },
+        h('label', {}, h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', checked: !!w.helper, disabled: !canEdit, onchange: (e) => set(w, { helper: e.target.checked }, e.target.checked ? 'Offered in the command box (once signed off).' : 'Not in the command box.') }), ' In the command box: type “', w.name, ': your words”'),
+        h('label', {}, h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', checked: !!w.rack, disabled: !canEdit, onchange: (e) => set(w, { rack: e.target.checked }, e.target.checked ? 'Offered as a rack module in Rhizome (once signed off).' : 'Not in the rack.') }), ' As a module in Rhizome’s rack'),
+        h('p', { class: 'muted small' }, icon('sec-learn', 12), ' In Teach: pick it in a Weave block. The block keeps a copy of the signed version, and asks the author to confirm learners’ words go to Claude.')),
+      h('footer', { class: 'ai-weave-foot' },
+        h('button', { type: 'button', class: 'btn btn-xs', onclick: () => { location.hash = '#pipes'; const open = () => (lab ? lab.openPatch('pipes', w.patch, `Opened “${w.name}”.`) : setTimeout(open, 150)); setTimeout(open, 0); } }, icon('flow', 12), 'Open on the canvas'),
+        leading() && canEdit && !ok && h('button', { type: 'button', class: 'btn btn-xs btn-primary', onclick: async () => {
+          if (!(await uiConfirm(`Sign off “${w.name}”? It can then be used in Teach, the command box and the rack. Each run sends text to Claude through Dashi’s proxy, and ${f.asks === 1 ? 'asks once' : `asks ${f.asks} times`}.`, { title: 'Sign off a weave', ok: 'Sign off' }))) return;
+          set(signOff(w, me?.id ?? 'admin'), {}, `Signed off “${w.name}”.`);
+        } }, icon('seal', 12), 'Sign off'),
+        leading() && canEdit && ok && h('button', { type: 'button', class: 'btn btn-xs btn-ghost', onclick: () => set(w, { signedBy: null, signedAt: null, signedHash: null }, `Sign-off taken back from “${w.name}”. Teach blocks with a copy stop running it.`) }, 'Take back sign-off'),
+        !leading() && !ok && h('span', { class: 'muted small' }, 'An AI lead or the admin signs weaves off.'),
+        canEdit && h('button', { type: 'button', class: 'btn btn-xs btn-ghost', onclick: async () => { if (await uiConfirm(`Delete the weave “${w.name}”? Teach blocks keep their own copy.`, { danger: 'Delete' })) { delete doc.weaves[w.id]; save('Weave deleted.'); render(); } } }, icon('trash', 12), 'Delete')));
+  };
+  return h('div', {},
+    h('p', { class: 'muted ai-lead' }, 'A weave is a saved pipe that can travel to other parts of Dashi. Save one from Pipes or Muse (Tools › Save as a weave); an AI lead signs it off before it is used.'),
+    all.length ? h('div', { class: 'ai-weaves' }, all.map(card)) : h('div', { class: 'card empty-card' }, h('p', {}, 'No weaves yet. Build a pipe in Pipes or Muse, then choose Save as a weave.')));
+}
+
+function Lab(view) {
+  if (!lab && !labLoading) {
+    labLoading = true;
+    import('./sandbox.js').then(({ NsLab }) => {
+      lab = NsLab({ ctx: labContext, profile: org.aiProfile ?? '', orgId: org.id, bare: true, tab: LAB_TAB[view] ?? 'pipes', onSide: labSide, weaves: weaveHooks });
+      labHost.replaceChildren(lab.el);
+      const params = new URLSearchParams(location.search);
+      const q = params.get('q');
+      const w = doc.weaves?.[params.get('weave') ?? ''];
+      // From the command box: the weave opens with what was typed as its prompt, ready to Play.
+      if (w) lab.openPatch('pipes', withInput(w, q ?? ''), `Opened the weave “${w.name}” with your words. Press Play to send them through.`);
+      else if (q) lab.setQuestion(q);
+      if (route() in LAB_TAB) lab.setTab(LAB_TAB[route()]);
+    });
+  }
+  return h('div', {},
+    view !== 'pipes' && view !== 'muse' && h('p', { class: 'ai-lab-note muted small' }, icon('info', 13), ' Testing and dev. ', view === 'ns' ? 'A question runs through the neuro-symbolic tools on your facts, then through Claude.' : 'Ontologies plug in here, and a sector profile guards the prompt and checks the answer.'),
+    labHost);
 }
 
 /* ------------------------------------------------------------------ home */
@@ -681,6 +811,7 @@ function Rules() {
       canEdit && h('p', {}, h('button', { type: 'button', class: 'btn btn-sm', onclick: () => reportNearMiss() }, icon('flag', 14), 'Report a near miss'), h('small', { class: 'muted' }, ' Something nearly went wrong with AI, or did? It helps the rules get better.'))),
     h('div', { class: 'ai-stats' }, Stat(cards.length, 'rules'), Stat(open.length, 'open flags'), Stat(misses.length, 'near misses to look at'), Stat(due.length, 'reviews due'), Stat(policyCards.filter((c) => c.level !== 'go' && !c.owner).length, 'policy rules with no owner')),
     leadsBox,
+    Clashes(policy, cards),
     misses.length > 0 && (lead || misses.some((x) => x.by === me?.id)) && h('section', {}, h('h2', { class: 'ai-h2' }, 'Near misses to look at'),
       h('ul', { class: 'ai-log' }, misses.filter((x) => lead || x.by === me?.id).map((x) => h('li', { class: 'ai-row' }, h('button', { type: 'button', onclick: () => openNearMiss(x) },
         icon('warn', 14), h('span', { class: 'ai-row-text' }, h('b', {}, x.what.slice(0, 90) || 'A near miss'), h('small', {}, `${nameOf(x.by)} · ${when(x.at)} · ${CAUGHT.find((c) => c.id === x.caught)?.label ?? ''}`))))))),
@@ -696,6 +827,24 @@ function Rules() {
       h('ul', {}, digestLines(digest, { org: org.name }).map((l) => h('li', { class: 'small' }, l)))),
     !lead && h('p', { class: 'muted small' }, 'Only the admin and AI leads change cards.'));
 }
+/* Rules that work against each other (final AI stage 3): two rules one word sends different ways, and rules that can never fire. */
+const CLASH_WORD = { clash: 'Can’t both hold', overlap: 'One hides the other', silent: 'Never fires' };
+function Clashes(policy, cards) {
+  const found = contradictions(compileRules(policy));
+  if (!found.length) return null;
+  const cardOf = (id) => cards.find((c) => c.ruleId === id);
+  const open = (id) => { const c = cardOf(id); if (c) openCard(c, policy); };
+  return h('section', { class: 'ai-clashes' }, h('h2', { class: 'ai-h2' }, `Rules that work against each other (${found.length})`),
+    h('p', { class: 'muted small' }, 'Dashi reads your policy rules as small logic rules and checks them against each other. Someone who looks after these rules should decide each one.'),
+    h('ul', { class: 'ai-log' }, found.map((x) => h('li', { class: `ai-row ai-clash is-${x.kind}` },
+      h('div', { class: 'ai-row-text' },
+        h('b', {}, CLASH_WORD[x.kind]),
+        h('small', {}, x.why),
+        h('span', { class: 'ai-clash-open' },
+          h('button', { type: 'button', class: 'btn btn-xs btn-ghost', onclick: () => open(x.a.id) }, x.a.title),
+          x.b && h('button', { type: 'button', class: 'btn btn-xs btn-ghost', onclick: () => open(x.b.id) }, x.b.title)))))));
+}
+
 function openCard(c, policy) {
   const lead = leading() && canEdit;
   const people = Object.values(org.staff ?? {}).sort((a, b) => a.name.localeCompare(b.name));
@@ -711,6 +860,9 @@ function openCard(c, policy) {
       h('label', { class: 'ai-field' }, h('span', {}, 'In one plain sentence'), sentence),
       h('label', { class: 'ai-field' }, h('span', {}, 'Who looks after it'), owner),
       h('label', { class: 'ai-field' }, h('span', {}, 'Review by'), reviewBy),
+      rule && h('details', { class: 'ai-logic' }, h('summary', {}, 'As logic'),
+        h('p', { class: 'muted small' }, 'How Pipes’ Rule check reads this rule: it fires when the prompt mentions any of these words, or a concept an ontology found by that name.'),
+        h('pre', {}, ruleText(compileRules(policy).find((r) => r.id === c.ruleId) ?? { level: 'go', words: [] }))),
       rule && h('p', { class: 'muted small' }, 'The rule itself (its light, safeguards and flag words) lives in ', linkTo('ai-policy') ? h('a', { href: linkTo('ai-policy') }, 'AI Policy Studio') : 'AI Policy Studio', '.'),
       h('h3', { class: 'ai-h2' }, mine.length ? `Flags (${mine.length})` : 'No flags yet'),
       mine.length > 0 && h('ul', { class: 'ai-flags' }, mine.map((f) => h('li', {}, h('b', {}, `${nameOf(f.by)} · ${when(f.at)}`), f.status === 'done' && h('span', { class: 'ai-chip' }, 'Done'),
@@ -809,7 +961,8 @@ function Briefing() {
       h('div', { class: 'ai-brief-stats' }, b.headline.map((x) => h('div', { class: 'ai-brief-stat' }, h('strong', {}, x.value), h('span', {}, x.label)))),
       h('div', { class: 'ai-brief-grid' }, b.sections.map((sec) => h('section', { class: `ai-brief-sec${sec.empty ? ' is-empty' : ''}` },
         h('h3', {}, sec.title), h('ul', {}, sec.lines.map((l) => h('li', {}, l)))))),
-      h('p', { class: 'muted small ai-brief-foot' }, `Made in Dashi on ${today}. The figures come from the AI Use Register, the rule cards, Dashi’s checks, near-miss reports, Teach and Learn, and graph health.`));
+      h('p', { class: 'muted small ai-brief-foot' }, `Made in Dashi on ${today}. The figures come from the AI Use Register, the rule cards, Dashi’s checks, near-miss reports, Teach and Learn, and graph health.`),
+      BackMark(org));
   };
   draw(health);
   if (!health && plugins.has('rhizome')) loadHealth().then((hh) => { health = hh; draw(hh); }).catch(() => {});

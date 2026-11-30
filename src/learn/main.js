@@ -18,6 +18,7 @@ import { getBoard, templateLabel } from '../learning/collab.js';
 import { playShow } from '../learning/show.js';
 import { About } from '../learning/About.js';
 import { uiConfirm } from '../ui/dialog.js';
+import { teachGate, LEARNER_NOTICE } from '../ai/weaveGate.js';
 import { shelfFor, suggestedFor, setShelf, sortShelf, SHELF_FILTERS, SHELF_SORTS, STATUS_LABEL } from '../learning/distribution.js';
 
 /**
@@ -421,6 +422,37 @@ function BlockView(c, e, b, { preview, start, prev, next, base, pos }) {
         : h('span', { class: 'ln-done-note' }, icon('check', 15), 'End of the course')));
 }
 
+/**
+ * A Weave block (final AI stage 7): the learner's words go through a weave
+ * their course's AI lead signed off, and on to Claude. They see the notice
+ * first; personal details are masked before anything leaves; the server
+ * checks the block's gate and counts each ask against the course's cap.
+ */
+function WeaveRun(c, b, { preview }) {
+  const gate = teachGate(b, c, { runs: 0 });
+  const notice = h('div', { class: 'ln-ai-notice', role: 'note' }, icon('info', 15), h('div', {}, h('p', {}, LEARNER_NOTICE), b.settings?.notice && h('p', {}, b.settings.notice)));
+  if (!gate.ok && !preview) return h('div', { class: 'lx-stack' }, notice, h('p', { class: 'ln-locked' }, icon('lock', 14), ' This isn’t switched on yet. Your teacher has been told what it needs.'));
+  const box = h('textarea', { class: 'textarea textarea-sm w-full', rows: 4, 'aria-label': 'Your words, for Claude', placeholder: 'Type here. Please leave out anything private.' });
+  const out = h('div', { class: 'ln-ai-out', 'aria-live': 'polite' });
+  const go = h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: async () => {
+    if (preview) { toast('Preview: nothing is sent'); return; }
+    if (!box.value.trim()) { toast('Type something first'); return; }
+    go.disabled = true; out.replaceChildren(h('p', { class: 'lx-note' }, 'Asking Claude…'));
+    try {
+      const [{ runWeave }, { ask }] = await Promise.all([import('../ai/weaves.js'), import('../ai/ask.js')]);
+      const r = await runWeave(b.settings.weave, box.value, { ask: (q) => ask({ ...q, course: c.id, block: b.id }), purpose: `Course “${c.title}”: ${b.title}`, plugin: 'teach' });
+      out.replaceChildren(r.status === 'answered'
+        ? h('div', { class: 'ln-ai-answer' }, h('small', { class: 'ln-ai-made' }, icon('sparkle', 12), ' Made with AI. Read it with care: it can be wrong.'), Markdown(r.answer),
+          r.flags.length > 0 && h('ul', { class: 'ln-ai-flags' }, r.flags.slice(0, 8).map((f) => h('li', {}, f.line ? `“${f.line.slice(0, 80)}”: ` : '', f.why))))
+        : h('p', { class: 'ln-locked' }, icon('lock', 14), ' ', r.note || 'Claude couldn’t answer this time.'));
+    } catch (err) {
+      out.replaceChildren(h('p', { class: 'ln-locked' }, icon('lock', 14), ' ', err.message));
+    }
+    go.disabled = false;
+  } }, icon('flow', 14), 'Send to Claude');
+  return h('div', { class: 'lx-stack ln-weave' }, notice, box, h('div', { class: 'lx-row' }, go), out);
+}
+
 function Content(c, e, b, { preview, mark }) {
   const text = b.body ? h('div', { class: 'ln-body' }, Markdown(b.body)) : null;
   const img = (b.settings?.images ?? []).filter((x) => x.src).map((x) => h('img', { src: x.src, alt: x.decorative ? '' : x.alt ?? '', loading: 'lazy' }));
@@ -436,6 +468,7 @@ function Content(c, e, b, { preview, mark }) {
           : x.kind === 'question' ? h('div', { class: 'ln-think' }, h('b', {}, 'Think about'), h('p', {}, x.text ?? ''))
             : h('div', { class: 'ln-body' }, Markdown(x.text ?? ''))));
   }
+  if (b.type === 'weave') return h('div', { class: 'lx-stack' }, text, WeaveRun(c, b, { preview }));
   if (blockType(b.type).preview) return h('div', { class: 'lx-stack' }, text, h('p', { class: 'ln-soon' }, icon('sparkle', 14), ` ${blockType(b.type).label} is new in Dashi. The full version is on its way; for now, read the words above and mark it done when you’re ready.`));
   switch (b.type) {
     case 'slideshow': case 'podcast': {
