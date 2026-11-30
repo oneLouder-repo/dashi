@@ -26,6 +26,8 @@ export class ActorView extends Sprite {
     this.id = id;
     this.node.classList.add('actor');
     this.ping = this.draw('rect', { class: 'actor-ping' });
+    // Alpha 0.9 touch-up: a clear ring around a chosen note (the black edge hid the old outline).
+    this.halo = this.draw('rect', { class: 'actor-halo' });
     this.box = this.draw('rect', { class: 'actor-note' });
     this.fold = this.draw('path', { class: 'actor-fold' });
     this.band = this.draw('path', { class: 'actor-band' });
@@ -54,6 +56,7 @@ export class ActorView extends Sprite {
     this.dock.setAttribute('x', -w / 2 - 6);
     this.dock.setAttribute('y', -h / 2 - 6);
     for (const [k, v] of Object.entries({ x: -w / 2, y: -h / 2, width: w, height: h, rx: 6 })) this.ping.setAttribute(k, v);
+    for (const [k, v] of Object.entries({ x: -w / 2 - 7, y: -h / 2 - 7, width: w + 14, height: h + 14, rx: 10 })) this.halo.setAttribute(k, v);
     this.size = { w, h };
     // Alpha 0.3: a white card with its category's colour across the top and a crisp black edge.
     this.box.style.fill = '';
@@ -96,11 +99,6 @@ export class ActorView extends Sprite {
     if (v === this.#selected) return;
     this.#selected = v;
     this.node.classList.toggle('selected', v);
-    if (v) this.addEventListener('enterFrame', this.#pulse);
-    else {
-      this.removeEventListener('enterFrame', this.#pulse);
-      this.box.style.strokeOpacity = '';
-    }
   }
 
   /** Ping a few times: rings spread out from the note and fade. */
@@ -135,11 +133,6 @@ export class ActorView extends Sprite {
     const { w, h } = this.size ?? { w: 176, h: 108 };
     for (const [k, v] of Object.entries({ x: -w / 2 - grow, y: -h / 2 - grow, width: w + grow * 2, height: h + grow * 2, rx: 6 + grow })) this.ping.setAttribute(k, v);
     this.ping.style.opacity = (1 - t) * 0.95;
-  };
-
-  // A gentle breathing outline while selected.
-  #pulse = (e) => {
-    this.box.style.strokeOpacity = 0.55 + 0.45 * Math.sin(e.time / 260);
   };
 }
 

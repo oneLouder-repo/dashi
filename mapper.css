@@ -1,0 +1,45 @@
+/*
+ * The Ecosystem mapper's touch-up (alpha 0.9, stage 1). Loaded last on
+ * mapper.html, so it reads as one place for how the board looks now; the
+ * older rules in styles.css and theme.css stay underneath it.
+ *
+ * Careful, not new: same cards, lines, lenses and side nav. What changes:
+ * a clear ring around what's chosen, link labels on small cards, group
+ * names as Dashi chips (colour bar on the right), quieter connect handles.
+ */
+#board {
+  --map-sel: #1f6fd6;
+  --map-sel-soft: rgb(31 111 214 / 0.16);
+  --map-chip: #fff;
+  --map-rule: rgb(22 24 29 / 0.18);
+}
+
+/* What's chosen: a blue ring outside the black edge, which stays black. */
+#board .actor rect.actor-halo { fill: none; stroke: none; filter: none; pointer-events: none; }
+#board .actor.selected rect.actor-halo { stroke: var(--map-sel); stroke-width: 3; vector-effect: non-scaling-stroke; stroke-opacity: 1; fill: var(--map-sel-soft); }
+#board .actor.selected .actor-note { stroke: #16181d; stroke-width: 1.6; }
+#board .actor.agent.selected .actor-note { stroke-width: 3; }
+#board .connector.selected .connector-hit { stroke: var(--map-sel); stroke-opacity: 0.22; stroke-width: 14; }
+#board .handle { stroke: var(--map-sel); }
+#board .handle.docked { fill: var(--map-sel); }
+#board .group.selected .group-frame { stroke: var(--map-sel); }
+#board .group.selected .group-tab { fill: var(--map-chip); stroke: var(--map-sel); stroke-width: 2; }
+#board .actor.target .actor-note { stroke: var(--map-sel); }
+#board .marquee rect { stroke: var(--map-sel); fill: var(--map-sel-soft); }
+
+/* Link labels on small white cards, readable over zones and other lines. */
+#board .connector-label-bg { fill: var(--map-chip); stroke: var(--map-rule); stroke-width: 1; pointer-events: none; }
+#board .connector-label { font-size: 11.5px; font-weight: 550; fill: #3a4152; stroke: none; }
+#board.far .connector-label-bg { display: none; }
+
+/* Groups: a softer frame, the name as a chip. */
+#board .group-frame { fill: rgb(22 24 29 / 0.035); stroke: rgb(22 24 29 / 0.45); stroke-width: 1.2; stroke-dasharray: 5 5; }
+#board .group-tab { fill: var(--map-chip); stroke: var(--map-rule); stroke-width: 1; filter: drop-shadow(0 1px 1px rgb(20 30 60 / 0.12)); }
+#board .group-bar { fill: #4a5167; pointer-events: none; }
+#board .group-label { fill: #16181d; font-size: 12px; font-weight: 650; }
+
+/* The connect handle shows on the note you point at, or while connecting. */
+#board .actor .actor-dock { opacity: 0; }
+#board .actor:hover .actor-dock, #board .actor.selected .actor-dock, #board.connecting .actor-dock { opacity: 1; }
+#board .actor .actor-dock:hover { fill: var(--map-sel); stroke: var(--map-sel); }
+@media (hover: none) { #board .actor .actor-dock { opacity: 0.55; } }

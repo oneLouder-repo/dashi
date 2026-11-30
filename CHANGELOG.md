@@ -4,6 +4,14 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 
 
+## Unreleased: Ecosystem mapper refresh, stage 1 touch-up
+
+- **What's chosen is clear.** A chosen note gets a blue ring outside its black edge, the same thickness at any zoom. Before, the outline turned the theme's ink colour, which looked just like the edge. A chosen link gets a soft blue band. The breathing outline is gone.
+- **Link labels sit on small white cards**, so they read over zones and other lines. They still hide when zoomed far out.
+- **Group names are Dashi chips:** a small white card with a colour bar on the right. The frame is rounded and softer.
+- **The connect handle** (the small box at a note's top-left corner) shows only on the note you point at, a chosen note, or while connecting. On touch screens it stays faintly visible.
+- The look lives in one new stylesheet, `mapper.css`, loaded last on the mapper page. Same side nav, tools, shortcuts and lenses as before.
+
 ## Unreleased: alpha 0.8 stage 5, Dashi inside your LMS (LTI 1.3)
 
 - **Dashi as an LTI 1.3 tool** (Organization plan and up). Teach's Records page shows the six addresses to paste into Moodle, Canvas, Brightspace or Blackboard, with a Copy button each. Then the LMS is registered in a drawer: its platform id, client id, deployment ids and three addresses. **Test** fetches its public keys.
