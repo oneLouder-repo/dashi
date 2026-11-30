@@ -143,7 +143,7 @@ async function seedClientPlatform(db, app) {
     const id = lyceumId(ex.key);
     if (q('SELECT 1 FROM lyceum_carts WHERE id = ?').get(id) || !q('SELECT 1 FROM orgs WHERE id = ?').get(ex.orgId)) continue;
     const cartridge = ex.from ? { ...ex.cartridge, adaptedFrom: { lyceumId: lyceumId(ex.from) } } : ex.cartridge;
-    shareCart(q, () => id, () => new Date().toISOString(), { orgId: ex.orgId, cartridge, licence: ex.licence, subjects: ex.subjects, level: ex.level, next: ex.next.map(lyceumId) });
+    shareCart(q, () => id, () => new Date().toISOString(), { orgId: ex.orgId, cartridge, licence: ex.licence, subjects: ex.subjects, level: ex.level, next: ex.next.map(lyceumId), badge: !!ex.badge });
     carts++;
   }
   if (carts) added.push(`${carts} example carts in the Lyceum`);

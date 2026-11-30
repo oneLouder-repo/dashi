@@ -5,9 +5,13 @@
  * the Actua test org. Every one is marked as an example. They are shelf rows
  * only (server/lyceum.js shareCart); the orgs' own Teach documents stay as they are.
  *
- *   LYCEUM_SEED [{ key, orgId, licence, subjects, level, next: [keys], from: key | null, cartridge }]
+ *   LYCEUM_SEED [{ key, orgId, licence, subjects, level, next: [keys], from: key | null, cartridge, badge? }]
+ *
+ * Alpha 0.8 stage 6: the four AI literacy courses, open with signed badges, shared by the made-up
+ * Kestrel Bay Community Foundation. The fourth is built from example rules, not any org's real ones.
  */
 import { blankCartridge, addBlock } from '../../learning/cartridge.js';
+import { aiLiteracyCartridges } from '../../ai/path.js';
 
 /** The fixed shelf id for an example cart, so links between them are known up front. */
 export const lyceumId = (key) => `lyc_ex_${key}`;
@@ -26,6 +30,19 @@ function cart(key, { title, subtitle, summary, kind = 'course', weeks = 4, hours
 }
 const quiz = (q, options, answer) => ({ settings: { questions: [{ q, options, answer }] } });
 
+/** Example rules for the open "AI rules" course: what a small non-profit might write down. */
+const EXAMPLE_RULES = [
+  { useCase: 'Drafting a newsletter or social post from our own notes', light: 'Green', safeguards: 'a person reads it before it goes out' },
+  { useCase: 'Summarising a public report', light: 'Green', safeguards: 'check every figure against the report' },
+  { useCase: 'Anything with a client’s name, story or case notes', light: 'Red', words: ['case note', 'client file', 'intake'] },
+  { useCase: 'Shortlisting grant applicants or job candidates', light: 'Amber', words: ['shortlist', 'rank applicants', 'screen candidates'] },
+];
+const LITERACY_SHELF = {
+  crt_ai1: { key: 'ai-lit-1', next: ['ai-lit-2'] },
+  crt_ai2: { key: 'ai-lit-2', next: ['ai-lit-3'] },
+  crt_ai3: { key: 'ai-lit-3', next: ['ai-lit-rules'] },
+  crt_ai_rules: { key: 'ai-lit-rules', next: [] },
+};
 export const LYCEUM_SEED = [
   /* ---------------------------------------------------------- the ocean network */
   {
@@ -200,4 +217,20 @@ export const LYCEUM_SEED = [
       ['reflection', 2, 'Where else could this happen?', 'Name one real system where unfair examples could lead to unfair results.'],
     ]),
   },
+  ...openAiLiteracy(),
 ];
+
+/** The four AI literacy courses as open carts with badges (Example). */
+function openAiLiteracy() {
+  return aiLiteracyCartridges(null, { rules: EXAMPLE_RULES, issuer: 'Kestrel Bay Community Foundation' }).map((c) => {
+    const shelf = LITERACY_SHELF[c.id];
+    const rules = c.id === 'crt_ai_rules';
+    const cartridge = {
+      ...c, id: `crt_${shelf.key.replace(/-/g, '_')}`,
+      ...(rules ? { title: 'AI Literacy 4: Rules worth writing down', summary: 'Example rules a small organisation might write for AI, each in one plain sentence: what’s fine, what waits for a person, and what never goes in. Then a short check, and a nudge to write your own.' } : {}),
+      subtitle: `Example · ${c.subtitle}`,
+      credential: { ...c.credential, name: rules ? 'AI Literacy 4: Rules worth writing down' : c.credential?.name ?? c.title },
+    };
+    return { key: shelf.key, orgId: 'org-kestrel', licence: 'CC BY 4.0', subjects: ['ai', 'governance'], level: 'intro', next: shelf.next, from: null, badge: true, cartridge };
+  });
+}

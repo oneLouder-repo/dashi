@@ -1,7 +1,7 @@
 {
-  "total": 526,
+  "total": 525,
   "files": {
-    "server/app.js": 14,
+    "server/app.js": 13,
     "server/audit.js": 2,
     "server/backup.js": 1,
     "server/billing.js": 1,

@@ -799,3 +799,15 @@ body.ln-focus #app.frame > .side-nav { display: none; }
 .tc-lti-list li > div:first-child { display: grid; gap: 2px; min-width: 0; }
 .tc-lti-list small { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
 .tc-lti-list .lx-row { flex: none; flex-wrap: nowrap; gap: 6px; align-items: center; }
+
+/* Open badges on the Lyceum's courseware page (alpha 0.8 stage 6) */
+.cw-page .cw-block > header > div { flex: 1; min-width: 0; }
+.cw-badge { background: #fff; border: 1px solid #d5d8de; border-left: 4px solid #7a4fb0; border-radius: 4px; padding: 16px 18px; display: grid; gap: 10px; }
+.cw-badge p { margin: 0; }
+.cw-badge-head { display: flex; gap: 12px; align-items: center; }
+.cw-badge-head h2 { margin: 0; font-size: 18px; }
+.cw-badge-head small { color: #6b6f78; font-size: 12.5px; }
+.cw-badge-ic { width: 36px; height: 36px; border-radius: 4px; background: #efe8f7; color: #7a4fb0; display: grid; place-items: center; flex: none; }
+.cw-badge-action { display: flex; gap: 8px; }
+.cw-badge > .btn { justify-self: start; }
+.cw-badge-action { align-items: center; }
