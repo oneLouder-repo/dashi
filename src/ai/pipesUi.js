@@ -44,7 +44,7 @@ const KIND_WORD = { prompt: 'Carries the prompt, on its way to Claude', answer: 
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const firstScenario = (profile) => ({ law: 'law-newsletter', health: 'health-brief', education: 'education-rubric' }[profile] ?? 'facts-loop');
 
-/** @param {{ orgId: string, env?: { packOf?: Function, facts?: Function, verify?: Function, profile?: string }, question?: () => string }} p */
+/** @param {{ orgId: string, env?: { packOf?: Function, facts?: Function, verify?: Function, profile?: string, rules?: any[] }, question?: () => string }} p */
 export function PipesCanvas({ orgId, env = {}, question = () => '' }) {
   const saved = read(STORE(orgId));
   const st = {
@@ -220,6 +220,11 @@ export function PipesCanvas({ orgId, env = {}, question = () => '' }) {
         h('input', { class: 'input input-xs', value: p.words, placeholder: 'Names or words, comma between', 'aria-label': 'Words to filter', oninput: (e) => set({ words: e.target.value }) }),
         h('select', { class: 'select select-xs', 'aria-label': 'What to do', onchange: (e) => set({ mode: e.target.value }) },
           h('option', { value: 'mask', selected: p.mode !== 'stop' }, 'Mask each one'), h('option', { value: 'stop', selected: p.mode === 'stop' }, 'Stop the pipe')));
+      case 'rules': {
+        const rules = env.rules ?? [];
+        const count = (lv) => rules.filter((r) => r.level === lv).length;
+        return h('p', { class: 'np-hint' }, rules.length ? `Your AI policy: ${count('block')} Red, ${count('stop')} Amber, ${count('go')} Green. ` : 'Your AI policy has no rules yet. ', h('a', { href: '#rules' }, 'Rule cards'));
+      }
       case 'ground': return Num('Up to', 'max', 1, 40, 'per ontology');
       case 'expand': return h('div', { class: 'np-col' }, Num('Up', 'up', 1, 5, 'broader steps'),
         h('label', { class: 'np-inline' }, h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', checked: !!p.alt, onchange: (e) => set({ alt: e.target.checked }) }), 'Other names too'));

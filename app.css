@@ -3887,7 +3887,7 @@ body.site-page.tpl-field { background: color-mix(in oklab, var(--color-primary) 
 .np-stopped { display: flex; align-items: center; gap: 5px; margin: 0; color: #a8321e; font-weight: 600; }
 .t-prompt, .t-note { --np: #1d1d1f; }
 .t-ontology, .t-facts, .t-expand, .t-triples { --np: #2a78d6; }
-.t-guard, .t-words { --np: #e3a33b; }
+.t-guard, .t-words, .t-rules { --np: #e3a33b; }
 .t-frame, .t-ground { --np: #1f8a70; }
 .t-claude { --np: #d0621b; }
 .t-scope, .t-verify, .t-answer, .t-cover, .t-cove, .t-plain { --np: #7a5cff; }

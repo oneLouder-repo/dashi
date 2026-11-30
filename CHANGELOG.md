@@ -4,6 +4,13 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 
 
+## Unreleased: the Rule check block, and rules that work against each other (final AI stage 3)
+
+- New **Rule check** block in Pipes (Filters). It runs your AI policy's rules as small logic rules: a Red rule stops the pipe before Claude, an Amber one notes that Dashi's proxy will hold it for a person, and a Green one adds its care. Words match whole and by their plain stem ("donor" meets "donors"), and by meaning too: a rule fires when an ontology found a concept with that name. After Claude it flags what the answer runs into.
+- **Rule cards** now list **rules that work against each other**: one word that makes one rule say fine and another say hold or don't send (they can't both hold), a hold rule hidden by a stricter one, and hold rules with no flag words that can never fire. Each opens the cards involved.
+- A rule card shows the rule **as logic**, for example `refuse(prompt) :- mentions(prompt, "donor list").`
+- New pure module `src/ai/rulecheck.js` (compileRules, checkText, contradictions, ruleText), with tests.
+
 ## Unreleased: Pipes v3, the new editor (final AI stage 2, to try)
 
 - **Zoom, pan and fit.** Ctrl or ⌘ + wheel zooms where you point; + and − zoom, 0 goes back to 100%, F fits every block in view (leaving room for the panels). Drag the empty canvas to pan. The zoom is remembered.

@@ -19,6 +19,7 @@ import { uiConfirm } from '../ui/dialog.js';
 import { cardsOf, mayLead, newFlag, digestOf, digestLines, newNearMiss, CAUGHT, HARM } from './rulecards.js';
 import { ROLES, SELF_CHECK, ANSWERS, pathFor, withAiLiteracy, literacyOf, LITERACY_PACK } from './path.js';
 import { briefingOf, monthName } from './briefing.js';
+import { compileRules, contradictions, ruleText } from './rulecheck.js';
 import { SLIPS, SLIP_KINDS, scoreSlips, GYM, gymScore, whyOf } from './gym.js';
 
 /**
@@ -751,6 +752,7 @@ function Rules() {
       canEdit && h('p', {}, h('button', { type: 'button', class: 'btn btn-sm', onclick: () => reportNearMiss() }, icon('flag', 14), 'Report a near miss'), h('small', { class: 'muted' }, ' Something nearly went wrong with AI, or did? It helps the rules get better.'))),
     h('div', { class: 'ai-stats' }, Stat(cards.length, 'rules'), Stat(open.length, 'open flags'), Stat(misses.length, 'near misses to look at'), Stat(due.length, 'reviews due'), Stat(policyCards.filter((c) => c.level !== 'go' && !c.owner).length, 'policy rules with no owner')),
     leadsBox,
+    Clashes(policy, cards),
     misses.length > 0 && (lead || misses.some((x) => x.by === me?.id)) && h('section', {}, h('h2', { class: 'ai-h2' }, 'Near misses to look at'),
       h('ul', { class: 'ai-log' }, misses.filter((x) => lead || x.by === me?.id).map((x) => h('li', { class: 'ai-row' }, h('button', { type: 'button', onclick: () => openNearMiss(x) },
         icon('warn', 14), h('span', { class: 'ai-row-text' }, h('b', {}, x.what.slice(0, 90) || 'A near miss'), h('small', {}, `${nameOf(x.by)} · ${when(x.at)} · ${CAUGHT.find((c) => c.id === x.caught)?.label ?? ''}`))))))),
@@ -766,6 +768,24 @@ function Rules() {
       h('ul', {}, digestLines(digest, { org: org.name }).map((l) => h('li', { class: 'small' }, l)))),
     !lead && h('p', { class: 'muted small' }, 'Only the admin and AI leads change cards.'));
 }
+/* Rules that work against each other (final AI stage 3): two rules one word sends different ways, and rules that can never fire. */
+const CLASH_WORD = { clash: 'Can’t both hold', overlap: 'One hides the other', silent: 'Never fires' };
+function Clashes(policy, cards) {
+  const found = contradictions(compileRules(policy));
+  if (!found.length) return null;
+  const cardOf = (id) => cards.find((c) => c.ruleId === id);
+  const open = (id) => { const c = cardOf(id); if (c) openCard(c, policy); };
+  return h('section', { class: 'ai-clashes' }, h('h2', { class: 'ai-h2' }, `Rules that work against each other (${found.length})`),
+    h('p', { class: 'muted small' }, 'Dashi reads your policy rules as small logic rules and checks them against each other. Someone who looks after these rules should decide each one.'),
+    h('ul', { class: 'ai-log' }, found.map((x) => h('li', { class: `ai-row ai-clash is-${x.kind}` },
+      h('div', { class: 'ai-row-text' },
+        h('b', {}, CLASH_WORD[x.kind]),
+        h('small', {}, x.why),
+        h('span', { class: 'ai-clash-open' },
+          h('button', { type: 'button', class: 'btn btn-xs btn-ghost', onclick: () => open(x.a.id) }, x.a.title),
+          x.b && h('button', { type: 'button', class: 'btn btn-xs btn-ghost', onclick: () => open(x.b.id) }, x.b.title)))))));
+}
+
 function openCard(c, policy) {
   const lead = leading() && canEdit;
   const people = Object.values(org.staff ?? {}).sort((a, b) => a.name.localeCompare(b.name));
@@ -781,6 +801,9 @@ function openCard(c, policy) {
       h('label', { class: 'ai-field' }, h('span', {}, 'In one plain sentence'), sentence),
       h('label', { class: 'ai-field' }, h('span', {}, 'Who looks after it'), owner),
       h('label', { class: 'ai-field' }, h('span', {}, 'Review by'), reviewBy),
+      rule && h('details', { class: 'ai-logic' }, h('summary', {}, 'As logic'),
+        h('p', { class: 'muted small' }, 'How Pipes’ Rule check reads this rule: it fires when the prompt mentions any of these words, or a concept an ontology found by that name.'),
+        h('pre', {}, ruleText(compileRules(policy).find((r) => r.id === c.ruleId) ?? { level: 'go', words: [] }))),
       rule && h('p', { class: 'muted small' }, 'The rule itself (its light, safeguards and flag words) lives in ', linkTo('ai-policy') ? h('a', { href: linkTo('ai-policy') }, 'AI Policy Studio') : 'AI Policy Studio', '.'),
       h('h3', { class: 'ai-h2' }, mine.length ? `Flags (${mine.length})` : 'No flags yet'),
       mine.length > 0 && h('ul', { class: 'ai-flags' }, mine.map((f) => h('li', {}, h('b', {}, `${nameOf(f.by)} · ${when(f.at)}`), f.status === 'done' && h('span', { class: 'ai-chip' }, 'Done'),

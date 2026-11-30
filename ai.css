@@ -213,3 +213,10 @@
   body:has(.ai-brief) #shell, body:has(.ai-brief) .ai-app > nav, body:has(.ai-brief) .page-ribbon, body:has(.ai-brief) .feedback-fab, body:has(.ai-brief) .plugin-header, body:has(.ai-brief) .no-print { display: none !important; }
   .ai-brief { border: 0; padding: 0; max-width: none; }
 }
+
+/* Rule cards: rules that work against each other (final AI stage 3). */
+.ai-clashes .ai-clash { align-items: flex-start; padding: 8px 10px; border-left: 3px solid #d08a12; background: #fffaf0; }
+.ai-clashes .ai-clash.is-silent { border-left-color: #9aa0a8; background: transparent; }
+.ai-clash .ai-row-text { display: grid; gap: 3px; }
+.ai-clash-open { display: flex; flex-wrap: wrap; gap: 4px; }
+.ai-logic pre { white-space: pre-wrap; font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--color-base-200, #f1f1ef); padding: 6px 8px; border-radius: 4px; }

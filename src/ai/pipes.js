@@ -1,3 +1,4 @@
+import { checkText, LEVELS as RULE_LEVELS } from './rulecheck.js';
 import { tagAll, sectorGuard, scopeCheck, SECTOR_PROFILES } from './ontology.js';
 
 /**
@@ -42,6 +43,7 @@ export const BLOCKS = {
   triples: { label: 'Triples', group: 'Meaning', ins: Infinity, outs: Infinity, params: { max: 24 }, blurb: 'Knowledge-graph prompting: the concepts and how they relate, written as subject | relation | object lines that Claude can read like a small graph.' },
   facts: { label: 'Your facts', group: 'Meaning', ins: Infinity, outs: Infinity, params: { narrator: true, verifier: true }, blurb: 'The rack’s Translator finds what in your organisation’s facts speaks to the text. Those findings travel on with the prompt.' },
   guard: { label: 'Sector guard', group: 'Filters', ins: Infinity, outs: Infinity, params: { profile: 'law' }, blurb: 'A sector profile’s guard: masks numbers that identify people, and stops privileged or record-like material before it leaves.' },
+  rules: { label: 'Rule check', group: 'Filters', ins: Infinity, outs: Infinity, params: {}, blurb: 'Your AI policy’s rules, run as small logic rules: a Red rule stops the pipe, an Amber one says a person will review it, a Green one adds its care. Words match by meaning too, through the concepts an ontology found. After Claude, it flags what the answer brings in.' },
   words: { label: 'Word filter', group: 'Filters', ins: Infinity, outs: Infinity, params: { words: '', mode: 'mask' }, blurb: 'Your own words or names: each one is masked, or the pipe stops when one turns up.' },
   frame: { label: 'Frame', group: 'Shape', ins: Infinity, outs: Infinity, params: { text: 'Answer in plain words, in short lines.' }, blurb: 'Adds an instruction for Claude: who it’s for, how long, what to avoid.' },
   ground: { label: 'Ground in concepts', group: 'Shape', ins: Infinity, outs: Infinity, params: { max: 12 }, blurb: 'Tells Claude which concepts are in play, so the answer stays in your vocabulary and says when it steps outside.' },
@@ -173,6 +175,7 @@ const DOES = {
   facts: 'What in your own facts speaks to it is found and travels on, with what each line rests on.',
   guard: 'The sector guard masks numbers that identify people, and stops record-like material.',
   words: 'Your own words or names are masked, or the pipe stops when one turns up.',
+  rules: 'Your AI policy’s rules run on it: Red stops it, Amber means a person will review it, Green adds its care.',
   frame: 'An instruction for Claude is added: who it is for, how long, what to avoid.',
   ground: 'Claude is told which concepts are in play, so it stays in your vocabulary.',
   claude: 'All of it becomes one prompt, sent to Claude through Dashi’s proxy when you press Ask.',
@@ -517,6 +520,26 @@ export async function runPipes(patch, env = {}) {
           if (g.stopped) p.stopped = true;
           const masked = g.hits.filter((x) => x.level === 'mask').length;
           say(g.stopped ? 'Stopped: a person decides first' : masked ? `${plural(masked, 'mask')} applied` : g.hits.length ? 'A note to read' : 'Nothing to hold back', g.stopped ? 'stop' : masked ? 'mask' : g.hits.length ? 'note' : 'ok');
+          break;
+        }
+        case 'rules': {
+          const rules = env.rules ?? [];
+          if (!rules.length) { say('No AI policy rules yet', 'note'); break; }
+          const onAnswer = p.answer != null;
+          const r = checkText(rules, onAnswer ? p.answer : p.text, { concepts: onAnswer ? (p.answerConcepts ?? p.concepts) : p.concepts });
+          if (!r.fired.length) { say(`${plural(rules.length, 'rule')} checked, none fired`); break; }
+          const why = (f) => `“${f.title}” (${f.via === 'concept' ? `by meaning: ${f.concept}` : `“${f.word}”`})`;
+          const by = (lv) => r.fired.filter((f) => f.level === lv);
+          if (onAnswer) {
+            for (const f of r.fired.filter((x) => x.level !== 'go')) p.flags.push({ line: '', why: `${RULE_LEVELS[f.level].word}: ${why(f)}`, by: 'Rule check' });
+            const n = r.fired.filter((x) => x.level !== 'go').length;
+            say(n ? `${plural(n, 'rule')} the answer runs into` : 'Only Green rules fired', n ? 'note' : 'ok');
+            break;
+          }
+          if (by('block').length) { p.stopped = true; note('stop', `Your AI policy says don’t send this: ${by('block').map(why).join('; ')}.`); }
+          if (by('stop').length) note('note', `Dashi’s proxy will hold this for a person to review: ${by('stop').map(why).join('; ')}.`);
+          for (const f of by('go')) { const rule = rules.find((x) => x.id === f.id); note('note', `Fine, with care: ${why(f)}${rule?.safeguards ? `. ${rule.safeguards}` : ''}.`); }
+          say(r.level === 'block' ? 'Stopped by your rules' : r.level === 'stop' ? 'A person will review it' : `${plural(by('go').length, 'Green rule')} fired`, r.level === 'block' ? 'stop' : r.level === 'stop' ? 'note' : 'ok');
           break;
         }
         case 'words': {

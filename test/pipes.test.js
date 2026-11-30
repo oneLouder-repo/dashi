@@ -169,3 +169,24 @@ test('pipes v3: insert a block in the middle of a pipe', () => {
   assert.match(String(insertBetween(p, a.id, g.id, 'note')), /can’t sit in the middle/);
   assert.deepEqual(boundsOf(p, 200, () => 100), { x: 0, y: 0, w: 600, h: 160 });
 });
+
+test('pipes: the Rule check block stops on a Red rule, notes Amber and Green, and flags the answer', async () => {
+  const { compileRules } = await import('../src/ai/rulecheck.js');
+  const rules = compileRules({ collections: { rules: {
+    r1: { id: 'r1', useCase: 'Donor lists', light: 'Red', words: 'donor list' },
+    r2: { id: 'r2', useCase: 'Grant reports', light: 'Green', words: 'grant report', safeguards: 'Check every figure' },
+    r3: { id: 'r3', useCase: 'Hiring', light: 'Amber', words: 'applicant' },
+  } } });
+  const p = blankPipes();
+  const a = addBlock(p, 'prompt', 0, 0, { text: 'Turn our donor list into a grant report.' }), r = addBlock(p, 'rules'), c = addBlock(p, 'claude'), r2 = addBlock(p, 'rules'), z = addBlock(p, 'answer');
+  pipe(p, a.id, r.id); pipe(p, r.id, c.id); pipe(p, c.id, r2.id); pipe(p, r2.id, z.id);
+  const one = await runPipes(p, { rules, answers: {} });
+  assert.equal(one.out[r.id].stopped, true);
+  assert.equal(one.summary[r.id].level, 'stop');
+  assert.ok(one.out[r.id].notes.some((n) => /Check every figure/.test(n.msg)));
+  p.blocks[0].params.text = 'Draft the grant report.';
+  const two = await runPipes(p, { rules, answers: { [c.id]: { text: 'We screened every applicant.', status: 'answered' } } });
+  assert.equal(two.out[r.id].stopped, false);
+  assert.ok(two.out[z.id].flags.some((f) => f.by === 'Rule check' && /Hold for a person/.test(f.why)));
+  assert.equal((await runPipes(p, { answers: {} })).summary[r.id].level, 'note');
+});
