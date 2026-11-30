@@ -1473,7 +1473,7 @@ function LyceumShare(cid, redraw) {
     return box;
   }
   const shared = lyceumMine.find((x) => x.cartridgeId === cid);
-  const pick = { licence: LICENCES.some((l) => l.id === c.licence) ? c.licence : 'CC BY 4.0', subjects: [...(shared?.subjects ?? [])], level: shared?.level ?? 'intro', next: [...(shared?.next ?? [])] };
+  const pick = { licence: LICENCES.some((l) => l.id === c.licence) ? c.licence : 'CC BY 4.0', subjects: [...(shared?.subjects ?? [])], level: shared?.level ?? 'intro', next: [...(shared?.next ?? [])], badge: shared ? !!shared.badge : true };
   const problems = h('ul', { class: 'small tc-ly-problems' });
   const showProblems = () => { const r = shareCheck(doc.cartridges[cid], pick); problems.replaceChildren(...r.problems.map((p) => h('li', {}, p))); shareBtn.disabled = !canEdit || !r.ok; };
   const subjects = h('div', { class: 'tc-ly-subjects', role: 'group', 'aria-label': 'Subjects (up to four)' }, SUBJECTS.map((sub) => h('label', { class: 'lx-check' },
@@ -1499,6 +1499,8 @@ function LyceumShare(cid, redraw) {
       field('Level', h('select', { class: 'select select-sm', disabled: !canEdit, onchange: (e) => { pick.level = e.target.value; } }, options(LY_LEVELS, pick.level))),
       field('Follows on to (optional)', h('select', { class: 'select select-sm', disabled: !canEdit, onchange: (e) => { pick.next = e.target.value ? [e.target.value] : []; } }, options([{ id: '', label: 'Nothing yet' }, ...others.map((x) => ({ id: x.id, label: `${x.title} (${x.org?.name ?? ''})` }))], pick.next[0] ?? '')), 'A cart on the shelf that’s a good next step.')),
     field('Subjects', subjects),
+    h('label', { class: 'lx-check' }, h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', name: 'ly-badge', disabled: !canEdit, checked: pick.badge, onchange: (e) => { pick.badge = e.target.checked; } }),
+      `Anyone signed in to Dashi can earn its badge (“${c.credential?.name || c.title}”) from the courseware page`),
     problems,
     h('div', { class: 'lx-row' }, shareBtn,
       shared?.status === 'open' && canEdit && h('button', { type: 'button', class: 'btn btn-sm btn-ghost', onclick: async () => {

@@ -22,6 +22,8 @@
  * (those become "needs", so a copier knows what to bring of their own).
  */
 import { blankCartridge, blockType, weekOf, weekLabel, kindLabel, FORMAT, FORMAT_VERSION } from './cartridge.js';
+import { badgeName } from './badges.js';
+import { requiredOf } from './lti.js';
 
 /** Open licences a cart can be shared under (Creative Commons 4.0 and CC0). */
 export const LICENCES = [
@@ -115,9 +117,9 @@ export function shareCheck(c, { licence, subjects = [] } = {}) {
 
 /**
  * The listing fields for a shared cart, from its cartridge and the sharer's choices.
- * @param {any} c @param {{ licence?: string, subjects?: string[], level?: string, next?: string[] }} [pick]
+ * @param {any} c @param {{ licence?: string, subjects?: string[], level?: string, next?: string[], badge?: boolean }} [pick]
  */
-export function listingOf(c, { licence, subjects = [], level = 'intro', next = [] } = {}) {
+export function listingOf(c, { licence, subjects = [], level = 'intro', next = [], badge = false } = {}) {
   const snap = snapshotOf(c);
   const weeks = Math.max(1, Math.round((c.span?.length ?? 28) / 7));
   return {
@@ -127,6 +129,8 @@ export function listingOf(c, { licence, subjects = [], level = 'intro', next = [
     subjects: subjects.filter((s) => subjectById[s]).slice(0, 4), level: LEVELS.some((l) => l.id === level) ? level : 'intro',
     competencies: snap.competencies.map((x) => x.name).filter(Boolean),
     adaptedFrom: c.adaptedFrom?.lyceumId ?? null, next: [...new Set(next)].slice(0, 3),
+    // An open badge (alpha 0.8): anyone signed in to Dashi can earn it by finishing the counted parts here.
+    badge: badge && requiredOf(snap).length ? { name: badgeName(c), parts: requiredOf(snap).length } : null,
     snapshot: snap,
   };
 }
@@ -222,3 +226,15 @@ export function familyOf(cart, carts) {
   const before = carts.filter((c) => c.status === 'open' && (c.next ?? []).includes(cart.id));
   return { from, children, next, before };
 }
+
+/**
+ * An open course as the badge code sees a cartridge (alpha 0.8, stage 6): its achievement id is the
+ * shelf id, so the same course shared by two organisations makes two different badges.
+ */
+export function openCourseOf(cart) {
+  const s = cart.snapshot ?? {};
+  return { id: cart.id, title: cart.title, subtitle: cart.subtitle ?? '', summary: cart.summary ?? s.summary ?? '',
+    competencies: (s.competencies ?? []).map((x) => ({ ...x })), credential: { name: cart.badge?.name ?? cart.title } };
+}
+/** The parts of an open course that count toward its badge. */
+export const countedOf = (cart) => requiredOf(cart.snapshot);

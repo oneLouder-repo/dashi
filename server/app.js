@@ -465,7 +465,7 @@ export function createApp(db, options = {}) {
   const clients = clientRoutes({ q, now, newId, orgById, orgPlan, readDocs, storageUsed: (id) => storageUsed(id), summary: (o) => orgSummary(o) });
   const orgMail = orgMailRoutes({ q, now, orgById, sendMail, letter, resolver: options.resolver });
   const billingLog = (entry) => { try { logBilling(q, now, entry); } catch (err) { console.error('Billing log:', err.message); } };
-  const lyceum = lyceumRoutes({ q, now, newId, orgById, readDoc, bump: (key, max) => bump(key, max), audit, mayShare: (a) => modeOf(a, 'teach') === 'write' });
+  const lyceum = lyceumRoutes({ q, now, newId, orgById, readDoc, bump: (key, max) => bump(key, max), audit, mayShare: (a) => modeOf(a, 'teach') === 'write', badges: () => badges });
   // Signed Open Badges (server/badges.js, alpha 0.8): one platform key, sealed like the Stripe keys.
   const badges = badgeRoutes({ q, now, newId, readDoc, orgById, origin: () => urlFor(config.baseDomain, '').replace(/\/+$/, ''), sealer: social.sealer,
     mayRevoke: (a) => modeOf(a, 'teach') === 'write', audit });

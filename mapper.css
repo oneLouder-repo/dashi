@@ -1,0 +1,78 @@
+/*
+ * The Ecosystem mapper's touch-up (alpha 0.9, stage 1). Loaded last on
+ * mapper.html, so it reads as one place for how the board looks now; the
+ * older rules in styles.css and theme.css stay underneath it.
+ *
+ * Careful, not new: same cards, lines, lenses and side nav. What changes:
+ * a clear ring around what's chosen, link labels on small cards, group
+ * names as Dashi chips (colour bar on the right), quieter connect handles.
+ */
+#board {
+  --map-sel: #1f6fd6;
+  --map-sel-soft: rgb(31 111 214 / 0.16);
+  --map-chip: #fff;
+  --map-rule: rgb(22 24 29 / 0.18);
+}
+
+/* What's chosen: a blue ring outside the black edge, which stays black. */
+#board .actor rect.actor-halo { fill: none; stroke: none; filter: none; pointer-events: none; }
+#board .actor.selected rect.actor-halo { stroke: var(--map-sel); stroke-width: 3; vector-effect: non-scaling-stroke; stroke-opacity: 1; fill: var(--map-sel-soft); }
+#board .actor.selected .actor-note { stroke: #16181d; stroke-width: 1.6; }
+#board .actor.agent.selected .actor-note { stroke-width: 3; }
+#board .connector.selected .connector-hit { stroke: var(--map-sel); stroke-opacity: 0.22; stroke-width: 14; }
+#board .handle { stroke: var(--map-sel); }
+#board .handle.docked { fill: var(--map-sel); }
+#board .group.selected .group-frame { stroke: var(--map-sel); }
+#board .group.selected .group-tab { fill: var(--map-chip); stroke: var(--map-sel); stroke-width: 2; }
+#board .actor.target .actor-note { stroke: var(--map-sel); }
+#board .marquee rect { stroke: var(--map-sel); fill: var(--map-sel-soft); }
+
+/* Link labels on small white cards, readable over zones and other lines. */
+#board .connector-label-bg { fill: var(--map-chip); stroke: var(--map-rule); stroke-width: 1; pointer-events: none; }
+#board .connector-label { font-size: 11.5px; font-weight: 550; fill: #3a4152; stroke: none; }
+#board.far .connector-label-bg { display: none; }
+
+/* Groups: a softer frame, the name as a chip. */
+#board .group-frame { fill: rgb(22 24 29 / 0.035); stroke: rgb(22 24 29 / 0.45); stroke-width: 1.2; stroke-dasharray: 5 5; }
+#board .group-tab { fill: var(--map-chip); stroke: var(--map-rule); stroke-width: 1; filter: drop-shadow(0 1px 1px rgb(20 30 60 / 0.12)); }
+#board .group-bar { fill: #4a5167; pointer-events: none; }
+#board .group-label { fill: #16181d; font-size: 12px; font-weight: 650; }
+
+/* The connect handle shows on the note you point at, or while connecting. */
+#board .actor .actor-dock { opacity: 0; }
+#board .actor:hover .actor-dock, #board .actor.selected .actor-dock, #board.connecting .actor-dock { opacity: 1; }
+#board .actor .actor-dock:hover { fill: var(--map-sel); stroke: var(--map-sel); }
+@media (hover: none) { #board .actor .actor-dock { opacity: 0.55; } }
+
+/* Stage 2: a link's sign (+ same direction, − opposite), and loops lit up from the Loops list. */
+#board .connector-sign-disc { fill: #fff; stroke: currentColor; stroke-width: 1.6; pointer-events: none; }
+#board .connector[data-sign="-"] .connector-sign-disc { fill: #16181d; stroke: #16181d; }
+#board .connector-sign { font-size: 15px; font-weight: 800; fill: #16181d; pointer-events: none; }
+#board .connector[data-sign="-"] .connector-sign { fill: #fff; }
+#board.far .connector-sign-disc { r: 14px; }
+#board.far .connector-sign { font-size: 22px; }
+#board .loop-badge circle { fill: #fff; stroke: #16181d; stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+#board .loop-badge.R circle { stroke: #c2410c; }
+#board .loop-badge.B circle { stroke: #1f6fd6; }
+#board .loop-badge path { fill: none; stroke-width: 2.5; stroke-linecap: round; }
+#board .loop-badge.R path { stroke: #c2410c; }
+#board .loop-badge.B path { stroke: #1f6fd6; }
+#board .loop-badge text { font-size: 22px; font-weight: 800; fill: #16181d; text-anchor: middle; dominant-baseline: central; }
+
+/* The Loops section in the side nav. Chips are Dashi chips: a small card, colour bar on the right. */
+.loops-panel { padding: 0 8px 6px; display: grid; gap: 6px; }
+.loops-panel .loop-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.loops-panel .loop-pick { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; border-radius: var(--radius-field, 8px); text-align: left; background: transparent; border: 0; cursor: pointer; }
+.loops-panel .loop-pick:hover { background: color-mix(in oklab, var(--ink, #16181d) 5%, transparent); }
+.loops-panel .loop-row.on .loop-pick { background: var(--sheet, #fff); box-shadow: 0 0 0 1px var(--rule, rgb(22 24 29 / .14)); }
+.loops-panel .loop-text { display: grid; min-width: 0; }
+.loops-panel .loop-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.loops-panel .loop-text small { font-size: 11.5px; color: var(--muted, #5d667c); }
+.loops-panel .loop-edit { display: grid; gap: 6px; padding: 6px 8px 10px; }
+.loops-panel details summary { font-size: 12.5px; color: var(--muted, #5d667c); cursor: pointer; padding: 4px 8px; }
+.loops-panel .loop-sum { margin: 0 8px; }
+.chip.loop-chip { --bar: #8a93a8; display: inline-flex; align-items: center; flex: none; min-width: 34px; height: 22px; padding: 0 12px 0 7px; font-size: 11.5px; font-weight: 750; color: #16181d; background: #fff; border: 1px solid rgb(22 24 29 / .2); border-radius: 4px; position: relative; }
+.chip.loop-chip::after { content: ''; position: absolute; right: 3px; top: 4px; bottom: 4px; width: 4px; border-radius: 1.5px; background: var(--bar); }
+.chip.loop-chip.R { --bar: #c2410c; }
+.chip.loop-chip.B { --bar: #1f6fd6; }
+.ip-effect button { flex: 1; white-space: nowrap; padding-inline: 4px; font-size: 12.5px; }
