@@ -45,22 +45,65 @@ export function mdHtml(md) {
   }
   return out.join('\n');
 }
-/** HTML from another system as plain markdown: headings, lists, links and paragraphs; everything else becomes text. */
-export function htmlMd(html) {
-  const s = String(html ?? '')
-    .replace(/<head[\s\S]*?<\/head>/gi, '')
-    .replace(/<(script|style)[\s\S]*?<\/\1>/gi, '')
-    .replace(/<h([1-6])[^>]*>/gi, (_, n) => `\n\n${'#'.repeat(Math.min(4, Math.max(1, Number(n) - 1)))} `)
-    .replace(/<\/h[1-6]>/gi, '\n\n')
-    .replace(/<li[^>]*>/gi, '\n- ')
-    .replace(/<a\s[^>]*href="(https?:[^"]+)"[^>]*>([\s\S]*?)<\/a>/gi, (_, href, t) => `[${t.replace(/<[^>]+>/g, '').trim()}](${href})`)
-    .replace(/<(strong|b)>([\s\S]*?)<\/\1>/gi, '**$2**')
-    .replace(/<(em|i)>([\s\S]*?)<\/\1>/gi, '*$2*')
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/(p|div|ul|ol|table|tr|blockquote)>/gi, '\n\n')
-    .replace(/<[^>]+>/g, '');
-  return s.replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
-    .split('\n').map((l) => l.trimEnd()).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+/** HTML from another system as plain markdown: headings, lists, links, bold and paragraphs; other tags are dropped.
+ * One pass over the tags (no regex stripping) and entities decoded once, so nothing is ever unescaped twice.
+ * The result is markdown text: Dashi shows it with Markdown(), which never treats it as HTML. */
+const NAMED = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+const decode = (t) => t.replace(/&(#x[0-9a-f]{1,6}|#\d{1,7}|[a-z]{2,6});/gi, (m, e) => {
+  if (e[0] !== '#') return NAMED[e.toLowerCase()] ?? m;
+  const n = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : Number(e.slice(1));
+  return n > 0 && n < 0x110000 ? String.fromCodePoint(n) : m;
+});
+const SKIP = new Set(['script', 'style', 'head', 'title']);
+const BREAK = new Set(['p', 'div', 'ul', 'ol', 'table', 'tr', 'blockquote', 'section', 'article']);
+export function htmlMd(html, { dropTitle = false } = {}) {
+  const s = String(html ?? '');
+  let out = '';
+  let i = 0;
+  let skip = null;
+  // A page's own <h1> repeats the block's title: leave the first one out when asked.
+  let dropH1 = dropTitle;
+  const links = [];
+  while (i < s.length) {
+    const lt = s.indexOf('<', i);
+    const text = s.slice(i, lt < 0 ? s.length : lt);
+    if (!skip && text) out += decode(text);
+    if (lt < 0) break;
+    const gt = s.indexOf('>', lt);
+    if (gt < 0) break;
+    const raw = s.slice(lt + 1, gt).trim();
+    i = gt + 1;
+    if (raw.startsWith('!') || raw.startsWith('?')) continue;
+    const close = raw.startsWith('/');
+    const body = close ? raw.slice(1) : raw;
+    let n = 0;
+    while (n < body.length && /[a-z0-9]/i.test(body[n])) n++;
+    const tag = body.slice(0, n).toLowerCase();
+    if (skip) { if (close && tag === skip) skip = null; continue; }
+    if (SKIP.has(tag)) { if (!close && !body.endsWith('/')) skip = tag; continue; }
+    if (tag === 'h1' && !close && dropH1) { dropH1 = false; skip = 'h1'; continue; }
+    if (/^h[1-6]$/.test(tag)) out += close ? '\n\n' : `\n\n${'#'.repeat(Math.min(4, Math.max(1, Number(tag[1]) - 1)))} `;
+    else if (tag === 'li' && !close) out += '\n- ';
+    else if (tag === 'br') out += '\n';
+    else if (BREAK.has(tag) && close) out += '\n\n';
+    else if (tag === 'strong' || tag === 'b') out += '**';
+    else if (tag === 'em' || tag === 'i') out += '*';
+    else if (tag === 'a') {
+      if (!close) {
+        const at = body.indexOf('href=');
+        const q = at >= 0 ? body[at + 5] : '';
+        const end = q === '"' || q === "'" ? body.indexOf(q, at + 6) : -1;
+        const href = end > 0 ? decode(body.slice(at + 6, end)) : '';
+        const ok = /^https?:\/\//.test(href);
+        links.push(ok ? href : null);
+        if (ok) out += '[';
+      } else {
+        const href = links.pop();
+        if (href) out += `](${href})`;
+      }
+    }
+  }
+  return out.split('\n').map((l) => l.trimEnd()).join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
 /* ---------------------------------------------------------------- out */
@@ -232,7 +275,7 @@ export function fromCommonCartridge(files) {
     const body = read(files, href);
     let patch = null;
     if (type.startsWith('webcontent')) {
-      if (/\.html?$/i.test(href) && body != null) patch = { type: 'lesson', body: htmlMd(body.replace(/<h1[^>]*>[\s\S]*?<\/h1>/i, '')) };
+      if (/\.html?$/i.test(href) && body != null) patch = { type: 'lesson', body: htmlMd(body, { dropTitle: true }) };
       else if (files.has(href)) patch = { type: 'resource', body: `A file from the original course: ${href.split('/').pop()}. Add it to Assets and link it here.` };
     } else if (type.startsWith('imswl')) {
       const x = body && parseXml(body);
