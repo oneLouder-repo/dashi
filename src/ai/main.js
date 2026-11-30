@@ -1,6 +1,6 @@
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { Shell, toast, Avatar } from '../ui/Shell.js';
+import { Shell, toast, Avatar, BackMark } from '../ui/Shell.js';
 import { SideNav, swapSide } from '../ui/SideNav.js';
 import { PluginHeader } from '../ui/PluginHeader.js';
 import { setCrumbs } from '../ui/crumbs.js';
@@ -809,7 +809,8 @@ function Briefing() {
       h('div', { class: 'ai-brief-stats' }, b.headline.map((x) => h('div', { class: 'ai-brief-stat' }, h('strong', {}, x.value), h('span', {}, x.label)))),
       h('div', { class: 'ai-brief-grid' }, b.sections.map((sec) => h('section', { class: `ai-brief-sec${sec.empty ? ' is-empty' : ''}` },
         h('h3', {}, sec.title), h('ul', {}, sec.lines.map((l) => h('li', {}, l)))))),
-      h('p', { class: 'muted small ai-brief-foot' }, `Made in Dashi on ${today}. The figures come from the AI Use Register, the rule cards, Dashi’s checks, near-miss reports, Teach and Learn, and graph health.`));
+      h('p', { class: 'muted small ai-brief-foot' }, `Made in Dashi on ${today}. The figures come from the AI Use Register, the rule cards, Dashi’s checks, near-miss reports, Teach and Learn, and graph health.`),
+      BackMark(org));
   };
   draw(health);
   if (!health && plugins.has('rhizome')) loadHealth().then((hh) => { health = hh; draw(hh); }).catch(() => {});

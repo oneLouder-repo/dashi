@@ -9,6 +9,8 @@ import { pdf } from '../core/pdf.js';
 import { toBibtex, toRis } from '../platform/citeStyles.js';
 import { dublinCore, dublinCoreXml, cslJson, apaReference, runsToHtml, runsToMarkdown, sortKey, creatorsBy, fullName, apaDate } from '../platform/library.js';
 import { uiAlert } from '../ui/dialog.js';
+import { orgLogoUrl, markOnDocs } from '../platform/orgMark.js';
+import { logoImage } from '../ui/orgMarkImage.js';
 
 export const FORMATS = [
   { id: 'pdf', label: 'PDF', ext: 'pdf', type: 'application/pdf' },
@@ -52,6 +54,8 @@ blockquote { border-left: 3px solid #ccc; margin: 1rem 0; padding-left: 1rem; co
 pre { background: #f4f4f2; padding: .8rem; overflow: auto; font-size: .85rem; } code { font-size: .9em; }
 table { border-collapse: collapse; width: 100%; } th, td { border: 1px solid #ccc; padding: .35rem .6rem; text-align: left; } th { background: #f4f4f2; }
 .reference { padding-left: 2.5rem; text-indent: -2.5rem; }
+.back-mark { margin: 4rem 0 1rem; text-align: center; font: 11px/1.4 system-ui, sans-serif; color: #777; break-inside: avoid; }
+.back-mark img { display: block; margin: 0 auto 6px; height: 40px; max-width: 160px; object-fit: contain; }
 @media print { body { margin: 0; max-width: none; font-size: 11pt; } a { color: inherit; } }
 </style>
 </head>
@@ -70,16 +74,25 @@ function titleBlocks(title, dc, body) {
   return [{ type: 'para', style: 'title', runs: [{ t: title }] }, by && { type: 'para', style: 'subtitle', runs: [{ t: by }] }].filter(Boolean);
 }
 
-/** Markdown (with a title and Dublin Core) to a file of the chosen format → Blob. */
-export async function renderMarkdown(markdown, format, { title = 'Untitled', dc = {}, extraBlocks = [] } = {}) {
+/** The small mark on the back of a document, as HTML (empty when the org turned it off). */
+export function backMarkHtml(org) {
+  if (!org || !markOnDocs(org)) return '';
+  return `<footer class="back-mark"><img src="${esc(orgLogoUrl(org))}" alt="${esc(org.name)} logo">${esc(org.name)}</footer>`;
+}
+
+/** Markdown (with a title and Dublin Core) to a file of the chosen format → Blob. With `org`, the PDF and web page carry its mark on the back. */
+export async function renderMarkdown(markdown, format, { title = 'Untitled', dc = {}, extraBlocks = [], org = null } = {}) {
   const body = [...parseMarkdown(markdown), ...extraBlocks];
   const blocks = [...titleBlocks(title, dc, body), ...body];
   const f = FORMATS.find((x) => x.id === format);
   switch (format) {
-    case 'pdf': return new Blob([pdf(blocks, { ...dc, title })], { type: f.type });
+    case 'pdf': {
+      const img = org && markOnDocs(org) ? await logoImage(orgLogoUrl(org)) : null;
+      return new Blob([pdf(blocks, { ...dc, title }, { mark: img && { ...img, name: org.name } })], { type: f.type });
+    }
     case 'docx': return new Blob([await docx(blocks, { ...dc, title })], { type: f.type });
     case 'odt': return new Blob([await odt(blocks, { ...dc, title })], { type: f.type });
-    case 'html': return new Blob([htmlPage(title, blocksHtml(blocks), { ...dc, title })], { type: f.type });
+    case 'html': return new Blob([htmlPage(title, blocksHtml(blocks) + backMarkHtml(org), { ...dc, title })], { type: f.type });
     case 'md': {
       const front = ['---', `title: "${title.replace(/"/g, '\\"')}"`, dc.creator?.length && `author: [${dc.creator.map((c) => `"${c}"`).join(', ')}]`, dc.date && `date: ${dc.date}`, dc.subject?.length && `keywords: [${dc.subject.map((s) => `"${s}"`).join(', ')}]`, dc.description && `abstract: "${dc.description.replace(/"/g, '\\"').replace(/\n/g, ' ')}"`, dc.language && `lang: ${dc.language}`, dc.rights && `rights: "${dc.rights}"`, '---', ''].filter(Boolean).join('\n');
       const refs = extraBlocks.length ? `\n\n${extraBlocks.map((b) => (b.style === 'reference' ? runsToMarkdown(b.runs.map((r) => ({ t: r.t, i: r.i }))) : b.type === 'heading' ? `${'#'.repeat(b.level)} ${b.runs.map((r) => r.t).join('')}` : b.runs.map((r) => r.t).join(''))).join('\n\n')}\n` : '';
@@ -113,18 +126,18 @@ export function referenceBlocks(items, heading = 'References', reference = apaRe
 }
 
 /** Download a Dashi doc. */
-export async function exportDoc(item, format) {
+export async function exportDoc(item, format, org = null) {
   const dc = dublinCore(item);
   const f = FORMATS.find((x) => x.id === format);
-  download(await renderMarkdown(item.body ?? '', format, { title: item.meta.title || 'Untitled', dc }), fileName(item.meta.title, f.ext), f.type);
+  download(await renderMarkdown(item.body ?? '', format, { title: item.meta.title || 'Untitled', dc, org }), fileName(item.meta.title, f.ext), f.type);
 }
 
 /** Print a doc (or anything as HTML) with the browser, which can save as PDF too. */
-export function printHtml(title, markdownOrHtml, { dc = {}, isHtml = false } = {}) {
+export function printHtml(title, markdownOrHtml, { dc = {}, isHtml = false, org = null } = {}) {
   const w = window.open('', '_blank');
   if (!w) { uiAlert('Your browser blocked the print window. Allow pop-ups for this site, or download a PDF instead.'); return; }
   const body = isHtml ? markdownOrHtml : blocksHtml([...titleBlocks(title, dc, parseMarkdown(markdownOrHtml)), ...parseMarkdown(markdownOrHtml)]);
-  w.document.write(htmlPage(title, body, dc));
+  w.document.write(htmlPage(title, body + backMarkHtml(org), dc));
   w.document.close();
   w.focus();
   setTimeout(() => w.print(), 300);

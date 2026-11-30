@@ -1,6 +1,7 @@
 import { uid } from '../core/ops.js';
 import { childrenOf, rootOf, liveNodeId } from './strategy.js';
 import { measureFacts, seriesOf } from './data.js';
+import { orgLogoUrl } from './orgMark.js';
 
 /**
  * Strategic plan documents: a designed, themable plan made from the org's
@@ -19,6 +20,7 @@ import { measureFacts, seriesOf } from './data.js';
  *   fonts: { head, body }         ids from FONTS
  *   background: { kind, strength } kind from BACKGROUNDS; strength 0–100
  *   cover: a COVERS id;  scale: a SCALES id
+ *   logo: a LOGO_PLACES id        where the org's logo shows ('both' when unset)
  *   coverFilter: a COVER_FILTERS id (how the cover photo is toned)
  *   layout: [id]                  the order of pages: SECTIONS ids and area ids (alpha 0.3)
  *   areas: { [id]: Area }         pages you add: text, picture, data or story (see AREA_KINDS)
@@ -112,6 +114,15 @@ export const COVERS = [
   { id: 'stripe', label: 'Colour stripe' },
   { id: 'mosaic', label: 'Photo mosaic' },
 ];
+
+/** Where the org's logo (or drawn mark) goes: the cover and the back page by default. */
+export const LOGO_PLACES = [
+  { id: 'both', label: 'Front and back' },
+  { id: 'cover', label: 'Front only' },
+  { id: 'back', label: 'Back only' },
+  { id: 'none', label: 'Leave it off' },
+];
+export const logoPlace = (pd) => (LOGO_PLACES.some((x) => x.id === pd?.logo) ? pd.logo : 'both');
 
 /** How the cover photo is toned (art is drawn in the doc's colours already). */
 export const COVER_FILTERS = [
@@ -288,7 +299,7 @@ export function planSnapshot(strategy, data, planId, org) {
   const workplansUnder = (id) => childrenOf(strategy, id).flatMap((n) => (n.type === 'workplan' ? [n] : workplansUnder(n.id)));
   return {
     takenAt: new Date().toISOString().slice(0, 10),
-    org: { name: org?.name ?? '', contact: org?.contact ?? {}, logo: org?.logo ?? null },
+    org: { name: org?.name ?? '', contact: org?.contact ?? {}, logo: org ? orgLogoUrl(org) : null },
     framework: { mission: root.mission ?? '', vision: root.vision ?? '', values: root.values ?? '' },
     plan: { id: plan.id, title: plan.title, start: plan.start, end: plan.end, theme: plan.theme ?? '', notes: plan.notes ?? '' },
     objectives: objectivesUnder(plan.id).map((o) => ({

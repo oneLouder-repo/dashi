@@ -7,6 +7,7 @@
  */
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
+import { BackMark } from '../ui/Shell.js';
 import { buildReport, reportToMarkdown, REPORT_SECTIONS, defaultReportOptions } from './report.js';
 import { analysisById } from './rules.js';
 
@@ -35,10 +36,10 @@ export function Output(env) {
       h('button', { class: 'btn btn-sm btn-outline', onclick: async () => { try { await navigator.clipboard.writeText(reportToMarkdown(report)); env.toast('Copied as text: paste it into an email or a doc'); } catch { env.toast('This browser wouldn’t copy it'); } } }, icon('copy', 14), 'Copy as text')),
     h('p', { class: 'rz-note rp-tip' }, 'Save as PDF opens your browser’s print window: choose “Save as PDF” as the printer.'));
 
-  return h('div', { class: 'rp-wrap' }, panel, h('div', { class: 'rp-desk' }, Paper(report)));
+  return h('div', { class: 'rp-wrap' }, panel, h('div', { class: 'rp-desk' }, Paper(report, env.org)));
 }
 
-function Paper(r) {
+function Paper(r, org) {
   const m = r.meta;
   return h('article', { class: 'rp-paper' },
     h('header', { class: 'rp-cover' },
@@ -51,7 +52,8 @@ function Paper(r) {
         m.profile && [h('dt', {}, 'Tuned for'), h('dd', {}, `${m.profile.sector}${m.profile.themes.length ? `: ${m.profile.themes.join(', ')}` : ''}`)],
         m.profile?.serves ? [h('dt', {}, 'Who you serve'), h('dd', {}, m.profile.serves)] : null)),
     r.sections.map((s) => Section(s)),
-    h('footer', { class: 'rp-foot' }, `Made with Rhizome in Dashi, ${m.date}. Tips are short summaries in our own words; each names where its idea comes from. Findings are prompts for a conversation, not verdicts.`));
+    h('footer', { class: 'rp-foot' }, `Made with Rhizome in Dashi, ${m.date}. Tips are short summaries in our own words; each names where its idea comes from. Findings are prompts for a conversation, not verdicts.`),
+    BackMark(org));
 }
 
 function Section(s) {

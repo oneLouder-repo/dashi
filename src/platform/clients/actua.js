@@ -69,6 +69,8 @@ export function actuaOrg() {
     mission: 'Every young person in Canada has the skills and confidence to thrive with AI, and families and communities shape how it is used.',
     contact: { email: '', phone: '', website: 'https://actua.ca/aiready', address: 'Ottawa, ON' },
     theme: { palette: 'custom', base: 'light', shape: 'rounded', colors: ACTUA_COLOURS },
+    // No logo yet: upload Actua's in Organisation → Profile. Until then, a cobalt "A".
+    mark: { style: 'monogram', hue: 'auto', letters: 'A', worn: false, onDocs: true },
     plugins: { podcasts: false, 'critical-media': true },
     staff: Object.fromEntries(STAFF.map(([id, name, title, roleId, teamIds]) => [id, { id, name, title, roleId, teamIds, interests: [], email: '', avatar: null }])),
     teams: {
