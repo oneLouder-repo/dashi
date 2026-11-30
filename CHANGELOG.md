@@ -4,6 +4,20 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 
 
+## Unreleased: alpha 0.8 stage 4, Common Cartridge in and out
+
+- **Export as IMS Common Cartridge 1.3** (.imscc) from a cartridge's Settings, for Moodle, Canvas, Brightspace and Blackboard. Each week becomes a module and each block an item:
+  - lessons, readings and the rest become web pages;
+  - links become web links;
+  - quizzes with questions become QTI 1.2 multiple-choice assessments;
+  - discussions become discussion topics.
+
+  Teacher-only blocks and muted tracks stay home. The Dashi cartridge rides along inside, so Dashi to Dashi loses nothing.
+- **Import a Common Cartridge** from Teach's Import button, or from the tool tray, where it is no longer a mock-up. It comes in as a draft, with the package's top items as weeks and their items as blocks, in order. Anything Dashi can't use yet, such as an LTI link to another tool, is listed rather than dropped silently.
+- New small helpers: a zip reader (`src/core/unzip.js`; stored and deflated files) and a forgiving XML reader (`src/core/xml.js`).
+- Built to the open standard and tested with packages Dashi makes; not yet tried against a live Moodle (d, 2026-11-30: fine for now).
+- The Settings field "Credential (coming in a later stage)" is now "Badge name", since badges are signed now.
+
 ## Unreleased: alpha 0.8 stage 3, learning records out (xAPI) and cmi5 packages in
 
 - **Learning records** in Teach (Organization plan and up): link your own Learning Record Store with its address, key and secret. Each time Learn saves, new lines (joined, finished a block, answered) go there as xAPI 1.0.3 statements within a minute, in batches, retried up to six times. Statement ids come from the line, so a re-send never makes a duplicate. People are named by staff id under the org's address, never by name or email. The secret is sealed under SOCIAL_SECRET_KEY; only its last four show. Test the link, see sent, waiting and given-up counts, or forget it.
