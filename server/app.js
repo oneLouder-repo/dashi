@@ -22,7 +22,7 @@
  */
 import { randomBytes, scrypt as scryptCb, timingSafeEqual, createHash } from 'node:crypto';
 import { promisify } from 'node:util';
-import { createWriteStream, createReadStream, mkdirSync, rmSync, renameSync, unlinkSync, statSync } from 'node:fs';
+import { createWriteStream, createReadStream, mkdirSync, rmSync, renameSync, unlinkSync, statSync, readFileSync } from 'node:fs';
 import { crc32 as zlibCrc32 } from 'node:zlib';
 import { join, normalize, sep } from 'node:path';
 import { pipeline } from 'node:stream/promises';
@@ -30,8 +30,9 @@ import { Transform, Readable } from 'node:stream';
 import { config, urlFor, orgHost, settingsFile } from './config.js';
 import { settingsView } from './settingsFile.js';
 import { now } from './db.js';
-import { HttpError, send, json, redirect, page, readJson, readBody, parseCookies, cookie, sendFile, clientIp, securityHeaders } from './http.js';
+import { HttpError, send, json, redirect, page, readJson, readBody, parseCookies, cookie, sendFile, clientIp, securityHeaders, CSP } from './http.js';
 import { publicDocs, mediaIsPublic } from './public.js';
+import { previewOf, withPreview, coverOf } from './sharePage.js';
 import { uploadRoutes } from './uploads.js';
 import { domainRoutes } from './domains.js';
 import { runAudit } from './audit.js';
@@ -2031,7 +2032,16 @@ export function createApp(db, options = {}) {
       if (a.t.root) return sendFile(req, res, join(config.root, a.user ? 'platform.html' : 'home.html'));
       if (!a.org) return page(res, 404, 'Nothing here yet', `There is no organisation at ${a.t.host}.`, { href: urlFor(config.baseDomain, '/'), label: 'Go to the platform' });
       const site = new URL(req.url, 'http://x').searchParams.has('site');
-      return sendFile(req, res, join(config.root, a.member && !site ? 'index.html' : 'site.html'));
+      return a.member && !site ? sendFile(req, res, join(config.root, 'index.html')) : sitePage(req, res, a);
+    }
+    if (path === '/site.html' && a.org) return sitePage(req, res, a);
+    if (path === '/og/cover' && a.org) {
+      // A preview's picture (server/sharePage.js): a public cover, as a file.
+      const sp = new URL(req.url, 'http://x').searchParams;
+      const c = coverOf(publicDocs(readDocs(a.org.id), today()), { res: sp.get('res'), toolbox: sp.get('toolbox') });
+      if (!c) return send(res, 404, 'Not found');
+      res.writeHead(200, { 'content-type': c.type, 'content-length': c.body.length, 'cache-control': 'public, max-age=3600' });
+      return res.end(req.method === 'HEAD' ? undefined : c.body);
     }
     const rel = path.slice(1);
     const allowed = (/^[\w-]+\.(html|css)$/.test(rel) && rel !== 'index.html') || rel === 'index.html' || PUBLIC_DIRS.some((d) => rel.startsWith(d));
@@ -2039,6 +2049,29 @@ export function createApp(db, options = {}) {
     const file = normalize(join(config.root, rel));
     if (!file.startsWith(config.root.endsWith(sep) ? config.root : config.root + sep)) return send(res, 404, 'Not found');
     return sendFile(req, res, file);
+  }
+
+  /**
+   * The public site page, with its link preview written in (server/sharePage.js). With &embed=1 any
+   * site may frame it: an embed shows only public content, and a frame elsewhere never carries a
+   * sign-in (the session cookie is SameSite=Lax), so it is what any visitor sees.
+   */
+  function sitePage(req, res, a) {
+    const url = new URL(req.url, 'http://x');
+    const params = Object.fromEntries(url.searchParams);
+    let html;
+    try { html = readFileSync(join(config.root, 'site.html'), 'utf8'); } catch { return send(res, 404, 'Not found'); }
+    const origin = urlFor(a.t.host, '');
+    const clean = new URLSearchParams(url.search);
+    clean.delete('embed');
+    const here = `${origin}${url.pathname}${clean.size ? `?${clean}` : ''}`;
+    try { html = withPreview(html, previewOf(publicDocs(readDocs(a.org.id), today()), params, origin), here); } catch (e) { console.error('Link preview:', e.message); }
+    if (params.embed === '1') {
+      res.removeHeader('x-frame-options');
+      res.setHeader('content-security-policy', CSP.replace("frame-ancestors 'self'", 'frame-ancestors *'));
+    }
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
+    return res.end(req.method === 'HEAD' ? undefined : html);
   }
 
   async function handle(req, res) {

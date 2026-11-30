@@ -39,7 +39,7 @@ import { actuaMobilize, addMobilizeGoals } from '../../mobilize/actua.js';
 import { addStage2 } from '../../mobilize/actua2.js';
 import { addAcademic } from '../../mobilize/actua3.js';
 import { migrateStrategy } from '../strategy.js';
-import { resourcesFor, partsFor } from './resources.js';
+import { resourcesFor, partsFor, packsFor } from './resources.js';
 
 /**
  * A fresh start for testing (0.2, PR 9): when this mark changes, the client
@@ -118,6 +118,8 @@ export const CLIENT_TOPUPS = [
   // Web Resources stage 2: one-pagers, sections and threads, manifest versions and looks for the Example toolboxes made before it.
   { id: 'web-resources-parts-kestrel', org: 'org-kestrel', label: 'example toolbox one-pagers, sections and looks', run: partsFor },
   { id: 'web-resources-parts-halcyon', org: 'org-halcyon', label: 'example toolbox one-pagers, sections and looks', run: partsFor },
+  // Web Resources stage 3: three Example social packs in Kestrel's giving toolbox, from its Social posts.
+  { id: 'web-resources-packs-kestrel', org: 'org-kestrel', label: 'example social packs', run: packsFor },
 ];
 
 export const CLIENT_ORGS = [

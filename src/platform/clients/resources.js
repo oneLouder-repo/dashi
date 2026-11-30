@@ -12,8 +12,9 @@
  *
  *   resourcesFor(orgId, read)  { resources, org? }  for a CLIENT_TOPUPS entry
  *   partsFor(read)             { resources }        stage 2: one-pagers, sections and threads, versions, looks
+ *   packsFor(read)             { resources }        stage 3: Kestrel's Example social packs, from its Social posts
  */
-import { blankResources, sourcesOf, itemFromSource, toolboxSlug, migrateResources } from '../resources.js';
+import { blankResources, sourcesOf, itemFromSource, toolboxSlug, migrateResources, migratePack } from '../resources.js';
 
 const V1 = '2026-11-02T09:00:00.000Z';
 import { LYCEUM_SEED, lyceumId } from './lyceum.js';
@@ -241,4 +242,65 @@ export function resourcesFor(orgId, read) {
   const built = build(orgId === 'org-halcyon' ? HALCYON : KESTREL, docs);
   out.resources = addParts(built) ?? built;
   return out;
+}
+
+/**
+ * Stage 3: three Example social packs for Kestrel's giving toolbox, in their own section, made from
+ * the org's own Social posts (Giving Tuesday, the Neighbourhood Fund, Vital Signs) with words fitted
+ * to each network. Added once, and only when the toolbox has no packs yet.
+ */
+const KESTREL_PACKS = [
+  { id: 'pack-kestrel-giving-tuesday', fromPost: 'post-n-0', title: 'Giving Tuesday, December 1', link: 'https://kestrelbay.example/give',
+    intro: 'Example · Help us spread the word: every gift to a local fund on Giving Tuesday is matched 25 cents on the dollar.',
+    hashtags: ['GivingTuesday', 'KestrelBay'],
+    posts: {
+      bluesky: 'Giving Tuesday is December 1. Every gift to a Kestrel Bay fund is matched 25 cents on the dollar. 🌊',
+      mastodon: 'Giving Tuesday is December 1. Every gift to a local fund at the Kestrel Bay Community Foundation is matched 25 cents on the dollar, so a little goes further for halls, gardens and the youth panel.',
+      linkedin: 'Giving Tuesday is December 1.\n\nThis year, every gift to a local fund at the Kestrel Bay Community Foundation is matched 25 cents on the dollar. Halls, gardens, the youth panel and the food bank all have funds you can choose.\n\nIf your workplace matches gifts too, that’s three times the help.',
+      facebook: 'Giving Tuesday is December 1! Every gift to a local fund is matched 25 cents on the dollar. Pick the fund closest to your heart: the hall, the gardens, the youth panel or the food bank.',
+      instagram: 'Giving Tuesday is December 1 🌊 Every gift to a local fund is matched 25 cents on the dollar. Link in our bio.',
+    } },
+  { id: 'pack-kestrel-neighbourhood', fromPost: 'post-n-2', title: 'The Neighbourhood Fund opens January 5', link: 'https://kestrelbay.example/grants',
+    intro: 'Example · Grants of up to $20,000 for halls, gardens and gatherings. Pass it to a group that should apply.',
+    hashtags: ['KestrelBay', 'GiveLocal'],
+    posts: {
+      bluesky: 'The Neighbourhood Fund opens January 5: up to $20,000 for halls, gardens and gatherings in Kestrel Bay. Know a group that should apply?',
+      mastodon: 'The Neighbourhood Fund opens January 5: grants of up to $20,000 for halls, gardens and gatherings in Kestrel Bay. Small groups welcome, no charity number needed. Know one that should apply? Pass this on.',
+      linkedin: 'The Neighbourhood Fund opens January 5.\n\nGrants of up to $20,000 for community halls, gardens and gatherings across Kestrel Bay. Small and new groups are welcome, and you don’t need a charity number to apply.\n\nIf you sit on a board or volunteer with a group that could use it, please pass this on.',
+      facebook: 'Grants of up to $20,000 for halls, gardens and gatherings! The Neighbourhood Fund opens January 5. Tag a group that should apply.',
+      instagram: 'Up to $20,000 for your hall, garden or gathering 🌱 The Neighbourhood Fund opens January 5. Tag a group that should apply!',
+    } },
+  { id: 'pack-kestrel-vital-signs', fromPost: 'post-a-0', title: 'Vital Signs 2026', link: 'https://kestrelbay.example/vital-signs',
+    intro: 'Example · How the bay is doing this year, in numbers anyone can read. Share it with your neighbours, your board or your class.',
+    hashtags: ['VitalSigns', 'KestrelBay'],
+    posts: {
+      bluesky: 'How is Kestrel Bay doing? Vital Signs 2026 is out: housing, food, belonging and work, in numbers anyone can read.',
+      mastodon: 'How is Kestrel Bay doing? Vital Signs 2026 is out: housing, food, belonging and work, in numbers anyone can read, with a table under every chart.',
+      linkedin: 'Vital Signs 2026 is out.\n\nOur yearly check-up on Kestrel Bay: housing, food, belonging and work, in numbers anyone can read. Every chart has a table under it, and the data is free to reuse.\n\nWe’d love to hear what stands out to you.',
+      facebook: 'How is Kestrel Bay doing? Our Vital Signs 2026 report is out, with housing, food, belonging and work in numbers anyone can read.',
+      instagram: 'Vital Signs 2026 is out 📊 How the bay is doing, in numbers anyone can read. Link in our bio.',
+    } },
+];
+
+export function packsFor(read) {
+  const doc = read('resources');
+  if (!doc) return {};
+  const d = migrateResources(doc);
+  const tb = d.toolboxes['tb-kestrel-giving'];
+  if (!tb || Object.keys(d.packs).length) return {};
+  const social = read('social');
+  const cards = [];
+  for (const spec of KESTREL_PACKS) {
+    const post = social?.posts?.[spec.fromPost];
+    d.packs[spec.id] = migratePack({ ...spec, fromPost: post ? post.id : null, createdAt: AT, updatedAt: AT });
+    const id = spec.id.replace(/^pack-/, 'rs-pack-');
+    d.items[id] = { id, toolboxId: tb.id, ref: { kind: 'pack', id: spec.id }, type: 'social', title: spec.title, summary: spec.intro, cover: null,
+      topics: ['Communications', 'Community'], audiences: ['Community members', 'Partners'], level: 'intro', licence: 'CC BY 4.0', language: 'en', status: 'published', featured: false, order: 100 + cards.length, addedAt: AT,
+      sectionId: tb.arrange === 'sections' ? 'sec-share' : null };
+    cards.push(id);
+  }
+  if (tb.arrange === 'sections' && !tb.sections.some((x) => x.id === 'sec-share')) {
+    tb.sections = [...tb.sections, { id: 'sec-share', title: 'Share the news', intro: 'Example · Ready-made posts for your own accounts. Copy one, or open it on your network.', view: 'list', accent: 6 }];
+  }
+  return { resources: migrateResources(d) };
 }
