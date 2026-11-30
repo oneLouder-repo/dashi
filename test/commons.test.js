@@ -121,7 +121,7 @@ test('an org shares a toolbox; anyone sees it; the platform admin hides it with 
   assert.ok(mine, 'the shared toolbox is on the shelf');
   assert.equal(mine.items.length, 2);
   assert.equal(new URL(mine.url).hostname, 'shoretrust.localhost');
-  assert.ok(mine.url.startsWith('http://shoretrust.localhost'));
+  assert.ok(!shelf.some((e) => e.toolbox.title === 'Board kit'));
 
   // Only the platform admin hides, and needs a reason.
   assert.equal((await call(H, 'POST', '/api/admin/commons/hide', { cookie: lead, body: { orgId: mine.orgId, toolboxId: 'tb1', reason: 'x' } })).status, 403);
