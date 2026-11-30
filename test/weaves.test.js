@@ -148,3 +148,14 @@ test('weaves in the rack: findings in, a saved answer out as findings made with 
   wv.params.weave.hash = 'x';
   assert.equal(runPatch(p, ctx).traces[wv.id].stale, true);
 });
+
+test('weaves in Teach: the AI warning triangle finds every block that is AI or links to the AI plugin', async () => {
+  const { isAiBlock, aiBlocksOf } = await import('../src/learning/cartridge.js');
+  assert.equal(isAiBlock({ type: 'weave' }), true);
+  assert.equal(isAiBlock({ type: 'read', ref: { plugin: 'ai', type: 'weave', id: 'x' } }), true);
+  assert.equal(isAiBlock({ type: 'read' }), false);
+  assert.equal(isAiBlock(null), false);
+  assert.equal(aiBlocksOf({ a: { type: 'weave' }, b: { type: 'read' } }).length, 1);
+  assert.equal(aiBlocksOf([{ type: 'weave' }, { type: 'weave' }]).length, 2);
+  assert.equal(aiBlocksOf(undefined).length, 0);
+});

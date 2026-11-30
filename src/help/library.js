@@ -22,6 +22,7 @@ import { NEW_05_HELP } from './new05.js';
 import { NEW_07_HELP } from './new07.js';
 import { MAPPER_TOOLS_HELP } from './mapperTools.js';
 import { NEW_08_HELP } from './new08.js';
+import { FINAL_AI_HELP } from './newAi.js';
 
 /** The screenshots tutorials can show, by id, with their captions. Files are in media/help/. */
 export const HELP_SHOTS = {
@@ -63,19 +64,30 @@ export const HELP_SHOTS = {
   'rhizome-tips': 'The review queue: an excerpt from the web waits to be put in your own words.',
   'rhizome-output': 'The Report tab: a report pack on paper, ready to save as a PDF.',
   'rhizome-rack': 'The twin racks: controls on the left, screens and engines on the right, cabled together.',
+  'ai-home': 'The AI plugin: weaveAI and temperAI, side by side.',
+  'ai-pipes-v3': 'Pipes v3: blocks on a canvas, with the Blocks, Connection and Overview panels.',
+  'ai-agreement': 'An Agreement block: three asks, the steadiest answer, and the lines only one answer said.',
+  'ai-muse-deck': 'Muse: a constraint deck, each card checked on the answer.',
+  'ai-muse-box': 'Muse: a possibility box, with the cells already tried.',
+  'ai-weaves': 'AI › Weaves: a signed-off weave, offered in the command box.',
+  'ai-teach-weave': 'A Weave block in Teach: the warning, the weave, the author’s tick and the course’s switch and cap.',
+  'ai-learn-weave': 'What a learner sees: the notice first, then the box and Send to Claude.',
+  'ai-command-weave': 'The command box opens a weave with what you typed.',
+  'ai-triangle': 'A course with AI in it: the warning triangle on its card.',
 };
-// Place took 7, Teach and Learn 8, New in alpha 0.4 9, Mobilize 10, New in alpha 0.5 11, New in alpha 0.7 12, New in alpha 0.8 13, Systems tools in the mapper 14.
-export const HELP_VERSION = 14;
+// Place took 7, Teach and Learn 8, New in alpha 0.4 9, Mobilize 10, New in alpha 0.5 11, New in alpha 0.7 12, New in alpha 0.8 13, Systems tools in the mapper 14, the AI plugin (final AI stage) 15.
+export const HELP_VERSION = 15;
 
 /**
  * Sections added since a version: a saved (edited) library that is older
  * gets them too, at the top, so new guides reach every server.
  */
-export const HELP_ADDED = { alpha: 2, 'new-in-0-2': 3, 'new-in-0-2-planning': 4, 'asset-graph': 5, rhizome: 6, place: 7, learning: 8, 'new-in-0-4': 9, mobilize: 10, 'new-in-0-5': 11, 'new-in-0-7': 12, 'new-in-0-8': 13, 'mapper-tools': 14 };
+export const HELP_ADDED = { alpha: 2, 'new-in-0-2': 3, 'new-in-0-2-planning': 4, 'asset-graph': 5, rhizome: 6, place: 7, learning: 8, 'new-in-0-4': 9, mobilize: 10, 'new-in-0-5': 11, 'new-in-0-7': 12, 'new-in-0-8': 13, 'mapper-tools': 14, 'final-ai': 15 };
 
 export const HELP_SEED = {
   version: HELP_VERSION,
   sections: [
+    FINAL_AI_HELP,
     MAPPER_TOOLS_HELP,
     NEW_08_HELP,
     NEW_07_HELP,

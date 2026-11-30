@@ -3920,3 +3920,11 @@ body.site-page.tpl-field { background: color-mix(in oklab, var(--color-primary) 
 .t-scope, .t-verify, .t-answer, .t-cover, .t-cove, .t-plain { --np: #7a5cff; }
 .t-note { --np: #e3c35a; }
 }
+
+/* The AI warning triangle (src/learning/aiMark.js): on Teach blocks, packs and courses with AI, and Lyceum carts. */
+.ai-mark { display: inline-flex; align-items: center; gap: 4px; vertical-align: -0.12em; flex: none; line-height: 1; }
+.ai-mark-tri { display: block; flex: none; }
+.ai-mark.with-label { font-size: 12px; font-weight: 600; color: #6b4a00; }
+.tc-ai-line, .ly-ai { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; font-size: 12.5px; color: #6b4a00; }
+.tc-tray-edit .tc-ai-line, .lx-form > .tc-ai-line { padding: 8px 10px; border-radius: 6px; background: #fdf3d6; font-size: 13px; }
+.ly-ai { font-size: 13.5px; }

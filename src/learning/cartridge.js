@@ -113,6 +113,13 @@ export const BLOCK_TYPES = [
   { id: 'release', label: 'Release', group: 'Comms', icon: 'unlock', track: 'comms', minutes: 0, length: 1, modes: [], presence: [], blurb: 'New lessons open (“week 3 opens”).' },
 ];
 export const blockType = (id) => BLOCK_TYPES.find((t) => t.id === id) ?? BLOCK_TYPES[0];
+/**
+ * Does this block use AI? (d 2026-11-30: a warning triangle on any block, pack or course that is AI or
+ * has AI in it.) A block type marked ai (the Weave block), or a block that links to the AI plugin.
+ */
+export const isAiBlock = (b) => !!b && (!!BLOCK_TYPES.find((t) => t.id === b.type)?.ai || b.ref?.plugin === 'ai');
+/** The AI blocks among some blocks (an array, or a cartridge's blocks object). */
+export const aiBlocksOf = (blocks) => Object.values(blocks ?? {}).filter(isAiBlock);
 export const BLOCK_GROUPS = [...new Set(BLOCK_TYPES.map((t) => t.group))];
 
 export const KINDS = [

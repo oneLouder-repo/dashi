@@ -12,6 +12,7 @@ import { loadOrg, loadTeach, loadLearn, loadPodcasts, loadAssets, loadMaps, load
 import { loadAllMaps } from '../platform/maps.js';
 import { linkables, openLinkPicker, manifestEntry } from './LinkPicker.js';
 import { WeaveField, WeavePreview } from './WeaveField.js';
+import { AiMark } from '../learning/aiMark.js';
 import { mayLead } from '../ai/rulecards.js';
 import { blankLearn } from '../learning/records.js';
 import { AUDIENCES, MODES, audienceOf, audienceLabel, addOffer, removeOffer, offersOf, rosterFor, courseSummary, STATUS_LABEL } from '../learning/distribution.js';
@@ -21,7 +22,7 @@ import {
   BLOCK_TYPES, BLOCK_GROUPS, TRACK_KINDS, KINDS, blockType, trackKind, kindLabel, blankCartridge, addBlock, updateBlock, removeBlock, duplicateBlock, bulkBlocks, outlineOf,
   addTrack, updateTrack, removeTrack, moveTrack, addPace, updatePace, removePace, updateCartridge, publish, phases, dateOf, dayOf, shortDate,
   pathByWeek, weekLoad, cartridgeStats, exportCartridge, importCartridge, weekOf, weekLabel,
-  ROOM, lessonSections, STREAM_TEMPLATES, applyStream, linkStream, updateStream, unlinkBlock, dissolveStream, removeStream, streamBlocks, streamToTemplate, addToStream, STREAM_TONES,
+  ROOM, lessonSections, isAiBlock, aiBlocksOf, STREAM_TEMPLATES, applyStream, linkStream, updateStream, unlinkBlock, dissolveStream, removeStream, streamBlocks, streamToTemplate, addToStream, STREAM_TONES,
 } from '../learning/cartridge.js';
 import { runChecks, canPublish, LEVELS, RULES, udlBalance, issuesFor } from '../learning/checks.js';
 import { TEMPLATES, createBoard, templateLabel } from '../learning/collab.js';
@@ -207,10 +208,11 @@ function Card(c) {
   return h('a', { class: 'tc-card', href: `#c/${c.id}` }, mini,
     h('div', { class: 'tc-card-body' },
       h('span', { class: `tc-status s-${c.status}` }, c.status === 'published' ? `Published · v${c.version}` : 'Draft'),
-      h('h3', {}, c.title),
+      h('h3', {}, c.title, aiBlocksOf(c.blocks).length ? [' ', AiMark({ size: 13, count: aiBlocksOf(c.blocks).length })] : null),
       c.subtitle && h('p', { class: 'tc-sub' }, c.subtitle),
       h('p', { class: 'tc-meta' }, `${kindLabel(c.kind)} · ${c.pacing === 'self' ? 'self-paced' : `starts ${shortDate(c.run.start)} ${c.run.start.slice(0, 4)}`} · ${st.weeks} weeks · ${n(st.blocks, 'block')}`),
       c.status === 'published' && CardReach(c),
+      aiBlocksOf(c.blocks).length ? h('p', { class: 'tc-ai-line' }, AiMark({ size: 12 }), ` Has AI: ${n(aiBlocksOf(c.blocks).length, 'block')} send${aiBlocksOf(c.blocks).length === 1 ? 's' : ''} learners’ words to Claude`) : null,
       h('p', { class: `tc-checks${mustFix ? ' bad' : ''}` }, icon(mustFix ? 'warn' : 'check', 13), mustFix ? `${n(mustFix, 'thing')} to fix before publishing` : issues.length ? `${n(issues.length, 'idea')} from the checks` : 'All checks pass')));
 }
 
@@ -367,7 +369,7 @@ function Palette(c) {
       templates().map((tpl) => {
         const card = h('button', { type: 'button', class: 'tc-pal-stream', draggable: 'true', title: tpl.blurb,
           onclick: () => dropStream(c.id, tpl.id, todayDay) },
-        h('b', {}, tpl.name, !tpl.builtIn && h('span', { class: 'tc-new' }, 'Yours')),
+        h('b', {}, tpl.name, aiBlocksOf(tpl.blocks).length ? [' ', AiMark({ size: 11, count: aiBlocksOf(tpl.blocks).length })] : null, !tpl.builtIn && h('span', { class: 'tc-new' }, 'Yours')),
         h('span', { class: 'tc-pal-seq', 'aria-hidden': 'true' }, tpl.blocks.map((b) => { const t = blockType(b.type); return h('i', { style: `--tone:${trackKind(t.track).tone}`, title: t.label }, icon(t.icon, 11)); })),
         h('small', {}, tpl.blurb || `${n(tpl.blocks.length, 'block')}`));
         card.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/x-dashi-stream', tpl.id); e.dataTransfer.effectAllowed = 'copy'; });
@@ -386,7 +388,7 @@ function Palette(c) {
           const tone = trackKind(t.track).tone;
           const item = h('button', { type: 'button', class: `tc-pal-item${t.preview ? ' new' : ''}`, draggable: 'true', style: `--tone:${tone}`, title: `${t.blurb}${t.preview ? ' (new: a preview for now)' : ''}`,
             onclick: () => add(c.id, { type: t.id, start: todayDay }) },
-          icon(t.icon, 14), h('span', {}, t.label), t.preview && h('i', { class: 'tc-new-dot', 'aria-label': 'new' }));
+          icon(t.icon, 14), h('span', {}, t.label), t.ai && AiMark({ size: 11 }), t.preview && h('i', { class: 'tc-new-dot', 'aria-label': 'new' }));
           item.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/x-dashi-block', t.id); e.dataTransfer.effectAllowed = 'copy'; });
           return item;
         }))));
@@ -435,7 +437,7 @@ function BlockManager(c) {
         const row = h('div', { class: `tc-bm-row${selected === b.id ? ' on' : ''}`, style: `--tone:${trackKind(t.track).tone}`, 'data-find': `${b.title} ${t.label}`.toLowerCase() },
           h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', checked: picked.has(b.id), 'aria-label': `Tick ${b.title}`, onchange: (e) => { if (e.target.checked) picked.add(b.id); else picked.delete(b.id); render(); } }),
           icon(t.icon, 13),
-          h('button', { type: 'button', class: 'tc-bm-title', title: `Open ${b.title}`, onclick: () => { selected = b.id; openBlock(c.id, b.id); } }, b.title),
+          h('button', { type: 'button', class: 'tc-bm-title', title: `Open ${b.title}`, onclick: () => { selected = b.id; openBlock(c.id, b.id); } }, b.title, isAiBlock(b) ? [' ', AiMark({ size: 11 })] : null),
           h('small', {}, `${shortDate(dateOf(c.run.start, b.start))}${track ? ` · ${track.name}` : ''}`),
           b.settings?.visibility === 'teachers' ? h('span', { class: 'tc-bm-flag', title: 'Teachers only' }, icon('eyeOff', 11)) : h('span', { class: 'tc-bm-flag' }));
         rows.push(row);
@@ -592,7 +594,9 @@ function openStream(cid, sid) {
     const bs = streamBlocks(c, sid);
     const set = (patch, note) => { setCartridge(updateStream(doc.cartridges[cid], sid, patch), note); render(); drawer?.setBody(draw()); };
     const nearby = Object.values(c.blocks).filter((b) => !b.streamId).sort((a, b) => a.start - b.start);
+    const ai = bs.filter(isAiBlock).length;
     return h('div', { class: 'lx-form' },
+      ai ? h('p', { class: 'tc-ai-line' }, AiMark({ size: 13 }), ` This pack has AI in it: ${n(ai, 'block')} send${ai === 1 ? 's' : ''} learners’ words to Claude, outside the course.`) : null,
       field('Name', text(st.name, (v) => set({ name: v || 'Pack' }))),
       field('Colour', h('div', { class: 'tc-swatches' }, STREAM_TONES.map((tone) => h('button', { type: 'button', class: `tc-swatch${tone === st.tone ? ' on' : ''}`, style: `background:${tone}`, 'aria-label': 'Use this colour', 'aria-pressed': String(tone === st.tone), disabled: !canEdit, onclick: () => set({ tone }) })))),
       h('section', { class: 'lx-field' }, h('span', {}, `Blocks in it (${bs.length})`),
@@ -601,7 +605,7 @@ function openStream(cid, sid) {
           const tr = c.tracks.find((x) => x.id === b.trackId);
           return h('li', { style: `--tone:${tr?.tone ?? '#999'}` },
             h('span', { class: 'tc-stream-ic' }, icon(t.icon, 13)),
-            h('button', { type: 'button', class: 'tc-linkish', onclick: () => openBlock(cid, b.id) }, h('b', {}, b.title), h('small', {}, `${t.label} · ${shortDate(dateOf(c.run.start, b.start))} · ${tr?.name ?? ''}`)),
+            h('button', { type: 'button', class: 'tc-linkish', onclick: () => openBlock(cid, b.id) }, h('b', {}, b.title, isAiBlock(b) ? [' ', AiMark({ size: 11 })] : null), h('small', {}, `${t.label} · ${shortDate(dateOf(c.run.start, b.start))} · ${tr?.name ?? ''}`)),
             canEdit && h('button', { type: 'button', class: 'btn btn-ghost btn-xs', title: 'Take it out of the pack', onclick: () => { setCartridge(unlinkBlock(doc.cartridges[cid], b.id), 'Unlinked'); render(); drawer?.setBody(draw()); } }, icon('close', 12), 'Unlink'));
         })),
         canEdit && nearby.length > 0 && h('div', { class: 'lx-row' }, field('Add a block', h('select', { class: 'select select-sm', onchange: (e) => { if (e.target.value) { setCartridge(addToStream(doc.cartridges[cid], sid, e.target.value), 'Added to the pack'); render(); drawer?.setBody(draw()); } } },
@@ -1061,6 +1065,7 @@ function openBlock(cid, bid) {
     else if (blockTab === 'checks') pane = issues.length ? h('ul', { class: 'tc-issues tc-drawer-issues' }, issues.map((i) => h('li', { class: `l-${i.level}` }, h('i', { class: `tc-lvl l-${i.level}` }), h('span', {}, i.title, h('small', {}, i.why))))) : h('p', { class: 'lx-note' }, icon('check', 14), ' Nothing to look at for this block.');
     else pane = h('div', { class: 'tc-tray-split' },
       h('div', { class: 'tc-tray-edit lx-form' },
+        isAiBlock(b) && h('p', { class: 'tc-ai-line' }, AiMark({ size: 13 }), ' This block uses AI. What learners type here goes to Claude, outside the course.'),
         t.preview && h('p', { class: 'tc-preview-note' }, icon('sparkle', 14), ` ${t.label} is new: you can place it, write it and schedule it. Learners see a simple version until it’s built in full.`),
         ContentEditor(c, b, set, field('Title', text(b.title, (v) => set({ title: v || t.label }))))),
       h('aside', { class: 'tc-tray-preview', 'aria-label': 'What learners see' }, h('h4', {}, icon('eye', 13), 'What learners see'), LearnerPreview(c, b)));

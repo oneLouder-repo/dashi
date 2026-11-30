@@ -4,7 +4,16 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 
 
-## Unreleased: the AI tools on Dashi's own site (final AI stage 8)
+## 0.8.5-alpha (2026-11-30): one AI plugin, and the mapper refresh
+
+The final AI stage: every AI tool in one **AI** plugin with two tools, temperAI (the guard) and weaveAI (the workbench). It brings Pipes v3, the Rule check, Graph slice and Agreement blocks, Muse, and signed-off weaves that travel into Teach, the command box and Rhizome's rack. Dashi's own site gets a page for the AI tools. The release also carries the ecosystem mapper refresh and the 0.8.1 fixes.
+
+### Release (final AI stage 9)
+- **AI warning triangle in Teach** (d's ask): a yellow road-sign triangle marks any block that is AI or links to the AI plugin. It shows on the timeline, in This course and the Blocks tray, on packs (the timeline band, the Packs tray and the pack's drawer) and on course cards ("Has AI: n blocks send learners' words to Claude"). Lyceum carts carry it too, on the shelf and on the cart page with a note that a copy stays off until your own AI lead signs it off. The checks are `isAiBlock` and `aiBlocksOf` in cartridge.js, and the triangle is drawn by `src/learning/aiMark.js`.
+- New help section, **The AI plugin: temperAI and weaveAI** (HELP_VERSION 15): what's where, Pipes and the new blocks, Muse, weaves, AI in Teach with the triangle, and what the AI tools don't do. It has ten new screenshots in media/help.
+- Version 0.8.5-alpha.
+
+### The AI tools on Dashi's own site (final AI stage 8)
 
 - New page, `/safe-ai.html` ("AI" in the bar): temperAI and weaveAI for nonprofits, schools and public offices, built with the taste kit like the home page. It covers one question start to finish (masked, checked, answered, marked, recorded), the two tools, weaves, Muse, built-in literacy, symbolically grounded AI over your own maps and graph, and Dashi as the knowledge underneath systems-change work.
 - Four drawn SVG pictures with light CSS loops. Each holds its finished frame under reduced motion and on a phone, and the hero picture has its own upright layout for phones.
@@ -13,7 +22,7 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 - The home page gets an AI section with the same picture, plus links in the Product menu and the footer. The sales pages' bar and footer link to it too.
 - Tests: every outside price links and is dated; no claim of compliance or certification. The page is added to the accessibility check (clean).
 
-## Unreleased: Weaves travel, and Critique (final AI stage 7)
+### Weaves travel, and Critique (final AI stage 7)
 
 - **Weaves.** Save a pipe from Pipes or Muse as a weave (Tools › Save as a weave). The new **AI › Weaves** tab lists them; an AI lead or the admin signs each version off, and a changed pipe needs signing again. Signed weaves can travel:
   - **Teach: a Weave block.** Learners' words go through the weave and on to Claude. It keeps a copy of the signed version. Because Claude is open to the wild, the block says so plainly to the author, and runs only when: the author has ticked "I understand learners' text goes to Claude"; the weave is signed off; the course's Claude switch is on; the course has asks left under its cap (200 by default); and, on an open course or a cart from the Lyceum, an AI lead has signed it off again for open use. Learners always see the standard notice before they type, and personal details are always masked first. Teach's checks stop publishing until it is ready.
@@ -24,7 +33,7 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 - **Critical Media is now called Critique** (its id and documents stay the same). It will grow into critical reading, media and K-12 digital literacy tools beside the AI tools.
 - New modules `src/ai/weaves.js` (make, run) and `src/ai/weaveGate.js` (sign-off and the Teach gate, used by the server too), `src/teach/WeaveField.js`, with tests.
 
-## Unreleased: Muse, creative pipes (final AI stage 6)
+### Muse, creative pipes (final AI stage 6)
 
 - New **Muse** tab in weaveAI (AI › Muse, and a row on Home's weaveAI card). It is a Pipes canvas of its own, with its own saved patch and five creative scenarios, each with Note blocks: a volunteer call-out under a constraint deck, a possibility box for one story told many ways, a Critic at level 1 (questions only), a Devil's advocate asked three times with Agreement, and a lipogram for newsletter titles.
 - New **Constraint deck** block (after the Oulipo writers): nine cards (no jargon, under n words, one metaphor from the sea or forest or kitchen…, must mention, exactly n lines, end on a question, speak to "you", no numbers, lipogram). Each card is an instruction for Claude, and the next Claude checks the answer against it; a card it didn't keep is flagged in Answer.
@@ -32,26 +41,26 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 - New **Role card** block: Muse, Critic, Librarian, Scribe or Devil's advocate, each with a job and limits, at one of five levels of the autonomy ladder (question only, suggest, draft a part, draft all, finished version). Even level 5 doesn't act on its own: a person reads it first. The answer is checked for staying on its level.
 - New pure module `src/ai/muse.js`, with tests.
 
-## Unreleased: the Agreement block (final AI stage 5)
+### The Agreement block (final AI stage 5)
 
 - New **Agreement** block in Pipes (Claude). It asks Claude the same prompt 2 to 5 times (3 by default) and sees how far the answers agree. The steadiest answer, the one closest to all the others, goes on. A line no other answer backs up is flagged ("Only one of 3 answers says this"), since it is the likeliest to be made up, and low agreement flags the whole answer for a person to look at.
 - The block says its cost up front: about n times the tokens of one ask, counted in your allowance. Each ask goes through Dashi's proxy like any other.
 - New pure module `src/ai/agree.js` (agreement, contentWords, alike), with tests.
 
-## Unreleased: the Graph slice block (final AI stage 4)
+### The Graph slice block (final AI stage 4)
 
 - New **Graph slice** block in Pipes (Meaning). Instead of your whole graph, it sends Claude only the part the prompt is about: the things the prompt names (or the concepts an ontology found), and what sits closest to them through many ties, by a personalised PageRank. Up to 30 things by default, with the ties between them as `A | relation | B` lines. Fewer tokens, and less said that wasn't asked.
 - **Hidden things are never sent.** Knowledge held on its holders' terms (Mobilize) and anything marked restricted are taken out of the graph before the walk, so they can't be sent and can't be reached through. This is the same line graph health's leak check draws. The block says how many were kept out.
 - New pure module `src/ai/graphSlice.js` (graphSlice, hiddenOf, personalRank), with tests.
 
-## Unreleased: the Rule check block, and rules that work against each other (final AI stage 3)
+### The Rule check block, and rules that work against each other (final AI stage 3)
 
 - New **Rule check** block in Pipes (Filters). It runs your AI policy's rules as small logic rules: a Red rule stops the pipe before Claude, an Amber one notes that Dashi's proxy will hold it for a person, and a Green one adds its care. Words match whole and by their plain stem ("donor" meets "donors"), and by meaning too: a rule fires when an ontology found a concept with that name. After Claude it flags what the answer runs into.
 - **Rule cards** now list **rules that work against each other**: one word that makes one rule say fine and another say hold or don't send (they can't both hold), a hold rule hidden by a stricter one, and hold rules with no flag words that can never fire. Each opens the cards involved.
 - A rule card shows the rule **as logic**, for example `refuse(prompt) :- mentions(prompt, "donor list").`
 - New pure module `src/ai/rulecheck.js` (compileRules, checkText, contradictions, ruleText), with tests.
 
-## Unreleased: Pipes v3, the new editor (final AI stage 2, to try)
+### Pipes v3, the new editor (final AI stage 2, to try)
 
 - **Zoom, pan and fit.** Ctrl or ⌘ + wheel zooms where you point; + and − zoom, 0 goes back to 100%, F fits every block in view (leaving room for the panels). Drag the empty canvas to pan. The zoom is remembered.
 - **Panels like the mapper's.** Blocks, Connection and Overview are tool panels that dock at either edge, float anywhere, fold and hide (DockPanels), remembered per browser. A Panels menu shows them again or puts them all back.
@@ -60,14 +69,14 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 - **Overview.** A small picture of the whole canvas with the part in view; click or drag it to go there.
 - **Undo and redo** for every change (⌘/Ctrl+Z, Shift+⌘/Ctrl+Z), up to 60 steps; typing in a block counts once per pause.
 
-## Unreleased: one AI tool, with weaveAI and temperAI (final AI stage 1)
+### One AI tool, with weaveAI and temperAI (final AI stage 1)
 
 - The **AI** plugin now holds every AI tool, in two groups. **weaveAI** is for making with AI: Pipes, the NS tools, the Ontology bench and Practice. **temperAI** is for looking after how the organisation uses AI: Check a prompt, the prompt log, Review, Profiles, Rule cards, the board briefing, AI tools, Keys and the Claude proxy. The rules kept in temperAI are what weaveAI's guards run on.
 - The **NS AI Lab** has moved off Home into weaveAI (`ai.html#pipes`, `#ns`, `#bench`). One Lab serves the three tabs, so a pipe or a question survives moving between them, and Pipes still puts its tools, scenarios and Inspector in the side nav.
 - Home's Lab tab is replaced by a small **weaveAI** card. It carries whatever was typed in the command box into the Lab, and old `#lab` links on Home land on Pipes.
 
-## Unreleased: alpha 0.8 stage 3, learning records out (xAPI) and cmi5 packages in
-## Unreleased: Ecosystem mapper refresh, stage 5 light facilitation mode
+### Alpha 0.8 stage 3, learning records out (xAPI) and cmi5 packages in
+### Ecosystem mapper refresh, stage 5 light facilitation mode
 
 - **Facilitate**, a new side nav section, starts a live session on the open map. Members of the org who open the map join it straight away; a **Live · N here** bar sits at the top of the board. Guests come later.
 - **Changes travel as small edits, not whole maps.** Each change goes to the server, which applies it with the same rules as the page, numbers it and passes it to everyone over the page's existing event stream. If two people change the same thing at once, the last one wins, per property: one person renaming a note and another moving it both keep their change. Something deleted stays deleted. No version prompts, no locks, no reload banner while a session is on.
@@ -76,7 +85,7 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 - **The facilitator's controls:** **Follow me** (everyone's view follows the facilitator's; touch the board to step out), **Spotlight** the selection, **Pause changes**, a **timed round** (optionally add-only, so people add notes and edit only their own, and optionally anonymous, so no one, the facilitator included, sees who added what), and **End the session**, which offers to save a then-and-now snapshot.
 - The server keeps the map in memory during a session and saves it every couple of seconds. Routes under `/api/live/maps/:id`; the page side is `src/systems/live.js` and `src/systems/FacilitatePanel.js`, with tests.
 
-## Unreleased: Ecosystem mapper refresh, stage 4 then and now, what if
+### Ecosystem mapper refresh, stage 4 then and now, what if
 
 - **Then and now**, in the side nav's Views, opens a tray. **Save a snapshot** of the map with an optional name ("Before the summit"); it keeps names, kinds, categories, places, roles and every link's ends, type, label, sign and strength. The newest 24 per map are kept, in their own document (`mapsnaps/<map>`), so the map stays small.
 - **Compare** any snapshot with the map now or with another snapshot: how many are new, changed (and what changed: name, place, roles, sign…) and gone, each listed by name. A small nudge doesn't count as a move.
@@ -84,7 +93,7 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 - **What if they left?** in the Inspector for an actor, and **What if this link broke?** for a link. A preview: nothing is deleted. It says what share of the shortest ways between others go through them (a broker), who would be cut off from the rest, how many pairs could no longer reach each other, how many links would go, and who would carry more. The board marks it: gone (faded), cut off (red) and carries more (blue).
 - The same broker maths as Rhizome and the graph (`graphAlgo.js`); the mapper's side is `src/systems/whatIf.js` and `src/systems/snapshots.js`, with tests.
 
-## Unreleased: Ecosystem mapper refresh, stage 3 lenses, roles, power and interest
+### Ecosystem mapper refresh, stage 3 lenses, roles, power and interest
 
 - **Two new lenses.** **Iceberg**: events above the waterline; patterns, structures and mental models below it, the water darkening as it deepens, with the berg's outline behind the notes. **Three Horizons**: today's system, the transition and the future we want, with the three curves drawn across and time running left to right. Both use the shared depth scale, so actors land in the matching level when you switch. (The FSG six conditions and Meadows' leverage points were already lenses: Water of Systems Change and Twelve Leverage Points.)
 - A lens region can now name its own `color`.
@@ -92,7 +101,7 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 - **Power and interest**, from a new **Views** section in the side nav, opens in a tray beside the board. Drag a name onto the grid (Keep satisfied, Manage closely, Monitor, Keep informed); drag it off to take it back. Arrow keys nudge a placed name, Shift for bigger steps. **Place from roles** puts actors that have roles at a first guess: funders and gatekeepers high on power, conveners and connectors high on interest. Click a name to choose it on the board. The map itself never moves.
 - Stored on the actor as `roles`, `power` and `interest` (0 to 1); every change is one undo.
 
-## Unreleased: 0.8.1 fixes
+### 0.8.1 fixes
 
 - Lyceum learning graph: long cart titles no longer overlap. Labels sit in a column either side of the ring, wrap to two lines, and are spaced apart, with a thin leader to each dot.
 - **Org logos everywhere they belong.** Organisation → Profile → Logo now has a few quiet choices for orgs without an uploaded logo: Dashi draws a mark from the org's name in one of 17 styles, in three sets: Classic (Monogram, Seal, Tile, Chip, Ring), Nordic (Fjord, Linen, Birch, Frost, Pebble, Aurora: calm, muted, minimal) and Bauhaus (Disc, Quarters, Stack, Diagonal, Grid, Arch, like the people avatars). Marks use the org's theme colours or a wheel triad. You choose your own letters, where they go (large and centred, small top right, small bottom left), sans or serif type, and an optional weathered print texture. The uploaded logo, or the drawn mark until there is one, shows in the header and on public sites, on the front and back of Plan designer documents (the Cover tool picks front and back, front only, back only or off), and small on the back of library PDFs, web-page exports and prints, funder reports, Rhizome report packs and the AI board briefing, see-through with no white box behind it. One tick box turns the back mark off. Logo uploads are kept sharper (640 px) for print. Word and OpenDocument exports don't carry the mark yet.
