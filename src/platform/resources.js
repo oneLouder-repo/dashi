@@ -6,14 +6,17 @@
  * episode, an open course on the Lyceum, a link), never a copy, so it stays
  * up to date and each plugin keeps its own editor.
  *
- * { id: 'resources', version, toolboxes: { [id]: Toolbox }, items: { [id]: Resource } }
+ * { id: 'resources', version, toolboxes: { [id]: Toolbox }, items: { [id]: Resource }, packs: { [id]: Pack } }
  *
  * Toolbox  { id, title, slug, summary, siteId, visibility: 'public' | 'board', status: 'draft' | 'published',
  *            cover, featured, order, terms: { topics: [], audiences: [] }, createdAt, updatedAt }
  *   'board' toolboxes show only on a members portal (siteId is that portal), behind sign-in.
  * Resource { id, toolboxId, ref: { kind, id?, url? }, type, title, summary, cover, topics: [], audiences: [],
  *            level, licence, language, status, featured, order, addedAt }
- *   ref.kind: page | article | dashboard | calculator | story | episode | show | place | plan | lyceum | link | library
+ *   ref.kind: page | article | dashboard | calculator | story | episode | show | place | plan | lyceum | link | library | pack
+ * Pack     { id, title, intro, cover, coverAlt, link, hashtags: [], posts: { [network]: text }, fromPost, createdAt, updatedAt }
+ *   A social pack (stage 3): ready-made posts for each network, so visitors can reshare the org's news in
+ *   one click. Packs live in this document (doc.packs) and a card points to one (ref.kind 'pack').
  *
  * A resource is public only when it is published, its toolbox is published, public and on a public
  * site, AND its source is public in its own plugin (server/public.js checks that last part against the
@@ -30,6 +33,7 @@ export const RESOURCE_TYPES = [
   { id: 'listen', label: 'Listen', button: 'Play', icon: 'mic', tone: '#8a5bb8' },
   { id: 'map', label: 'Map', button: 'Open the map', icon: 'pin', tone: '#3f8a52' },
   { id: 'link', label: 'Link', button: 'Open', icon: 'link', tone: '#2d6e8e' },
+  { id: 'social', label: 'Social pack', button: 'Copy a post', icon: 'share', tone: '#7b2fe8' },
 ];
 export const typeById = Object.fromEntries(RESOURCE_TYPES.map((t) => [t.id, t]));
 
@@ -47,6 +51,7 @@ export const SOURCE_KINDS = {
   lyceum: { label: 'Open course (Lyceum)', plugin: 'teach', type: 'course' },
   library: { label: 'Library document', plugin: 'library', type: 'download' },
   link: { label: 'Link', plugin: null, type: 'link' },
+  pack: { label: 'Social pack', plugin: 'pages', type: 'social' },
 };
 
 /**
@@ -211,7 +216,7 @@ export function manifestOf(doc, tb, { org = null, url = '', href = () => null } 
   };
 }
 
-export const blankResources = () => ({ id: 'resources', version: 1, toolboxes: {}, items: {} });
+export const blankResources = () => ({ id: 'resources', version: 1, toolboxes: {}, items: {}, packs: {} });
 
 const slugify = (s = '') => s.toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/[\s_-]+/g, '-') || 'toolbox';
 /** A slug no other toolbox uses. */
@@ -230,6 +235,7 @@ export function migrateResources(doc) {
   const d = { ...blankResources(), ...(doc ?? {}) };
   d.toolboxes = { ...(d.toolboxes ?? {}) };
   d.items = { ...(d.items ?? {}) };
+  d.packs = Object.fromEntries(Object.entries(d.packs ?? {}).map(([id, pk]) => [id, migratePack({ ...pk, id })]));
   let i = 0;
   for (const [id, t] of Object.entries(d.toolboxes)) {
     d.toolboxes[id] = {
@@ -396,6 +402,143 @@ export function itemFromSource(src, toolboxId, { order = 0, now = new Date().toI
 export function publicResources(doc, { publicSite, isPublic }) {
   const d = migrateResources(doc);
   const toolboxes = Object.fromEntries(Object.entries(d.toolboxes).filter(([, t]) => t.status === 'published' && t.visibility === 'public' && publicSite(t.siteId)));
-  const items = Object.fromEntries(Object.entries(d.items).filter(([, r]) => toolboxes[r.toolboxId] && r.status === 'published' && r.ref.kind !== 'library' && isPublic(r.ref)));
-  return { id: 'resources', version: d.version, toolboxes, items };
+  const ok = (ref) => (ref.kind === 'pack' ? !!d.packs[ref.id] : ref.kind !== 'library' && isPublic(ref));
+  const items = Object.fromEntries(Object.entries(d.items).filter(([, r]) => toolboxes[r.toolboxId] && r.status === 'published' && ok(r.ref)));
+  // Only the packs a public card points to.
+  const used = new Set(Object.values(items).filter((r) => r.ref.kind === 'pack').map((r) => r.ref.id));
+  const packs = Object.fromEntries(Object.entries(d.packs).filter(([id]) => used.has(id)));
+  return { id: 'resources', version: d.version, toolboxes, items, packs };
+}
+
+/* ---------- Sharing (stage 3) ---------- */
+
+const enc = encodeURIComponent;
+/**
+ * The networks a social pack writes for, with each one's length limit (as Social's, src/platform/social.js)
+ * and whether a link in the post becomes a link (on Instagram it doesn't, so the post goes without it).
+ */
+export const PACK_NETWORKS = [
+  { id: 'bluesky', label: 'Bluesky', limit: 300, links: true, colour: '#4da65c' },
+  { id: 'mastodon', label: 'Mastodon', limit: 500, links: true, colour: '#7b2fe8' },
+  { id: 'linkedin', label: 'LinkedIn', limit: 3000, links: true, colour: '#3e8fa6' },
+  { id: 'facebook', label: 'Facebook', limit: 63206, links: true, colour: '#2c4fa3' },
+  { id: 'instagram', label: 'Instagram', limit: 2200, links: false, colour: '#c77deb' },
+];
+export const packNetworkById = Object.fromEntries(PACK_NETWORKS.map((n) => [n.id, n]));
+
+const httpsOr = (v) => (typeof v === 'string' && /^https:\/\//.test(v.trim()) ? v.trim().slice(0, 600) : '');
+/** Fill in anything missing on a pack. */
+export function migratePack(pk = {}) {
+  const posts = Object.fromEntries(PACK_NETWORKS.map((n) => [n.id, str(pk.posts?.[n.id], n.limit + 200)]));
+  return {
+    id: String(pk.id ?? ''), title: str(pk.title, 160) || 'Social pack', intro: str(pk.intro, 600),
+    cover: img(pk.cover), coverAlt: str(pk.coverAlt, 200), link: httpsOr(pk.link),
+    hashtags: list(pk.hashtags).map((t) => t.replace(/^#+/, '').replace(/\s+/g, '')).filter(Boolean).slice(0, 8),
+    posts, fromPost: typeof pk.fromPost === 'string' ? pk.fromPost : null,
+    createdAt: pk.createdAt ?? null, updatedAt: pk.updatedAt ?? null,
+  };
+}
+
+/** Grapheme count, as Bluesky and Mastodon count (an emoji is one). */
+export function charCount(text) {
+  const s = String(text ?? '');
+  try { return [...new Intl.Segmenter('en', { granularity: 'grapheme' }).segment(s)].length; } catch { return [...s].length; }
+}
+
+/**
+ * A pack's post for one network, ready to paste: its words, the hashtags (when the words don't
+ * already have them) and the link (where links work and it isn't in the words).   packPost(pack, 'bluesky')
+ * → { text, count, limit, over }
+ */
+export function packPost(pack, network, { link = pack.link } = {}) {
+  const n = packNetworkById[network];
+  let text = String(pack.posts?.[network] ?? '').trim();
+  const tags = pack.hashtags.map((t) => `#${t}`).filter((t) => !text.toLowerCase().includes(t.toLowerCase())).join(' ');
+  if (tags) text += `${text ? '\n\n' : ''}${tags}`;
+  if (n?.links && link && !text.includes(link)) text += `${text ? '\n\n' : ''}${link}`;
+  const count = charCount(text);
+  return { text, count, limit: n?.limit ?? 0, over: n ? Math.max(0, count - n.limit) : 0 };
+}
+
+/** The networks a pack has words for, in order. */
+export const packNetworks = (pack) => PACK_NETWORKS.filter((n) => String(pack.posts?.[n.id] ?? '').trim());
+
+/**
+ * Where to share a page: links that open each network's own "new post" box, filled in. Nothing is sent
+ * from Dashi; the visitor's own account posts it. Mastodon needs the visitor's server (see mastodonShare).
+ *   shareLinks('https://…', 'A free guide to board budgets') → [{ id, label, href }]
+ */
+export function shareLinks(url, text = '') {
+  const both = [text, url].filter(Boolean).join(' ');
+  return [
+    { id: 'bluesky', label: 'Bluesky', href: `https://bsky.app/intent/compose?text=${enc(both)}` },
+    { id: 'linkedin', label: 'LinkedIn', href: `https://www.linkedin.com/sharing/share-offsite/?url=${enc(url)}` },
+    { id: 'facebook', label: 'Facebook', href: `https://www.facebook.com/sharer/sharer.php?u=${enc(url)}` },
+    { id: 'email', label: 'Email', href: `mailto:?subject=${enc(text || url)}&body=${enc(both)}` },
+  ];
+}
+
+/** A Mastodon server's address, cleaned: "mastodon.social", "@me@mstdn.ca" or "https://x.y/" → "x.y", or '' if it isn't one. */
+export function mastodonServer(v) {
+  let s = String(v ?? '').trim().toLowerCase();
+  if (/^https?:\/\//.test(s)) s = s.replace(/^https?:\/\//, '').split('/')[0];
+  else if (s.includes('@')) s = s.split('@').filter(Boolean).pop() ?? '';
+  s = s.split('/')[0];
+  return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(s) ? s : '';
+}
+export const mastodonShare = (server, text) => (mastodonServer(server) ? `https://${mastodonServer(server)}/share?text=${enc(text)}` : null);
+
+/** A post's "new post" box on a network, filled with the pack's words, or null where there isn't one (Instagram). */
+export function packIntent(network, text, url = '') {
+  if (network === 'bluesky') return `https://bsky.app/intent/compose?text=${enc(text)}`;
+  if (network === 'linkedin') return `https://www.linkedin.com/feed/?shareActive=true&text=${enc(text)}`;
+  if (network === 'facebook') return url ? `https://www.facebook.com/sharer/sharer.php?u=${enc(url)}` : null;
+  return null;
+}
+
+/** The snippet another site pastes to show a card or a toolbox: a small frame from the org's own address. */
+export function embedSnippet(src, title, { height = 420 } = {}) {
+  const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  return `<iframe src="${esc(src)}" title="${esc(title)}" width="100%" height="${height}" style="border:0;max-width:640px" loading="lazy"></iframe>`;
+}
+
+/**
+ * A new pack from a Social post: its words for each network the post goes to (Social's own per-network
+ * words where it has them), its picture and its hashtags. `textFor` is Social's.
+ *   packFromPost(post, settings, textFor)
+ */
+/** @param {any} post @param {any} [settings] @param {(post: any, network: string, settings: any) => string} [textFor] */
+export function packFromPost(post, settings = {}, textFor = (p) => p.text ?? '') {
+  const posts = {};
+  for (const n of PACK_NETWORKS) posts[n.id] = textFor({ ...post, perNetwork: post.perNetwork }, n.id, { ...settings, hashtags: [], signoff: '' }).slice(0, n.limit);
+  const media = post.media && post.media.kind === 'image' ? post.media : null;
+  return migratePack({
+    title: post.title || String(post.text ?? '').split('\n')[0].slice(0, 80) || 'Social pack',
+    intro: '', posts, hashtags: settings.hashtags ?? [], cover: media?.src ?? null, coverAlt: media?.alt ?? '', fromPost: post.id ?? null,
+  });
+}
+
+/**
+ * What a shared link shows when it's pasted anywhere (title, summary, picture), from the public
+ * documents, for a Resources address.   resourceMeta(pub, { toolbox, res }) → { title, description, image } | null
+ * `image` is the cover as stored: an https or site address as is, a data: picture as a flag for the
+ * server's cover address (it can't go in a preview as it is).
+ */
+export function resourceMeta(pub, params = {}) {
+  const d = pub?.resources;
+  if (!d) return null;
+  const org = pub.org?.name ?? '';
+  const boxBySlug = (slug) => Object.values(d.toolboxes ?? {}).find((t) => t.slug === slug);
+  if (params.res) {
+    const r = d.items?.[params.res];
+    if (!r || !d.toolboxes?.[r.toolboxId]) return null;
+    const pk = r.ref.kind === 'pack' ? d.packs?.[r.ref.id] : null;
+    return { title: r.title, description: r.summary || pk?.intro || `From ${org}`, image: r.cover || pk?.cover || null, kind: 'res', id: r.id };
+  }
+  if (params.toolbox) {
+    const tb = boxBySlug(params.toolbox);
+    if (!tb) return null;
+    return { title: tb.title, description: tb.look?.masthead?.words || tb.summary || `Free resources from ${org}`, image: tb.look?.masthead?.image || tb.cover || null, kind: 'toolbox', id: tb.id };
+  }
+  return { title: 'Resources', description: `Free tools, courses and reading from ${org}.`, image: null, kind: 'all', id: null };
 }

@@ -1,7 +1,8 @@
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { standIn, coverTone } from '../ui/standIn.js';
-import { typeById, levelLabel, itemsOf, termsOf, filterItems, hrefOf, toolboxesOn, sectionsOf, manifestOf, accentOf, ONE_PAGER, ACCENTS, RESOURCE_TYPES } from '../platform/resources.js';
+import { typeById, levelLabel, itemsOf, termsOf, filterItems, hrefOf, toolboxesOn, sectionsOf, manifestOf, accentOf, ONE_PAGER, ACCENTS, RESOURCE_TYPES, packNetworks, packPost, packIntent } from '../platform/resources.js';
+import { ShareBar, qrSvg, copyText, shareToMastodon } from './share.js';
 
 /**
  * Resources on a public site (Web, before beta): ?site=x&view=resources
@@ -11,6 +12,11 @@ import { typeById, levelLabel, itemsOf, termsOf, filterItems, hrefOf, toolboxesO
  *     &q=&type=&topic=&aud=&level=  the search and filters, in the address, so a filtered view can be shared
  *     &sheet=1                      the one-pager as a sheet to print or save as PDF
  *   &res=<id>                       one resource: its card large, the button that opens it, what it's about
+ *                                   (a social pack: one post per network, fitted to its length, to copy or post)
+ *   &embed=1                        with &toolbox or &res: a small version for another site's frame (ResourcesEmbed)
+ *
+ * Every toolbox and card has a share bar (src/site/share.js) and, when the server sends the page,
+ * a link preview (server/sharePage.js).
  *
  * Each toolbox wears its own look (stage 2: template, accent, type, masthead, cards, culture and
  * place, print), set in Web's toolbox designer and starting from the site's look.
@@ -157,6 +163,8 @@ function OnePager(tb, ctx, here) {
 
 const abs = (href) => { try { return href ? new URL(href, location.href).href : null; } catch { return href; } };
 const boxUrl = (tb, ctx) => abs(ctx.link({ view: RESOURCES_VIEW, toolbox: tb.slug }));
+const resUrl = (r, tb, ctx) => abs(ctx.link({ view: RESOURCES_VIEW, toolbox: tb.slug, res: r.id }));
+const embedUrl = (url) => { const u = new URL(url); u.searchParams.set('embed', '1'); return u.href; };
 const manifestFor = (tb, ctx) => manifestOf(ctx.doc, tb, { org: ctx.docs.org, url: boxUrl(tb, ctx), href: (r) => abs(hrefOf(r, ctx.docs, ctx.link)) });
 
 /** Save the manifest as a JSON file. */
@@ -244,6 +252,7 @@ function ToolboxPage(tb, ctx, { only }) {
     Masthead(tb, ctx, { only }),
     Culture(tb),
     OnePager(tb, ctx, here),
+    !ctx.preview && ShareBar({ url: boxUrl(tb, ctx), title: tb.title, text: tb.summary || tb.title, embed: tb.visibility === 'public' ? embedUrl(boxUrl(tb, ctx)) : null, height: 560 }),
     h('div', { class: 'rs-tools' },
       h('label', { class: 'rs-search' }, icon('search', 16), search),
       chips.length > 0 && h('div', { class: 'rs-filters' }, chips),
@@ -262,25 +271,6 @@ function Inside(tb, ctx, all) {
       h('thead', {}, h('tr', {}, h('th', {}, 'Resource'), h('th', {}, 'Type'), h('th', {}, 'Licence'), h('th', {}, 'From'))),
       h('tbody', {}, m.items.map((x) => h('tr', {}, h('td', {}, x.title), h('td', {}, x.typeLabel), h('td', {}, x.licence), h('td', {}, x.source))))),
     h('button', { type: 'button', class: 'btn btn-sm btn-ghost', onclick: () => downloadManifest(tb, ctx) }, icon('download', 14), `Download the manifest (JSON, version ${m.toolbox.version})`));
-}
-
-/** A QR code for `text` as an SVG: black squares on white, with a quiet border (made here, nothing sent anywhere). */
-async function qrSvg(text, label) {
-  const { default: qrcode } = await import('../../vendor/qrcode/qrcode.js');
-  const qr = qrcode(0, 'M');
-  qr.addData(text);
-  qr.make();
-  const n = qr.getModuleCount();
-  let d = '';
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (qr.isDark(y, x)) d += `M${x + 4} ${y + 4}h1v1h-1z`;
-  const NS = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(NS, 'svg');
-  svg.setAttribute('viewBox', `0 0 ${n + 8} ${n + 8}`);
-  svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', label);
-  const bg = document.createElementNS(NS, 'rect'); bg.setAttribute('width', '100%'); bg.setAttribute('height', '100%'); bg.setAttribute('fill', '#fff');
-  const path = document.createElementNS(NS, 'path'); path.setAttribute('d', d); path.setAttribute('fill', '#000'); path.setAttribute('shape-rendering', 'crispEdges');
-  svg.append(bg, path);
-  return svg;
 }
 
 /**
@@ -327,10 +317,8 @@ function ResourcePage(r, tb, ctx) {
   const others = itemsOf(ctx.doc, tb.id, { published: true }).filter((x) => x.id !== r.id);
   const related = others.map((x) => [x, x.topics.filter((k) => r.topics.includes(k)).length + (x.type === r.type ? 0.5 : 0)])
     .filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([x]) => x);
-  const status = h('span', { class: 'rs-copied muted', role: 'status' });
-  const copy = async () => {
-    try { await navigator.clipboard.writeText(location.href); status.textContent = 'Link copied'; } catch { status.textContent = 'Copy the address from the bar above'; }
-  };
+  const url = resUrl(r, tb, ctx);
+  const pack = r.ref.kind === 'pack' ? ctx.doc.packs?.[r.ref.id] : null;
   const section = tb.arrange === 'sections' && tb.sections.find((x) => x.id === r.sectionId);
   return h('div', lookAttrs(tb, 'rs-one'),
     h('p', { class: 'rs-crumbs' }, h('a', { href: ctx.link({ view: RESOURCES_VIEW, toolbox: tb.slug }) }, `← ${tb.title}`), section ? h('span', { class: 'muted' }, ` · ${section.title}`) : null),
@@ -340,19 +328,80 @@ function ResourcePage(r, tb, ctx) {
         TypeChip(r.type),
         h('h1', {}, r.title),
         r.summary && h('p', { class: 'lede' }, r.summary),
-        h('div', { class: 'rs-actions' },
+        !pack && h('div', { class: 'rs-actions' },
           href ? h('a', { class: 'btn btn-primary', href, target: external ? '_blank' : null, rel: external ? 'noopener' : null }, icon(t.icon, 16), t.button, external ? h('span', { class: 'sr-only' }, ' (opens in a new tab)') : null)
-            : h('span', { class: 'muted' }, 'This one isn’t open just now.'),
-          h('button', { type: 'button', class: 'btn btn-ghost', onclick: copy }, icon('copy', 15), 'Copy link'), status),
+            : h('span', { class: 'muted' }, 'This one isn’t open just now.')),
+        pack && h('div', { class: 'rs-actions' }, h('button', { type: 'button', class: 'btn btn-primary', onclick: () => document.getElementById('rs-posts')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, icon(t.icon, 16), t.button)),
+        !ctx.preview && ShareBar({ url, title: r.title, text: r.summary || r.title, embed: tb.visibility === 'public' ? embedUrl(url) : null }),
         h('dl', { class: 'rs-facts' },
           r.licence && [h('dt', {}, 'Licence'), h('dd', {}, r.licence)],
           r.level && [h('dt', {}, 'Level'), h('dd', {}, levelLabel(r.level))],
           r.audiences.length > 0 && [h('dt', {}, 'For'), h('dd', {}, r.audiences.join(', '))],
           r.topics.length > 0 && [h('dt', {}, 'Topics'), h('dd', {}, r.topics.map((x) => h('a', { class: 'rs-pill', href: ctx.link({ view: RESOURCES_VIEW, toolbox: tb.slug, topic: x }) }, x)))],
           [h('dt', {}, 'From'), h('dd', {}, ctx.docs.org.name)]))),
+    pack && PackPosts(pack, r, ctx),
     related.length > 0 && h('section', { class: 'rs-section' },
       h('div', { class: 'section-head' }, h('h2', {}, 'Related')),
       h('div', { class: 'rs-grid' }, related.map((x) => ResourceCard(x, ctx, tb)))));
+}
+
+/**
+ * A social pack's posts, blog-style: the picture to post with, then one card per network, its
+ * words fitted to that network's length, a count, Copy, and a button that opens a new post there
+ * (Mastodon asks for the visitor's server; Instagram has no such page, so it's copy and paste).
+ */
+function PackPosts(pack, r, ctx) {
+  const nets = packNetworks(pack);
+  const picture = pack.cover && h('figure', { class: 'rs-pack-pic' },
+    h('img', { src: pack.cover, alt: pack.coverAlt }),
+    h('figcaption', {}, pack.coverAlt && h('span', { class: 'muted' }, pack.coverAlt),
+      h('a', { class: 'btn btn-sm btn-ghost', href: pack.cover, download: `${r.id}-picture` }, icon('download', 14), 'Save the picture')));
+  return h('section', { class: 'rs-pack', id: 'rs-posts', 'aria-label': 'Posts to share' },
+    h('div', { class: 'section-head' }, h('h2', {}, 'Posts to share'), h('p', { class: 'muted' }, 'Each one is ready for its network. Copy it, or open a new post with it filled in. You post it from your own account.')),
+    pack.intro && pack.intro !== r.summary && h('p', { class: 'rs-pack-intro' }, pack.intro),
+    picture,
+    nets.length ? h('div', { class: 'rs-pack-posts' }, nets.map((n) => PackCard(pack, n, ctx))) : h('p', { class: 'empty' }, 'No posts in this pack yet.'));
+}
+
+function PackCard(pack, n, ctx) {
+  const post = packPost(pack, n.id);
+  const status = h('span', { class: 'muted share-status', role: 'status' });
+  const intent = packIntent(n.id, post.text, pack.link);
+  const go = n.id === 'mastodon'
+    ? h('button', { type: 'button', class: 'btn btn-sm btn-ghost', onclick: () => shareToMastodon(post.text) }, icon('share', 14), 'Post on Mastodon')
+    : intent && h('a', { class: 'btn btn-sm btn-ghost', href: intent, target: '_blank', rel: 'noopener' }, icon('share', 14), `Post on ${n.label}`, h('span', { class: 'sr-only' }, ' (opens in a new tab)'));
+  return h('article', { class: 'rs-pack-card', style: `--bar:${n.colour}` },
+    h('header', {}, h('strong', {}, n.label), h('span', { class: `rs-pack-count${post.over ? ' over' : ''}` }, `${post.count} / ${post.limit}`)),
+    h('p', { class: 'rs-pack-text' }, post.text),
+    n.id === 'instagram' && h('small', { class: 'muted' }, 'Instagram needs the picture: save it, then paste these words with it.'),
+    n.id === 'facebook' && h('small', { class: 'muted' }, 'Facebook fills in the link; paste the words above it.'),
+    h('footer', {},
+      h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: () => copyText(post.text, status, 'Post copied') }, icon('copy', 14), 'Copy'),
+      !ctx.preview && go, status));
+}
+
+/**
+ * The small version another site frames (&embed=1): one card, or a toolbox's first cards, each
+ * opening the full page here in a new tab. No header, footer or banner.
+ */
+export function ResourcesEmbed(ctx) {
+  const { doc, site, params: p } = ctx;
+  const boxes = resourcesOn(doc, site.id).filter((b) => b.visibility === 'public');
+  const out = (body) => h('div', { class: 'rs-embed' }, body,
+    h('a', { class: 'rs-embed-from', href: ctx.link({ view: RESOURCES_VIEW }), target: '_blank', rel: 'noopener' }, `From ${ctx.docs.org.name}`, icon('chevronRight', 12)));
+  if (p.res) {
+    const r = doc.items[p.res];
+    const tb = r && boxes.find((b) => b.id === r.toolboxId);
+    if (!r || !tb || r.status !== 'published') return out(h('p', { class: 'empty' }, 'This resource isn’t shared any more.'));
+    return out(h('div', lookAttrs(tb, 'rs-embed-one'), ResourceCard(r, ctx, tb)));
+  }
+  const tb = boxes.find((b) => b.slug === p.toolbox) ?? (boxes.length === 1 ? boxes[0] : null);
+  if (!tb) return out(h('p', { class: 'empty' }, 'This toolbox isn’t shared any more.'));
+  const all = itemsOf(doc, tb.id, { published: true });
+  return out(h('div', lookAttrs(tb, 'rs-embed-box'),
+    h('a', { class: 'rs-embed-title', href: ctx.link({ view: RESOURCES_VIEW, toolbox: tb.slug }), target: '_blank', rel: 'noopener' }, h('strong', {}, tb.title), tb.summary && h('span', { class: 'muted' }, tb.summary)),
+    h('div', { class: 'rs-grid' }, all.slice(0, 3).map((r) => ResourceCard(r, ctx, tb))),
+    all.length > 3 && h('a', { class: 'btn btn-sm', href: ctx.link({ view: RESOURCES_VIEW, toolbox: tb.slug }), target: '_blank', rel: 'noopener' }, `See all ${all.length} in the toolbox`)));
 }
 
 export { RESOURCE_TYPES };

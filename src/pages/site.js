@@ -37,7 +37,7 @@ import { publicPlace, placeMemberships, kmBetween, kindLabel } from '../place/mo
 import { PublicMap } from '../site/publicMap.js';
 import { WHEEL } from '../ui/wheel.js';
 import { migrateResources } from '../platform/resources.js';
-import { ResourcesPage, resourcesOn, RESOURCES_VIEW } from '../site/resources.js';
+import { ResourcesPage, ResourcesEmbed, resourcesOn, RESOURCES_VIEW } from '../site/resources.js';
 
 /**
  * A sample public site: site.html?site=<id>, with its own pages:
@@ -178,6 +178,14 @@ function render() {
   let body;
   let editable = null;
   const portal = site?.visibility === 'private';
+  // An embed (&embed=1, Web Resources): the card or toolbox alone, for another site's frame. Its links open here, in a new tab.
+  if (p.embed === '1' && p.view === RESOURCES_VIEW && site && !portal) {
+    document.title = `${org.name} · Resources`;
+    document.body.classList.add('site-embed');
+    root.replaceChildren(h('main', { class: 'site-embed-main' }, ResourcesEmbed({ doc: docs.resources, docs, site, link, params: p, preview: false })));
+    for (const a of /** @type {NodeListOf<HTMLAnchorElement>} */ (root.querySelectorAll('a[href]'))) if (!a.target) { a.target = '_blank'; a.rel = 'noopener'; }
+    return;
+  }
   if (!site) body = h('p', { class: 'empty' }, 'There is no site here.');
   else if (portal && !staffView) { title = site.name; body = SignIn(site); }
   else if (p.view === RESOURCES_VIEW) { current = 'resources'; ({ title, body } = ResourcesPage({ doc: docs.resources, docs, site, link, params: p, preview: p.frame === '1' })); }

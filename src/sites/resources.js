@@ -9,7 +9,8 @@ import { readImage } from '../ui/images.js';
 import { setCrumbs } from '../ui/crumbs.js';
 import { reach } from '../plugins.js';
 import { standIn } from '../ui/standIn.js';
-import { migrateResources, blankResources, toolboxSlug, itemsOf, sourcesOf, itemFromSource, sectionsOf, newVersion, RESOURCE_TYPES, typeById, SOURCE_KINDS, TAXONOMY, LICENCES, ONE_PAGER, SECTION_VIEWS, ACCENTS, levelLabel } from '../platform/resources.js';
+import { migrateResources, blankResources, toolboxSlug, itemsOf, sourcesOf, itemFromSource, sectionsOf, newVersion, RESOURCE_TYPES, typeById, SOURCE_KINDS, TAXONOMY, LICENCES, ONE_PAGER, SECTION_VIEWS, ACCENTS, levelLabel, PACK_NETWORKS, migratePack, packPost, packFromPost } from '../platform/resources.js';
+import { textFor as socialText } from '../platform/social.js';
 import { ToolboxDesigner } from './resourcesLook.js';
 import { WHEEL } from '../ui/wheel.js';
 import { TypeChip } from '../site/resources.js';
@@ -24,6 +25,8 @@ import { TypeChip } from '../site/resources.js';
  *
  * A card points to something in its own plugin (see platform/resources.js). The picker lists only
  * plugins this person can use, and says why something can't be public yet.
+ * A social pack (stage 3) lives here instead: ready-made posts for each network, made blank or from a
+ * Social post (when this person can read Social), edited in its own drawer.
  */
 export function resourcesAdmin({ org, docs, pagesDoc, placeDoc, today, siteUrl, rerender }) {
   const store = new Store(migrateResources(loadDoc('resources') ?? blankResources()), applyCollectionOp);
@@ -213,7 +216,8 @@ export function resourcesAdmin({ org, docs, pagesDoc, placeDoc, today, siteUrl, 
           onchange: (e) => { touch(cur, { terms: { ...cur.terms, audiences: splitTerms(e.target.value) } }); } })),
         h('button', { type: 'button', class: 'btn btn-sm btn-ghost btn-error justify-self-start', onclick: async () => {
           if (!(await uiConfirm(`Delete “${cur.title}” and its ${itemsOf(doc(), cur.id).length} cards? What they point to stays where it is.`))) return;
-          store.apply(col.batch([...itemsOf(doc(), cur.id).map((r) => col.remove('items', r.id)), col.remove('toolboxes', cur.id)]));
+          const packs = itemsOf(doc(), cur.id).filter((r) => r.ref.kind === 'pack' && doc().packs[r.ref.id]).map((r) => r.ref.id);
+          store.apply(col.batch([...itemsOf(doc(), cur.id).map((r) => col.remove('items', r.id)), ...[...new Set(packs)].map((id) => col.remove('packs', id)), col.remove('toolboxes', cur.id)]));
           d.close(); location.hash = 'res';
         } }, icon('trash', 14), 'Delete this toolbox')));
     };
@@ -256,6 +260,7 @@ export function resourcesAdmin({ org, docs, pagesDoc, placeDoc, today, siteUrl, 
       h('label', { class: 'rs-search' }, icon('search', 16), h('input', { type: 'search', class: 'input rs-search-input', name: 'pick-q', 'aria-label': 'Search what you can add', placeholder: 'Search what you can add', oninput: (e) => { q = e.target.value; draw(); } })),
       h('p', { class: 'muted small' }, board ? 'A board-only toolbox can hold anything here, library papers too.' : 'Only things that are public in their own plugin can show on a public site. The rest say what they need first.'),
       list,
+      !board && PackStarter(tb),
       h('p', { class: 'wr-group' }, 'A link of your own'),
       h('div', { class: 'grid gap-2' }, linkTitle, linkUrl,
         h('button', { type: 'button', class: 'btn btn-sm justify-self-start', onclick: () => {
@@ -265,6 +270,86 @@ export function resourcesAdmin({ org, docs, pagesDoc, placeDoc, today, siteUrl, 
           linkTitle.value = ''; linkUrl.value = '';
           draw();
         } }, icon('link', 13), 'Add the link'))));
+    draw();
+  }
+
+  /** The picker's "Social pack" part: start one blank, or from a post in Social. */
+  function PackStarter(tb) {
+    const social = reach('social') ? loadDoc('social') : null;
+    const posts = Object.values(social?.posts ?? {}).filter((p) => p.text).sort((a, b) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? ''))).slice(0, 40);
+    const pick = h('select', { class: 'select select-sm', name: 'pack-from', 'aria-label': 'A Social post to start from' },
+      options([{ id: '', label: 'Start from a Social post…' }, ...posts.map((p) => ({ id: p.id, label: (p.title || p.text).slice(0, 70) }))], ''));
+    return h('div', { class: 'grid gap-2' },
+      h('p', { class: 'wr-group' }, 'A social pack'),
+      h('p', { class: 'muted small' }, 'Ready-made posts for Bluesky, Mastodon, LinkedIn, Facebook and Instagram, each fitted to its length, so visitors can share your news in one click.'),
+      h('div', { class: 'flex gap-2 flex-wrap' },
+        posts.length > 0 && pick,
+        posts.length > 0 && h('button', { type: 'button', class: 'btn btn-sm', onclick: () => {
+          const post = social.posts[pick.value];
+          if (!post) { uiAlert('Pick a post first.'); return; }
+          newPack(tb, packFromPost(post, social.settings ?? {}, socialText));
+        } }, icon('share', 13), 'Make the pack'),
+        h('button', { type: 'button', class: 'btn btn-sm', onclick: () => newPack(tb, migratePack({ title: 'New social pack' })) }, icon('plus', 13), posts.length ? 'Start a blank one' : 'Make a social pack')));
+  }
+
+  function newPack(tb, pack) {
+    const at = new Date().toISOString();
+    const op = store.apply(col.add('packs', { ...pack, id: undefined, createdAt: at, updatedAt: at }));
+    const src = { kind: 'pack', ref: { kind: 'pack', id: op.id }, title: pack.title, summary: pack.intro, cover: pack.cover, public: true };
+    const item = store.apply(col.add('items', { ...itemFromSource(src, tb.id, { order: itemsOf(doc(), tb.id).length }), status: 'draft' }));
+    touch(tb, {});
+    rerender();
+    packDrawer(item.id, tb);
+  }
+
+  /** A pack's posts, one box per network with its count, and the picture, its words and the link. */
+  function packDrawer(itemId, tb) {
+    const item = () => doc().items[itemId];
+    const pk = () => doc().packs[item()?.ref.id];
+    const put = (patch) => { store.apply(col.update('packs', pk().id, { ...patch, updatedAt: new Date().toISOString() })); touch(tb, {}); rerender(); };
+    const draw = () => {
+      const p = pk();
+      if (!p) return;
+      const field = (legend, el, hint) => h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, legend), el, hint && h('span', { class: 'label muted small' }, hint));
+      const counter = (n) => {
+        const out = h('span', { class: 'rs-pack-count' });
+        const show = (text) => { const x = packPost({ ...pk(), posts: { ...pk().posts, [n.id]: text } }, n.id); out.textContent = `${x.count} / ${x.limit}${x.over ? `, ${x.over} too long` : ''}`; out.classList.toggle('over', x.over > 0); };
+        show(p.posts[n.id]);
+        return [out, show];
+      };
+      d.setBody(h('div', { class: 'grid gap-3' },
+        h('p', { class: 'muted small' }, 'Visitors copy these, or open a new post with the words filled in, and post from their own accounts. Counts include the hashtags and the link. Leave a network empty to leave it out.'),
+        field('Pack name (the card’s title)', h('input', { class: 'input input-sm w-full', name: 'pk-title', value: p.title, onchange: (e) => { const title = e.target.value.trim() || 'Social pack'; put({ title }); store.apply(col.update('items', itemId, { title })); rerender(); } })),
+        field('A line about it', h('textarea', { class: 'textarea textarea-sm w-full', name: 'pk-intro', rows: 2, maxlength: 600, onchange: (e) => put({ intro: e.target.value.trim() }) }, p.intro)),
+        field('The link the posts share', h('input', { class: 'input input-sm w-full', name: 'pk-link', type: 'url', placeholder: 'https://…', value: p.link, onchange: (e) => {
+          const v = e.target.value.trim();
+          if (v && !/^https:\/\//.test(v)) { uiAlert('The link needs a full address that starts with https://'); e.target.value = p.link; return; }
+          put({ link: v }); draw();
+        } }), 'It goes at the end of each post, except on Instagram, where links in posts don’t work.'),
+        field('Hashtags', h('input', { class: 'input input-sm w-full', name: 'pk-tags', placeholder: 'e.g. KestrelBay, CoastalCare', value: p.hashtags.join(', '), onchange: (e) => { put(migratePack({ ...pk(), hashtags: e.target.value.split(/[,\s]+/) })); draw(); } })),
+        h('div', { class: 'cover-row' },
+          h('label', { class: 'btn btn-sm' }, icon('media', 14), p.cover ? 'Change the picture' : 'Add a picture to post with',
+            h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', class: 'sr-only', onchange: async (e) => {
+              try {
+                const cover = await readImage(e.target.files[0], 1200);
+                const alt = await uiPrompt('Describe the picture for people who can’t see it', pk().coverAlt, { title: 'Words for the picture', ok: 'Save', placeholder: 'e.g. Volunteers planting dune grass at sunrise' });
+                if (alt == null) return;
+                put({ cover, coverAlt: alt.trim() }); store.apply(col.update('items', itemId, { cover })); rerender(); draw();
+              } catch (err) { uiAlert(err.message); }
+            } })),
+          p.cover && h('button', { type: 'button', class: 'btn btn-sm btn-ghost', onclick: () => { put({ cover: null, coverAlt: '' }); draw(); } }, 'Remove the picture')),
+        p.cover && field('Words for the picture', h('input', { class: 'input input-sm w-full', name: 'pk-alt', required: true, value: p.coverAlt, onchange: (e) => put({ coverAlt: e.target.value.trim() }) }),
+          p.coverAlt ? null : 'Needed: say what the picture shows, so everyone gets it.'),
+        PACK_NETWORKS.map((n) => {
+          const [count, show] = counter(n);
+          return h('div', { class: 'rs-pack-card wr-pack-net', style: `--bar:${n.colour}` },
+            h('header', {}, h('strong', {}, n.label), count),
+            h('textarea', { class: 'textarea textarea-sm w-full', name: `pk-${n.id}`, rows: n.limit > 500 ? 5 : 3, 'aria-label': `The ${n.label} post`,
+              oninput: (e) => show(e.target.value), onchange: (e) => put({ posts: { ...pk().posts, [n.id]: e.target.value } }) }, p.posts[n.id]));
+        })));
+    };
+    const d = open({ title: 'Social pack', sub: item()?.title ?? '', wide: true, lead: h('span', { class: 'tc-lead', style: `background:${typeById.social.tone}` }, icon('share', 18)), body: h('div'),
+      actions: [h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: () => d.close() }, 'Done')] });
     draw();
   }
 
@@ -293,7 +378,9 @@ export function resourcesAdmin({ org, docs, pagesDoc, placeDoc, today, siteUrl, 
         rerender(); draw();
       };
       d.setBody(h('div', { class: 'grid gap-3' },
-        h('p', { class: 'muted small' }, `Points to: ${SOURCE_KINDS[cur.ref.kind]?.label ?? 'a link'}${cur.ref.url ? ` (${cur.ref.url})` : ''}. Change the thing itself in its own plugin; here you choose how its card reads.`),
+        cur.ref.kind === 'pack'
+          ? h('div', { class: 'flex gap-2 items-center flex-wrap' }, h('p', { class: 'muted small' }, 'A social pack: its posts live here, in Resources.'), h('button', { type: 'button', class: 'btn btn-sm', onclick: () => packDrawer(cur.id, tb) }, icon('pencil', 13), 'Edit the posts'))
+          : h('p', { class: 'muted small' }, `Points to: ${SOURCE_KINDS[cur.ref.kind]?.label ?? 'a link'}${cur.ref.url ? ` (${cur.ref.url})` : ''}. Change the thing itself in its own plugin; here you choose how its card reads.`),
         field('Title', h('input', { class: 'input input-sm w-full', name: 'res-title', value: cur.title, onchange: (e) => set({ title: e.target.value.trim() || 'Untitled' }) })),
         field('Summary (two or three lines on the card)', h('textarea', { class: 'textarea textarea-sm w-full', name: 'res-summary', rows: 3, maxlength: 280, onchange: (e) => set({ summary: e.target.value.trim() }) }, cur.summary)),
         h('div', { class: 'grid grid-cols-2 gap-3' },
@@ -313,7 +400,11 @@ export function resourcesAdmin({ org, docs, pagesDoc, placeDoc, today, siteUrl, 
         h('div', { class: 'flex gap-2 flex-wrap' },
           h('button', { type: 'button', class: 'btn btn-sm btn-ghost', disabled: at <= 0, onclick: () => move(-1) }, icon('chevronLeft', 13), 'Earlier'),
           h('button', { type: 'button', class: 'btn btn-sm btn-ghost', disabled: at >= siblings.length - 1, onclick: () => move(1) }, 'Later', icon('chevronRight', 13)),
-          h('button', { type: 'button', class: 'btn btn-sm btn-ghost btn-error', onclick: async () => { if (await uiConfirm(`Take “${cur.title}” out of this toolbox? The thing itself stays where it is.`)) { store.apply(col.remove('items', cur.id)); d.close(); rerender(); } } }, icon('trash', 13), 'Take it out')),
+          h('button', { type: 'button', class: 'btn btn-sm btn-ghost btn-error', onclick: async () => {
+            const pack = cur.ref.kind === 'pack' && !Object.values(doc().items).some((x) => x.id !== cur.id && x.ref.kind === 'pack' && x.ref.id === cur.ref.id) ? cur.ref.id : null;
+            if (!(await uiConfirm(pack ? `Delete the social pack “${cur.title}”? Its posts go too.` : `Take “${cur.title}” out of this toolbox? The thing itself stays where it is.`))) return;
+            store.apply(col.batch([col.remove('items', cur.id), ...(pack && doc().packs[pack] ? [col.remove('packs', pack)] : [])])); d.close(); rerender();
+          } }, icon('trash', 13), 'Take it out')),
         h('p', { class: 'muted small' }, levelLabel(cur.level) ? `Shows as: ${typeById[cur.type].label} · ${levelLabel(cur.level)}` : `Shows as: ${typeById[cur.type].label}`)));
     };
     const d = open({ title: r.title, sub: 'A card in this toolbox', lead: h('span', { class: 'tc-lead', style: `background:${typeById[r.type].tone}` }, icon(typeById[r.type].icon, 18)), body: h('div'),
