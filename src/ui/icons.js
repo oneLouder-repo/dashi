@@ -36,6 +36,7 @@ export const ICONS = {
   menu: 'M4 7 L20 7 M4 12 L20 12 M4 17 L20 17',
   chevronUp: 'M6 15 L12 9 L18 15',
   chevronRight: 'M9 6 L15 12 L9 18',
+  chevronLeft: 'M15 6 L9 12 L15 18',
   close: 'M6 6 L18 18 M18 6 L6 18',
   fit: 'M4 9 V4 H9 M15 4 H20 V9 M20 15 V20 H15 M9 20 H4 V15',
   home: 'M4 11 L12 4 L20 11 M6 9.5 V20 H18 V9.5',

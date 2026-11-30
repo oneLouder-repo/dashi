@@ -4,6 +4,12 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 
 
+## Unreleased: alpha 0.8 stage 1, the Teach block manager
+
+- New **This course** tab in Teach's tool tray: every block in the course, week by week, with a search box. Tick blocks (or a whole week) and move them a week earlier or later, hide them from learners or show them again, or delete them together. Click a title to open the block. Ticks are shared with Shift-click on the timeline, so "Link into a pack" works on them too.
+- The action bar and rows keep fixed heights, so nothing shifts as you tick.
+- The 3-column tool tray and the steady Assets map from the follow-up list already shipped on 2026-11-27.
+
 ## Unreleased: Saltbox Hardware test org; co-designed kit as a placeholder
 
 - New made-up test org **Saltbox Hardware and Supply** (`saltbox-hardware`), a family hardware store in Kestrel Bay with seven staff and its own three rules, fitted to the small business (FIBO) profile.
