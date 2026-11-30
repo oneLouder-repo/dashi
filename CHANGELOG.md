@@ -4,6 +4,12 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 
 
+## Unreleased: the Graph slice block (final AI stage 4)
+
+- New **Graph slice** block in Pipes (Meaning). Instead of your whole graph, it sends Claude only the part the prompt is about: the things the prompt names (or the concepts an ontology found), and what sits closest to them through many ties, by a personalised PageRank. Up to 30 things by default, with the ties between them as `A | relation | B` lines. Fewer tokens, and less said that wasn't asked.
+- **Hidden things are never sent.** Knowledge held on its holders' terms (Mobilize) and anything marked restricted are taken out of the graph before the walk, so they can't be sent and can't be reached through. This is the same line graph health's leak check draws. The block says how many were kept out.
+- New pure module `src/ai/graphSlice.js` (graphSlice, hiddenOf, personalRank), with tests.
+
 ## Unreleased: the Rule check block, and rules that work against each other (final AI stage 3)
 
 - New **Rule check** block in Pipes (Filters). It runs your AI policy's rules as small logic rules: a Red rule stops the pipe before Claude, an Amber one notes that Dashi's proxy will hold it for a person, and a Green one adds its care. Words match whole and by their plain stem ("donor" meets "donors"), and by meaning too: a rule fires when an ontology found a concept with that name. After Claude it flags what the answer runs into.

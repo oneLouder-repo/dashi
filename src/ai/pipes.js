@@ -1,4 +1,5 @@
 import { checkText, LEVELS as RULE_LEVELS } from './rulecheck.js';
+import { graphSlice } from './graphSlice.js';
 import { tagAll, sectorGuard, scopeCheck, SECTOR_PROFILES } from './ontology.js';
 
 /**
@@ -42,6 +43,7 @@ export const BLOCKS = {
   expand: { label: 'Concept ladder', group: 'Meaning', ins: Infinity, outs: Infinity, params: { up: 2, alt: true }, blurb: 'Semantic query expansion: for each concept in play, its broader terms and other names from the ontology, so Claude sees where a word sits and what else it is called.' },
   triples: { label: 'Triples', group: 'Meaning', ins: Infinity, outs: Infinity, params: { max: 24 }, blurb: 'Knowledge-graph prompting: the concepts and how they relate, written as subject | relation | object lines that Claude can read like a small graph.' },
   facts: { label: 'Your facts', group: 'Meaning', ins: Infinity, outs: Infinity, params: { narrator: true, verifier: true }, blurb: 'The rack’s Translator finds what in your organisation’s facts speaks to the text. Those findings travel on with the prompt.' },
+  slice: { label: 'Graph slice', group: 'Meaning', ins: Infinity, outs: Infinity, params: { max: 30 }, blurb: 'Only the part of your organisation’s graph the prompt is about: the things it names, and what sits closest to them through many ties (a personalised PageRank). Fewer tokens, less said that wasn’t asked. Held knowledge and restricted things are taken out first, so they can’t be sent or reached through.' },
   guard: { label: 'Sector guard', group: 'Filters', ins: Infinity, outs: Infinity, params: { profile: 'law' }, blurb: 'A sector profile’s guard: masks numbers that identify people, and stops privileged or record-like material before it leaves.' },
   rules: { label: 'Rule check', group: 'Filters', ins: Infinity, outs: Infinity, params: {}, blurb: 'Your AI policy’s rules, run as small logic rules: a Red rule stops the pipe, an Amber one says a person will review it, a Green one adds its care. Words match by meaning too, through the concepts an ontology found. After Claude, it flags what the answer brings in.' },
   words: { label: 'Word filter', group: 'Filters', ins: Infinity, outs: Infinity, params: { words: '', mode: 'mask' }, blurb: 'Your own words or names: each one is masked, or the pipe stops when one turns up.' },
@@ -173,6 +175,7 @@ const DOES = {
   expand: 'Each concept gains its broader terms and other names, so Claude sees where a word sits.',
   triples: 'The concepts are written out as subject | relation | object lines, like a small graph.',
   facts: 'What in your own facts speaks to it is found and travels on, with what each line rests on.',
+  slice: 'The part of your graph it is about is found, with held and restricted things left out, and travels on as facts and ties.',
   guard: 'The sector guard masks numbers that identify people, and stops record-like material.',
   words: 'Your own words or names are masked, or the pipe stops when one turns up.',
   rules: 'Your AI policy’s rules run on it: Red stops it, Amber means a person will review it, Green adds its care.',
@@ -595,6 +598,16 @@ export async function runPipes(patch, env = {}) {
           const uniq = [...new Set(rows)].slice(0, max);
           p.frames.push(`A small knowledge graph of the prompt (subject | relation | object):\n${uniq.join('\n')}\nKeep to these relations; say so if the answer needs one that isn't here.`);
           say(plural(uniq.length, 'triple'));
+          break;
+        }
+        case 'slice': {
+          const g = await env.graph?.();
+          if (!g?.facts) { say('No graph here (Rhizome is off)', 'note'); break; }
+          const r = graphSlice(g.facts, p.text, { max: prm.max ?? 30, held: g.held ?? [], concepts: p.concepts });
+          if (r.hidden) note('note', `${plural(r.hidden, 'thing')} kept out: held knowledge or restricted, never sent.`);
+          if (!r.seeds.length) { say('The prompt names nothing in your graph', 'note'); break; }
+          p.context.push(...r.lines);
+          say(`${r.nodes.length} of ${r.total} things, ${plural(r.ties.length, 'tie')}`);
           break;
         }
         case 'facts': {

@@ -6,6 +6,7 @@ import { measureFacts } from '../rhizome/measures.js';
 import { verify, SEATS } from '../rhizome/neuro.js';
 import { loadDoc } from '../platform/storage.js';
 import { compileRules } from './rulecheck.js';
+import { heldOf } from './proxy.js';
 
 /**
  * The NS AI Lab (testing and dev, after alpha 0.7): weaveAI in the AI plugin (a Home tab until 2026-11-30), where a question runs through the rack's neuro-symbolic
@@ -223,7 +224,7 @@ export function NsLab({ ctx, profile = '', orgId = 'org', onSide = () => {}, tab
       if (!packs.has(id)) { const e = CATALOGUE.find((c) => c.id === id); packs.set(id, e?.load ? indexPack(await e.load()) : null); }
       return packs.get(id);
     };
-    pipes = PipesCanvas({ orgId, env: { packOf, facts: kit.facts, verify: (lines) => kit.verify(lines), profile, rules: compileRules(loadDoc('plugin/ai-policy')) }, question: () => st.question });
+    pipes = PipesCanvas({ orgId, env: { packOf, facts: kit.facts, verify: (lines) => kit.verify(lines), profile, rules: compileRules(loadDoc('plugin/ai-policy')), graph: async () => ({ facts: (await kit.context())?.facts ?? null, held: heldOf(loadDoc('mobilize')) }) }, question: () => st.question });
     // The Verifier needs the facts loaded; start that now so it's ready when an answer comes.
     kit.context();
     pipesPane.append(pipes.el);

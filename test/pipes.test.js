@@ -190,3 +190,19 @@ test('pipes: the Rule check block stops on a Red rule, notes Amber and Green, an
   assert.ok(two.out[z.id].flags.some((f) => f.by === 'Rule check' && /Hold for a person/.test(f.why)));
   assert.equal((await runPipes(p, { answers: {} })).summary[r.id].level, 'note');
 });
+
+test('pipes: the Graph slice block sends only the part of the graph the prompt names, held things kept out', async () => {
+  const facts = { entities: {
+    a: { id: 'a', type: 'actor', name: 'Harbour Food Bank', attrs: {} }, b: { id: 'b', type: 'actor', name: 'Northshore Library', attrs: {} },
+    s: { id: 's', type: 'asset', name: 'Staff salaries', attrs: { sensitivity: 'restricted' } },
+  }, relations: [{ from: 'a', rel: 'works with', to: 'b' }, { from: 'a', rel: 'pays', to: 's' }] };
+  const p = blankPipes();
+  const a = addBlock(p, 'prompt', 0, 0, { text: 'Who does Harbour Food Bank work with?' }), g = addBlock(p, 'slice');
+  pipe(p, a.id, g.id);
+  const r = await runPipes(p, { graph: async () => ({ facts, held: [] }), answers: {} });
+  assert.ok(r.out[g.id].context.includes('Harbour Food Bank | works with | Northshore Library'));
+  assert.ok(!r.out[g.id].context.join(' ').includes('salaries'));
+  assert.ok(r.out[g.id].notes.some((n) => /kept out/.test(n.msg)));
+  assert.match(r.summary[g.id].text, /2 of 3 things, 1 tie/);
+  assert.equal((await runPipes(p, { answers: {} })).summary[g.id].level, 'note');
+});
