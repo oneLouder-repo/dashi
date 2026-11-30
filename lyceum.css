@@ -117,3 +117,4 @@
 .cw-foot { border-top: 1px solid #d5d8de; padding-top: 14px; font-size: 13.5px; display: grid; gap: 6px; }
 .cw-foot p { margin: 0; }
 .cw-card { background: #fff; border: 1px solid #d5d8de; border-radius: 4px; padding: 22px; }
+.ly-commons { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; margin: 10px 0 0; font-size: 13px; }

@@ -13,6 +13,7 @@
  *   resourcesFor(orgId, read)  { resources, org? }  for a CLIENT_TOPUPS entry
  *   partsFor(read)             { resources }        stage 2: one-pagers, sections and threads, versions, looks
  *   packsFor(read)             { resources }        stage 3: Kestrel's Example social packs, from its Social posts
+ *   commonsFor(read)           { resources }        stage 4: the Example public toolboxes shared in the Dashi Commons
  */
 import { blankResources, sourcesOf, itemFromSource, toolboxSlug, migrateResources, migratePack } from '../resources.js';
 
@@ -117,7 +118,8 @@ function build(specs, docs) {
   specs.forEach((spec, n) => {
     if (!docs.org?.sites?.[spec.siteId]) return;
     const { cards, ...tb } = spec;
-    doc.toolboxes[tb.id] = { terms: { topics: [], audiences: [] }, featured: false, ...tb, slug: toolboxSlug(doc, tb.title), status: 'published', cover: null, order: n, createdAt: AT, updatedAt: AT };
+    // Stage 4: Example public toolboxes are shared in the Dashi Commons, so it has something to show.
+    doc.toolboxes[tb.id] = { terms: { topics: [], audiences: [] }, featured: false, ...tb, slug: toolboxSlug(doc, tb.title), status: 'published', commons: tb.visibility !== 'board', cover: null, order: n, createdAt: AT, updatedAt: AT };
     cards.forEach(([pick, extra], i) => {
       const src = find(pick);
       if (!src) return;
@@ -302,5 +304,21 @@ export function packsFor(read) {
   if (tb.arrange === 'sections' && !tb.sections.some((x) => x.id === 'sec-share')) {
     tb.sections = [...tb.sections, { id: 'sec-share', title: 'Share the news', intro: 'Example · Ready-made posts for your own accounts. Copy one, or open it on your network.', view: 'list', accent: 6 }];
   }
+  return { resources: migrateResources(d) };
+}
+
+/**
+ * Stage 4, for platforms seeded before it: share the Example public toolboxes in the Dashi Commons, so
+ * it isn't empty until real orgs share (each is marked Example in its summary). Once only: a toolbox
+ * someone has already set, either way, is left alone.
+ */
+export function commonsFor(read) {
+  const doc = read('resources');
+  if (!doc) return {};
+  const raw = Object.values(doc.toolboxes ?? {});
+  const fresh = raw.filter((t) => t.id?.startsWith('tb-') && t.commons === undefined && t.visibility !== 'board' && String(t.summary ?? '').startsWith('Example'));
+  if (!fresh.length) return {};
+  const d = structuredClone(doc);
+  for (const t of fresh) d.toolboxes[t.id].commons = true;
   return { resources: migrateResources(d) };
 }

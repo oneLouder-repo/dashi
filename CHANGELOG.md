@@ -4,7 +4,19 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 
 
-## Unreleased
+## 0.8.6-alpha (2026-11-30): Web Resources and the Dashi Commons
+
+Web gets **Resources**: themed toolboxes of cards an organisation gives away, which people can search, share, embed and pass on. There's also the **Dashi Commons**, one shelf on Dashi's own site of the toolboxes organisations share with everyone. This release is all four stages, plus help.
+
+### Web Resources, stage 4: the Dashi Commons
+- **Share in the Dashi Commons**, a tick box in a toolbox's Settings, is off by default and only works for public toolboxes. The Commons (`/commons.html`, linked from Dashi's home page) shows each shared toolbox with the same cards, search and filters as an org's own Resources page. Every card credits the org and opens on its site.
+- **Nothing is copied.** The server works the shelf out from each org's public documents (server/commons.js, src/platform/commons.js), so the Commons never shows more than the org's own public site. The shelf is refreshed at most once a minute.
+- **The Lyceum tie-in.** An open course in a shared toolbox opens on the Lyceum, its one home, and the cart's Lyceum page lists the Commons toolboxes it's in.
+- **Platform admin → Commons** lists every shared toolbox. A toolbox shows at once. The platform admin can hide one only with a reason, and the org sees that reason in the toolbox's Settings and as a mark on its page. The platform admin can't edit it.
+- **Add to a toolbox** is now on a Listen episode's drawer, a dashboard's top bar and a Lyceum cart. It only shows for people who can change Resources, once the org has a toolbox. Something that isn't public yet goes in as a draft card.
+- Examples: the Example public toolboxes (Kestrel's giving toolkit and Halcyon's three) are shared, so the Commons isn't empty (topups `web-resources-commons-*`).
+- **Help**: a new section, *Resources: toolboxes, sharing and the Commons* (HELP_VERSION 16), with eight new screenshots in media/help.
+- Version 0.8.6-alpha.
 
 ### Web Resources, stage 1 (pre-beta)
 - **Resources in Web**: themed toolboxes of cards that let an org share free tools, open courses, articles, episodes, maps and its plan with the world. Most orgs have one toolbox, so the public **Resources** page is that toolbox; with several, the page shows each toolbox as a large card, then the newest cards.
@@ -12,7 +24,6 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 - **The Resources tab in Web**: New toolbox, settings in a drawer (name, summary, public or board only, site, cover, its own topics and audiences), Publish, and **Add resources**. The picker groups what you can reach by plugin, says what a source still needs before it can go public, and takes links of your own (https only). Each card has its own drawer for title, summary, type, level, licence, topics, audiences, featured and order.
 - **Safe by design**: visitors get only published public toolboxes on public sites, and only the cards whose source is already in the public documents (server/public.js). Library documents and board toolboxes show only on a members portal, behind sign-in.
 - Examples (client test platform): Kestrel Bay gets a *Community giving toolkit* and a board-only *Board orientation kit*. The Halcyon hub gets three themed toolboxes and a board-only *Board and funder pack* on a new board portal.
-- Coming next: "Add to a toolbox" from the other plugins.
 
 ### Web Resources, stage 2: toolbox parts and looks
 - **Sections and threads.** A toolbox's cards can sit all together, in sections side by side, or as a thread: one numbered path to follow, with a Done tick per step and a progress bar. Ticks stay on the visitor's device, and nothing is sent anywhere. Each section has its own name, a line about it, a view (grid, list, a row to scroll, or a numbered path) and an accent. Cards in no section show last, under "More".

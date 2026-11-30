@@ -5,6 +5,7 @@ import { LIMITS, FEATURES, PLAN_IDS, PLAN_PLUGINS, GRASSROOTS, amount, allPlans,
 import { siteContent } from '../platform/salesSite.js';
 import { Markdown } from '../ui/markdown.js';
 import { LEGAL_KINDS, LEGAL_DEFAULTS, fillLegal } from '../platform/legal.js';
+import { Commons } from './commons.js';
 
 /**
  * Dashi's own public site, on the root domain: the home page (for anyone
@@ -12,7 +13,7 @@ import { LEGAL_KINDS, LEGAL_DEFAULTS, fillLegal } from '../platform/legal.js';
  * address for everyone: visitors find out and sign up, members sign in
  * and are sent to their org, and the platform admin runs it all.
  *
- *   salesPage(root, page)   page: 'home' | 'pricing' | 'about' | 'signup' | 'contact' | 'legal'
+ *   salesPage(root, page)   page: 'home' | 'pricing' | 'about' | 'signup' | 'contact' | 'legal' | 'commons'
  *
  * The words come from the platform document "site" (edited in Platform
  * admin → Sales site), the plans and prices from "plans".
@@ -44,7 +45,7 @@ function Header(page, user) {
     h('div', { class: 'sales-bar' },
       Logo(),
       h('nav', { class: 'sales-nav', 'aria-label': 'Dashi' },
-        link('/#plan', 'Product', 'home'), link('/safe-ai.html', 'AI', 'ai'), link('/pricing.html', 'Pricing', 'pricing'), link('/about.html', 'About', 'about'), link('/contact.html', 'Contact', 'contact')),
+        link('/#plan', 'Product', 'home'), link('/safe-ai.html', 'AI', 'ai'), link('/commons.html', 'Commons', 'commons'), link('/pricing.html', 'Pricing', 'pricing'), link('/about.html', 'About', 'about'), link('/contact.html', 'Contact', 'contact')),
       h('span', { class: 'spacer' }),
       user
         ? h('a', { class: 'btn sales-btn', href: '/' }, 'Your organisations')
@@ -56,7 +57,7 @@ function Footer(site) {
   return h('footer', { class: 'sales-foot' },
     h('div', { class: 'sales-foot-grid' },
       h('div', { class: 'sales-foot-lede' }, Logo(), h('p', {}, 'Planning and impact software for nonprofits, run as a social enterprise and hosted in Canada.')),
-      col('Product', [['/#plan', 'Strategy'], ['/#library', 'Library'], ['/#publish', 'Dashboards'], ['/safe-ai.html', 'AI tools']]),
+      col('Product', [['/#plan', 'Strategy'], ['/#library', 'Library'], ['/#publish', 'Dashboards'], ['/safe-ai.html', 'AI tools'], ['/commons.html', 'The Commons']]),
       col('Plans', [['/pricing.html', 'Pricing'], ['/signup.html', 'Sign up'], ['/login.html?next=/', 'Sign in']]),
       col('Company', [['/about.html', 'About'], ['/about.html#security', 'Security'], ['/contact.html', 'Contact']]),
       col('Legal', LEGAL_KINDS.map((k) => [`/legal.html?doc=${k.id}`, k.short]))),
@@ -274,8 +275,8 @@ function Legal() {
     h('h1', {}, kind.label), meta, body)];
 }
 
-const PAGES = { home: Home, pricing: Pricing, about: About, signup: Signup, contact: Contact, legal: Legal };
-const TITLES = { home: 'Dashi', pricing: 'Plans and pricing · Dashi', about: 'About · Dashi', signup: 'Start free · Dashi', contact: 'Contact · Dashi', legal: 'Legal · Dashi' };
+const PAGES = { home: Home, pricing: Pricing, about: About, signup: Signup, contact: Contact, legal: Legal, commons: Commons };
+const TITLES = { home: 'Dashi', pricing: 'Plans and pricing · Dashi', about: 'About · Dashi', signup: 'Start free · Dashi', contact: 'Contact · Dashi', legal: 'Legal · Dashi', commons: 'The Dashi Commons · Dashi' };
 
 export async function salesPage(root, page, user = null) {
   const info = await platformInfo();

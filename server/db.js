@@ -24,6 +24,7 @@ import { SOCIAL_SCHEMA } from './social.js';
 import { NETWORK_SCHEMA } from './network.js';
 import { CONVENE_SCHEMA } from './convene.js';
 import { LYCEUM_SCHEMA, LYCEUM_OPEN_SCHEMA } from './lyceum.js';
+import { COMMONS_SCHEMA } from './commons.js';
 import { AI_SCHEMA } from './ai.js';
 import { CLIENTS_SCHEMA } from './clients.js';
 import { ORG_MAIL_SCHEMA } from './orgMail.js';
@@ -159,6 +160,8 @@ const SCHEMA = [
   ...LTI_SCHEMA,
   // Alpha 0.8 stage 6: open courses on the Lyceum: learners' marks, and badges earned from the shelf.
   ...LYCEUM_OPEN_SCHEMA,
+  // Web Resources stage 4: toolboxes the platform admin hid from the Dashi Commons (server/commons.js).
+  ...COMMONS_SCHEMA,
 ];
 
 export function openDb(dataDir) {

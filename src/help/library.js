@@ -23,6 +23,7 @@ import { NEW_07_HELP } from './new07.js';
 import { MAPPER_TOOLS_HELP } from './mapperTools.js';
 import { NEW_08_HELP } from './new08.js';
 import { FINAL_AI_HELP } from './newAi.js';
+import { RESOURCES_HELP } from './newResources.js';
 
 /** The screenshots tutorials can show, by id, with their captions. Files are in media/help/. */
 export const HELP_SHOTS = {
@@ -74,19 +75,28 @@ export const HELP_SHOTS = {
   'ai-learn-weave': 'What a learner sees: the notice first, then the box and Send to Claude.',
   'ai-command-weave': 'The command box opens a weave with what you typed.',
   'ai-triangle': 'A course with AI in it: the warning triangle on its card.',
+  'res-admin': 'Web → Resources: a toolbox in sections, its cards, and the In the Dashi Commons mark.',
+  'res-designer': 'A toolbox’s Look and feel, with its live preview.',
+  'res-public': 'A toolbox on the public site: the one-pager, the share bar, search and filters.',
+  'res-share': 'A social pack’s page: its card, the share bar and Copy a post.',
+  'res-pack': 'A social pack’s posts: one per network, fitted to its length, with Copy and Post on….',
+  'res-commons': 'The Dashi Commons on Dashi’s own site: shared toolboxes, credited to their organisations.',
+  'res-hidden': 'A toolbox the Dashi team hid from the Commons: its Settings say why.',
+  'res-commons-admin': 'Platform admin → Commons: hide a toolbox with a reason, or show it again.',
 };
-// Place took 7, Teach and Learn 8, New in alpha 0.4 9, Mobilize 10, New in alpha 0.5 11, New in alpha 0.7 12, New in alpha 0.8 13, Systems tools in the mapper 14, the AI plugin (final AI stage) 15.
-export const HELP_VERSION = 15;
+// Place took 7, Teach and Learn 8, New in alpha 0.4 9, Mobilize 10, New in alpha 0.5 11, New in alpha 0.7 12, New in alpha 0.8 13, Systems tools in the mapper 14, the AI plugin (final AI stage) 15, Resources and the Commons 16.
+export const HELP_VERSION = 16;
 
 /**
  * Sections added since a version: a saved (edited) library that is older
  * gets them too, at the top, so new guides reach every server.
  */
-export const HELP_ADDED = { alpha: 2, 'new-in-0-2': 3, 'new-in-0-2-planning': 4, 'asset-graph': 5, rhizome: 6, place: 7, learning: 8, 'new-in-0-4': 9, mobilize: 10, 'new-in-0-5': 11, 'new-in-0-7': 12, 'new-in-0-8': 13, 'mapper-tools': 14, 'final-ai': 15 };
+export const HELP_ADDED = { alpha: 2, 'new-in-0-2': 3, 'new-in-0-2-planning': 4, 'asset-graph': 5, rhizome: 6, place: 7, learning: 8, 'new-in-0-4': 9, mobilize: 10, 'new-in-0-5': 11, 'new-in-0-7': 12, 'new-in-0-8': 13, 'mapper-tools': 14, 'final-ai': 15, 'web-resources': 16 };
 
 export const HELP_SEED = {
   version: HELP_VERSION,
   sections: [
+    RESOURCES_HELP,
     FINAL_AI_HELP,
     MAPPER_TOOLS_HELP,
     NEW_08_HELP,

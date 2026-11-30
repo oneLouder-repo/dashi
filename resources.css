@@ -309,3 +309,33 @@ body.site-embed { background: var(--color-base-100); }
 .rs-embed-from { justify-self: start; display: inline-flex; align-items: center; gap: 2px; font-size: 12px; color: var(--muted, #5b6270); text-decoration: none; }
 .rs-embed-from:hover { color: var(--color-primary); }
 @media print { .share-bar { display: none !important; } }
+
+/* Stage 4: the Dashi Commons in Web (the share tick, and what the platform admin said). */
+.wr-commons { display: grid; gap: 2px; }
+.wr-hidden { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0 0; padding: 8px 10px; font-size: 13px; line-height: 1.45; border-radius: 3px;
+  background: color-mix(in oklab, var(--color-warning, #c0702a) 10%, var(--color-base-100)); box-shadow: inset -3px 0 0 var(--color-warning, #c0702a); }
+.wr-hidden .icon { flex: none; margin-top: 2px; }
+.wr-commons-chip { --bar: #3e8fa6; display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 0 8px 0 6px; font-size: 11.5px; font-weight: 600; line-height: 1.7; border-radius: 3px;
+  background: color-mix(in oklab, var(--bar) 9%, var(--color-base-100)); box-shadow: inset -3px 0 0 var(--bar); vertical-align: 1px; }
+.wr-commons-chip.hidden { --bar: #c0702a; }
+
+/* The Dashi Commons (/commons.html, src/pages/commons.js) */
+.cm-hero { padding-bottom: 8px; max-width: 880px; }
+.cm-hero h1 { font-size: clamp(30px, 4.2vw, 46px); line-height: 1.08; margin: 6px 0 12px; }
+.cm-hero .lede { max-width: 62ch; }
+.cm-lyceum { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; font-size: 13.5px; margin: 0; }
+.cm-shelf { padding-top: 8px; }
+.cm-tools { display: grid; gap: 12px; margin: 0 0 18px; }
+.cm-entry { margin: 8px 0 34px; padding-top: 22px; border-top: 1px solid color-mix(in oklab, var(--color-base-content) 10%, transparent); }
+.cm-entry-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.cm-entry-head h2 { margin: 2px 0 4px; font-size: 24px; line-height: 1.2; }
+.cm-entry-head h2 a { color: inherit; text-decoration: none; }
+.cm-entry-head h2 a:hover { text-decoration: underline; }
+.cm-org { margin: 0; font-size: 12.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted, #5b6270); }
+.cm-org a { color: inherit; }
+.cm-sum { margin: 0; max-width: 70ch; color: var(--muted, #5b6270); font-size: 15px; line-height: 1.5; }
+.cm-more { display: inline-flex; align-items: center; gap: 3px; font-size: 14px; font-weight: 600; color: var(--color-primary); text-decoration: none; }
+.cm-from { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+button.rs-pill { font: inherit; cursor: pointer; }
+button.rs-pill:not(.on) { background: var(--color-base-100); color: inherit; }
+.wr-commons-help { margin: 0 0 0 30px; line-height: 1.45; white-space: normal; } .wr-hidden, .wr-hidden span { white-space: normal; min-width: 0; }
