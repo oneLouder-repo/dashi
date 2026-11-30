@@ -16,7 +16,7 @@ import { QUADRANTS, ROLE_BY_ID, placed, suggestFromRoles, toPlace } from './role
 export function PowerTray(ctx) {
   const { store, ops, mapView } = ctx;
   const body = h('div', { class: 'power-tray' });
-  const drawer = Drawer({ title: 'Power and interest', sub: 'Who can shape this work, and who cares about it. Drag a name to place it.', body, wide: 'xl', onClose: () => store.removeEventListener('change', render) });
+  const drawer = Drawer({ title: 'Power and interest', sub: 'Who can shape this work, and who cares about it. Drag a name to place it.', body, wide: /** @type {any} */ ('xl'), onClose: () => store.removeEventListener('change', render) });
 
   const pick = (id) => { drawer.close(); mapView.select([id]); ctx.panel?.reveal('inspector'); };
 
