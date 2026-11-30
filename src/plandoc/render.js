@@ -1,6 +1,6 @@
 import { h } from '../ui/dom.js';
 import { artUrl } from '../ui/art.js';
-import { textOf, headlineMeasures, defaultText, docPaletteById, fontById, SCALES, layoutOf, allMeasures } from '../platform/plandocs.js';
+import { textOf, headlineMeasures, defaultText, docPaletteById, fontById, SCALES, layoutOf, allMeasures, logoPlace } from '../platform/plandocs.js';
 import { PHOTOS, photoUrl, photoCredit } from '../platform/photos.js';
 import { cleanHtml, isPlain, textOfHtml } from './richText.js';
 
@@ -132,7 +132,7 @@ export function PlanDocument(pd, snap, { editable = false, onText, onImage, onPa
       Picture('cover', 0, 'pd-cover-pic'),
       pd.cover === 'mosaic' && h('div', { class: 'pd-mosaic' }, Picture('cover2', 3, 'pd-mosaic-pic'), Picture('cover3', 5, 'pd-mosaic-pic')),
       h('div', { class: 'pd-cover-text' },
-        snap.org.logo && h('img', { class: 'pd-logo', src: snap.org.logo, alt: '' }),
+        snap.org.logo && ['both', 'cover'].includes(logoPlace(pd)) && h('img', { class: 'pd-logo', src: snap.org.logo, alt: `${snap.org.name} logo` }),
         T('coverKicker', 'p', 'pd-kicker'),
         T('title', 'h1', 'pd-title'),
         T('subtitle', 'p', 'pd-subtitle'),
@@ -205,7 +205,8 @@ export function PlanDocument(pd, snap, { editable = false, onText, onImage, onPa
             c.email && [h('dt', {}, 'Email'), h('dd', {}, c.email)],
             c.phone && [h('dt', {}, 'Phone'), h('dd', {}, c.phone)],
             c.address && [h('dt', {}, 'Address'), h('dd', {}, c.address)]),
-          h('p', { class: 'pd-made' }, `${snap.org.name} · ${textOf(pd, snap, 'title')} · Made with Dashi`))));
+          h('p', { class: 'pd-made' }, `${snap.org.name} · ${textOf(pd, snap, 'title')} · Made with Dashi`)),
+        snap.org.logo && ['both', 'back'].includes(logoPlace(pd)) && h('div', { class: 'pd-back-logo' }, h('img', { src: snap.org.logo, alt: `${snap.org.name} logo` }))));
     },
   };
 

@@ -75,6 +75,7 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 ## Unreleased: 0.8.1 fixes
 
 - Lyceum learning graph: long cart titles no longer overlap. Labels sit in a column either side of the ring, wrap to two lines, and are spaced apart, with a thin leader to each dot.
+- **Org logos everywhere they belong.** Organisation → Profile → Logo now has a few quiet choices for orgs without an uploaded logo: Dashi draws a mark from the org's name in one of 17 styles, in three sets: Classic (Monogram, Seal, Tile, Chip, Ring), Nordic (Fjord, Linen, Birch, Frost, Pebble, Aurora: calm, muted, minimal) and Bauhaus (Disc, Quarters, Stack, Diagonal, Grid, Arch, like the people avatars). Marks use the org's theme colours or a wheel triad. You choose your own letters, where they go (large and centred, small top right, small bottom left), sans or serif type, and an optional weathered print texture. The uploaded logo, or the drawn mark until there is one, shows in the header and on public sites, on the front and back of Plan designer documents (the Cover tool picks front and back, front only, back only or off), and small on the back of library PDFs, web-page exports and prints, funder reports, Rhizome report packs and the AI board briefing, see-through with no white box behind it. One tick box turns the back mark off. Logo uploads are kept sharper (640 px) for print. Word and OpenDocument exports don't carry the mark yet.
 
 ## 0.8.0-alpha (2026-11-30): learning that travels
 

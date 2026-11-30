@@ -5,7 +5,12 @@
  * PDF standard fonts (Helvetica, Courier), so files are small and need no
  * embedded fonts; characters outside Western European text print as "?".
  *
- *   pdf(blocks, dc) → Uint8Array
+ *   pdf(blocks, dc, { mark }) → Uint8Array
+ *
+ * mark (optional) is the org's logo as pixels, { rgb, alpha, w, h, flate, name }
+ * (see ui/orgMarkImage.js; flate = both are zlib-compressed): it is drawn
+ * small, centred near the foot of the last page, transparent where the logo
+ * is, with the org's name under it (a new last page if the words reach the bottom).
  *
  * The Dublin Core record goes in the file's Info dictionary and its XMP
  * metadata, which PDF readers show as the document's properties.
@@ -38,7 +43,7 @@ const fontOf = (r) => (r.code ? 'C' : r.b && r.i ? 'BI' : r.b ? 'B' : r.i ? 'I' 
 
 const PAGE = { w: 612, h: 792, m: 72 };
 
-export function pdf(blocks, dc = {}) {
+export function pdf(blocks, dc = {}, { mark = null } = {}) {
   const pages = [];
   let ops = [];
   let y = 0;
@@ -179,27 +184,53 @@ export function pdf(blocks, dc = {}) {
       default:
     }
   }
+  // The back mark: the org's logo, small, at the foot of the last page.
+  const MARK = 34;
+  const hasMark = !!(mark?.rgb?.length && mark.w && mark.h);
+  if (hasMark) {
+    if (y < PAGE.m + MARK + 40) { pages.push(ops); ops = []; y = PAGE.h - PAGE.m; }
+    const k = MARK / Math.max(mark.w, mark.h);
+    const w = mark.w * k, hh = mark.h * k;
+    const by = 70;
+    ops.push(`q ${w.toFixed(2)} 0 0 ${hh.toFixed(2)} ${(PAGE.w / 2 - w / 2).toFixed(2)} ${(by + 12).toFixed(2)} cm /M1 Do Q`);
+    if (mark.name) {
+      const t = toWin(mark.name);
+      ops.push(`BT 0.45 0.45 0.45 rg /R 8 Tf ${(PAGE.w / 2 - width(t, 'R', 8) / 2).toFixed(2)} ${by} Td (${escPdf(t)}) Tj ET`);
+    }
+  }
   if (ops.length) pages.push(ops);
   if (!pages.length) pages.push([]);
 
   // Page numbers.
   pages.forEach((p, i) => p.push(`BT 0.45 0.45 0.45 rg /R 9 Tf ${PAGE.w / 2 - 10} 40 Td (${i + 1} / ${pages.length}) Tj ET`));
-  return assemble(pages, dc);
+  return assemble(pages, dc, hasMark ? mark : null);
 }
 
-function assemble(pages, dc) {
+function latin1(bytes) {
+  let out = '';
+  for (let i = 0; i < bytes.length; i += 8192) out += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return out;
+}
+
+function assemble(pages, dc, mark = null) {
   const objs = [];
   const add = (body) => { objs.push(body); return objs.length; };
   const catalog = add(null);
   const pagesId = add(null);
   const fontIds = Object.fromEntries(KEYS.map((k) => [k, add(`<< /Type /Font /Subtype /Type1 /BaseFont /${FONTS[k]} /Encoding /WinAnsiEncoding >>`)]));
   const fontDict = `<< ${KEYS.map((k) => `/${k} ${fontIds[k]} 0 R`).join(' ')} >>`;
+  // The mark: its colours, and its transparency as a soft mask. Bytes go in as
+  // Latin-1 characters, written out byte for byte below.
+  const filter = mark?.flate ? ' /Filter /FlateDecode' : '';
+  const maskId = mark?.alpha?.length && add(`<< /Type /XObject /Subtype /Image /Width ${mark.w} /Height ${mark.h} /ColorSpace /DeviceGray /BitsPerComponent 8${filter} /Length ${mark.alpha.length} >>\nstream\n${latin1(mark.alpha)}\nendstream`);
+  const markId = mark && add(`<< /Type /XObject /Subtype /Image /Width ${mark.w} /Height ${mark.h} /ColorSpace /DeviceRGB /BitsPerComponent 8${filter}${maskId ? ` /SMask ${maskId} 0 R` : ''} /Length ${mark.rgb.length} >>\nstream\n${latin1(mark.rgb)}\nendstream`);
   const kids = [];
-  for (const p of pages) {
+  pages.forEach((p, i) => {
     const stream = p.join('\n');
     const content = add(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
-    kids.push(add(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${PAGE.w} ${PAGE.h}] /Resources << /Font ${fontDict} >> /Contents ${content} 0 R >>`));
-  }
+    const xobj = markId && i === pages.length - 1 ? ` /XObject << /M1 ${markId} 0 R >>` : '';
+    kids.push(add(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${PAGE.w} ${PAGE.h}] /Resources << /Font ${fontDict}${xobj} >> /Contents ${content} 0 R >>`));
+  });
   objs[pagesId - 1] = `<< /Type /Pages /Kids [${kids.map((k) => `${k} 0 R`).join(' ')}] /Count ${kids.length} >>`;
   const list = (v) => (Array.isArray(v) ? v : v ? [v] : []);
   const xe = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

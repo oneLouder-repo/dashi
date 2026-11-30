@@ -3,6 +3,7 @@ import { icon } from './icons.js';
 import { RippleMark } from './Wordmark.js';
 import { enabledPlugins, orderPlugins, canOpen, orgUses, currentWho, toneFor, topOf, PLUGINS } from '../plugins.js';
 import { ROLES, initials } from '../platform/org.js';
+import { orgLogoUrl, markOnDocs } from '../platform/orgMark.js';
 import { monogramColours } from './avatars.js';
 import { FeedbackButton, version } from './Support.js';
 import { NetLight } from './netlight.js';
@@ -234,12 +235,19 @@ export function Avatar(person, size = 28) {
   return h('span', { class: 'avatar-initials', style: `${style};background:${c.bg};color:${c.fg};--avatar-ring:${c.ring}`, 'aria-hidden': 'true' }, initials(person?.name));
 }
 
-/** The org's logo, or its initials in a square. */
+/** The org's logo, or the mark drawn from its name (see platform/orgMark.js). */
 export function Logo(org, size = 28) {
-  const style = `width:${size}px;height:${size}px;font-size:${Math.round(size * 0.38)}px`;
-  return org.logo
-    ? h('img', { class: 'logo-img', src: org.logo, alt: `${org.name} logo`, width: size, height: size, style })
-    : h('span', { class: 'logo-initials', style, 'aria-hidden': 'true' }, initials(org.name));
+  const style = `width:${size}px;height:${size}px`;
+  return h('img', { class: `logo-img${org.logo ? '' : ' logo-mark'}`, src: orgLogoUrl(org), alt: `${org.name} logo`, width: size, height: size, style });
+}
+
+/**
+ * The small mark on the back of a document or report: the org's logo (or
+ * drawn mark) and its name. Null when the org turned it off in its profile.
+ */
+export function BackMark(org) {
+  if (!org || !markOnDocs(org)) return null;
+  return h('div', { class: 'back-mark' }, h('img', { src: orgLogoUrl(org), alt: `${org.name} logo`, height: 32 }), h('span', {}, org.name));
 }
 
 export { toast } from './toast.js';
