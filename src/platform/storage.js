@@ -240,6 +240,8 @@ export function autosaveDoc(name, store, delay = 400) {
   let timer;
   const orgId = activeOrgId;
   store.addEventListener('change', () => {
+    // A live session (the mapper's facilitation mode) saves through the server instead.
+    if (store.saveHold) return;
     if (inBrowser) window.dispatchEvent(new CustomEvent('toolbox:save-pending', { detail: { name } }));
     clearTimeout(timer);
     timer = setTimeout(() => { timer = null; saveDoc(name, store.doc, orgId); }, delay);
@@ -288,6 +290,32 @@ export function onDocChange(name, fn) {
       // Ignore a half-written value; the next save brings a whole one.
     }
   });
+}
+
+/**
+ * Hosted: listen for another kind of server event on the page's one event
+ * stream (the mapper's facilitation mode uses `op` and `live`). Returns a
+ * function that stops listening.
+ */
+export function onServerEvent(type, fn) {
+  if (!hosted || framed()) return () => {};
+  events ??= listen();
+  const handler = (e) => { try { fn(JSON.parse(e.data)); } catch (err) { console.warn(`Server event ${type}:`, err); } };
+  events.addEventListener(type, handler);
+  return () => events?.removeEventListener(type, handler);
+}
+
+/** Hosted: fetch a document fresh from the server (its version too), as if it had just changed. */
+export async function refetchDoc(name) {
+  if (!hosted) return loadDoc(name);
+  const res = await fetch(`/api/docs/${encodeURIComponent(name)}`, { headers: { accept: 'application/json' } });
+  if (!res.ok) return null;
+  const doc = await res.json();
+  const v = res.headers.get('x-doc-version');
+  if (v != null) versions[name] = Number(v);
+  conflicted.delete(name);
+  cache[name] = doc;
+  return structuredClone(doc);
 }
 
 const framed = () => { try { return window.self !== window.top; } catch { return true; } };

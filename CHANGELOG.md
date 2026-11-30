@@ -39,6 +39,31 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 - Home's Lab tab is replaced by a small **weaveAI** card. It carries whatever was typed in the command box into the Lab, and old `#lab` links on Home land on Pipes.
 
 ## Unreleased: alpha 0.8 stage 3, learning records out (xAPI) and cmi5 packages in
+## Unreleased: Ecosystem mapper refresh, stage 5 light facilitation mode
+
+- **Facilitate**, a new side nav section, starts a live session on the open map. Members of the org who open the map join it straight away; a **Live · N here** bar sits at the top of the board. Guests come later.
+- **Changes travel as small edits, not whole maps.** Each change goes to the server, which applies it with the same rules as the page, numbers it and passes it to everyone over the page's existing event stream. If two people change the same thing at once, the last one wins, per property: one person renaming a note and another moving it both keep their change. Something deleted stays deleted. No version prompts, no locks, no reload banner while a session is on.
+- **Moves glide.** Someone else's move eases into place in about a quarter of a second. Your own moves stay instant, a note you're holding never moves under you (their change lands when you let go), big rearranges such as Tidy jump, and reduced motion turns the glide off.
+- **Soft presence.** A dashed outline in each person's colour, with their name, shows what they have chosen. It fades when they go quiet. No cursors.
+- **The facilitator's controls:** **Follow me** (everyone's view follows the facilitator's; touch the board to step out), **Spotlight** the selection, **Pause changes**, a **timed round** (optionally add-only, so people add notes and edit only their own, and optionally anonymous, so no one, the facilitator included, sees who added what), and **End the session**, which offers to save a then-and-now snapshot.
+- The server keeps the map in memory during a session and saves it every couple of seconds. Routes under `/api/live/maps/:id`; the page side is `src/systems/live.js` and `src/systems/FacilitatePanel.js`, with tests.
+
+## Unreleased: Ecosystem mapper refresh, stage 4 then and now, what if
+
+- **Then and now**, in the side nav's Views, opens a tray. **Save a snapshot** of the map with an optional name ("Before the summit"); it keeps names, kinds, categories, places, roles and every link's ends, type, label, sign and strength. The newest 24 per map are kept, in their own document (`mapsnaps/<map>`), so the map stays small.
+- **Compare** any snapshot with the map now or with another snapshot: how many are new, changed (and what changed: name, place, roles, sign…) and gone, each listed by name. A small nudge doesn't count as a move.
+- **Show on the board** closes the tray and marks new items green and changed ones amber, with everything else stepping back. A note at the top of the board names what's gone; **Stop** or Escape clears it.
+- **What if they left?** in the Inspector for an actor, and **What if this link broke?** for a link. A preview: nothing is deleted. It says what share of the shortest ways between others go through them (a broker), who would be cut off from the rest, how many pairs could no longer reach each other, how many links would go, and who would carry more. The board marks it: gone (faded), cut off (red) and carries more (blue).
+- The same broker maths as Rhizome and the graph (`graphAlgo.js`); the mapper's side is `src/systems/whatIf.js` and `src/systems/snapshots.js`, with tests.
+
+## Unreleased: Ecosystem mapper refresh, stage 3 lenses, roles, power and interest
+
+- **Two new lenses.** **Iceberg**: events above the waterline; patterns, structures and mental models below it, the water darkening as it deepens, with the berg's outline behind the notes. **Three Horizons**: today's system, the transition and the future we want, with the three curves drawn across and time running left to right. Both use the shared depth scale, so actors land in the matching level when you switch. (The FSG six conditions and Meadows' leverage points were already lenses: Water of Systems Change and Twelve Leverage Points.)
+- A lens region can now name its own `color`.
+- **Roles on actors:** Convener, Funder, Connector and Gatekeeper, toggled as chips in the Inspector. They hang under the card as small Dashi chips (colour bar on the right) and hide when zoomed far out.
+- **Power and interest**, from a new **Views** section in the side nav, opens in a tray beside the board. Drag a name onto the grid (Keep satisfied, Manage closely, Monitor, Keep informed); drag it off to take it back. Arrow keys nudge a placed name, Shift for bigger steps. **Place from roles** puts actors that have roles at a first guess: funders and gatekeepers high on power, conveners and connectors high on interest. Click a name to choose it on the board. The map itself never moves.
+- Stored on the actor as `roles`, `power` and `interest` (0 to 1); every change is one undo.
+
 ## Unreleased: 0.8.1 fixes
 
 - Lyceum learning graph: long cart titles no longer overlap. Labels sit in a column either side of the ring, wrap to two lines, and are spaced apart, with a thin leader to each dot.

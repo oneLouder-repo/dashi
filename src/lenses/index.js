@@ -23,6 +23,8 @@ export const LENS_FILES = [
   'spheres-of-systems-change',
   'leverage-points',
   'theory-of-system-change',
+  'iceberg',
+  'three-horizons',
 ];
 
 export async function loadLenses() {
