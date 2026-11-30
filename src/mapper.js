@@ -36,6 +36,8 @@ import { uiPrompt } from './ui/dialog.js';
 import { LoopsPanel } from './systems/LoopsPanel.js';
 import { PowerTray } from './systems/PowerTray.js';
 import { ThenNowTray } from './systems/ThenNowTray.js';
+import { LiveClient } from './systems/live.js';
+import { FacilitatePanel } from './systems/FacilitatePanel.js';
 
 const org = loadOrg();
 Shell(document.querySelector('#shell'), { current: 'mapper', org });
@@ -307,6 +309,7 @@ const toolsEl = h('ul');
 const layersEl = h('div', { class: 'side-layers' });
 const inspectorEl = h('div', { class: 'side-inspector' });
 const loopsEl = h('div', { class: 'side-loops' });
+const facilitateEl = h('div', { class: 'side-facilitate' });
 const newMapItem = { label: 'New map', sub: 'Start an empty map', icon: 'plus', onclick: async () => { const title = await uiPrompt('Name', 'Untitled map', { title: 'New ecosystem map', ok: 'Create map' }); if (title?.trim()) ctx.actions.newMap(title.trim()); } };
 const mapItems = () => Object.values(index.maps).map((m) => ({ label: m.title || 'Untitled map', sub: m.id === mapId ? 'Open now' : (m.description || 'Ecosystem map').split(/[.\n]/)[0], icon: 'mapTrifold', href: `#${m.id}`, on: m.id === mapId }));
 const sideHost = document.querySelector('#mapside');
@@ -316,6 +319,7 @@ const drawSide = () => {
     { title: 'Tools', menu: toolsEl },
     { title: 'Layers', body: layersEl, action: { icon: 'plus', label: 'Add layer', onclick: () => ctx.actions.addLayer() } },
     { title: 'Inspector', body: inspectorEl },
+    { title: 'Facilitate', body: facilitateEl },
     { title: 'Loops', body: loopsEl },
     // Alpha 0.9: systems views open in a tray beside the board; the map itself doesn't move.
     { title: 'Views', items: [
@@ -440,10 +444,15 @@ function arriveAt(id) {
   stage.svgEl.addEventListener('pointerdown', end);
 }
 autosaveDoc(mapDocName(mapId), store);
+// Alpha 0.9: facilitation mode. While a live session is open, changes travel as small ops instead.
+ctx.live = LiveClient(ctx);
+FacilitatePanel(facilitateEl, ctx, ctx.live);
 // The map's name and its title in the org's list of maps stay the same.
 store.map.name = index.maps[mapId].title;
-store.addEventListener('change', () => {
-  if (store.map.name && store.map.name !== index.maps[mapId].title) ctx.actions.updateEntry({ title: store.map.name });
+store.addEventListener('change', (e) => {
+  // A whole map arriving (a live session joined or left) keeps the title in the list of maps.
+  if (e.op?.op === 'load') store.map.name = index.maps[mapId].title;
+  else if (store.map.name && store.map.name !== index.maps[mapId].title) ctx.actions.updateEntry({ title: store.map.name });
   drawEmptyHint();
 });
 

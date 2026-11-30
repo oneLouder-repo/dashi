@@ -4,6 +4,15 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 
 
+## Unreleased: Ecosystem mapper refresh, stage 5 light facilitation mode
+
+- **Facilitate**, a new side nav section, starts a live session on the open map. Members of the org who open the map join it straight away; a **Live · N here** bar sits at the top of the board. Guests come later.
+- **Changes travel as small edits, not whole maps.** Each change goes to the server, which applies it with the same rules as the page, numbers it and passes it to everyone over the page's existing event stream. If two people change the same thing at once, the last one wins, per property: one person renaming a note and another moving it both keep their change. Something deleted stays deleted. No version prompts, no locks, no reload banner while a session is on.
+- **Moves glide.** Someone else's move eases into place in about a quarter of a second. Your own moves stay instant, a note you're holding never moves under you (their change lands when you let go), big rearranges such as Tidy jump, and reduced motion turns the glide off.
+- **Soft presence.** A dashed outline in each person's colour, with their name, shows what they have chosen. It fades when they go quiet. No cursors.
+- **The facilitator's controls:** **Follow me** (everyone's view follows the facilitator's; touch the board to step out), **Spotlight** the selection, **Pause changes**, a **timed round** (optionally add-only, so people add notes and edit only their own, and optionally anonymous, so no one, the facilitator included, sees who added what), and **End the session**, which offers to save a then-and-now snapshot.
+- The server keeps the map in memory during a session and saves it every couple of seconds. Routes under `/api/live/maps/:id`; the page side is `src/systems/live.js` and `src/systems/FacilitatePanel.js`, with tests.
+
 ## Unreleased: Ecosystem mapper refresh, stage 4 then and now, what if
 
 - **Then and now**, in the side nav's Views, opens a tray. **Save a snapshot** of the map with an optional name ("Before the summit"); it keeps names, kinds, categories, places, roles and every link's ends, type, label, sign and strength. The newest 24 per map are kept, in their own document (`mapsnaps/<map>`), so the map stays small.

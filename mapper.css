@@ -163,3 +163,25 @@ main { position: relative; }
 .tn-list li { display: flex; gap: 8px; align-items: baseline; font-size: 13px; }
 .tn-list small { color: var(--muted, #5d667c); }
 .chip.tn-date { flex: none; display: inline-flex; align-items: center; height: 22px; padding: 0 8px; font-size: 11.5px; font-weight: 700; background: #fff; border: 1px solid rgb(22 24 29 / .25); border-radius: 4px; }
+
+/* Stage 5: facilitation mode. */
+.live-bar { position: absolute; z-index: 6; top: 12px; left: 12px; display: flex; align-items: center; gap: 10px; padding: 6px 10px; background: #fff; border: 1.4px solid #16181d; border-radius: 8px; box-shadow: 0 4px 14px rgb(20 30 60 / .14); font-size: 12.5px; }
+.live-bar[hidden] { display: none; }
+.live-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #dc2626; box-shadow: 0 0 0 3px rgb(220 38 38 / .18); margin-right: 6px; vertical-align: 1px; }
+@media (prefers-reduced-motion: no-preference) { .live-bar .live-dot { animation: live-pulse 2s ease-in-out infinite; } }
+@keyframes live-pulse { 50% { box-shadow: 0 0 0 6px rgb(220 38 38 / .06); } }
+.chip.live-chip { --bar: #8a93a8; position: relative; display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 13px 0 7px; font-size: 11.5px; font-weight: 700; background: #fff; border: 1px solid rgb(22 24 29 / .25); border-radius: 4px; }
+.chip.live-chip::after { content: ''; position: absolute; right: 3px; top: 5px; bottom: 5px; width: 4px; border-radius: 1.5px; background: var(--bar); }
+.chip.live-chip.round { --bar: #1f6fd6; font-variant-numeric: tabular-nums; }
+.chip.live-chip.frozen { --bar: #c2410c; }
+.chip.live-chip.spot { --bar: #d97706; }
+#board .live-presence rect { fill: none; stroke: var(--who); stroke-width: 3; vector-effect: non-scaling-stroke; stroke-dasharray: 10 5; }
+#board .live-presence text { font-size: 13px; font-weight: 700; fill: var(--who); paint-order: stroke; stroke: #fff; stroke-width: 4px; }
+body.live-frozen #board .layer-actors, body.live-frozen #board .layer-connectors, body.live-frozen #board .layer-groups { pointer-events: none; }
+.facilitate-panel { padding: 0 8px 6px; display: grid; gap: 8px; }
+.facilitate-panel .fac-grid { display: grid; gap: 6px; }
+.facilitate-panel .fac-round { border: 1px solid rgb(22 24 29 / .16); border-radius: 8px; padding: 8px 10px 10px; display: grid; gap: 6px; }
+.facilitate-panel legend { font-size: 12px; font-weight: 700; padding: 0 4px; }
+.facilitate-panel .fac-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+.facilitate-panel .btn-active { background: #16181d; color: #fff; border-color: #16181d; }
+.facilitate-panel .fac-end { justify-content: flex-start; }

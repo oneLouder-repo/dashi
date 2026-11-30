@@ -52,6 +52,7 @@ import { limitsNote } from '../src/platform/clientRecord.js';
 import { orgMailRoutes } from './orgMail.js';
 import { blankHub, buildFederation, checkLevels, federationSummary, isHubDoc, parseOffices } from '../src/platform/federation.js';
 import { networksOf } from '../src/platform/orgGroups.js';
+import { liveRoutes } from './live.js';
 import { textFor as socialText } from '../src/platform/social.js';
 import { sendMail, letter } from './mail.js';
 import { zipStream, zipSize } from '../src/core/zip.js';
@@ -437,6 +438,13 @@ export function createApp(db, options = {}) {
       l.res.write(`event: doc\ndata: ${JSON.stringify({ name, by })}\n\n`);
     }
   }
+  /** Any other event to an org's members (facilitation mode: `op` and `live`). */
+  function tell(orgId, event, data) {
+    const line = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+    for (const l of listeners.get(orgId) ?? []) if (l.member) l.res.write(line);
+  }
+  // Facilitation mode on the mapper (server/live.js).
+  const live = liveRoutes({ readDoc: (o, n) => readDoc(o, n), writeDoc: (o, n, d, u) => writeDoc(o, n, d, u), announce: (o, n, b) => announce(o, n, b), tell, modeOf: (a, n) => modeOf(a, n) });
 
   const uploads = uploadRoutes({ q, newId, limitsOf: (org) => orgPlan(org).limits });
   const support = supportRoutes({ q, newId, now, bump: (key, max) => bump(key, max) });
@@ -846,6 +854,8 @@ export function createApp(db, options = {}) {
         if (name !== 'org' && modeOf(a, name) !== 'write') throw new HttpError(403, 'This belongs to a plugin that isn’t switched on for you.');
         let doc = await readJson(req, config.maxJsonMb * 1048576);
         if (!doc || typeof doc !== 'object') throw new HttpError(400, 'Not a document');
+        // A live session holds this map: its changes go through the session, not a whole-map save.
+        if (live.isLive(a.org.id, name)) return json(res, 409, { error: 'This map is in a live session now. Reload to join it; your last change wasn’t saved.', conflict: true, live: true });
         // Someone else saved since this page loaded it: say so rather than overwrite their work.
         const base = req.headers['x-doc-version'];
         const current = docVersion(a.org.id, name);
@@ -944,6 +954,10 @@ export function createApp(db, options = {}) {
       return json(res, 200, out);
     }
     if (path.startsWith('/api/domains') && (await domains.handle(req, res, a, path)) !== false) return;
+    if (path.startsWith('/api/live/')) {
+      needOrg();
+      if ((await live.handle(req, res, a, path)) !== false) return;
+    }
     if (path.startsWith('/api/uploads')) {
       needOrg();
       if ((await uploads.handle(req, res, a, path)) !== false) return;
