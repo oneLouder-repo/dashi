@@ -602,8 +602,8 @@ function DocPage(item) {
   const exportMenu = h('details', { class: 'dropdown dropdown-end' },
     h('summary', { class: 'btn btn-sm btn-primary' }, icon('download', 14), 'Export'),
     h('ul', { class: 'menu dropdown-content lib-menu' },
-      FORMATS.map((f) => h('li', {}, h('button', { onclick: async (e) => { save(); e.target.closest('details').open = false; await exportDoc(lib().items[item.id], f.id); } }, `${f.label} (.${f.ext})`))),
-      h('li', {}, h('button', { onclick: (e) => { save(); e.target.closest('details').open = false; const it = lib().items[item.id]; printHtml(it.meta.title, it.body, { dc: dublinCore(it) }); } }, 'Print or save as PDF from the browser')),
+      FORMATS.map((f) => h('li', {}, h('button', { onclick: async (e) => { save(); e.target.closest('details').open = false; await exportDoc(lib().items[item.id], f.id, org); } }, `${f.label} (.${f.ext})`))),
+      h('li', {}, h('button', { onclick: (e) => { save(); e.target.closest('details').open = false; const it = lib().items[item.id]; printHtml(it.meta.title, it.body, { dc: dublinCore(it), org }); } }, 'Print or save as PDF from the browser')),
       h('li', { class: 'menu-title' }, 'Metadata'),
       h('li', {}, h('button', { onclick: () => exportDublinCore(lib().items[item.id]) }, 'Dublin Core XML')),
       h('li', {}, h('button', { onclick: () => exportCsl([lib().items[item.id]], item.meta.title) }, 'CSL JSON (for Zotero)'))));
@@ -888,7 +888,7 @@ function References(bib) {
   const extra = () => groups.flatMap((g) => referenceBlocks(g.itemIds.map((id) => lib().items[id]), g.name || null, st.reference));
   const dc = { title: `${bib.title}: ${st.listTitle.toLowerCase()}`, creator: [org.name], subject: allTags(bib), description: bib.description, language: 'en', date: new Date().toISOString().slice(0, 10) };
   const save = async (f) => {
-    const blob = f.id === 'md' ? new Blob([`# ${bib.title}: ${st.listTitle}\n\n${markdown()}\n`], { type: f.type }) : await renderMarkdown('', f.id, { title: `${bib.title}: ${st.listTitle}`, dc, extraBlocks: extra() });
+    const blob = f.id === 'md' ? new Blob([`# ${bib.title}: ${st.listTitle}\n\n${markdown()}\n`], { type: f.type }) : await renderMarkdown('', f.id, { title: `${bib.title}: ${st.listTitle}`, dc, extraBlocks: extra(), org });
     download(blob, fileName(`${bib.title} ${st.listTitle.toLowerCase()}`, f.ext), f.type);
   };
   return h('div', { class: 'references' },
@@ -983,10 +983,10 @@ function Weekly(bib) {
           h('div', { class: 'row-actions' },
             FORMATS.map((f) => h('button', { class: 'btn btn-xs', onclick: async () => {
               const text = md();
-              const blob = f.id === 'md' ? new Blob([text], { type: f.type }) : await renderMarkdown(text, f.id, { title: dc.title, dc });
+              const blob = f.id === 'md' ? new Blob([text], { type: f.type }) : await renderMarkdown(text, f.id, { title: dc.title, dc, org });
               download(blob, fileName(`${bib.title} ${week}`, f.ext), f.type);
             } }, f.label)),
-            h('button', { class: 'btn btn-xs', onclick: () => printHtml(dc.title, md(), { dc }) }, 'Print'),
+            h('button', { class: 'btn btn-xs', onclick: () => printHtml(dc.title, md(), { dc, org }) }, 'Print'),
             h('button', { class: 'btn btn-xs', onclick: () => {
               const html = toHtml(parseMarkdown(md()));
               const asText = () => navigator.clipboard?.writeText(md()).then(() => toast('Copied as text'));

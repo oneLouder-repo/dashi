@@ -33,6 +33,10 @@
 .logo-initials { border-radius: var(--radius-field); background: var(--color-base-100); color: var(--ink); }
 .avatar-img { flex: none; border-radius: 50%; object-fit: cover; }
 .logo-img { flex: none; object-fit: contain; background: #fff; border-radius: var(--radius-field); }
+.logo-img.logo-mark { background: transparent; border-radius: 0; }
+/* The small mark on the back of documents and reports (BackMark in src/ui/Shell.js). */
+.back-mark { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 32px auto 0; font-size: 10.5px; color: #7a7f88; break-inside: avoid; }
+.back-mark img { height: 32px; width: auto; max-width: 140px; object-fit: contain; }
 
 /* Plain pages: dashboard, org overview */
 .page { max-width: 1180px; margin: 0 auto; padding: 28px 24px 60px; }
@@ -540,6 +544,19 @@ a.secondary:hover { border-color: var(--ink); }
 .settings-grid .input, .settings-grid .textarea, .settings-grid .select { width: 100%; }
 .image-picker { display: flex; align-items: center; gap: 16px; }
 .image-picker > div { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+/* Org logo panel: the mark Dashi draws until a logo is uploaded (src/platform/orgMark.js). */
+.logo-panel .image-picker .logo-img { max-width: 160px; width: auto !important; }
+.logo-sub { font-size: .95rem; font-weight: 600; margin-top: 12px; }
+.mark-styles { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 8px; }
+.mark-style { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 10px 6px; background: var(--color-base-100); border: 1px solid var(--color-base-300); border-radius: var(--radius-field); font-size: .8rem; cursor: pointer; }
+.mark-style:hover { border-color: var(--ink, #16181d); }
+.mark-style.on { border-color: var(--ink, #16181d); box-shadow: inset 0 0 0 1px var(--ink, #16181d); font-weight: 600; }
+.mark-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 20px; }
+.mark-hues { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 10px; }
+.mark-hue { width: 24px; height: 24px; border-radius: 4px; background: var(--hue); border: 1px solid rgb(0 0 0 / .25); cursor: pointer; }
+.mark-hue.auto { width: auto; padding: 0 8px; font-size: .75rem; font-weight: 600; color: #fff; text-shadow: 0 1px 1px rgb(0 0 0 / .4); }
+.mark-hue.on { outline: 2px solid var(--ink, #16181d); outline-offset: 2px; }
+.mark-check { gap: 8px; cursor: pointer; white-space: normal; padding-bottom: 10px; }
 .palette-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
 .palette-option, .shape-option { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; padding: 8px; border: 1px solid var(--line) !important; border-radius: var(--radius-box) !important; background: var(--panel) !important; font-size: 13px; text-align: left; }
 .palette-option.on, .shape-option.on { border-color: var(--accent) !important; box-shadow: 0 0 0 2px var(--accent-soft); }

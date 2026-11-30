@@ -5,10 +5,11 @@ import { SideNav, swapSide } from '../ui/SideNav.js';
 import { swSections } from '../strategy/swNav.js';
 import { PluginHeader } from '../ui/PluginHeader.js';
 import { saveDoc, onDocChange, canWriteDoc } from '../platform/storage.js';
+import { orgLogoUrl } from '../platform/orgMark.js';
 import { loadOrg, loadStrategy, loadData, loadPlanDocs, loadAssets, loadMobilize } from '../platform/docs.js';
 import { fundersPack, packQuarters } from '../mobilize/reports.js';
 import {
-  TEMPLATES, SECTIONS, newPlanDoc, planSnapshot, DOC_PALETTES, FONTS, BACKGROUNDS, COVERS, SCALES, COVER_FILTERS,
+  TEMPLATES, SECTIONS, newPlanDoc, planSnapshot, DOC_PALETTES, FONTS, BACKGROUNDS, COVERS, SCALES, COVER_FILTERS, LOGO_PLACES, logoPlace,
   STARTERS, starterById, applyStarter, AREA_KINDS, areaKindById, newArea, layoutOf, allMeasures, MAX_AREA_STORIES, MAX_AREA_MEASURES,
   DESIGN_KEYS, designOf, releasePatch, unreleased, textOf,
 } from '../platform/plandocs.js';
@@ -342,6 +343,10 @@ function CoverTool(pd) {
       h('button', { type: 'button', class: 'btn btn-xs', onclick: () => pickCover('cover3', 'the third cover photo') }, 'Third photo')),
     h('h3', { class: 'pd-h3' }, 'Tone'),
     h('div', { class: 'pd-chips' }, COVER_FILTERS.map((f) => h('button', { type: 'button', class: `pd-chip${(pd.coverFilter ?? 'none') === f.id ? ' on' : ''}`, disabled: !isPhoto && f.id !== 'none', title: isPhoto ? '' : 'For photos: art is drawn in your colours already', onclick: () => touch(pd, { coverFilter: f.id }) }, f.label))),
+    h('h3', { class: 'pd-h3' }, 'Logo'),
+    h('p', { class: 'pd-hint' }, org.logo ? 'Your organisation’s logo, from its profile.' : 'Your organisation’s mark, drawn from its name until you upload a logo in its profile.'),
+    h('div', { class: 'pd-logo-pick' }, h('img', { src: orgLogoUrl(org), alt: '', height: 40 }),
+      h('div', { class: 'pd-chips' }, LOGO_PLACES.map((x) => h('button', { type: 'button', class: `pd-chip${logoPlace(pd) === x.id ? ' on' : ''}`, 'aria-pressed': String(logoPlace(pd) === x.id), onclick: () => touch(pd, { logo: x.id }) }, x.label)))),
   ];
 }
 

@@ -117,7 +117,7 @@ export function publicDocs(docs, today = new Date().toISOString().slice(0, 10)) 
   if (place) out.place = place;
 
   out.org = {
-    ...pick(org, ['id', 'name', 'description', 'mission', 'contact', 'logo', 'theme', 'plugins', 'platform']),
+    ...pick(org, ['id', 'name', 'description', 'mission', 'contact', 'logo', 'mark', 'theme', 'plugins', 'platform']),
     sites: { ...sites, ...portals },
     teams: {},
     staff: Object.fromEntries([...people].filter((id) => org.staff?.[id]).map((id) => [id, pick(org.staff[id], ['id', 'name', 'title', 'avatar'])])),

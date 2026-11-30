@@ -5,7 +5,7 @@ import { uid } from '../core/ops.js';
 import { measuresUnder, NODE_TYPES } from '../platform/strategy.js';
 import { draftReport, blankReport, fundersOf, reportableNodes, periodLabel, measureMovements, workDuring, REPORT_TEMPLATES, reportDesign, reportSections, joinSections, designedMarkdown } from '../platform/funderReports.js';
 import { DOC_PALETTES, FONTS } from '../platform/plandocs.js';
-import { Logo } from '../ui/Shell.js';
+import { Logo, BackMark } from '../ui/Shell.js';
 import { loadLibrary, saveDoc } from '../platform/docs.js';
 import { blankMeta } from '../platform/library.js';
 import { Markdown } from '../ui/markdown.js';
@@ -238,5 +238,6 @@ export function ReportPages(ctx, r) {
     cover,
     h('article', { class: 'frd-sheet frd-body' },
       h('header', { class: 'frd-running' }, h('span', {}, ctx.org.name), h('span', {}, periodLabel(r.from, r.to))),
-      Markdown(designedMarkdown(r))));
+      Markdown(designedMarkdown(r)),
+      BackMark(ctx.org)));
 }

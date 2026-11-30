@@ -12,6 +12,8 @@ import { loadOrg, loadLibrary } from '../platform/docs.js';
 import { SHARE_KINDS, shareOf } from '../platform/network.js';
 import { ROLES, staffList, teamList, membersOf } from '../platform/org.js';
 import { renameOrg } from '../platform/session.js';
+import { MARK_STYLES, markUrl, markColour, markLetters, cleanLetters } from '../platform/orgMark.js';
+import { WHEEL } from '../ui/wheel.js';
 import { PLUGINS, pausedForOrg, featureOn, chosenByOrg, roleHas, linkTo, orderPlugins } from '../plugins.js';
 import { LIMITS, FEATURES, PLAN_IDS, PLAN_PLUGINS, amount } from '../platform/plans.js';
 import { uiAlert, uiConfirm, uiPrompt } from '../ui/dialog.js';
@@ -95,9 +97,9 @@ const field = (label, control, hint) => h('label', { class: 'fieldset' }, h('spa
 const text = (name, value, onchange, attrs = {}) => h('input', { class: 'input input-sm', name, value: value ?? '', onchange: (e) => onchange(e.target.value.trim()), ...attrs });
 const area = (name, value, onchange) => h('textarea', { class: 'textarea textarea-sm', name, rows: 3, onchange: (e) => onchange(e.target.value.trim()) }, value ?? '');
 
-function imagePicker({ name, current, onPick, onClear, preview }) {
+function imagePicker({ name, current, onPick, onClear, preview, max }) {
   const input = h('input', { type: 'file', accept: 'image/*', class: 'file-input file-input-sm', name, 'aria-label': 'Choose an image file', onchange: async (e) => {
-    try { onPick(await readImage(e.target.files[0])); } catch (err) { uiAlert(err.message); }
+    try { onPick(await readImage(e.target.files[0], max)); } catch (err) { uiAlert(err.message); }
   } });
   return h('div', { class: 'image-picker' }, preview, h('div', {}, input, current && h('button', { class: 'btn btn-xs btn-ghost', onclick: onClear }, 'Remove')));
 }
@@ -116,10 +118,37 @@ function Profile(org) {
       field('Phone', text('phone', org.contact.phone, contact('phone'), { type: 'tel' })),
       field('Website', text('website', org.contact.website, contact('website'), { type: 'url' })),
       field('Address', area('address', org.contact.address, contact('address')))),
-    h('section', { class: 'panel' },
-      h('h2', {}, 'Logo'),
-      h('p', { class: 'muted' }, 'Shown on your public sites and in the header. A square image or SVG works best.'),
-      imagePicker({ name: 'logo', current: org.logo, preview: Logo(org, 72), onPick: (url) => set('logo', url), onClear: () => set('logo', null) })));
+    LogoPanel(org));
+}
+
+/**
+ * The logo, and the mark Dashi draws until there is one (platform/orgMark.js).
+ * Whichever it is shows in the header, on public sites, on Plan designer
+ * covers and back pages, and small on the back of documents and exports.
+ */
+function LogoPanel(org) {
+  const mark = org.mark ?? {};
+  const setMark = (k, v) => set('mark', { ...mark, [k]: v });
+  const drawn = (more) => ({ ...org, logo: null, mark: { ...mark, ...more } });
+  return h('section', { class: 'panel span-all logo-panel' },
+    h('h2', {}, 'Logo'),
+    h('p', { class: 'muted' }, 'Shown in the header, on your public sites, on the front and back of plan documents, and small on the back of documents and PDFs you export. A square image or SVG works best; a wide one fits too.'),
+    imagePicker({ name: 'logo', current: org.logo, preview: Logo(org, 72), onPick: (url) => set('logo', url), onClear: () => set('logo', null), max: 640 }),
+    h('h3', { class: 'logo-sub' }, org.logo ? 'If you remove your logo' : 'Until you upload one'),
+    h('p', { class: 'muted' }, org.logo ? 'Dashi draws this mark in its place.' : 'Dashi draws a small mark from your name. Pick a style and a colour.'),
+    h('div', { class: 'mark-styles', role: 'radiogroup', 'aria-label': 'Mark style' },
+      MARK_STYLES.map((st) => h('button', { type: 'button', role: 'radio', class: `mark-style${mark.style === st.id ? ' on' : ''}`, 'aria-checked': String(mark.style === st.id), title: st.blurb, onclick: () => setMark('style', st.id) },
+        h('img', { src: markUrl(drawn({ style: st.id })), alt: '', width: 48, height: 48 }), h('span', {}, st.label)))),
+    h('div', { class: 'mark-row' },
+      h('div', { class: 'mark-hues', role: 'radiogroup', 'aria-label': 'Mark colour' },
+        [{ id: 'auto', label: org.theme?.palette === 'custom' ? 'Your brand colour' : 'Picked from your name', hex: markColour(drawn({ hue: 'auto' })) }, ...WHEEL].map((w) => h('button', {
+          type: 'button', role: 'radio', class: `mark-hue${(mark.hue ?? 'auto') === w.id ? ' on' : ''}${w.id === 'auto' ? ' auto' : ''}`, 'aria-checked': String((mark.hue ?? 'auto') === w.id),
+          title: w.label, 'aria-label': w.label, style: `--hue:${w.hex}`, onclick: () => setMark('hue', w.id),
+        }, w.id === 'auto' ? 'Auto' : ''))),
+      field('Letters', text('mark-letters', mark.letters, (v) => setMark('letters', cleanLetters(v)), { maxlength: 3, placeholder: markLetters({ ...org, mark: { ...mark, letters: '' } }), style: 'width:6rem' }), 'Up to three. Empty uses your initials.'),
+      h('label', { class: 'label mark-check' }, h('input', { type: 'checkbox', class: 'checkbox checkbox-sm', checked: !!mark.worn, onchange: (e) => setMark('worn', e.target.checked) }), 'Weathered, like an old print')),
+    h('label', { class: 'label mark-check' }, h('input', { type: 'checkbox', class: 'checkbox checkbox-sm', name: 'mark-docs', checked: mark.onDocs !== false, onchange: (e) => setMark('onDocs', e.target.checked) }),
+      'Put a small mark on the back of documents, reports and PDF exports'));
 }
 
 /** Hosted: who has signed in, from the server (fetched once per page). */
