@@ -10,6 +10,7 @@
  */
 import { BLOCK_TYPES, blockType, pathByWeek, weekLoad, weekOf, dateOf, weekLabel } from './cartridge.js';
 import { INK } from '../ui/wheel.js';
+import { weaveIssues } from '../ai/weaveGate.js';
 
 export const LEVELS = [
   { id: 'block', label: 'Needs fixing before publishing' },
@@ -28,6 +29,7 @@ export const RULES = [
   { id: 'presence', label: 'Presence', why: 'A community of inquiry has teaching, social and reflective presence each week. A week with one of them missing can feel lonely or flat.' },
   { id: 'feedback', label: 'Feedback loop', why: 'Learning happens in the loop: work handed in should get feedback, and a feedback block makes the time for it.' },
   { id: 'dates', label: 'Kind dates', why: 'Nothing should be due in the first 48 hours or on a public holiday, so people can settle in and rest.' },
+  { id: 'ai', label: 'Claude in the course', why: 'A Weave block sends learners’ words to Claude, outside your course. It runs only with a weave your AI lead signed off, and once the author has said they understand that; open courses need the AI lead to sign it off again.' },
   { id: 'ref', label: 'Missing content', why: 'A content block with nothing in it shows learners an empty card.' },
 ];
 export const ruleLabel = (id) => RULES.find((r) => r.id === id)?.label ?? id;
@@ -93,6 +95,8 @@ export function runChecks(c) {
     // Content blocks with nothing in them.
     if (['slideshow', 'podcast', 'video', 'resource'].includes(b.type) && !b.ref && !b.settings?.url) add('ref', 'warn', `“${b.title}” has no ${t.label.toLowerCase()} chosen yet`, { blockId: b.id, fix: 'ref' });
     if (['lesson', 'reading', 'discussion', 'reflection'].includes(b.type) && !String(b.body ?? '').trim()) add('ref', 'hint', `“${b.title}” has no words yet`, { blockId: b.id });
+    // A Weave block: Claude is open to the wild, so it has to be signed off and understood before it goes out.
+    if (b.type === 'weave') for (const p of weaveIssues(b, c)) add('ai', p.id === 'cap' ? 'warn' : 'block', `“${b.title}”: ${p.text}`, { blockId: b.id });
     // Reading level.
     const g = readingGrade(b.body);
     if (g != null && g > 10) add('reading', 'hint', `“${b.title}” reads at about grade ${g > 16 ? '16 or above' : Math.round(g)}`, { blockId: b.id });

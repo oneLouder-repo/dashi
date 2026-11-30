@@ -273,3 +273,35 @@ test('the org’s AI policy is enforced: red uses stop, amber uses wait for revi
   assert.equal(rev.status, 409);
   assert.match(rev.json.error, /AI Policy Studio/);
 });
+
+test('a Weave block in a course opens its own gate: signed, ticked, switched on, capped', async () => {
+  const { makeWeave, signOff } = await import('../src/ai/weaves.js');
+  const { blankPipes, addBlock, pipe } = await import('../src/ai/pipes.js');
+  const admin = await signIn('admin@localhost', 'localhost');
+  const r = await call('localhost', 'POST', '/api/admin/orgs', { cookie: admin, body: { name: 'AI Weave', slug: 'aiweave', plan: 'standard', adminEmail: 'lead@aiweave.example' } });
+  assert.ok(r.status < 300, r.json?.error);
+  const H = 'aiweave.localhost';
+  const lead = await signIn('lead@aiweave.example', H);
+  const org = (await call(H, 'GET', '/api/docs/org', { cookie: lead })).json ?? {};
+  await call(H, 'PUT', '/api/docs/org', { cookie: lead, body: { ...org, plugins: { ...org.plugins, ai: false, teach: true } } });
+  const p = blankPipes();
+  const q = addBlock(p, 'prompt'), c = addBlock(p, 'claude');
+  pipe(p, q.id, c.id);
+  const weave = signOff(makeWeave(p, { name: 'Echo' }), 'lead');
+  const teach = (settings, ai = { cap: 2 }) => ({ cartridges: { c1: { id: 'c1', kind: 'course', ai, tracks: [], blocks: { b1: { id: 'b1', type: 'weave', title: 'Ask Claude', settings } } } } });
+  assert.equal((await call(H, 'PUT', '/api/docs/teach', { cookie: lead, body: teach({ weave, ack: false }) })).status, 200);
+  const ask = (extra = {}) => call(H, 'POST', '/api/ai/ask', { cookie: lead, body: { prompt: 'Help me plan a short talk about our garden for the spring fair.', ...extra } });
+  assert.equal((await ask()).status, 403, 'the AI plugin is off, so no plain asks');
+  const unticked = await ask({ course: 'c1', block: 'b1' });
+  assert.equal(unticked.status, 403);
+  assert.match(unticked.json.error, /hasn’t ticked/);
+  await call(H, 'PUT', '/api/docs/teach', { cookie: lead, body: teach({ weave, ack: true }) });
+  assert.equal((await ask({ course: 'c1', block: 'b1' })).status, 200);
+  assert.equal((await ask({ course: 'c1', block: 'b1' })).status, 200);
+  const capped = await ask({ course: 'c1', block: 'b1' });
+  assert.equal(capped.status, 403);
+  assert.match(capped.json.error, /used all 2/);
+  await call(H, 'PUT', '/api/docs/teach', { cookie: lead, body: teach({ weave, ack: true }, { cap: 10, off: true }) });
+  assert.match((await ask({ course: 'c1', block: 'b1' })).json.error, /switched off/);
+  assert.equal((await ask({ course: 'c1', block: 'nope' })).status, 403);
+});

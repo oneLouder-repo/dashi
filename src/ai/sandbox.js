@@ -106,9 +106,9 @@ export function factsKit(ctx) {
 
 /**
  * `bare`: the page around it (the AI plugin's weaveAI) picks the sub-tab from its own nav, so the Lab's tab bar steps aside.
- * @param {{ ctx: () => Promise<any>, profile?: string, orgId?: string, onSide?: (sections: any[] | null) => void, tab?: string, bare?: boolean }} p
+ * @param {{ ctx: () => Promise<any>, profile?: string, orgId?: string, onSide?: (sections: any[] | null) => void, tab?: string, bare?: boolean, weaves?: { save: Function, list: Function } }} p
  */
-export function NsLab({ ctx, profile = '', orgId = 'org', onSide = () => {}, tab = '', bare = false }) {
+export function NsLab({ ctx, profile = '', orgId = 'org', onSide = () => {}, tab = '', bare = false, weaves = null }) {
   const saved = load();
   const st = {
     question: saved.question ?? '', tab: tab || saved.tab || (profile ? 'bench' : 'tools'),
@@ -227,7 +227,7 @@ export function NsLab({ ctx, profile = '', orgId = 'org', onSide = () => {}, tab
       if (!packs.has(id)) { const e = CATALOGUE.find((c) => c.id === id); packs.set(id, e?.load ? indexPack(await e.load()) : null); }
       return packs.get(id);
     };
-    const canvas = PipesCanvas({ orgId, set, env: { packOf, facts: kit.facts, verify: (lines) => kit.verify(lines), profile, rules: compileRules(loadDoc('plugin/ai-policy')), graph: async () => ({ facts: (await kit.context())?.facts ?? null, held: heldOf(loadDoc('mobilize')) }) }, question: () => st.question });
+    const canvas = PipesCanvas({ orgId, set, env: { packOf, facts: kit.facts, verify: (lines) => kit.verify(lines), profile, rules: compileRules(loadDoc('plugin/ai-policy')), graph: async () => ({ facts: (await kit.context())?.facts ?? null, held: heldOf(loadDoc('mobilize')) }), saveWeave: weaves?.save, weaves: weaves?.list }, question: () => st.question });
     // The Verifier needs the facts loaded; start that now so it's ready when an answer comes.
     kit.context();
     if (set === 'muse') { muse = canvas; musePane.append(canvas.el); } else { pipes = canvas; pipesPane.append(canvas.el); }
@@ -261,7 +261,9 @@ export function NsLab({ ctx, profile = '', orgId = 'org', onSide = () => {}, tab
   return {
     el,
     show() { setTab(st.tab); },
-    /** Open one sub-tab: 'tools' | 'bench' | 'pipes'. */
+    /** Open a patch on the Pipes or Muse canvas. */
+    async openPatch(set, patch, msg) { setTab(set); await showPipes(set); (set === 'muse' ? muse : pipes).load(patch, msg); },
+    /** Open one sub-tab: 'tools' | 'bench' | 'pipes' | 'muse'. */
     setTab,
     /** The side nav sections for the open sub-tab, or null for the page's own nav. */
     side() { const c = st.tab === 'pipes' ? pipes : st.tab === 'muse' ? muse : null; return c ? c.sections() : null; },

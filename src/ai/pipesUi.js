@@ -45,7 +45,7 @@ const KIND_WORD = { prompt: 'Carries the prompt, on its way to Claude', answer: 
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const firstScenario = (profile) => ({ law: 'law-newsletter', health: 'health-brief', education: 'education-rubric' }[profile] ?? 'facts-loop');
 
-/** @param {{ orgId: string, set?: 'pipes' | 'muse', env?: { packOf?: Function, facts?: Function, verify?: Function, profile?: string, rules?: any[], graph?: Function }, question?: () => string }} p */
+/** @param {{ orgId: string, set?: 'pipes' | 'muse', env?: { packOf?: Function, facts?: Function, verify?: Function, profile?: string, rules?: any[], graph?: Function, saveWeave?: Function, weaves?: Function }, question?: () => string }} p */
 export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, question = () => '' }) {
   const saved = read(STORE(orgId, canvasSet));
   const mine = SCENARIOS.filter((sc) => (sc.set ?? 'pipes') === canvasSet);
@@ -795,11 +795,16 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
         { label: 'Fit to the blocks', sub: 'Every block in view (F)', icon: 'fit', onclick: () => fit() },
         { label: 'Tidy the canvas', sub: 'Line blocks up by how they flow', icon: 'listBullets', onclick: () => { commit(); tidy(st.patch); save(); drawAll(); requestAnimationFrame(() => fit()); flash('Tidied.', { label: 'Undo', do: undo }); } },
         { label: 'Empty canvas', sub: 'Start from nothing', icon: 'plus', onclick: () => replace(blankPipes(), 'Empty canvas.') },
+        ...(env.saveWeave ? [{ label: 'Save as a weave', sub: 'Keep this pipe, for an AI lead to sign off', icon: 'seal', onclick: () => env.saveWeave(st.patch) }] : []),
       ] },
+      ...(env.weaves?.().length ? [{ title: 'Your weaves', items: env.weaves().map((w) => ({ label: w.name, sub: w.signed ? 'Signed off' : 'Waiting for sign-off', icon: 'flow', onclick: () => replace(structuredClone(w.patch), `Opened the weave “${w.name}”. Changes here don’t touch it until you save it again.`) })) }] : []),
       { title: 'Inspector', body: inspector },
       { title: canvasSet === 'muse' ? 'Creative scenarios' : 'Scenarios', items: mine.map((sc) => ({ label: sc.title, sub: sc.who, icon: { law: 'book', health: 'check', education: 'sec-learn' }[sc.sector] ?? 'spark', onclick: () => replace(loadScenario(sc.id), `Loaded “${sc.title}”. Read the notes on the left of the canvas.`) })) },
     ];
   }
 
-  return { el, sections };
+  /** Open a patch on the canvas (a weave, or one with someone's words in it). */
+  function load(patch, msg) { replace(structuredClone(patch), msg); }
+
+  return { el, sections, load };
 }

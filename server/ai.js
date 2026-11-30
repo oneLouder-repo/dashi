@@ -1,5 +1,6 @@
 import { HttpError, json, readJson } from './http.js';
 import { allowanceOf, costOf } from '../src/ai/proxy.js';
+import { teachGate } from '../src/ai/weaveGate.js';
 import { claudeEngine, realEngineAllowed, whyFailed } from './claude.js';
 import { scanPrompt, policyRules, decide, heldOf, engineFor, resolveKey, keyLooksRight, hintOf, mayHaveOwnKey, keyModeLabel, KEY_MODES, REVIEW_DEFAULT, KEEP_DAYS_DEFAULT, MAX_PROMPT } from '../src/ai/proxy.js';
 
@@ -9,7 +10,12 @@ import { scanPrompt, policyRules, decide, heldOf, engineFor, resolveKey, keyLook
  * recorded, held for a person when the org's review setting says so, and
  * only then given to the engine. Only the safer copy is kept or sent.
  *
- *   POST /api/ai/ask                     { prompt, purpose?, task?, plugin? }
+ *   POST /api/ai/ask                     { prompt, purpose?, task?, plugin?, course?, block? }
+ *     With course and block (a Weave block in Teach), a learner may ask
+ *     without the AI plugin, but only while that block's gate is open
+ *     (src/ai/weaveGate.js teachGate: signed weave, author's tick, the
+ *     course's switch on, runs left, open-use sign-off). Each ask counts
+ *     against the course's cap.
  *        → { request }  status 'answered' (with the reply), 'held' or 'blocked'
  *   GET  /api/ai/requests[?status=]      reviewers see the org's; everyone else their own
  *   GET  /api/ai/requests/<id>
@@ -130,17 +136,33 @@ export function aiRoutes({ q, now, newId, readDoc, mayAsk, mayReview, bump, audi
     q('DELETE FROM ai_requests WHERE org_id = ? AND at < ?').run(orgId, new Date(Date.now() - keepDays * 864e5).toISOString());
   }
 
+  /** A Weave block's gate, read from the org's own Teach document (never from what the browser says). */
+  function courseGate(orgId, body) {
+    const cid = String(body.course ?? ''), bid = String(body.block ?? '');
+    const c = readDoc(orgId, 'teach')?.cartridges?.[cid];
+    const b = c?.blocks?.[bid];
+    if (!b || b.type !== 'weave') return { ok: false, why: 'That Weave block isn’t in this organisation’s courses' };
+    const task = word(`c-${cid}`, 30);
+    const runs = q('SELECT COUNT(*) AS n FROM ai_requests WHERE org_id = ? AND plugin = ? AND task = ?').get(orgId, 'teach', task)?.n ?? 0;
+    const g = teachGate(b, c, { runs });
+    return g.ok ? { ok: true, task } : { ok: false, why: g.problems[0].text };
+  }
+
   async function handle(req, res, a, path, url) {
     if (!path.startsWith('/api/ai/')) return false;
     if (!a.org || !a.member) throw new HttpError(403, 'Sign in to your organisation first');
-    if (!mayAsk(a)) throw new HttpError(403, 'The AI plugin isn’t switched on for you here');
     const method = req.method;
     const orgId = a.org.id;
     let m;
+    const asking = path === '/api/ai/ask' && method === 'POST';
+    const body = asking ? await readJson(req, 60_000) : null;
+    // A Weave block in a course: its own gate, and its own count.
+    const course = asking && body?.course ? courseGate(orgId, body) : null;
+    if (course && !course.ok) throw new HttpError(403, course.why);
+    if (!course && !mayAsk(a)) throw new HttpError(403, 'The AI plugin isn’t switched on for you here');
 
-    if (path === '/api/ai/ask' && method === 'POST') {
+    if (asking) {
       bump(`ai:${a.user?.id ?? a.tag}`, 60);
-      const body = await readJson(req, 60_000);
       const prompt = String(body?.prompt ?? '').trim();
       if (!prompt) throw new HttpError(400, 'Write the prompt first');
       if (prompt.length > MAX_PROMPT) throw new HttpError(400, `Keep a prompt under ${MAX_PROMPT.toLocaleString('en')} characters`);
@@ -155,7 +177,7 @@ export function aiRoutes({ q, now, newId, readDoc, mayAsk, mayReview, bump, audi
       const id = newId('air');
       q(`INSERT INTO ai_requests (id, org_id, user_id, by_name, at, plugin, task, purpose, text, level, findings, status, key_source)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
-        id, orgId, a.user?.id ?? null, a.user ? (a.user.name || a.user.email) : null, now(), word(body?.plugin, 30) || 'ai', word(body?.task, 30) || 'ask',
+        id, orgId, a.user?.id ?? null, a.user ? (a.user.name || a.user.email) : null, now(), course ? 'teach' : word(body?.plugin, 30) || 'ai', course ? course.task : word(body?.task, 30) || 'ask',
         String(body?.purpose ?? '').trim().slice(0, 200) || null, scan.redacted, scan.level,
         JSON.stringify(scan.findings.map(({ id: fid, level, title, note }) => ({ id: fid, level, title, note }))),
         step === 'send' ? 'sending' : step === 'hold' ? 'held' : 'blocked', keyNow.source);

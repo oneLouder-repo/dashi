@@ -21,7 +21,7 @@ async function call(method, url, body) {
   return out;
 }
 
-/** @param {{ prompt: string, purpose?: string, task?: string, plugin?: string }} q */
+/** @param {{ prompt: string, purpose?: string, task?: string, plugin?: string, course?: string, block?: string }} q */
 export const ask = (q) => call('POST', '/api/ai/ask', q);
 /** @param {string} [status] */
 export const requests = (status = '') => call('GET', `/api/ai/requests${status ? `?status=${encodeURIComponent(status)}` : ''}`);

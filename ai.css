@@ -220,3 +220,17 @@
 .ai-clash .ai-row-text { display: grid; gap: 3px; }
 .ai-clash-open { display: flex; flex-wrap: wrap; gap: 4px; }
 .ai-logic pre { white-space: pre-wrap; font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--color-base-200, #f1f1ef); padding: 6px 8px; border-radius: 4px; }
+
+/* Weaves (final AI stage 7) */
+.ai-weaves { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+.ai-weave { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-right: 4px solid #c9c9c9; }
+.ai-weave.signed { border-right-color: #1f8a70; }
+.ai-weave p { margin: 0; }
+.ai-weave-head { display: flex; align-items: center; gap: 8px; }
+.ai-weave-head h3 { margin: 0; font-size: 15px; flex: 1; }
+.ai-weave-state { font-size: 11px; padding: 2px 6px; border-radius: 3px; background: #f1efe9; }
+.ai-weave-state.ok { background: #e3f2ec; color: #155e4d; }
+.ai-weave-state.wait { background: #fbefd9; color: #7a4f00; }
+.ai-weave-uses { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; }
+.ai-weave-uses label { display: flex; align-items: center; gap: 6px; }
+.ai-weave-foot { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; }

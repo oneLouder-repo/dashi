@@ -6,11 +6,13 @@ import { PluginHeader } from '../ui/PluginHeader.js';
 import { setCrumbs } from '../ui/crumbs.js';
 import { Drawer } from '../ui/drawer.js';
 import { uiConfirm } from '../ui/dialog.js';
-import { saveDoc, canWriteDoc, isHosted } from '../platform/storage.js';
+import { saveDoc, canWriteDoc, isHosted, loadDoc, session } from '../platform/storage.js';
 import { LICENCES, licencesFor, SUBJECTS, LEVELS as LY_LEVELS, shareCheck, copyOf, attribution } from '../learning/lyceum.js';
 import { loadOrg, loadTeach, loadLearn, loadPodcasts, loadAssets, loadMaps, loadLibrary, loadStrategy, loadRhizome } from '../platform/docs.js';
 import { loadAllMaps } from '../platform/maps.js';
 import { linkables, openLinkPicker, manifestEntry } from './LinkPicker.js';
+import { WeaveField, WeavePreview } from './WeaveField.js';
+import { mayLead } from '../ai/rulecards.js';
 import { blankLearn } from '../learning/records.js';
 import { AUDIENCES, MODES, audienceOf, audienceLabel, addOffer, removeOffer, offersOf, rosterFor, courseSummary, STATUS_LABEL } from '../learning/distribution.js';
 import { ROLES, teamList } from '../platform/org.js';
@@ -1183,6 +1185,16 @@ function ContentEditor(c, b, set, titleEl = null) {
   if (['live', 'office', 'meetup', 'whiteboard'].includes(b.type)) secs.push(SessionFields(c, b, set));
   if (['resource', 'video'].includes(b.type)) extra.push(field(b.type === 'video' ? 'Video link' : b.type === 'resource' ? 'Link' : 'Meeting link (Zoom, Meet, Teams)', text(b.settings?.url, (v) => set({ settings: { ...b.settings, url: v } }), { type: 'url', placeholder: 'https://' })));
   if (b.type === 'whiteboard') secs.push(formSec('The board', 'palette', WhiteboardField(c, b, set)));
+  if (b.type === 'weave') {
+    // The AI plugin's weaves, when this person can see them (they keep a copy of the one they pick).
+    const ai = loadDoc('ai');
+    secs.push(...WeaveField(doc.cartridges[c.id] ?? c, b, set, {
+      canEdit, me, weaves: ai ? Object.values(ai.weaves ?? {}) : null,
+      lead: mayLead({ isAdmin: session() ? !!session().canAdmin : org.staff?.[me]?.roleId === 'admin', staffId: me, ai }),
+      setCourse: (next, note) => { setCartridge({ ...doc.cartridges[c.id], ai: next }, note); set({}); },
+      aiHref: linkTo('ai', '#weaves'),
+    }));
+  }
   if (b.type === 'cmi5') {
     extra.push(field('Package launch address', text(b.settings?.url, (v) => set({ settings: { ...b.settings, url: v.trim() } }), { type: 'url', placeholder: 'https://… the package’s index.html' }), 'Where the cmi5 package (its assignable unit) lives. It must start with https://.'));
     extra.push(field('Done when', h('select', { class: 'select select-sm', disabled: !canEdit, onchange: (e) => set({ settings: { ...b.settings, moveOn: e.target.value } }) }, options(MOVE_ON, b.settings?.moveOn ?? 'CompletedOrPassed')), 'The package tells Dashi; Learn ticks the block off then.'));
@@ -1407,6 +1419,8 @@ function LearnerPreview(c, b) {
         : x.kind === 'callout' ? h('div', { class: 'tc-pv-callout' }, icon('lightbulb', 14), h('div', {}, Markdown(x.text || '…')))
           : x.kind === 'question' ? h('div', { class: 'tc-pv-question' }, h('b', {}, 'Think about'), h('p', {}, x.text || '…'))
             : h('div', { class: 'tc-pv-text' }, Markdown(x.text || '')));
+  } else if (b.type === 'weave') {
+    bodyEl = WeavePreview(b);
   } else if (b.type === 'slideshow') {
     bodyEl = [h('div', { class: 'tc-pv-show' }, icon('play', 22), h('span', {}, b.ref ? 'The slideshow plays here' : 'Choose a show')), b.body && Markdown(b.body)];
   } else if (['quiz', 'exam'].includes(b.type)) {
