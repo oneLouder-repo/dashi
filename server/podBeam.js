@@ -109,7 +109,7 @@ export function mp3Duration(buf) {
 }
 
 /** A wav file's length from its header. */
-function wavDuration(buf) {
+export function wavDuration(buf) {
   if (buf.toString('latin1', 0, 4) !== 'RIFF') return null;
   let byteRate = 0;
   for (let i = 12; i + 8 <= buf.length;) {

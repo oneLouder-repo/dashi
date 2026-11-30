@@ -144,6 +144,7 @@ Uploaded files (podcast audio, library files, the Asset manager's video and docu
 - **Storage caps** are per org, from its plan (Free 1 GB up to 500 GB) or its own limits in **Platform admin → Orgs**; `ORG_STORAGE_MB` (20 GB) applies when neither sets one. Uploads that would go over are refused.
 - **Going back.** With `MEDIA_STORAGE` unset, files already in the bucket still play (Dashi needs the bucket's keys for that), and new ones stay on disk.
 - **Locally and in tests** nothing changes: files stay in `data/media`.
+- **Bringing in audio from an old site.** Episodes whose audio still links to another server can be pulled into Dashi once, so the old site can close: `fly ssh console -C "npm run audio:import -- --org sjr --dry-run"` shows how many files and how many GB (and stops if that's over the org's storage limit); without `--dry-run` it downloads each file, checks it's real audio, points the episode at it and, with the bucket on, sends it up before fetching the next. It lists anything it couldn't bring in, and running it again only retries those. `--from <url>` picks which links count (default: SJR's onelouder archive).
 
 ### Payments (Stripe)
 

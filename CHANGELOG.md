@@ -11,6 +11,7 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 - **The move is automatic and safe to repeat**: files land on disk, then each is copied up, checked and marked before the disk copy goes (server/media.js). `npm run media -- move` runs it by hand and shows progress; `npm run media` shows how many files are where.
 - Deleting a file or an org deletes it from the bucket too. A show's offline .zip reads straight from the bucket.
 - The one-shot audio upload now respects the org's storage cap, as chunked uploads already did.
+- **One-time audio import** (`npm run audio:import -- --org sjr [--dry-run]`, server/audioImport.js): pulls episodes' linked audio (default: SJR's onelouder archive) into Dashi, one file at a time, checks it, links each episode to its copy (keeping the old link as `linkedUrl`), adds it to Audio files, and lists what it couldn't fetch. Respects the org's storage limit; safe to run again.
 - No new dependencies: the S3 client (server/bucket.js) is about 150 lines on Node's own http and crypto, checked against the signing example in the S3 documentation.
 
 ## 0.8.6-alpha (2026-11-30): Web Resources and the Dashi Commons
