@@ -1,7 +1,7 @@
 {
-  "total": 526,
+  "total": 516,
   "files": {
-    "server/app.js": 14,
+    "server/app.js": 13,
     "server/audit.js": 2,
     "server/backup.js": 1,
     "server/billing.js": 1,
@@ -38,7 +38,6 @@
     "src/library/Reader.js": 2,
     "src/mapper.js": 21,
     "src/pages/controlCentre.js": 3,
-    "src/pages/dashboard.js": 9,
     "src/pages/me.js": 6,
     "src/pages/org.js": 2,
     "src/pages/platform.js": 1,

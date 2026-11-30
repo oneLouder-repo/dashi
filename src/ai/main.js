@@ -32,6 +32,8 @@ import { SLIPS, SLIP_KINDS, scoreSlips, GYM, gymScore, whyOf } from './gym.js';
  * and answered by the mock engine until a key is added (alpha 0.7).
  *
  *   #home      what AI is for here, and where everything is
+ *   weaveAI (make): #pipes, #ns (the NS tools), #bench (ontology bench), #practice
+ *   temperAI (guard): the rest below, plus #profiles, #rules, #briefing
  *   #check     AI literacy: look a prompt over before it goes anywhere
  *   #log       the org's prompt log (redacted text only)
  *   #review    human in the loop: prompts waiting for a person to look
@@ -60,19 +62,35 @@ const save = (note) => { saveDoc('ai', doc); if (note) toast(note); };
 const staffNames = Object.values(org.staff ?? {}).map((s) => s.name).filter(Boolean);
 const nameOf = (id) => org.staff?.[id]?.name ?? 'Someone';
 
+/*
+ * Two sub-tools under one AI plugin (d, 2026-11-30): weaveAI, where people make
+ * things with AI (Pipes, the NS tools, the ontology bench, practice), and
+ * temperAI, where the organisation looks after how AI is used (checks, log,
+ * review, profiles, rule cards, briefing, keys). Making and guarding are the
+ * same job from two sides: the rules kept in temperAI are what weaveAI runs on.
+ */
+const GROUPS = [
+  { id: 'weave', label: 'weaveAI', sub: 'Make with AI: shape what goes in and what comes out' },
+  { id: 'temper', label: 'temperAI', sub: 'Look after how your organisation uses AI' },
+];
 const TABS = [
   { id: 'home', label: 'Home', icon: 'home' },
-  { id: 'check', label: 'Check a prompt', icon: 'checklist' },
-  { id: 'log', label: 'Prompt log', icon: 'history' },
-  { id: 'review', label: 'Review', icon: 'handshake' },
-  { id: 'tools', label: 'AI tools', icon: 'plug' },
-  { id: 'profiles', label: 'Profiles', icon: 'package' },
-  { id: 'rules', label: 'Rule cards', icon: 'scales' },
-  { id: 'practice', label: 'Practice', icon: 'sec-learn' },
-  { id: 'briefing', label: 'Board briefing', icon: 'doc' },
-  { id: 'keys', label: 'Keys', icon: 'key', more: true },
-  { id: 'proxy', label: 'Claude proxy', icon: 'flow', more: true },
+  { id: 'pipes', label: 'Pipes', icon: 'flow', group: 'weave' },
+  { id: 'ns', label: 'NS tools', icon: 'sparkle', group: 'weave' },
+  { id: 'bench', label: 'Ontology bench', icon: 'books', group: 'weave' },
+  { id: 'practice', label: 'Practice', icon: 'sec-learn', group: 'weave' },
+  { id: 'check', label: 'Check a prompt', icon: 'checklist', group: 'temper' },
+  { id: 'log', label: 'Prompt log', icon: 'history', group: 'temper' },
+  { id: 'review', label: 'Review', icon: 'handshake', group: 'temper' },
+  { id: 'profiles', label: 'Profiles', icon: 'package', group: 'temper' },
+  { id: 'rules', label: 'Rule cards', icon: 'scales', group: 'temper' },
+  { id: 'briefing', label: 'Board briefing', icon: 'doc', group: 'temper' },
+  { id: 'tools', label: 'AI tools', icon: 'plug', group: 'temper', more: true },
+  { id: 'keys', label: 'Keys', icon: 'key', group: 'temper', more: true },
+  { id: 'proxy', label: 'Claude proxy', icon: 'flow', group: 'temper', more: true },
 ];
+/* The Lab's sub-tabs, by the AI plugin's route. */
+const LAB_TAB = { pipes: 'pipes', ns: 'tools', bench: 'bench' };
 const tools = () => AI_TOOLS.map((id) => PLUGINS.find((p) => p.id === id)).filter((p) => p && plugins.has(p.id));
 const waiting = () => Object.values(doc.log).filter((x) => x.status === 'review');
 /** What the Claude proxy has on the server: loaded when the log or review is opened. */
@@ -94,16 +112,68 @@ function render() {
   drawSide(view);
   setCrumbs([]);
   if (proxy.list === null && !proxy.loading) loadProxy();
-  const pages = { home: Home, check: Check, log: Log, review: Review, tools: Tools, profiles: Profiles, rules: Rules, practice: Practice, briefing: Briefing, keys: Keys, proxy: Proxy };
-  main.replaceChildren(h('div', { class: 'ai-page' }, PluginHeader('ai', { tabs: TABS, current: view }), pages[view]()));
+  const pages = { home: Home, check: Check, log: Log, review: Review, tools: Tools, profiles: Profiles, rules: Rules, practice: Practice, briefing: Briefing, keys: Keys, proxy: Proxy, pipes: Lab, ns: Lab, bench: Lab };
+  const group = TABS.find((t) => t.id === view)?.group;
+  const g = GROUPS.find((x) => x.id === group);
+  // The header's tabs: the open sub-tool's own, or (on Home) the two sub-tools.
+  const tabs = g ? [TABS[0], ...TABS.filter((t) => t.group === group)]
+    : [TABS[0], { id: 'weave', label: 'weaveAI', icon: 'flow', href: '#pipes' }, { id: 'temper', label: 'temperAI', icon: 'shield', href: '#check' }];
+  main.classList.toggle('ai-on-lab', view in LAB_TAB);
+  main.replaceChildren(h('div', { class: 'ai-page' }, PluginHeader('ai', { title: g ? `AI · ${g.label}` : undefined, tabs, current: view }), pages[view](view)));
+  if (view in LAB_TAB) lab?.setTab(LAB_TAB[view]);
 }
 
 function drawSide(view) {
-  const subs = { home: 'AI as a collaborator, people in charge', check: 'Look it over before it goes anywhere', log: n(Object.keys(doc.log).length + (proxy.list?.length ?? 0), 'prompt'), review: waiting().length + proxyHeld().length ? `${n(waiting().length + proxyHeld().length, 'prompt')} waiting` : 'Nothing waiting', tools: n(tools().length, 'tool'), profiles: Object.keys(doc.profiles ?? {}).length ? `${PACKS.filter((p) => doc.profiles?.[p.id]).map((p) => p.name).join(', ') || 'A pack'} installed` : 'Packs for your sector', rules: openFlags() ? `${n(openFlags(), 'flag')} to look at` : 'Who looks after each rule', practice: 'Your learning path, Prompt Gym, Spot the Slip', briefing: 'One page for the board', keys: keyState ? keyState.label : 'Platform, turnkey or your own', proxy: 'Mocked until a key is added' };
+  const subs = { home: 'AI as a collaborator, people in charge', check: 'Look it over before it goes anywhere', log: n(Object.keys(doc.log).length + (proxy.list?.length ?? 0), 'prompt'), review: waiting().length + proxyHeld().length ? `${n(waiting().length + proxyHeld().length, 'prompt')} waiting` : 'Nothing waiting', tools: n(tools().length, 'tool'), profiles: Object.keys(doc.profiles ?? {}).length ? `${PACKS.filter((p) => doc.profiles?.[p.id]).map((p) => p.name).join(', ') || 'A pack'} installed` : 'Packs for your sector', rules: openFlags() ? `${n(openFlags(), 'flag')} to look at` : 'Who looks after each rule', practice: 'Your learning path, Prompt Gym, Spot the Slip', pipes: 'Blocks and pipes that carry a prompt through', ns: 'The neuro-symbolic tools on your facts', bench: 'Ontologies, sector guards, scope checks', briefing: 'One page for the board', keys: keyState ? keyState.label : 'Platform, turnkey or your own', proxy: 'Mocked until a key is added' };
+  const item = (t) => ({ label: t.label, sub: subs[t.id], icon: t.icon, href: `#${t.id}`, on: view === t.id, badge: t.id === 'review' && waiting().length + proxyHeld().length ? String(waiting().length + proxyHeld().length) : t.id === 'rules' && openFlags() && leading() ? String(openFlags()) : null });
   side = swapSide(side, SideNav({ label: 'AI', sections: [
-    { title: 'AI · experimental', items: TABS.map((t) => ({ label: t.label, sub: subs[t.id], icon: t.icon, href: `#${t.id}`, on: view === t.id, badge: t.id === 'review' && waiting().length + proxyHeld().length ? String(waiting().length + proxyHeld().length) : t.id === 'rules' && openFlags() && leading() ? String(openFlags()) : null })) },
+    { title: 'AI · experimental', items: [item(TABS[0])] },
+    ...GROUPS.map((g) => ({ title: g.label, items: TABS.filter((t) => t.group === g.id).map(item) })),
     tools().length > 0 && { title: 'AI tools', items: tools().map((p) => ({ label: p.name, sub: p.short, icon: p.icon ?? 'plug', href: linkTo(p.id) })) },
   ].filter(Boolean) }));
+}
+
+/* ------------------------------------------------------------- weaveAI lab */
+/*
+ * The NS AI Lab (Pipes, the NS tools and the ontology bench) lives here now;
+ * it was a tab on Home until 2026-11-30. One Lab for the page, so a pipe or a
+ * question survives moving between the tabs. While Pipes is open the side nav
+ * carries its tools, scenarios and Inspector, like the mapper's panel.
+ */
+let lab = null;
+let labLoading = false;
+const labHost = h('div', { class: 'ai-lab' });
+let labFacts = null;
+async function labContext() {
+  if (!labFacts) {
+    const [D, { loadAllMaps }, { buildFacts }] = await Promise.all([import('../platform/docs.js'), import('../platform/maps.js'), import('../rhizome/facts.js'), import('../rhizome/adapters.js')]);
+    const on = plugins;
+    const safe = (fn) => { try { return fn(); } catch { return null; } };
+    const maps = on.has('mapper') ? safe(D.loadMaps) : null;
+    const facts = on.has('rhizome') ? safe(() => buildFacts({
+      org, maps, mapContents: maps ? loadAllMaps(maps) : {},
+      assets: on.has('assets') ? D.loadAssets() : null, library: on.has('library') ? D.loadLibrary() : null, podcasts: on.has('podcasts') ? D.loadPodcasts() : null,
+      strategy: on.has('strategy') ? D.loadStrategy() : null, studio: on.has('studio') ? D.loadStudio() : null, place: on.has('place') ? loadDoc('place') : null, ai: doc,
+    }, { plugins: on })) : null;
+    labFacts = { facts, rhizome: on.has('rhizome') ? safe(D.loadRhizome) : null };
+  }
+  return { ...labFacts, plugins: [...plugins], me, today: new Date().toISOString().slice(0, 10) };
+}
+function Lab(view) {
+  if (!lab && !labLoading) {
+    labLoading = true;
+    import('./sandbox.js').then(({ NsLab }) => {
+      lab = NsLab({ ctx: labContext, profile: org.aiProfile ?? '', orgId: org.id, bare: true, tab: LAB_TAB[view] ?? 'pipes',
+        onSide: (sections) => { if (sections && route() === 'pipes') side = swapSide(side, SideNav({ label: 'weaveAI', sections: [{ title: 'AI', items: [{ label: 'AI home', sub: 'weaveAI and temperAI', icon: 'home', href: '#home' }] }, ...sections] })); } });
+      labHost.replaceChildren(lab.el);
+      const q = new URLSearchParams(location.search).get('q');
+      if (q) lab.setQuestion(q);
+      if (route() in LAB_TAB) lab.setTab(LAB_TAB[route()]);
+    });
+  }
+  return h('div', {},
+    view !== 'pipes' && h('p', { class: 'ai-lab-note muted small' }, icon('info', 13), ' Testing and dev. ', view === 'ns' ? 'A question runs through the neuro-symbolic tools on your facts, then through Claude.' : 'Ontologies plug in here, and a sector profile guards the prompt and checks the answer.'),
+    labHost);
 }
 
 /* ------------------------------------------------------------------ home */

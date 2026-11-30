@@ -6,14 +6,14 @@ import { measureFacts } from '../rhizome/measures.js';
 import { verify, SEATS } from '../rhizome/neuro.js';
 
 /**
- * The NS AI Lab (testing and dev, after alpha 0.7): a tab on Home where a question runs through the rack's neuro-symbolic
+ * The NS AI Lab (testing and dev, after alpha 0.7): weaveAI in the AI plugin (a Home tab until 2026-11-30), where a question runs through the rack's neuro-symbolic
  * tools, on the facts this person can see, and then through Claude by way of
  * Dashi's proxy. Each tool can be switched on and off and tuned, so we can
  * try them, compare, and work out where they belong before they move into
  * the plugins. Claude's answer comes back through the Verifier, so a name
  * that isn't in the facts is flagged.
  *
- *   NsLab({ ctx: () => Promise<ctx>, profile?: 'law' | 'health' | 'education' | 'small-business' | 'nonprofit' | 'municipal', orgId })  →  { el, setQuestion(text), show() }
+ *   NsLab({ ctx: () => Promise<ctx>, profile?: 'law' | 'health' | 'education' | 'small-business' | 'nonprofit' | 'municipal', orgId, tab?, bare? })  →  { el, setQuestion(text), show(), setTab(id) }
  *
  * Three sub-tabs: the NS AI tools (the rack's chain), the ontology bench
  * (src/ai/bench.js), where ontologies plug in and a sector profile guards
@@ -101,11 +101,14 @@ export function factsKit(ctx) {
   return { context, facts, verify: check };
 }
 
-/** @param {{ ctx: () => Promise<any>, profile?: string, orgId?: string, onSide?: (sections: any[] | null) => void }} p */
-export function NsLab({ ctx, profile = '', orgId = 'org', onSide = () => {} }) {
+/**
+ * `bare`: the page around it (the AI plugin's weaveAI) picks the sub-tab from its own nav, so the Lab's tab bar steps aside.
+ * @param {{ ctx: () => Promise<any>, profile?: string, orgId?: string, onSide?: (sections: any[] | null) => void, tab?: string, bare?: boolean }} p
+ */
+export function NsLab({ ctx, profile = '', orgId = 'org', onSide = () => {}, tab = '', bare = false }) {
   const saved = load();
   const st = {
-    question: saved.question ?? '', tab: saved.tab ?? (profile ? 'bench' : 'tools'),
+    question: saved.question ?? '', tab: tab || saved.tab || (profile ? 'bench' : 'tools'),
     tools: Object.fromEntries(SANDBOX_TOOLS.map((t) => [t.id, { on: saved.tools?.[t.id]?.on ?? !!DEFAULT_ON[t.id], params: { ...(t.params ?? {}), ...(saved.tools?.[t.id]?.params ?? {}) } }])),
   };
   const save = () => keep({ question: st.question, tools: st.tools, tab: st.tab });
@@ -239,8 +242,8 @@ export function NsLab({ ctx, profile = '', orgId = 'org', onSide = () => {} }) {
     if (id === 'tools' && !ranTools) { ranTools = true; runTools(); }
   }
 
-  const el = h('div', { class: 'nsx-lab' },
-    h('div', { class: 'nsx-lab-head' }, tabBar, h('small', {}, 'testing and dev')),
+  const el = h('div', { class: `nsx-lab${bare ? ' bare' : ''}` },
+    !bare && h('div', { class: 'nsx-lab-head' }, tabBar, h('small', {}, 'testing and dev')),
     qBox,
     toolsPane,
     benchPane,
@@ -250,6 +253,8 @@ export function NsLab({ ctx, profile = '', orgId = 'org', onSide = () => {} }) {
   return {
     el,
     show() { setTab(st.tab); },
+    /** Open one sub-tab: 'tools' | 'bench' | 'pipes'. */
+    setTab,
     /** The side nav sections for the open sub-tab, or null for the page's own nav. */
     side() { return st.tab === 'pipes' && pipes ? pipes.sections() : null; },
     setQuestion(q) { if (q && q !== st.question) { st.question = q; qBox.value = q; save(); ranTools = false; if (st.tab === 'tools') { ranTools = true; runTools(); } } },

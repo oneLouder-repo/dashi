@@ -4,6 +4,12 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 
 
+## Unreleased: one AI tool, with weaveAI and temperAI (final AI stage 1)
+
+- The **AI** plugin now holds every AI tool, in two groups. **weaveAI** is for making with AI: Pipes, the NS tools, the Ontology bench and Practice. **temperAI** is for looking after how the organisation uses AI: Check a prompt, the prompt log, Review, Profiles, Rule cards, the board briefing, AI tools, Keys and the Claude proxy. The rules kept in temperAI are what weaveAI's guards run on.
+- The **NS AI Lab** has moved off Home into weaveAI (`ai.html#pipes`, `#ns`, `#bench`). One Lab serves the three tabs, so a pipe or a question survives moving between them, and Pipes still puts its tools, scenarios and Inspector in the side nav.
+- Home's Lab tab is replaced by a small **weaveAI** card. It carries whatever was typed in the command box into the Lab, and old `#lab` links on Home land on Pipes.
+
 ## Unreleased: alpha 0.8 stage 3, learning records out (xAPI) and cmi5 packages in
 
 - **Learning records** in Teach (Organization plan and up): link your own Learning Record Store with its address, key and secret. Each time Learn saves, new lines (joined, finished a block, answered) go there as xAPI 1.0.3 statements within a minute, in batches, retried up to six times. Statement ids come from the line, so a re-send never makes a duplicate. People are named by staff id under the org's address, never by name or email. The secret is sealed under SOCIAL_SECRET_KEY; only its last four show. Test the link, see sent, waiting and given-up counts, or forget it.

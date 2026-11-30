@@ -3647,10 +3647,17 @@ body.site-page.tpl-field { background: color-mix(in oklab, var(--color-primary) 
 .cr-steps li p { grid-column: 1 / -1; margin: 0 0 0 26px; }
 
 /* NS AI sandbox (testing and dev): a switch under Home's command box and a draggable window. */
-/* NS AI Lab: a Home tab (was a floating window until 2026-11-29). */
-.home-lab[hidden], .page.home[hidden] { display: none; }
+/* NS AI Lab: weaveAI in the AI plugin (a Home tab until 2026-11-30, a floating window before that). */
 .nsx-lab { display: flex; flex-direction: column; gap: 10px; }
-.home-lab { padding-top: 6px; }
+.ai-lab { padding-top: 6px; }
+.ai-lab-note { display: flex; align-items: center; gap: 5px; margin: 4px 0 0; }
+/* Home's weaveAI card: three ways in. */
+.home-weave { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.home-weave-row { display: flex; align-items: flex-start; gap: 8px; width: 100%; padding: 6px 4px; border: 0; background: none; text-align: left; cursor: pointer; border-radius: 4px; color: inherit; font: inherit; }
+.home-weave-row:hover, .home-weave-row:focus-visible { background: var(--line-soft, #eee); }
+.home-weave-row svg { margin-top: 2px; flex: none; }
+.home-weave-row span { display: grid; }
+.home-weave-row small { color: var(--muted); font-size: 12px; }
 .nsx-lab-head { display: flex; align-items: flex-end; gap: 10px; border-bottom: 1px solid var(--line-soft); }
 .nsx-lab-head .nsx-tabs { border-bottom: none; }
 .nsx-lab-head small { margin-left: auto; padding-bottom: 5px; font-size: 11px; color: var(--muted); }
