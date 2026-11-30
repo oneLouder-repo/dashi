@@ -9,7 +9,7 @@
  *   domains      an org's own domains (pending, verified, active; server/domains.js)
  *   memberships  who belongs to which org, as which staff record and role
  *   docs         each org's documents (org, strategy, maps, podcasts...), as JSON
- *   media        uploaded files (podcast audio), stored in data/media/
+ *   media        uploaded files (audio, library files); on disk in data/media/ or in a bucket (stored)
  *   uploads      chunked uploads still arriving, in data/uploads/
  *   platform_docs  the platform's own documents (the help library, plans, the sales site)
  *   requests     sign-ups, plan changes and messages for the platform admin
@@ -162,6 +162,8 @@ const SCHEMA = [
   ...LYCEUM_OPEN_SCHEMA,
   // Web Resources stage 4: toolboxes the platform admin hid from the Dashi Commons (server/commons.js).
   ...COMMONS_SCHEMA,
+  // Media storage: where each file is kept, 'disk' (data/media) or 'bucket' (server/media.js).
+  "ALTER TABLE media ADD COLUMN stored TEXT NOT NULL DEFAULT 'disk';",
 ];
 
 export function openDb(dataDir) {

@@ -130,9 +130,20 @@ To start it fresh, delete `toolbox.db` from its volume (`fly ssh console --confi
 ### Backups
 
 - **Database.** The server takes a snapshot of the database every day and keeps two weeks of them in `data/backups/` (set `BACKUP_DAYS` to change that). The platform admin can also take one at any time from **Platform admin → Security audit → Back up now**, or with `npm run backup`.
-- **Audio and the disk.** On Fly, volume snapshots cover everything, including uploaded audio. On your own server, copy `data/` somewhere else every night, for example with `rclone` to an object store.
+- **Audio and the disk.** On Fly, volume snapshots cover everything on the disk. On your own server, copy `data/` somewhere else every night, for example with `rclone` to an object store. With the media bucket on (below), uploaded files live in the bucket instead, and only the database stays on the disk.
 - **Off-site copies, to the second.** With `BUCKET_NAME` set (on Fly, `fly storage create` sets it and the keys), the Docker image runs [Litestream](https://litestream.io), which copies every change to the database to the bucket within a second. If the volume is lost, the next start restores the latest copy before Dashi opens. **Control centre → Data** shows whether it's running.
 - **Restore.** From a daily snapshot: stop the server, copy the snapshot over `data/toolbox.db`, and start it again. From Litestream, to a moment: `litestream restore -o /data/restored.db -timestamp <time> /data/toolbox.db`, move it over `toolbox.db`, delete `toolbox.db-wal` and `toolbox.db-shm`, and restart.
+
+### Media in a bucket
+
+Uploaded files (podcast audio, library files, the Asset manager's video and documents) can live in an S3-compatible bucket instead of on the volume, so the volume only holds the database and the volume doesn't have to grow with an org's archive. The database stays on the volume, with Litestream copying it off-site as above.
+
+- **Switch it on.** Set `MEDIA_STORAGE=bucket`. Dashi uses the bucket Litestream already uses (`BUCKET_NAME`, `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`; `fly storage create` sets all five), keeping files under `media/<org id>/<file id>` beside Litestream's `toolbox.db/`. For a separate bucket, set `MEDIA_BUCKET` (and `MEDIA_ENDPOINT`, `MEDIA_ACCESS_KEY_ID`, `MEDIA_SECRET_ACCESS_KEY` if its keys differ).
+- **Moving what's already there.** New files land on the disk first, then go up to the bucket a moment later. The server also moves anything still on the disk soon after it starts, then hourly: each file is copied, its size checked, the database marked, and only then is the disk copy removed. To watch the first move: `fly ssh console -C "npm run media -- move"`. `npm run media` on its own shows how many files are where; so does **Control centre → Data** (`mediaStorage` in the health check).
+- **Links don't change.** `/media/<id>` is still every file's address, and Dashi still checks who may see it (members, or anyone once an episode is out). Then it sends audio players, images, downloads and podcast apps to a signed bucket link that works for 15 minutes (`MEDIA_LINK_MINUTES`), so big files don't pass through the server. The app's own requests and framed previews are streamed through Dashi, so the bucket needs no CORS rules. `MEDIA_SERVE=stream` streams everything through Dashi instead.
+- **Storage caps** are per org, from its plan (Free 1 GB up to 500 GB) or its own limits in **Platform admin → Orgs**; `ORG_STORAGE_MB` (20 GB) applies when neither sets one. Uploads that would go over are refused.
+- **Going back.** With `MEDIA_STORAGE` unset, files already in the bucket still play (Dashi needs the bucket's keys for that), and new ones stay on disk.
+- **Locally and in tests** nothing changes: files stay in `data/media`.
 
 ### Payments (Stripe)
 
