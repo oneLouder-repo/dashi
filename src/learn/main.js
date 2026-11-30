@@ -7,7 +7,8 @@ import { SideNav, swapSide } from '../ui/SideNav.js';
 import { PluginHeader } from '../ui/PluginHeader.js';
 import { setCrumbs } from '../ui/crumbs.js';
 import { Markdown } from '../ui/markdown.js';
-import { saveDoc, canWriteDoc } from '../platform/storage.js';
+import { saveDoc, canWriteDoc, isHosted } from '../platform/storage.js';
+import { earnedOf, badgeName, summaryOf } from '../learning/badges.js';
 import { loadOrg, loadTeach, loadLearn, loadPodcasts } from '../platform/docs.js';
 import { enabledPlugins, linkTo, currentWho } from '../plugins.js';
 import { lessonSections, blockType, pathByWeek, dateOf, shortDate, kindLabel, weekOf, weekLabel, phaseOf } from '../learning/cartridge.js';
@@ -93,6 +94,7 @@ function render() {
   else if (view === 'catalogue') page = Catalogue();
   else if (view === 'courses') page = Courses();
   else if (view === 'record') page = Record();
+  else if (view === 'badges') page = BadgesPage();
   else if (view === 'settings') page = Settings();
   else if (view === 'about') page = h('div', { class: 'lx-wrap' }, tabs('about'), About({ arg: a, title: 'What Learn does', rerender: render,
     intro: 'Learn is your own learning space. Take the courses, workshops and modules your organisation makes in Teach, week by week, at your own pace or with a group. Your progress, notes and reflections are yours, and Learn shows you everything it keeps.',
@@ -113,18 +115,19 @@ function drawSide(view, a) {
       { label: 'My learning', sub: `${n(courses.length, 'course')} · what’s next`, icon: 'graduation', href: '#home', on: view === 'home' },
       { label: 'My courses', sub: shelfSub(), icon: 'checklist', href: '#courses', on: view === 'courses' },
       { label: 'Catalogue', sub: `${n(published().filter((c) => !enrolment(c.id)).length, 'course')} to join`, icon: 'books', href: '#catalogue', on: view === 'catalogue' },
+      { label: 'My badges', sub: badgesSub(), icon: 'seal', href: '#badges', on: view === 'badges' },
       { label: 'My record', sub: 'Everything Learn keeps about you', icon: 'history', href: '#record', on: view === 'record' },
       { label: 'Settings', sub: 'Text, font, motion, captions', icon: 'textAa', href: '#settings', on: view === 'settings' },
       { label: 'About', sub: 'Quick reference and tutorials', icon: 'help', href: '#about', on: view === 'about' },
     ] },
     courses.length && { title: 'Your courses', items: courses.filter((c) => !mine().shelf?.[c.id]?.hidden).sort((a, b) => !!mine().shelf?.[b.id]?.pinned - !!mine().shelf?.[a.id]?.pinned).map((c) => ({ label: c.title, sub: `${progress(c, enrolment(c.id)).pct}% · ${kindLabel(c.kind).toLowerCase()}`, icon: 'sec-learn', href: `#play/${c.id}`, on: view === 'play' && a === c.id })) },
     { title: 'Elsewhere in Dashi', items: [{ label: 'Teach', sub: 'Make a course', icon: 'sec-teach', href: linkTo('teach', '#home') }] },
-    { title: 'Coming next', items: [{ label: 'Credentials', sub: 'Microcredentials you earn', icon: 'seal' }, { label: 'Lyceum', sub: 'Open learning across Dashi', icon: 'globe' }] },
+    { title: 'Coming next', items: [{ label: 'Lyceum', sub: 'Open learning across Dashi', icon: 'globe' }] },
   ].filter(Boolean) }));
 }
 
 const tabs = (current) => PluginHeader('learn', {
-  tabs: [{ id: 'home', label: 'My learning', icon: 'graduation' }, { id: 'courses', label: 'My courses', icon: 'checklist' }, { id: 'catalogue', label: 'Catalogue', icon: 'books' }, { id: 'record', label: 'My record', icon: 'history' }, { id: 'settings', label: 'Settings', icon: 'textAa' }, { id: 'about', label: 'About', icon: 'help' }],
+  tabs: [{ id: 'home', label: 'My learning', icon: 'graduation' }, { id: 'courses', label: 'My courses', icon: 'checklist' }, { id: 'catalogue', label: 'Catalogue', icon: 'books' }, { id: 'badges', label: 'My badges', icon: 'seal' }, { id: 'record', label: 'My record', icon: 'history' }, { id: 'settings', label: 'Settings', icon: 'textAa' }, { id: 'about', label: 'About', icon: 'help' }],
   current,
 });
 
@@ -524,6 +527,74 @@ function Record() {
         h('ul', { class: 'ln-record' }, recordLines(c, e).map((l) => h('li', {}, h('time', { datetime: l.at }, `${shortDate(l.at.slice(0, 10))} ${l.at.slice(11, 16)}`), h('span', {}, l.text)))),
         canSave && h('div', { class: 'lx-row' }, h('button', { type: 'button', class: 'btn btn-xs btn-ghost', onclick: () => { save(leave(doc, meId, c.id), `You left ${c.title}`); render(); } }, 'Leave this course and forget my record')));
     }) : h('p', { class: 'lx-note' }, 'Nothing yet.'));
+}
+
+/* ------------------------------------------------------------ my badges */
+
+/**
+ * My badges (alpha 0.8, stage 2): a signed Open Badges 3.0 credential for each course I've
+ * finished. Claiming asks the server, which checks the course is really done and signs it with
+ * the platform key. Each badge has a public check page and downloads for a badge wallet.
+ */
+let badgeList = null;
+let badgeErr = '';
+const earnedCourses = () => myCourses().filter((c) => earnedOf(c, enrolment(c.id)));
+function badgesSub() {
+  const k = earnedCourses().length;
+  return k ? `${k} earned` : 'Finish a course to earn one';
+}
+async function badgeApi(method, path, body) {
+  const res = await fetch(path, { method, headers: { 'content-type': 'application/json', 'x-toolbox': '1' }, body: body && JSON.stringify(body) });
+  const out = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(out.error || 'Something went wrong');
+  return out;
+}
+async function loadBadges() {
+  try { badgeList = (await badgeApi('GET', '/api/badges/mine')).badges; badgeErr = ''; } catch (e) { badgeList = []; badgeErr = e.message; }
+  if (location.hash.startsWith('#badges')) render();
+}
+function fileOf(name, text, type) {
+  const a = h('a', { href: URL.createObjectURL(new Blob([text], { type })), download: name });
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+function BadgeCard(c, got) {
+  const s = got?.credential ? summaryOf(got.credential) : null;
+  const slug = badgeName(c).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'badge';
+  const claim = async (btn) => {
+    btn.disabled = true;
+    try { const b = await badgeApi('POST', '/api/badges/claim', { cartridgeId: c.id }); badgeList = [b, ...(badgeList ?? []).filter((x) => x.id !== b.id)]; toast(`${b.name}: signed and yours`); }
+    catch (e) { toast(e.message); }
+    render();
+  };
+  return h('article', { class: `ln-bdg${got ? ' got' : ''}${got?.revoked ? ' revoked' : ''}` },
+    h('div', { class: 'ln-bdg-seal', 'aria-hidden': 'true' }, icon('seal', 28)),
+    h('div', { class: 'ln-bdg-text' },
+      h('h3', {}, badgeName(c)),
+      h('p', { class: 'ln-bdg-from' }, c.title, s?.from ? ` · ${s.from}` : ''),
+      s?.skills.length ? h('p', { class: 'ln-bdg-skills' }, s.skills.map((k) => h('span', { class: 'ln-chip' }, k))) : null,
+      got ? h('p', { class: 'ln-bdg-state' }, got.revoked ? `Taken back on ${got.revoked.at.slice(0, 10)}${got.revoked.reason ? `: ${got.revoked.reason}` : ''}` : got.check.ok ? `Signed ${s?.issuedOn ?? ''} · checks out` : got.check.why)
+        : h('p', { class: 'ln-bdg-state' }, 'You finished it. Claim the badge to get a signed copy you can keep and share.')),
+    h('div', { class: 'ln-bdg-acts' },
+      got ? [
+        h('a', { class: 'btn btn-sm', href: `badge.html?id=${encodeURIComponent(got.id)}`, target: '_blank', rel: 'noopener' }, icon('eye', 14), 'Check page'),
+        h('button', { type: 'button', class: 'btn btn-sm', title: 'For a badge wallet that takes Open Badges 3.0', onclick: () => fileOf(`${slug}.jwt`, got.jwt, 'application/jwt') }, icon('download', 14), 'Signed badge'),
+        h('button', { type: 'button', class: 'btn btn-sm btn-ghost', title: 'The credential inside, to read', onclick: () => fileOf(`${slug}.json`, JSON.stringify(got.credential, null, 2), 'application/json') }, 'JSON'),
+      ] : h('button', { type: 'button', class: 'btn btn-sm btn-primary', disabled: !isHosted(), title: isHosted() ? '' : 'Badges are signed on a hosted Dashi', onclick: (e) => claim(e.currentTarget) }, icon('seal', 14), 'Claim my badge')));
+}
+function BadgesPage() {
+  setCrumbs([]);
+  if (isHosted() && badgeList === null) { badgeList = []; loadBadges(); }
+  const earned = earnedCourses();
+  const byCourse = new Map((badgeList ?? []).map((b) => [b.cartridgeId, b]));
+  const going = myCourses().filter((c) => !earned.includes(c) && c.credential?.name);
+  return h('div', { class: 'lx-wrap' }, tabs('badges'),
+    h('p', { class: 'lx-note' }, 'A badge says you finished a course and what it built. Dashi signs it as an Open Badges 3.0 credential, so anyone you show it to can check it is real. Your name and email aren’t on the public check page.'),
+    badgeErr && h('p', { class: 'lx-note' }, icon('alert', 13), ` ${badgeErr}`),
+    !isHosted() && h('p', { class: 'lx-note' }, icon('alert', 13), ' This is a local copy of Dashi: badges are signed on a hosted Dashi.'),
+    earned.length ? h('div', { class: 'ln-bdgs' }, earned.map((c) => BadgeCard(c, byCourse.get(c.id)))) : h('p', { class: 'lx-note' }, 'No badges yet. Finish every required part of a course to earn its badge.'),
+    going.length > 0 && h('section', { class: 'lx-panel' }, h('h3', {}, 'On the way'),
+      h('ul', { class: 'ln-going' }, going.map((c) => { const p = progress(c, enrolment(c.id)); return h('li', {}, h('a', { href: `#play/${c.id}` }, badgeName(c)), h('small', {}, ` ${p.done} of ${p.of} required parts done`)); }))));
 }
 
 function Settings() {

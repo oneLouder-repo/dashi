@@ -16,6 +16,7 @@
  *   sessions     signed-in browsers; handoffs: one-time tokens to carry a
  *                sign-in to another of the platform's hosts
  */
+import { BADGES_SCHEMA } from './badges.js';
 import { SUPPORT_SCHEMA } from './support.js';
 import { SOCIAL_SCHEMA } from './social.js';
 import { NETWORK_SCHEMA } from './network.js';
@@ -148,6 +149,8 @@ const SCHEMA = [
   'CREATE TABLE platform_secrets (name TEXT PRIMARY KEY, sealed TEXT NOT NULL, hint TEXT, set_at TEXT NOT NULL, set_by TEXT);',
   // AI governance (rule cards): the monthly digest each org's AI leads got, so it goes once a month.
   'CREATE TABLE ai_digests (org_id TEXT NOT NULL REFERENCES orgs(id) ON DELETE CASCADE, month TEXT NOT NULL, sent_at TEXT NOT NULL, sent_to INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (org_id, month));',
+  // Alpha 0.8: signed Open Badges (server/badges.js), one row per badge issued.
+  ...BADGES_SCHEMA,
 ];
 
 export function openDb(dataDir) {
