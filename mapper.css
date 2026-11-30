@@ -76,3 +76,112 @@
 .chip.loop-chip.R { --bar: #c2410c; }
 .chip.loop-chip.B { --bar: #1f6fd6; }
 .ip-effect button { flex: 1; white-space: nowrap; padding-inline: 4px; font-size: 12.5px; }
+
+/* Stage 3: the Iceberg and Three Horizons lenses. */
+#board .lens-berg { fill: rgb(255 255 255 / 0.34); stroke: rgb(255 255 255 / 0.9); stroke-width: 3; pointer-events: none; }
+#board .lens-waterline { fill: none; stroke: #fff; stroke-width: 4; pointer-events: none; }
+#board .lens-horizon { fill: none; stroke-width: 7; stroke-linecap: round; opacity: 0.75; pointer-events: none; }
+#board .lens-horizon.h1 { stroke: #16181d; stroke-dasharray: 2 14; }
+#board .lens-horizon.h2 { stroke: #fff; }
+#board .lens-horizon.h3 { stroke: #16181d; }
+#board .lens-axis { font-size: 16px; font-weight: 650; fill: #3a4256; pointer-events: none; }
+
+/* Stage 3: role chips hanging under a card (colour bar on the right). */
+#board .actor rect.role-chip-card { fill: #fff; stroke: #16181d; stroke-width: 1.2; stroke-opacity: 1; stroke-dasharray: none; filter: none; }
+#board .actor rect.role-chip-bar { stroke: none; filter: none; }
+#board .role-chip-text { font-size: 10.5px; font-weight: 700; fill: #16181d; pointer-events: none; }
+#board.far .actor-roles { display: none; }
+
+/* Role toggles in the Inspector, and chips in the Power and interest tray. */
+.role-toggles { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip.role-chip { --bar: #8a93a8; position: relative; display: inline-flex; align-items: center; height: 24px; padding: 0 16px 0 8px; font-size: 12px; font-weight: 650; color: #16181d; background: #fff; border: 1px solid rgb(22 24 29 / .22); border-radius: 4px; cursor: pointer; }
+.chip.role-chip::after { content: ''; position: absolute; right: 4px; top: 5px; bottom: 5px; width: 4px; border-radius: 1.5px; background: var(--bar); opacity: .35; }
+.chip.role-chip[aria-pressed="true"] { border-color: #16181d; box-shadow: inset 0 0 0 1px #16181d; }
+.chip.role-chip[aria-pressed="true"]::after { opacity: 1; }
+
+/* Stage 3: the Power and interest tray. */
+.power-tray { display: grid; gap: 18px; }
+.pi-frame { display: grid; grid-template: 'y grid' 1fr '. x' auto / auto 1fr; gap: 6px; }
+.pi-axis { font-size: 12px; font-weight: 700; color: var(--muted, #5d667c); letter-spacing: .03em; }
+.pi-axis.y { grid-area: y; writing-mode: vertical-rl; transform: rotate(180deg); text-align: center; }
+.pi-axis.x { grid-area: x; text-align: center; }
+.pi-grid { grid-area: grid; position: relative; display: grid; grid-template: 1fr 1fr / 1fr 1fr; height: min(54vh, 480px); border: 1.6px solid #16181d; border-radius: 8px; overflow: visible; background: #fff; }
+.pi-quad { padding: 10px 12px; display: grid; align-content: start; gap: 2px; border: 0 solid rgb(22 24 29 / .18); }
+.pi-quad b { font-size: 13px; }
+.pi-quad small { font-size: 11.5px; color: var(--muted, #5d667c); }
+.pi-quad.satisfy { border-right-width: 1px; border-bottom-width: 1px; background: #fbf7ef; }
+.pi-quad.manage { border-bottom-width: 1px; background: #f6eee0; }
+.pi-quad.monitor { border-right-width: 1px; background: #fff; }
+.pi-quad.inform { background: #fbf7ef; }
+.chip.pi-chip { --bar: #8a93a8; position: relative; display: inline-flex; align-items: center; max-width: 160px; height: 24px; padding: 0 16px 0 8px; font-size: 12px; font-weight: 650; color: #16181d; background: #fff; border: 1px solid #16181d; border-radius: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: grab; touch-action: none; }
+.chip.pi-chip::after { content: ''; position: absolute; right: 4px; top: 5px; bottom: 5px; width: 4px; border-radius: 1.5px; background: var(--bar); }
+.chip.pi-chip.placed { position: absolute; transform: translate(-50%, 50%); z-index: 1; box-shadow: 0 1px 2px rgb(20 30 60 / .16); }
+.chip.pi-chip.placed:hover, .chip.pi-chip.placed:focus-visible { z-index: 2; }
+.chip.pi-chip.dragging { opacity: .35; }
+.chip.pi-chip.pi-ghost { position: fixed; z-index: 10000; transform: translate(-50%, -50%); pointer-events: none; box-shadow: 0 8px 22px rgb(20 30 60 / .22); }
+.pi-waiting header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: 13px; }
+.pi-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.pi-clear { margin-top: 8px; }
+
+/* Stage 4: marks for Then and now, and What if. Everything unmarked steps back a little. */
+#board.marking .layer-actors > g:not([data-mark]), #board.marking .layer-connectors > g:not([data-mark]) { opacity: 0.45; }
+#board .actor[data-mark] rect.actor-halo { stroke-width: 4; vector-effect: non-scaling-stroke; fill: none; stroke-opacity: 1; }
+#board .actor[data-mark="added"] rect.actor-halo { stroke: #0f8a5f; }
+#board .actor[data-mark="changed"] rect.actor-halo { stroke: #d97706; stroke-dasharray: 8 5; }
+#board .actor[data-mark="cut"] rect.actor-halo { stroke: #c2410c; }
+#board .actor[data-mark="carry"] rect.actor-halo { stroke: #1f6fd6; stroke-dasharray: 8 5; }
+#board .actor[data-mark="gone"] { opacity: 0.3; }
+#board .actor[data-mark="gone"] rect.actor-note { stroke-dasharray: 6 5; }
+#board .connector[data-mark="gone"] .connector-line { stroke-dasharray: 4 6 !important; opacity: 0.45; }
+#board .connector[data-mark="added"] .connector-hit { stroke: #0f8a5f; stroke-opacity: 0.3; stroke-width: 12; }
+#board .connector[data-mark="changed"] .connector-hit { stroke: #d97706; stroke-opacity: 0.3; stroke-width: 12; }
+
+.board-note { position: absolute; z-index: 6; top: 12px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; max-width: min(760px, calc(100% - 32px)); padding: 8px 10px 8px 14px; background: #fff; border: 1.4px solid #16181d; border-radius: 8px; box-shadow: 0 6px 18px rgb(20 30 60 / .16); font-size: 13px; }
+.board-note-text { min-width: 0; }
+.board-note-key { display: flex; gap: 6px; flex: none; }
+.mark-key { --bar: #8a93a8; position: relative; display: inline-flex; align-items: center; height: 20px; padding: 0 13px 0 6px; font-size: 11.5px; font-weight: 700; background: #fff; border: 1px solid rgb(22 24 29 / .25); border-radius: 4px; }
+.mark-key::after { content: ''; position: absolute; right: 3px; top: 4px; bottom: 4px; width: 4px; border-radius: 1.5px; background: var(--bar); }
+.mark-key.added { --bar: #0f8a5f; } .mark-key.changed { --bar: #d97706; } .mark-key.gone { --bar: #16181d; } .mark-key.cut { --bar: #c2410c; } .mark-key.carry { --bar: #1f6fd6; }
+main { position: relative; }
+
+/* What if, in the Inspector. */
+.ip-whatif-go { justify-content: flex-start; }
+.ip-whatif { border: 1.4px solid #16181d; border-radius: 8px; padding: 10px 12px; display: grid; gap: 6px; background: #fff; }
+.ip-whatif ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 12.5px; }
+.ip-whatif .ip-title small { font-weight: 450; color: var(--muted, #5d667c); }
+
+/* The Then and now tray. */
+.thennow { display: grid; gap: 22px; }
+.thennow h3 { font-size: 13px; font-weight: 700; margin: 0 0 8px; }
+.thennow h4 { font-size: 12.5px; margin: 0 0 4px; display: flex; align-items: center; gap: 6px; }
+.tn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.tn-row .input { flex: 1; min-width: 180px; }
+.tn-sum { margin: 10px 0; font-size: 13px; }
+.tn-lists { display: grid; gap: 12px; margin-bottom: 12px; }
+.tn-group ul, .tn-list ul { margin: 0; padding-left: 18px; font-size: 12.5px; display: grid; gap: 2px; }
+.tn-list ul { list-style: none; padding: 0; gap: 8px; }
+.tn-list li { display: flex; gap: 8px; align-items: baseline; font-size: 13px; }
+.tn-list small { color: var(--muted, #5d667c); }
+.chip.tn-date { flex: none; display: inline-flex; align-items: center; height: 22px; padding: 0 8px; font-size: 11.5px; font-weight: 700; background: #fff; border: 1px solid rgb(22 24 29 / .25); border-radius: 4px; }
+
+/* Stage 5: facilitation mode. */
+.live-bar { position: absolute; z-index: 6; top: 12px; left: 12px; display: flex; align-items: center; gap: 10px; padding: 6px 10px; background: #fff; border: 1.4px solid #16181d; border-radius: 8px; box-shadow: 0 4px 14px rgb(20 30 60 / .14); font-size: 12.5px; }
+.live-bar[hidden] { display: none; }
+.live-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #dc2626; box-shadow: 0 0 0 3px rgb(220 38 38 / .18); margin-right: 6px; vertical-align: 1px; }
+@media (prefers-reduced-motion: no-preference) { .live-bar .live-dot { animation: live-pulse 2s ease-in-out infinite; } }
+@keyframes live-pulse { 50% { box-shadow: 0 0 0 6px rgb(220 38 38 / .06); } }
+.chip.live-chip { --bar: #8a93a8; position: relative; display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 13px 0 7px; font-size: 11.5px; font-weight: 700; background: #fff; border: 1px solid rgb(22 24 29 / .25); border-radius: 4px; }
+.chip.live-chip::after { content: ''; position: absolute; right: 3px; top: 5px; bottom: 5px; width: 4px; border-radius: 1.5px; background: var(--bar); }
+.chip.live-chip.round { --bar: #1f6fd6; font-variant-numeric: tabular-nums; }
+.chip.live-chip.frozen { --bar: #c2410c; }
+.chip.live-chip.spot { --bar: #d97706; }
+#board .live-presence rect { fill: none; stroke: var(--who); stroke-width: 3; vector-effect: non-scaling-stroke; stroke-dasharray: 10 5; }
+#board .live-presence text { font-size: 13px; font-weight: 700; fill: var(--who); paint-order: stroke; stroke: #fff; stroke-width: 4px; }
+body.live-frozen #board .layer-actors, body.live-frozen #board .layer-connectors, body.live-frozen #board .layer-groups { pointer-events: none; }
+.facilitate-panel { padding: 0 8px 6px; display: grid; gap: 8px; }
+.facilitate-panel .fac-grid { display: grid; gap: 6px; }
+.facilitate-panel .fac-round { border: 1px solid rgb(22 24 29 / .16); border-radius: 8px; padding: 8px 10px 10px; display: grid; gap: 6px; }
+.facilitate-panel legend { font-size: 12px; font-weight: 700; padding: 0 4px; }
+.facilitate-panel .fac-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+.facilitate-panel .btn-active { background: #16181d; color: #fff; border-color: #16181d; }
+.facilitate-panel .fac-end { justify-content: flex-start; }

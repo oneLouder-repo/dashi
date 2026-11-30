@@ -26,7 +26,7 @@ const LEGACY_TONES = new Set(['#13897a', '#0f7f9c', '#3d63dd', '#7a4cc4', '#c25a
 export const PLUGINS = [
   {
     id: 'mapper',
-    owns: ['maps', 'map/*'],
+    owns: ['maps', 'map/*', 'mapsnaps/*'],
     reads: ['library'],
     short: 'Ecosystem',
     tone: '#3e8fa6',

@@ -22,27 +22,33 @@ export class Store extends EventDispatcher {
     this.redoStack = [];
   }
 
-  apply(op, { history = true, inverse } = {}) {
+  /**
+   * `preview` on the change event marks an op without history (a drag in
+   * progress); `remote` marks one that came from someone else (facilitation
+   * mode), so it isn't sent back.
+   */
+  apply(op, { history = true, inverse, remote = false } = {}) {
     const inv = this.applyOp(this.map, op);
     if (history) {
       this.undoStack.push(inverse ?? inv);
       this.redoStack.length = 0;
     }
-    this.dispatchEvent({ type: 'change', op });
+    this.dispatchEvent({ type: 'change', op, preview: !history && !remote, remote });
     return op;
   }
 
+  // With others editing too, an undo can point at something they've since deleted: drop that step.
   undo() {
     const op = this.undoStack.pop();
     if (!op) return;
-    this.redoStack.push(this.applyOp(this.map, op));
+    try { this.redoStack.push(this.applyOp(this.map, op)); } catch { return; }
     this.dispatchEvent({ type: 'change', op });
   }
 
   redo() {
     const op = this.redoStack.pop();
     if (!op) return;
-    this.undoStack.push(this.applyOp(this.map, op));
+    try { this.undoStack.push(this.applyOp(this.map, op)); } catch { return; }
     this.dispatchEvent({ type: 'change', op });
   }
 
