@@ -4,6 +4,24 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 
 
+## Unreleased: alpha 0.8 stage 6, open courses with badges on the Lyceum
+
+- **Open badges on the shelf.** When a Teach writer shares a course in the Lyceum, a new tick box (on by default) lets anyone signed in to Dashi earn its badge. They can be from any organisation.
+- **Earning it.** On the courseware page, the reader marks each part that counts as Done, watches a progress bar fill, and claims the badge. Reading still needs no account; only the marks do.
+- **The badge** is a signed Open Badges 3.0 credential, like the ones from stage 2:
+  - the sharing organisation is named as its creator;
+  - the platform key signs it;
+  - the reader is named only by a salted hash of their email.
+
+  It has the same public check page, and the sharing organisation's teachers can take it back. Each shelf cart is its own achievement, so the same course shared by two organisations makes two different badges.
+- **The four AI literacy courses are on the shelf** of the test platform, open with badges, shared by the made-up Kestrel Bay Community Foundation and marked Example:
+  1. Asking well
+  2. Keeping people safe
+  3. Checking what comes back
+  4. Rules worth writing down. This one is built from example rules, not any organisation's real ones.
+- **Shelf cards** show a Badge chip, and a cart's page says what it takes to earn its badge.
+- **Storage:** new tables `lyceum_progress` (marks per person and cart) and a `lyceum_id` column on badges.
+
 ## Unreleased: alpha 0.8 stage 5, Dashi inside your LMS (LTI 1.3)
 
 - **Dashi as an LTI 1.3 tool** (Organization plan and up). Teach's Records page shows the six addresses to paste into Moodle, Canvas, Brightspace or Blackboard, with a Copy button each. Then the LMS is registered in a drawer: its platform id, client id, deployment ids and three addresses. **Test** fetches its public keys.

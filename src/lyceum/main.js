@@ -122,6 +122,7 @@ function Card(c) {
       h('span', { class: 'ly-tags' },
         chip(levelLabel(c.level), '#16181d'),
         chip(licenceById[c.licence]?.label ?? c.licence, '#3d6b8f'),
+        c.badge ? chip('Badge', '#7a4fb0') : null,
         c.adaptedFrom ? chip('Adapted', '#c98a12') : null,
         c.copies ? chip(`${n(c.copies, 'copy', 'copies')}`, '#2a8c82') : null),
       h('small', { class: 'ly-facts' }, factsOf(c))));
@@ -183,6 +184,7 @@ function CartPage(id) {
         h('section', { class: 'ly-cart-main' },
           h('p', { class: 'ly-summary' }, c.summary),
           c.competencies?.length ? h('p', { class: 'ly-comp' }, h('strong', {}, 'Competencies: '), c.competencies.join(', ')) : null,
+          c.badge ? h('p', { class: 'ly-comp' }, icon('star', 13), h('strong', {}, ' Open badge: '), `anyone signed in to Dashi can earn “${c.badge.name}” by finishing its ${c.badge.parts} parts on the courseware page.`) : null,
           h('h3', {}, 'What’s in it'),
           weeks.map((w) => h('section', { class: 'ly-week' },
             h('h4', {}, w.label),
