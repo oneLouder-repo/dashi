@@ -28,6 +28,9 @@ import { Timeline, ZOOMS, HEAD_WIDTH } from './Timeline.js';
 import { WHEEL } from '../ui/wheel.js';
 import { Markdown } from '../ui/markdown.js';
 import { MOVE_ON } from '../learning/xapi.js';
+import { toCommonCartridge, fromCommonCartridge } from '../learning/commonCartridge.js';
+import { zipBytes } from '../core/zip.js';
+import { unzip } from '../core/unzip.js';
 
 /**
  * Teach (eLearning stage 1, experimental): the cartridge editor. A DAW
@@ -149,11 +152,7 @@ const tabs = (current) => PluginHeader('teach', {
 function Home() {
   setCrumbs([]);
   const list = cartridges();
-  const input = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: async () => {
-    const f = input.files?.[0];
-    if (!f) return;
-    try { const c = importCartridge(await f.text()); setCartridge(c, `Imported “${c.title}”`); location.hash = `#c/${c.id}`; } catch (e) { toast(e.message, 'error'); }
-  } });
+  const input = importInput();
   return h('div', { class: 'lx-wrap' }, tabs('home'),
     h('div', { class: 'tc-toolbar' },
       h('p', { class: 'lx-note' }, 'A cartridge is one course, workshop or module: tracks of blocks on a timeline of course days. Open one to edit it, or start a new one.'),
@@ -161,6 +160,35 @@ function Home() {
       canEdit && h('button', { type: 'button', class: 'btn btn-sm', onclick: () => input.click() }, icon('upload', 14), 'Import'), input,
       canEdit && h('a', { class: 'btn btn-sm btn-primary', href: '#new' }, icon('plus', 14), 'New cartridge')),
     list.length ? h('div', { class: 'tc-cards' }, list.map(Card)) : h('p', { class: 'lx-note' }, 'No cartridges yet.'));
+}
+
+/**
+ * Import: a Dashi .cartridge.json, or a Common Cartridge (.imscc, or a .zip of one) from Moodle,
+ * Canvas, Brightspace or Blackboard (alpha 0.8, stage 4). It comes in as a draft.
+ */
+function importInput() {
+  const input = h('input', { type: 'file', accept: '.json,application/json,.imscc,.zip,application/zip', hidden: true, onchange: async () => {
+    const f = input.files?.[0];
+    input.value = '';
+    if (!f) return;
+    try {
+      if (/\.(imscc|zip)$/i.test(f.name)) {
+        if (f.size > 200 * 1048576) throw new Error('That package is over 200 MB: too big to open here.');
+        const { cartridge: c, report } = fromCommonCartridge(await unzip(new Uint8Array(await f.arrayBuffer())));
+        setCartridge(c, report.dashi ? `Imported “${c.title}”` : `Imported “${c.title}”: ${n(report.blocks, 'block')}${report.skipped.length ? `, ${report.skipped.length} left out` : ''}`);
+        if (report.skipped.length) toast(`Left out: ${report.skipped.slice(0, 4).join('; ')}${report.skipped.length > 4 ? '…' : ''}`);
+        location.hash = `#c/${c.id}`;
+      } else { const c = importCartridge(await f.text()); setCartridge(c, `Imported “${c.title}”`); location.hash = `#c/${c.id}`; }
+    } catch (e) { toast(e.message, 'error'); }
+  } });
+  return input;
+}
+const fileSlug = (c) => c.title.replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'course';
+async function exportImscc(c) {
+  const bytes = await zipBytes(toCommonCartridge(c));
+  const a = h('a', { href: URL.createObjectURL(new Blob([bytes], { type: 'application/zip' })), download: `${fileSlug(c)}.imscc` });
+  a.click();
+  URL.revokeObjectURL(a.href);
 }
 
 /** A cartridge card: a little picture of its timeline, so each looks like itself. */
@@ -290,7 +318,7 @@ const TRAY_TOOLS = [
   { id: 'access', label: 'Accessibility pass', icon: 'eye', blurb: 'Walk through every block missing captions, alt text or a reading version.' },
   { id: 'quizgen', label: 'Draft a quiz from a lesson', icon: 'sparkle', blurb: 'With the AI plugin: questions drafted from a lesson’s words, for you to edit.' },
   { id: 'cohort', label: 'Clone for a new cohort', icon: 'copy', blurb: 'The same cartridge, a new start date, a fresh run in Convene.' },
-  { id: 'import', label: 'Import a Common Cartridge', icon: 'upload', blurb: 'Bring in a course from Moodle, Canvas or Brightspace.' },
+  { id: 'import', label: 'Import a Common Cartridge', icon: 'upload', blurb: 'Bring in a course from Moodle, Canvas or Brightspace.', ready: true },
   { id: 'align', label: 'Map to competencies', icon: 'target', blurb: 'See which blocks build which skill, and where the gaps are.' },
 ];
 
@@ -345,9 +373,9 @@ function Palette(c) {
       }));
   } else if (paletteTab === 'tools') {
     body = h('div', { class: 'tc-pal-body' },
-      h('p', { class: 'tc-pal-tip' }, 'Coming tools, shown so you can see where Teach is going.'),
-      h('ul', { class: 'tc-pal-tools' }, TRAY_TOOLS.map((t) => h('li', {}, h('button', { type: 'button', onclick: () => toast(`${t.label} is coming: ${t.blurb}`) },
-        icon(t.icon, 14), h('span', {}, h('b', {}, t.label), h('small', {}, t.blurb)), h('span', { class: 'tc-soon' }, 'Soon'))))));
+      h('p', { class: 'tc-pal-tip' }, 'Tools for the whole course. Those marked Soon show where Teach is going.'),
+      h('ul', { class: 'tc-pal-tools' }, TRAY_TOOLS.map((t) => h('li', {}, h('button', { type: 'button', onclick: () => { if (t.id === 'import') { const inp = importInput(); document.body.append(inp); inp.click(); setTimeout(() => inp.remove(), 60_000); } else toast(`${t.label} is coming: ${t.blurb}`); } },
+        icon(t.icon, 14), h('span', {}, h('b', {}, t.label), h('small', {}, t.blurb)), t.ready ? h('span', { class: 'tc-soon' }, 'Ready') : h('span', { class: 'tc-soon' }, 'Soon'))))));
   } else {
     body = h('div', { class: 'tc-pal-body' },
       h('p', { class: 'tc-pal-tip' }, 'Drag onto a track, or click to add.'),
@@ -1458,9 +1486,10 @@ function openSettings(cid) {
           canEdit && h('button', { type: 'button', class: 'btn btn-ghost btn-xs btn-square', 'aria-label': `Edit ${t.name}`, onclick: () => openTrack(cid, t.id) }, icon('pencil', 13))))),
         canEdit && h('div', { class: 'lx-row' }, TRACK_KINDS.map((k) => h('button', { type: 'button', class: 'btn btn-xs', onclick: () => { setCartridge(addTrack(doc.cartridges[cid], k.id), `${k.label} track added`); render(); drawer.setBody(draw()); } }, icon('plus', 12), k.label)))),
       LyceumShare(cid, () => drawer?.setBody(draw())),
-      field('Credential (coming in a later stage)', text(c.credential?.name, (v) => set({ credential: { ...c.credential, name: v } }), { placeholder: 'e.g. Kestrel Grantmaking Volunteer' }), c.competencies?.length ? `Builds: ${c.competencies.map((k) => k.name).join(', ')}` : 'Microcredentials arrive with stage 5.'),
+      field('Badge name', text(c.credential?.name, (v) => set({ credential: { ...c.credential, name: v } }), { placeholder: 'e.g. Kestrel Grantmaking Volunteer' }), c.competencies?.length ? `Builds: ${c.competencies.map((k) => k.name).join(', ')}` : 'Microcredentials arrive with stage 5.'),
       h('div', { class: 'lx-row' },
         h('button', { type: 'button', class: 'btn btn-sm', onclick: () => { const blob = new Blob([exportCartridge(c)], { type: 'application/json' }); const a = h('a', { href: URL.createObjectURL(blob), download: `${c.title.replace(/[^\w]+/g, '-').toLowerCase()}.cartridge.json` }); a.click(); URL.revokeObjectURL(a.href); } }, icon('download', 14), 'Save as .json'),
+        h('button', { type: 'button', class: 'btn btn-sm', title: 'IMS Common Cartridge 1.3: opens in Moodle, Canvas, Brightspace and Blackboard', onclick: () => exportImscc(c) }, icon('download', 14), 'Common Cartridge (.imscc)'),
         canEdit && c.status === 'published' && h('button', { type: 'button', class: 'btn btn-sm', onclick: () => { set({ status: 'draft' }, 'Back to draft: learners keep the version they have'); } }, 'Unpublish'),
         canEdit && h('button', { type: 'button', class: 'btn btn-sm btn-ghost text-error', onclick: async () => { if (await uiConfirm(`Delete “${c.title}” and all its blocks?`, { ok: 'Delete', danger: true })) { const next = { ...doc.cartridges }; delete next[cid]; doc = { ...doc, cartridges: next }; save('Cartridge deleted'); drawer.close(); location.hash = '#home'; } } }, icon('trash', 14), 'Delete')));
   };
