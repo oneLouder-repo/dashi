@@ -14,5 +14,6 @@ import plugins from './plugins.js';
 import site from './site.js';
 import plan from './plan.js';
 import mapper from './mapper.js';
+import assets from './assets.js';
 
-export default merge(core, shell, home, me, auth, org, plugins, site, plan, mapper);
+export default merge(core, shell, home, me, auth, org, plugins, site, plan, mapper, assets);
