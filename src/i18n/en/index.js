@@ -24,5 +24,10 @@ import rhizome from './rhizome.js';
 import eoviz from './eoviz.js';
 import place from './place.js';
 import mobilize from './mobilize.js';
+import hub from './hub.js';
+import library from './library.js';
+import dashboards from './dashboards.js';
+import graph from './graph.js';
+import tools from './tools.js';
 
-export default merge(core, shell, home, me, auth, org, plugins, site, plan, mapper, assets, web, listen, learn, ai, critique, rhizome, eoviz, place, mobilize);
+export default merge(core, shell, home, me, auth, org, plugins, site, plan, mapper, assets, web, listen, learn, ai, critique, rhizome, eoviz, place, mobilize, hub, library, dashboards, graph, tools);

@@ -1,7 +1,7 @@
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { answer, examplesFor } from '../platform/intents.js';
-import { locale } from '../i18n/index.js';
+import { t, locale } from '../i18n/index.js';
 
 /**
  * The Home command box. Ask in plain words ("what needs me", "who funds
@@ -48,16 +48,16 @@ function Ego(card) {
 
 /** One answer card, drawn from plain data (see src/platform/intents.js). */
 export function AnswerCard(card) {
-  const head = h('div', { class: 'cb-card-head' }, h('h3', {}, card.title), card.more ? h('a', { href: card.more.href }, card.more.label) : card.href ? h('a', { href: card.href }, 'Open →') : null);
+  const head = h('div', { class: 'cb-card-head' }, h('h3', {}, card.title), card.more ? h('a', { href: card.more.href }, card.more.label) : card.href ? h('a', { href: card.href }, t('tools.auto.commandBox.open')) : null);
   let body;
   switch (card.type) {
     case 'list': body = h('ul', { class: `cb-list${card.action ? ' cb-actions' : ''}` }, card.items.map(Row)); break;
     case 'stats': body = h('div', { class: 'cb-stats' }, card.stats.map((s) => h('div', {}, h('b', {}, fmt(s.n)), h('span', {}, s.label)))); break;
     case 'measures': body = h('ul', { class: 'cb-measures' }, card.items.map((m) => h('li', {},
-      h('a', { class: 'cb-row', href: m.href }, h('span', { class: 'cb-text' }, h('strong', {}, m.label), h('small', {}, [m.sub, m.date ? `as of ${m.date.slice(0, 7)}` : 'no data yet'].filter(Boolean).join(' · '))),
+      h('a', { class: 'cb-row', href: m.href }, h('span', { class: 'cb-text' }, h('strong', {}, m.label), h('small', {}, [m.sub, m.date ? t('tools.auto.commandBox.asOf', { slice: m.date.slice(0, 7) }) : t('tools.auto.commandBox.noDataYet')].filter(Boolean).join(' · '))),
         h('span', { class: 'cb-val' }, h('b', {}, m.value == null ? '–' : `${fmt(m.value)}${m.unit === '%' ? '%' : ''}`),
-          m.ofTarget != null ? h('span', { class: 'cb-meter', role: 'img', 'aria-label': `${m.ofTarget}% of target` }, h('span', { style: `width:${Math.min(100, m.ofTarget)}%` })) : null,
-          h('small', {}, [m.ofTarget != null ? `${m.ofTarget}% of target` : null, m.change != null ? `${m.change > 0 ? '+' : ''}${m.change}% on a year ago` : null].filter(Boolean).join(' · ')))))));
+          m.ofTarget != null ? h('span', { class: 'cb-meter', role: 'img', 'aria-label': t('tools.auto.commandBox.ofTarget', { ofTarget: m.ofTarget }) }, h('span', { style: `width:${Math.min(100, m.ofTarget)}%` })) : null,
+          h('small', {}, [m.ofTarget != null ? t('tools.auto.commandBox.ofTarget', { ofTarget: m.ofTarget }) : null, m.change != null ? t('tools.auto.commandBox.onAYearAgo', { x: m.change > 0 ? '+' : '', change: m.change }) : null].filter(Boolean).join(' · ')))))));
       break;
     case 'path': body = h('ol', { class: 'cb-path' }, card.steps.map((st, i) => h('li', {},
       i ? h('span', { class: 'cb-path-rel', 'aria-hidden': st.rel ? null : 'true' }, st.rel || '·') : null,
@@ -73,19 +73,19 @@ export function AnswerCard(card) {
   return h('section', { class: `cb-card cb-is-${card.type}${card.wide ? ' cb-wide' : ''}` }, head, body, card.note ? h('p', { class: 'cb-note' }, card.note) : null);
 }
 
-export function CommandBox({ ctx, empty = () => null, orgId = 'org', extra = [], examples = [], placeholder = 'Ask Dashi, or type a name' }) {
+export function CommandBox({ ctx, empty = () => null, orgId = 'org', extra = [], examples = [], placeholder = t('tools.auto.commandBox.askDashiOrTypeA') }) {
   const KEY = `dashi.cmd.${orgId}`;
   const recall = () => { try { return JSON.parse(localStorage.getItem(KEY) ?? '[]').slice(0, 5); } catch { return []; } };
   const remember = (q) => { try { localStorage.setItem(KEY, JSON.stringify([q, ...recall().filter((x) => x.toLowerCase() !== q.toLowerCase())].slice(0, 5))); } catch { /* private window: no recents */ } };
 
-  const input = h('input', { type: 'text', class: 'cb-input', placeholder, 'aria-label': 'Ask Dashi a question, or type a name to find it', autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'go', 'aria-describedby': 'cb-hint' });
-  const clear = h('button', { type: 'button', class: 'cb-clear', 'aria-label': 'Clear', hidden: true, onclick: () => { input.value = ''; show(); input.focus(); } }, icon('close', 15));
+  const input = h('input', { type: 'text', class: 'cb-input', placeholder, 'aria-label': t('tools.auto.commandBox.askDashiAQuestionOr'), autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'go', 'aria-describedby': 'cb-hint' });
+  const clear = h('button', { type: 'button', class: 'cb-clear', 'aria-label': t('tools.auto.commandBox.clear'), hidden: true, onclick: () => { input.value = ''; show(); input.focus(); } }, icon('close', 15));
   const status = h('p', { class: 'cb-status', 'aria-live': 'polite' });
   const chips = h('div', { class: 'cb-chips' });
   const out = h('div', { class: 'cb-out' });
-  const wrap = h('section', { class: 'cb', 'aria-label': 'Ask Dashi' },
+  const wrap = h('section', { class: 'cb', 'aria-label': t('tools.auto.commandBox.askDashi') },
     h('div', { class: 'cb-field' }, h('span', { class: 'cb-lead', 'aria-hidden': 'true' }, icon('search', 18)), input, clear, h('kbd', { class: 'cb-kbd', 'aria-hidden': 'true' }, '/')),
-    h('p', { class: 'cb-hint sr-only', id: 'cb-hint' }, 'Answers show below as you type. Press Enter to open the first one, arrow keys to move through them, Escape to clear.'),
+    h('p', { class: 'cb-hint sr-only', id: 'cb-hint' }, t('tools.auto.commandBox.answersShowBelowAsYou')),
     chips, status, out);
 
   let c = null;
@@ -108,8 +108,8 @@ export function CommandBox({ ctx, empty = () => null, orgId = 'org', extra = [],
     const a = answer(q, c, { extra });
     last = q;
     wrap.classList.add('answering');
-    const label = a.intent?.label ?? 'Search';
-    status.replaceChildren(h('span', { class: 'cb-intent' }, icon(a.intent?.icon ?? 'search', 13), label), a.cards.length ? '' : ' · nothing to show');
+    const label = a.intent?.label ?? t('tools.auto.commandBox.search');
+    status.replaceChildren(h('span', { class: 'cb-intent' }, icon(a.intent?.icon ?? 'search', 13), label), a.cards.length ? '' : ` ${t('tools.auto.commandBox.nothingToShow')}`);
     out.replaceChildren(h('div', { class: 'cb-cards' }, a.cards.map(AnswerCard)));
     if (commit) { remember(q); drawChips(); }
   }

@@ -41,16 +41,17 @@ import { seedGrants } from './reportTrack.js';
  * forms    feedback forms (see feedback.js); reports  funder reports (see funderReports.js)
  */
 import { seedForms } from './feedback.js';
+import { t } from '../i18n/index.js';
 export const WIDGET_TYPES = [
-  { id: 'kpi', label: 'Headline number', needs: 'measure', size: 'small' },
-  { id: 'line', label: 'Line over time', needs: 'measure', size: 'wide' },
-  { id: 'bar', label: 'Monthly columns', needs: 'measure', size: 'wide' },
-  { id: 'compare', label: 'Compare measures', needs: 'measures', size: 'full' },
-  { id: 'progress', label: 'Work progress', needs: 'node', size: 'wide' },
-  { id: 'road', label: 'The road so far', needs: 'plan', size: 'full' },
-  { id: 'lights', label: 'Goal lights', needs: 'node', size: 'wide' },
-  { id: 'milestones', label: 'Next milestones', needs: 'node', size: 'small' },
-  { id: 'text', label: 'Text', needs: null, size: 'wide' },
+  { id: 'kpi', label: t('dashboards.auto.chartDesigner.headlineNumber'), needs: 'measure', size: 'small' },
+  { id: 'line', label: t('dashboards.auto.dashboards.lineOverTime'), needs: 'measure', size: 'wide' },
+  { id: 'bar', label: t('dashboards.auto.dashboards.monthlyColumns'), needs: 'measure', size: 'wide' },
+  { id: 'compare', label: t('dashboards.auto.dashboards.compareMeasures'), needs: 'measures', size: 'full' },
+  { id: 'progress', label: t('dashboards.auto.dashboardsTool.workProgress'), needs: 'node', size: 'wide' },
+  { id: 'road', label: t('dashboards.auto.dashboardsTool.theRoadSoFar'), needs: 'plan', size: 'full' },
+  { id: 'lights', label: t('dashboards.auto.dashboardsTool.goalLights'), needs: 'node', size: 'wide' },
+  { id: 'milestones', label: t('dashboards.auto.dashboardsTool.nextMilestones'), needs: 'node', size: 'small' },
+  { id: 'text', label: t('dashboards.auto.dashboardsTool.text'), needs: null, size: 'wide' },
 ];
 
 export const widget = (type, more = {}) => ({
@@ -69,10 +70,10 @@ export function dashboardFromNode(strategy, nodeId, createdBy = null) {
   const node = strategy.nodes[nodeId];
   const measures = measuresUnder(strategy, nodeId);
   const goals = childrenOf(strategy, nodeId).filter((n) => n.type === 'goal').map((g) => g.title);
-  const intro = node.notes || (goals.length ? `How we are doing on ${goals.length === 1 ? 'our goal' : `${goals.length} goals`}: ${goals.join('; ')}.` : `Progress on ${node.title.toLowerCase()}.`);
+  const intro = node.notes || (goals.length ? t('dashboards.auto.dashboards.howWeAreDoingOn', { x: goals.length === 1 ? t('dashboards.auto.dashboards.ourGoal') : t('dashboards.auto.dashboards.goals', { length: goals.length }), join: goals.join('; ') }) : t('dashboards.auto.dashboards.progressOn', { toLowerCase: node.title.toLowerCase() }));
   return {
     title: node.title,
-    description: `Live from our program data. Part of ${rootOf(strategy)?.title ?? 'our strategy'}.`,
+    description: t('dashboards.auto.dashboards.liveFromOurProgramData', { x: rootOf(strategy)?.title ?? t('dashboards.auto.dashboards.ourStrategy') }),
     visibility: 'private',
     siteId: null,
     sourceNodeId: nodeId,
@@ -81,7 +82,7 @@ export function dashboardFromNode(strategy, nodeId, createdBy = null) {
       widget('text', { title: node.title, text: intro }),
       ...measures.map((m) => widget('kpi', { measureId: m.id })),
       ...measures.map((m) => widget('line', { measureId: m.id })),
-      descendants(strategy, nodeId).some((n) => n.type === 'task') && widget('progress', { nodeId, title: 'The work behind it' }),
+      descendants(strategy, nodeId).some((n) => n.type === 'task') && widget('progress', { nodeId, title: t('dashboards.auto.dashboards.theWorkBehindIt') }),
     ].filter(Boolean),
   };
 }
@@ -121,14 +122,14 @@ export function scorecardDashboard(strategy, createdBy = null, today = new Date(
   const from = master?.id ?? root?.id;
   const measures = from ? measuresUnder(strategy, from).slice(0, 4) : [];
   const widgets = [];
-  if (master) widgets.push(widget('road', { nodeId: master.id, title: 'The road so far' }));
+  if (master) widgets.push(widget('road', { nodeId: master.id, title: t('dashboards.auto.dashboardsTool.theRoadSoFar') }));
   for (const m of measures) widgets.push(widget('kpi', { measureId: m.id }));
   if (current) {
-    widgets.push(widget('lights', { nodeId: current.id, title: `Goals in ${current.title}` }));
-    widgets.push(widget('milestones', { nodeId: master.id, title: 'Coming up', size: 'wide' }));
-    widgets.push(widget('progress', { nodeId: current.id, title: 'Tasks', size: 'full' }));
+    widgets.push(widget('lights', { nodeId: current.id, title: t('dashboards.auto.dashboards.goalsIn', { title: current.title }) }));
+    widgets.push(widget('milestones', { nodeId: master.id, title: t('dashboards.auto.dashboards.comingUp'), size: 'wide' }));
+    widgets.push(widget('progress', { nodeId: current.id, title: t('dashboards.auto.dashboards.tasks'), size: 'full' }));
   }
-  return { title: 'Strategy scorecard', description: 'Where the plan stands: live from the roadmap and our program data.', visibility: 'private', siteId: null, sourceNodeId: master?.id ?? null, createdBy, widgets };
+  return { title: t('dashboards.auto.dashboardsTool.strategyScorecard'), description: t('dashboards.auto.dashboards.whereThePlanStandsLive'), visibility: 'private', siteId: null, sourceNodeId: master?.id ?? null, createdBy, widgets };
 }
 
 /**
@@ -145,15 +146,15 @@ export function boardDashboard(strategy, createdBy = null, { sites = {}, today =
   const measures = base.sourceNodeId ? measuresUnder(strategy, base.sourceNodeId).slice(0, 4) : [];
   const portal = Object.values(sites).find((x) => x.visibility === 'private');
   const widgets = [
-    widget('text', { title: 'For the board', size: 'full', text: `Where ${master?.title ?? 'the plan'} stands this month, live from the roadmap and our program data. The numbers update on their own; the notes below are ours.` }),
+    widget('text', { title: t('dashboards.auto.dashboards.forTheBoard'), size: 'full', text: `Where ${master?.title ?? t('dashboards.auto.dashboards.thePlan')} stands this month, live from the roadmap and our program data. The numbers update on their own; the notes below are ours.` }),
     ...measures.map((m) => widget('kpi', { measureId: m.id })),
   ];
-  if (measures.length > 1) widgets.push(widget('compare', { measureIds: measures.map((m) => m.id), title: 'How the numbers moved together' }));
-  if (current) widgets.push(widget('lights', { nodeId: current.id, title: `Goals in ${current.title}` }));
-  if (master) widgets.push(widget('milestones', { nodeId: master.id, title: 'Coming up' }));
-  if (master) widgets.push(widget('road', { nodeId: master.id, title: 'The road so far' }));
-  widgets.push(widget('text', { title: 'What we ask of the board', size: 'full', text: 'To decide: the decisions for this meeting.\nFor advice: where the board’s view would help.\nFor information: what the board should know.' }));
-  return { title: 'Board dashboard', description: 'One page for the board meeting: the headline numbers, the goal lights, what is next, and what we ask of the board.', visibility: 'private', siteId: portal?.id ?? null, sourceNodeId: master?.id ?? null, createdBy, widgets };
+  if (measures.length > 1) widgets.push(widget('compare', { measureIds: measures.map((m) => m.id), title: t('dashboards.auto.dashboards.howTheNumbersMovedTogether') }));
+  if (current) widgets.push(widget('lights', { nodeId: current.id, title: t('dashboards.auto.dashboards.goalsIn', { title: current.title }) }));
+  if (master) widgets.push(widget('milestones', { nodeId: master.id, title: t('dashboards.auto.dashboards.comingUp') }));
+  if (master) widgets.push(widget('road', { nodeId: master.id, title: t('dashboards.auto.dashboardsTool.theRoadSoFar') }));
+  widgets.push(widget('text', { title: t('dashboards.auto.dashboards.whatWeAskOfThe'), size: 'full', text: t('dashboards.auto.dashboards.toDecideTheDecisionsFor') }));
+  return { title: t('dashboards.auto.dashboardsTool.boardDashboard'), description: t('dashboards.auto.dashboards.onePageForTheBoard'), visibility: 'private', siteId: portal?.id ?? null, sourceNodeId: master?.id ?? null, createdBy, widgets };
 }
 
 /** The STEM example's board scorecard: the road, the headline numbers, the goal lights, and what is next. */
@@ -165,24 +166,24 @@ function boardDashboards(strategy) {
   const master = root?.type === 'framework' && childrenOf(strategy, root.id).filter((n) => n.type === 'plan').length < 2 ? childrenOf(strategy, root.id).find((n) => n.type === 'plan') : root;
   return {
     'dash-board': {
-      id: 'dash-board', title: 'Board scorecard', description: 'Where the strategic plan stands, for the board pack: live from the roadmap and our program data.',
+      id: 'dash-board', title: t('dashboards.auto.dashboards.boardScorecard'), description: t('dashboards.auto.dashboards.whereTheStrategicPlanStands'),
       visibility: 'private', siteId: 'site-board', sourceNodeId: master?.id ?? plan.id, createdBy: 's-ed',
       widgets: [
-        widget('road', { nodeId: master?.id ?? plan.id, title: 'The road so far' }),
+        widget('road', { nodeId: master?.id ?? plan.id, title: t('dashboards.auto.dashboardsTool.theRoadSoFar') }),
         widget('kpi', { measureId: 'm-reach' }), widget('kpi', { measureId: 'm-equity' }), widget('kpi', { measureId: 'm-trained' }), widget('kpi', { measureId: 'm-partners' }),
-        widget('lights', { nodeId: plan.id, title: `Goals in ${plan.title}` }),
-        widget('milestones', { nodeId: master?.id ?? plan.id, title: 'Coming up', size: 'wide' }),
-        widget('progress', { nodeId: plan.id, title: 'Tasks this year', size: 'full' }),
+        widget('lights', { nodeId: plan.id, title: t('dashboards.auto.dashboards.goalsIn', { title: plan.title }) }),
+        widget('milestones', { nodeId: master?.id ?? plan.id, title: t('dashboards.auto.dashboards.comingUp'), size: 'wide' }),
+        widget('progress', { nodeId: plan.id, title: t('dashboards.auto.dashboards.tasksThisYear'), size: 'full' }),
       ],
     },
   };
 }
 
 export const STORY_CHARTS = [
-  { id: '', label: 'No chart' },
-  { id: 'kpi', label: 'Headline number' },
-  { id: 'line', label: 'Line over time' },
-  { id: 'bar', label: 'Monthly columns' },
+  { id: '', label: t('dashboards.auto.dashboards.noChart') },
+  { id: 'kpi', label: t('dashboards.auto.chartDesigner.headlineNumber') },
+  { id: 'line', label: t('dashboards.auto.dashboards.lineOverTime') },
+  { id: 'bar', label: t('dashboards.auto.dashboards.monthlyColumns') },
 ];
 
 /**
@@ -218,10 +219,10 @@ export function calculatorRates(calc, index, data) {
 export const measuresOf = (item) => [...(item.outcomes ?? []), ...(item.steps ?? [])].map((x) => x.measureId).filter(Boolean);
 
 export const blankCalculator = (siteId = null) => ({
-  title: 'What your gift does', intro: 'Slide to see what a gift makes possible.', budget: 0,
+  title: t('dashboards.auto.impactTool.whatYourGiftDoes'), intro: t('dashboards.auto.dashboards.slideToSeeWhatA'), budget: 0,
   outcomes: [], amounts: [25, 50, 100, 250], visibility: 'private', siteId,
 });
-export const blankStory = (siteId = null) => ({ title: 'Untitled story', summary: '', visibility: 'private', siteId, steps: [] });
+export const blankStory = (siteId = null) => ({ title: t('dashboards.auto.storiesTool.untitledStory'), summary: '', visibility: 'private', siteId, steps: [] });
 
 /** Example calculators and stories for the example orgs. */
 function seedExtras(strategy) {

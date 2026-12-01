@@ -5,13 +5,14 @@
  *
  *   artUrl('waves', ['#1d4ed8', '#2a9d8f', '#f4a261'], 3) → a data: URL
  */
+import { t } from '../i18n/index.js';
 export const ART_STYLES = [
-  { id: 'waves', label: 'Waves' },
-  { id: 'circles', label: 'Circles' },
-  { id: 'topo', label: 'Contours' },
-  { id: 'rays', label: 'Sunrise' },
-  { id: 'mosaic', label: 'Mosaic' },
-  { id: 'hills', label: 'Hills' },
+  { id: 'waves', label: t('tools.auto.art.waves') },
+  { id: 'circles', label: t('tools.auto.art.circles') },
+  { id: 'topo', label: t('tools.auto.art.contours') },
+  { id: 'rays', label: t('tools.auto.art.sunrise') },
+  { id: 'mosaic', label: t('tools.auto.art.mosaic') },
+  { id: 'hills', label: t('tools.auto.art.hills') },
 ];
 
 function rng(seed) {

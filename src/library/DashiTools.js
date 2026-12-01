@@ -6,6 +6,7 @@ import { rootOf } from '../platform/strategy.js';
 import { resolveAsset, kindById, ASSET_KINDS, assetsUnder, groupAssets } from '../platform/assets.js';
 import { mapPicture, strategyPicture, dataCardPicture, plansIn, measuresWithData } from '../platform/dashiObjects.js';
 import { linkTo } from '../plugins.js';
+import { t } from '../i18n/index.js';
 
 /**
  * Three Dashi tools for the doc editor's toolbar:
@@ -25,9 +26,9 @@ export function dashiToolbarItems(getEditor) {
     return { name: `dashi-${iconName}`, tooltip: title, el: b };
   };
   return [
-    button('Asset', 'link', 'Insert a link to an asset from the asset manager', AssetLinkChooser),
-    button('Dashi', 'chart', 'Insert a Dashi object: an ecosystem map, the plan infographic or a data card', DashiObjectChooser),
-    button('Plan', 'strategy', 'Insert a link to a strategic plan document (web and PDF)', PlanDocChooser),
+    button(t('library.auto.dashiTools.asset'), 'link', t('library.auto.dashiTools.insertALinkToAn'), AssetLinkChooser),
+    button('Dashi', 'chart', t('library.auto.dashiTools.insertADashiObjectAn'), DashiObjectChooser),
+    button('Plan', 'strategy', t('library.auto.dashiTools.insertALinkToA'), PlanDocChooser),
   ];
 }
 
@@ -42,8 +43,8 @@ function Dialog(title, intro, ...body) {
       h('h3', {}, title),
       intro && h('p', { class: 'muted' }, intro),
       ...body,
-      h('div', { class: 'modal-action' }, h('button', { type: 'button', class: 'btn btn-sm', onclick: () => dialog.close() }, 'Cancel'))),
-    h('form', { method: 'dialog', class: 'modal-backdrop' }, h('button', {}, 'close')));
+      h('div', { class: 'modal-action' }, h('button', { type: 'button', class: 'btn btn-sm', onclick: () => dialog.close() }, t('library.auto.dashiTools.cancel')))),
+    h('form', { method: 'dialog', class: 'modal-backdrop' }, h('button', {}, t('shell.dialog.close'))));
   dialog.addEventListener('close', () => dialog.remove());
   document.body.append(dialog);
   dialog.showModal();
@@ -66,30 +67,30 @@ export function AssetLinkChooser(editor) {
   const used = root ? groupAssets(assetsUnder(d.strategy, root.id)) : [];
   // Assets with no page of their own (a person outside the staff, a citation) link to where the strategy uses them.
   const rows = used.map(({ asset, from }) => { const r = resolveAsset(asset, d); return { asset, from, r: { ...r, href: r.href ?? linkTo('strategy', `#${from[0].id}`) } }; }).filter((x) => !x.r.missing);
-  const search = h('input', { class: 'input input-sm w-full', placeholder: 'Search assets', autofocus: true });
-  const kindSel = h('select', { class: 'select select-sm' }, h('option', { value: '' }, 'Every kind'), options(ASSET_KINDS.map((k) => ({ id: k.id, label: k.label })), ''));
+  const search = h('input', { class: 'input input-sm w-full', placeholder: t('library.auto.dashiTools.searchAssets'), autofocus: true });
+  const kindSel = h('select', { class: 'select select-sm' }, h('option', { value: '' }, t('library.auto.dashiTools.everyKind')), options(ASSET_KINDS.map((k) => ({ id: k.id, label: k.label })), ''));
   const list = h('div', { class: 'dashi-list' });
   const draw = () => {
     const q = search.value.trim().toLowerCase();
     const shown = rows.filter((x) => (!kindSel.value || x.asset.kind === kindSel.value) && (!q || `${x.r.label} ${x.r.sub}`.toLowerCase().includes(q)));
-    list.replaceChildren(...(shown.length ? shown.map((x) => h('button', { type: 'button', class: 'dashi-row', disabled: !x.r.href, title: x.r.href ? '' : 'This asset has no page to link to',
+    list.replaceChildren(...(shown.length ? shown.map((x) => h('button', { type: 'button', class: 'dashi-row', disabled: !x.r.href, title: x.r.href ? '' : t('library.auto.dashiTools.thisAssetHasNoPage'),
       onclick: () => { insertLink(editor, x.r.label, x.r.href); dialog.close(); } },
       icon(kindById[x.asset.kind]?.icon ?? 'link', 18),
-      h('span', { class: 'dashi-row-text' }, h('b', {}, x.r.label), h('small', {}, [x.r.sub, `used in ${x.from.map((n) => n.title).slice(0, 2).join(', ')}${x.from.length > 2 ? ` and ${x.from.length - 2} more` : ''}`].filter(Boolean).join(' · '))),
-      h('span', { class: 'dashi-row-go' }, x.r.href ? 'Insert' : '—'))) : [h('p', { class: 'muted' }, rows.length ? 'Nothing matches.' : 'No assets yet. Add them to workplans and tasks in Plan.')]));
+      h('span', { class: 'dashi-row-text' }, h('b', {}, x.r.label), h('small', {}, [x.r.sub, t('library.auto.dashiTools.usedIn', { join: x.from.map((n) => n.title).slice(0, 2).join(', '), x: x.from.length > 2 ? ` ${t('library.auto.dashiTools.andMore', { x: x.from.length - 2 })}` : '' })].filter(Boolean).join(' · '))),
+      h('span', { class: 'dashi-row-go' }, x.r.href ? t('library.auto.dashiTools.insert') : '—'))) : [h('p', { class: 'muted' }, rows.length ? t('library.auto.dashiTools.nothingMatches') : t('library.auto.dashiTools.noAssetsYetAddThem'))]));
   };
   search.addEventListener('input', draw);
   kindSel.addEventListener('change', draw);
-  const dialog = Dialog('Link to an asset', 'Actors, people, documents, links and literature from the asset manager in Plan.', h('div', { class: 'dashi-filters' }, search, kindSel), list);
+  const dialog = Dialog(t('library.auto.dashiTools.linkToAnAsset'), t('library.auto.dashiTools.actorsPeopleDocumentsLinksAnd'), h('div', { class: 'dashi-filters' }, search, kindSel), list);
   draw();
 }
 
 /* ---------- Dashi objects ---------- */
 
 const OBJECTS = [
-  { id: 'map', label: 'Ecosystem map', icon: 'mapper', blurb: 'A map as it looks in the mapper, with its lens.' },
-  { id: 'plan', label: 'Strategic plan infographic', icon: 'strategy', blurb: 'Mission, vision, objectives and goals with their measures, on one dense page.' },
-  { id: 'card', label: 'Data card', icon: 'chart', blurb: 'One measure from the Data Workbench: its latest value, target and trend.' },
+  { id: 'map', label: t('library.auto.dashiTools.ecosystemMap'), icon: 'mapper', blurb: t('library.auto.dashiTools.aMapAsItLooks') },
+  { id: 'plan', label: t('library.auto.dashiTools.strategicPlanInfographic'), icon: 'strategy', blurb: t('library.auto.dashiTools.missionVisionObjectivesAndGoals') },
+  { id: 'card', label: t('library.auto.dashiTools.dataCard'), icon: 'chart', blurb: t('library.auto.dashiTools.oneMeasureFromTheData') },
 ];
 
 export function DashiObjectChooser(editor) {
@@ -99,7 +100,7 @@ export function DashiObjectChooser(editor) {
   const kinds = h('div', { class: 'dashi-kinds', role: 'tablist' });
   const controls = h('div', { class: 'dashi-controls' });
   const preview = h('div', { class: 'dashi-preview' });
-  const insert = h('button', { type: 'button', class: 'btn btn-sm btn-primary', disabled: true }, 'Insert');
+  const insert = h('button', { type: 'button', class: 'btn btn-sm btn-primary', disabled: true }, t('library.auto.dashiTools.insert'));
   let alt = '';
   let busy = 0;
 
@@ -107,7 +108,7 @@ export function DashiObjectChooser(editor) {
     const mine = ++busy;
     png = null;
     insert.disabled = true;
-    preview.replaceChildren(h('span', { class: 'loading loading-spinner' }), h('span', { class: 'muted' }, ' Drawing…'));
+    preview.replaceChildren(h('span', { class: 'loading loading-spinner' }), h('span', { class: 'muted' }, ` ${t('library.auto.dashiTools.drawing')}`));
     try {
       const url = await fn();
       if (mine !== busy) return;
@@ -116,7 +117,7 @@ export function DashiObjectChooser(editor) {
       preview.replaceChildren(h('img', { src: url, alt: text }));
       insert.disabled = false;
     } catch (err) {
-      if (mine === busy) preview.replaceChildren(h('p', { class: 'muted' }, `Couldn’t draw it: ${err.message}`));
+      if (mine === busy) preview.replaceChildren(h('p', { class: 'muted' }, t('library.auto.dashiTools.couldntDrawIt', { message: err.message })));
     }
   }
 
@@ -126,27 +127,27 @@ export function DashiObjectChooser(editor) {
       icon(o.icon, 20), h('b', {}, o.label), h('small', {}, o.blurb))));
     if (k === 'map') {
       const list = Object.values(d.maps.maps);
-      if (!list.length) { controls.replaceChildren(h('p', { class: 'muted' }, 'No ecosystem maps yet.')); preview.replaceChildren(); return; }
+      if (!list.length) { controls.replaceChildren(h('p', { class: 'muted' }, t('library.auto.dashiTools.noEcosystemMapsYet'))); preview.replaceChildren(); return; }
       const sel = h('select', { class: 'select select-sm', onchange: () => draw() }, options(list.map((m) => ({ id: m.id, label: m.title })), list[0].id));
-      const draw = () => make(() => mapPicture(sel.value), `Ecosystem map: ${d.maps.maps[sel.value].title}`);
-      controls.replaceChildren(h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, 'Map'), sel));
+      const draw = () => make(() => mapPicture(sel.value), t('library.auto.dashiTools.ecosystemMap2', { title: d.maps.maps[sel.value].title }));
+      controls.replaceChildren(h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, t('library.auto.dashiTools.map')), sel));
       draw();
     } else if (k === 'plan') {
       const plans = plansIn(d.strategy);
-      if (!plans.length) { controls.replaceChildren(h('p', { class: 'muted' }, 'No strategic plans yet.')); preview.replaceChildren(); return; }
+      if (!plans.length) { controls.replaceChildren(h('p', { class: 'muted' }, t('library.auto.dashiTools.noStrategicPlansYet'))); preview.replaceChildren(); return; }
       const sel = h('select', { class: 'select select-sm', onchange: () => draw() }, options(plans.map((p) => ({ id: p.id, label: p.title })), plans[0].id));
-      const draw = () => make(() => strategyPicture(d.strategy, sel.value, d.org, d.data), `${d.strategy.nodes[sel.value].title}: objectives and goals`);
-      controls.replaceChildren(h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, 'Plan, out to its goals'), sel));
+      const draw = () => make(() => strategyPicture(d.strategy, sel.value, d.org, d.data), t('library.auto.dashiTools.objectivesAndGoals', { title: d.strategy.nodes[sel.value].title }));
+      controls.replaceChildren(h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, t('library.auto.dashiTools.planOutToItsGoals')), sel));
       draw();
     } else {
       const ms = measuresWithData(d.strategy, d.data);
-      if (!ms.length) { controls.replaceChildren(h('p', { class: 'muted' }, 'No measures with data yet. Add program data in the Data Workbench.')); preview.replaceChildren(); return; }
+      if (!ms.length) { controls.replaceChildren(h('p', { class: 'muted' }, t('library.auto.dashiTools.noMeasuresWithDataYet'))); preview.replaceChildren(); return; }
       const sel = h('select', { class: 'select select-sm', onchange: () => draw() }, options(ms.map((m) => ({ id: m.id, label: m.name })), ms[0].id));
-      const style = h('select', { class: 'select select-sm', onchange: () => draw() }, options([{ id: 'bold', label: 'Bold' }, { id: 'light', label: 'Light' }], 'bold'));
-      const draw = () => make(() => dataCardPicture(sel.value, d, d.org, { style: style.value }), `Data card: ${ms.find((m) => m.id === sel.value).name}`);
+      const style = h('select', { class: 'select select-sm', onchange: () => draw() }, options([{ id: 'bold', label: t('library.auto.dashiTools.bold') }, { id: 'light', label: t('library.auto.dashiTools.light') }], 'bold'));
+      const draw = () => make(() => dataCardPicture(sel.value, d, d.org, { style: style.value }), t('library.auto.dashiTools.dataCard2', { name: ms.find((m) => m.id === sel.value).name }));
       controls.replaceChildren(
-        h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, 'Measure'), sel),
-        h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, 'Style'), style));
+        h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, t('library.auto.dashiTools.measure')), sel),
+        h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, t('library.auto.dashiTools.style')), style));
       draw();
     }
   }
@@ -157,7 +158,7 @@ export function DashiObjectChooser(editor) {
     editor.focus();
     dialog.close();
   });
-  const dialog = Dialog('Insert a Dashi object', 'A picture made from your live Dashi data. It’s kept in the doc as it is now, and exports with it to Word and PDF.',
+  const dialog = Dialog(t('library.auto.dashiTools.insertADashiObject'), t('library.auto.dashiTools.aPictureMadeFromYour'),
     h('div', { class: 'dashi-object' }, kinds, h('div', { class: 'dashi-object-main' }, controls, preview, h('div', { class: 'dashi-insert' }, insert))));
   dialog.querySelector('.modal-box').classList.add('dashi-wide');
   show(kind);
@@ -171,16 +172,16 @@ export function PlanDocChooser(editor) {
     const plan = d.strategy.nodes[pd.planId];
     const site = d.org.sites?.[pd.siteId];
     const live = pd.status === 'published' && site;
-    return { pd, title: plan?.title ?? pd.snapshot?.plan?.title ?? 'Strategic plan', live, site,
+    return { pd, title: plan?.title ?? pd.snapshot?.plan?.title ?? t('library.auto.dashiTools.strategicPlan'), live, site,
       url: live ? `site.html?site=${site.id}&plan=${pd.id}` : linkTo('plandoc', `#${pd.id}`),
       pdf: live ? `site.html?site=${site.id}&plan=${pd.id}&pdf=1` : null };
   });
   const rows = h('div', { class: 'dashi-list' }, list.length ? list.map((x) => h('div', { class: 'dashi-row static' },
     icon('doc', 20),
-    h('span', { class: 'dashi-row-text' }, h('b', {}, x.title), h('small', {}, x.live ? `Published on ${x.site.name} ${x.pd.publishedAt ?? ''}` : 'Draft: the link only works for staff until it’s published')),
+    h('span', { class: 'dashi-row-text' }, h('b', {}, x.title), h('small', {}, x.live ? t('library.auto.dashiTools.publishedOn', { name: x.site.name, x: x.pd.publishedAt ?? '' }) : t('library.auto.dashiTools.draftTheLinkOnlyWorks'))),
     h('span', { class: 'dashi-row-actions' },
-      h('button', { type: 'button', class: 'btn btn-xs', onclick: () => { insertLink(editor, x.title, x.url); dialog.close(); } }, x.live ? 'Web view' : 'Link'),
-      x.pdf && h('button', { type: 'button', class: 'btn btn-xs btn-primary', title: 'Opens the plan ready to save as PDF', onclick: () => { insertLink(editor, `${x.title} (PDF)`, x.pdf); dialog.close(); } }, 'PDF')))) : [h('p', { class: 'muted' }, 'No plan documents yet.')]);
-  const dialog = Dialog('Link to a strategic plan', 'Designed plan documents from the Plan designer. The web view can be read online and downloaded as a PDF.',
-    rows, h('a', { class: 'btn btn-sm btn-ghost', href: linkTo('plandoc'), target: '_blank' }, icon('plus', 15), 'Design a plan document'));
+      h('button', { type: 'button', class: 'btn btn-xs', onclick: () => { insertLink(editor, x.title, x.url); dialog.close(); } }, x.live ? t('library.auto.dashiTools.webView') : t('library.auto.dashiTools.link')),
+      x.pdf && h('button', { type: 'button', class: 'btn btn-xs btn-primary', title: t('library.auto.dashiTools.opensThePlanReadyTo'), onclick: () => { insertLink(editor, t('library.auto.dashiTools.pdf', { title: x.title }), x.pdf); dialog.close(); } }, t('library.pdf'))))) : [h('p', { class: 'muted' }, t('library.auto.dashiTools.noPlanDocumentsYet'))]);
+  const dialog = Dialog(t('library.auto.dashiTools.linkToAStrategicPlan'), t('library.auto.dashiTools.designedPlanDocumentsFromThe'),
+    rows, h('a', { class: 'btn btn-sm btn-ghost', href: linkTo('plandoc'), target: '_blank' }, icon('plus', 15), t('library.auto.dashiTools.designAPlanDocument')));
 }

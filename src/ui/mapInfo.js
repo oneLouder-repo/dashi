@@ -1,4 +1,5 @@
 import { regionAt, columnAt } from '../lenses/index.js';
+import { t } from '../i18n/index.js';
 
 /**
  * Plain facts about things on a map, for the inspector, the details dialog
@@ -8,7 +9,7 @@ import { regionAt, columnAt } from '../lenses/index.js';
 
 /** "Meso · Adopt", or "Outside the lens". */
 export function whereIs(lens, actor) {
-  return [regionAt(lens, actor.place)?.label, columnAt(lens, actor.place)?.label].filter(Boolean).join(' · ') || 'Outside the lens';
+  return [regionAt(lens, actor.place)?.label, columnAt(lens, actor.place)?.label].filter(Boolean).join(' · ') || t('tools.auto.mapInfo.outsideTheLens');
 }
 
 /**
@@ -36,6 +37,6 @@ export const groupsOf = (map, actorId) => Object.values(map.groups ?? {}).filter
 
 export const layerName = (map, item) => (map.layers.find((l) => l.id === item.layerId) ?? map.layers[0])?.name ?? '';
 
-export const endName = (map, dock) => (dock?.actorId ? map.actors[dock.actorId]?.label || 'Untitled' : 'a floating end');
+export const endName = (map, dock) => (dock?.actorId ? map.actors[dock.actorId]?.label || t('tools.auto.assetChooser.untitled') : t('tools.auto.mapInfo.aFloatingEnd'));
 
-export const STRENGTH_WORDS = ['', 'Very weak', 'Weak', 'Medium', 'Strong', 'Very strong'];
+export const STRENGTH_WORDS = ['', t('tools.auto.mapInfo.veryWeak'), t('tools.auto.mapInfo.weak'), t('tools.auto.mapInfo.medium'), t('tools.auto.mapInfo.strong'), t('tools.auto.mapInfo.veryStrong')];

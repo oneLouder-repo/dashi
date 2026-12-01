@@ -18,6 +18,7 @@ import { ImpactTool } from './ImpactTool.js';
 import { StoriesTool } from './StoriesTool.js';
 import { FeedbackTool } from './FeedbackTool.js';
 import { FunderReportsTool } from './FunderReportsTool.js';
+import { t } from '../i18n/index.js';
 
 /**
  * The Workbench: a suite of mini-tools for bringing people into the
@@ -31,14 +32,14 @@ import { FunderReportsTool } from './FunderReportsTool.js';
  * Web; podcast publishing is in Listen, and each site chooses what it shows in the Portal.)
  */
 const MINI_TOOLS = [
-  { id: 'home', name: 'Overview', blurb: 'Everything in the Data Workbench', icon: 'workbench', render: HomeTool },
-  { id: 'dashboards', name: 'Dashboards', blurb: 'Design private and public dashboards', about: 'Build dashboards from your strategy measures: for staff, for the board, or for a public site.', icon: 'chart', render: DashboardsTool },
-  { id: 'data', name: 'Program data', blurb: 'The numbers behind the measures', about: 'Keep the monthly numbers behind each measure current. Every dashboard and site using them updates.', icon: 'timeline', render: DataTool },
-  { id: 'postcards', name: 'Data postcards', blurb: 'Share one number, beautifully', about: 'Turn a measure into a shareable picture in your colours, with alt text, for newsletters, social posts and slides.', icon: 'media', render: PostcardTool },
-  { id: 'impact', name: 'Impact calculator', blurb: 'What a gift makes possible', about: 'A slider for your site: “a gift of $50 means 3 more youth in a program”, worked out from your own program data.', icon: 'gift', render: ImpactTool },
-  { id: 'stories', name: 'Data stories', blurb: 'Words, charts and voices', about: 'Tell what the numbers mean a step at a time, with a chart that changes as readers scroll and audio clips from your programs.', icon: 'story', render: StoriesTool },
-  { id: 'feedback', name: 'Feedback forms', blurb: 'Ask readers what they make of it', about: 'A few short questions under your dashboards or on a site’s front page, so the community and the board can say what is clear and what is missing. Answers come back here.', icon: 'chats', render: FeedbackTool, isNew: true },
-  { id: 'reports', name: 'Funder reports', blurb: 'A first draft, from your data', about: 'Pick a funder, a period and the work they fund, and get a draft report from your measures, workplans, milestones and stories, ready to edit, print or keep in the Library.', icon: 'handshake', render: FunderReportsTool, isNew: true },
+  { id: 'home', name: 'Overview', blurb: t('dashboards.auto.main.everythingInTheDataWorkbench'), icon: 'workbench', render: HomeTool },
+  { id: 'dashboards', name: 'Dashboards', blurb: t('dashboards.auto.main.designPrivateAndPublicDashboards'), about: t('dashboards.auto.main.buildDashboardsFromYourStrategy'), icon: 'chart', render: DashboardsTool },
+  { id: 'data', name: 'Program data', blurb: t('dashboards.auto.main.theNumbersBehindTheMeasures'), about: t('dashboards.auto.main.keepTheMonthlyNumbersBehind'), icon: 'timeline', render: DataTool },
+  { id: 'postcards', name: 'Data postcards', blurb: t('dashboards.auto.main.shareOneNumberBeautifully'), about: t('dashboards.auto.main.turnAMeasureIntoA'), icon: 'media', render: PostcardTool },
+  { id: 'impact', name: 'Impact calculator', blurb: t('dashboards.auto.impactTool.whatAGiftMakesPossible'), about: t('dashboards.auto.main.aSliderForYourSite'), icon: 'gift', render: ImpactTool },
+  { id: 'stories', name: 'Data stories', blurb: t('dashboards.auto.main.wordsChartsAndVoices'), about: t('dashboards.auto.main.tellWhatTheNumbersMean'), icon: 'story', render: StoriesTool },
+  { id: 'feedback', name: 'Feedback forms', blurb: t('dashboards.auto.main.askReadersWhatTheyMake'), about: t('dashboards.auto.main.aFewShortQuestionsUnder'), icon: 'chats', render: FeedbackTool, isNew: true },
+  { id: 'reports', name: 'Funder reports', blurb: t('dashboards.auto.main.aFirstDraftFromYour'), about: t('dashboards.auto.main.pickAFunderAPeriod'), icon: 'handshake', render: FunderReportsTool, isNew: true },
 ];
 const COMING = [];
 
@@ -49,7 +50,7 @@ const dashboards = new Store(loadDashboards(), applyCollectionOp);
 const data = new Store(loadData(), applyCollectionOp);
 autosaveDoc('dashboards', dashboards, 150);
 autosaveDoc('data', data, 150);
-const tools = MINI_TOOLS.filter((t) => !t.when || t.when(org));
+const tools = MINI_TOOLS.filter((tx) => !tx.when || tx.when(org));
 Shell(document.querySelector('#shell'), { current: 'palette', org });
 
 const app = document.querySelector('#app');
@@ -74,14 +75,14 @@ const ctx = {
   create(nodeId, { template = null, copyOf = null } = {}) {
     const me = currentUser(org)?.id ?? null;
     const dash = copyOf
-      ? (({ id, ...rest }) => ({ ...structuredClone(rest), title: `${copyOf.title} (copy)`, visibility: 'private', createdBy: me, widgets: rest.widgets.map((w) => ({ ...w, id: uid('w') })) }))(copyOf)
+      ? (({ id, ...rest }) => ({ ...structuredClone(rest), title: t('dashboards.auto.main.copy', { title: copyOf.title }), visibility: 'private', createdBy: me, widgets: rest.widgets.map((w) => ({ ...w, id: uid('w') })) }))(copyOf)
       : template === 'scorecard'
       ? scorecardDashboard(strategy, me)
       : template === 'board'
       ? boardDashboard(strategy, me, { sites: org.sites })
       : nodeId
       ? dashboardFromNode(strategy, nodeId, me)
-      : { title: 'Untitled dashboard', description: '', visibility: 'private', siteId: null, createdBy: me, widgets: [] };
+      : { title: t('dashboards.auto.dashboardsTool.untitledDashboard'), description: '', visibility: 'private', siteId: null, createdBy: me, widgets: [] };
     const op = dashboards.apply(col.add('dashboards', dash));
     ctx.go(op.id);
   },
@@ -92,18 +93,18 @@ const ctx = {
 function render() {
   const route = ctx.route;
   const dashList = Object.values(dashboards.doc.dashboards);
-  const tool = tools.find((t) => t.id === route) ?? (dashboards.doc.dashboards[route] ? tools.find((t) => t.id === 'dashboards') : tools[0]);
+  const tool = tools.find((tx) => tx.id === route) ?? (dashboards.doc.dashboards[route] ? tools.find((tx) => tx.id === 'dashboards') : tools[0]);
   const next = SideNav({ label: 'Web', sections: [
     { title: 'Web', items: [
-      { label: 'Overview', sub: 'Every site, and what is live', icon: 'home', href: 'pages.html#sites' },
-      { label: 'Look and feel', sub: 'Colours and shapes', icon: 'palette', href: 'pages.html#look' },
+      { label: t('dashboards.auto.main.overview'), sub: t('dashboards.auto.main.everySiteAndWhatIs'), icon: 'home', href: 'pages.html#sites' },
+      { label: t('dashboards.auto.main.lookAndFeel'), sub: t('dashboards.auto.main.coloursAndShapes'), icon: 'palette', href: 'pages.html#look' },
     ] },
-    { title: 'Data', items: [
-      ...tools.map((t) => ({ label: t.name, sub: t.blurb, icon: t.icon, href: `#${t.id}`, on: t === tool, badge: t.isNew ? 'New' : null, badgeClass: 'badge-primary badge-soft' })),
-      ...COMING.map((t) => ({ label: t.name, sub: 'Coming soon', icon: 'plus', disabled: true, title: t.blurb })),
+    { title: t('dashboards.auto.main.data'), items: [
+      ...tools.map((tx) => ({ label: tx.name, sub: tx.blurb, icon: tx.icon, href: `#${tx.id}`, on: tx === tool, badge: tx.isNew ? t('dashboards.auto.homeTool.new') : null, badgeClass: t('dashboards.auto.main.badgePrimaryBadgeSoft') })),
+      ...COMING.map((tx) => ({ label: tx.name, sub: t('dashboards.auto.main.comingSoon'), icon: 'plus', disabled: true, title: tx.blurb })),
     ] },
-    { title: 'Dashboards', action: { label: 'New dashboard', onclick: () => ctx.create() }, items: dashList.map((d) => ({
-      label: d.title, href: `#${d.id}`, on: route === d.id, badge: d.visibility, badgeClass: d.visibility === 'public' ? 'badge-success badge-soft' : 'badge-ghost',
+    { title: t('dashboards.auto.dashboardsTool.dashboards'), action: { label: 'New dashboard', onclick: () => ctx.create() }, items: dashList.map((d) => ({
+      label: d.title, href: `#${d.id}`, on: route === d.id, badge: d.visibility, badgeClass: d.visibility === 'public' ? t('dashboards.auto.main.badgeSuccessBadgeSoft') : 'badge-ghost',
     })) },
   ] });
   side = swapSide(side, next);

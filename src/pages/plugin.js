@@ -10,6 +10,7 @@ import { currentUser } from '../platform/session.js';
 import { uid } from '../core/ops.js';
 import { TOOL_VIEWS } from '../pluginViews/index.js';
 import { aiOn } from '../ai/askUi.js';
+import { t } from '../i18n/index.js';
 
 /**
  * The page of a plugin installed from a package or made in the plugin
@@ -34,9 +35,9 @@ const staff = Object.values(org.staff ?? {}).sort((a, b) => a.name.localeCompare
 function render() {
   if (!p || !m) {
     return app.replaceChildren(h('div', { class: 'page' }, h('div', { class: 'empty-state' },
-      h('h1', {}, 'No such plugin here'),
-      h('p', { class: 'muted' }, 'It may have been uninstalled, or it is still in development. The platform admin manages plugins under Platform admin → Plugins.'),
-      h('a', { class: 'btn btn-sm', href: 'index.html' }, 'Back to the dashboard'))));
+      h('h1', {}, t('tools.auto.plugin.noSuchPluginHere')),
+      h('p', { class: 'muted' }, t('tools.auto.plugin.itMayHaveBeenUninstalled')),
+      h('a', { class: 'btn btn-sm', href: 'index.html' }, t('tools.auto.plugin.backToTheDashboard')))));
   }
   const usable = enabledPlugins(org).some((x) => x.id === id);
   const features = Object.entries(m.features ?? {}).filter(([, on]) => on).length;
@@ -44,22 +45,22 @@ function render() {
   const parent = p?.parent ? PLUGINS.find((x) => x.id === p.parent) : null;
   const back = parent && linkTo(parent.id);
   app.replaceChildren(h('div', { class: 'page plugin-page', style: `--tone:${m.tone}` },
-    back && h('a', { class: 'pv-back', href: back }, icon('chevronLeft', 14), `In ${parent.name}`),
+    back && h('a', { class: 'pv-back', href: back }, icon('chevronLeft', 14), t('tools.auto.plugin.in', { name: parent.name })),
     PluginHeader(id, { actions: h('span', { class: 'pa-ver' }, `v${m.version}`) }),
     !usable && h('p', { class: 'alert alert-warning alert-soft' }, m.status === 'draft'
-      ? 'In development: only the platform admin sees this page until the plugin is released.'
-      : 'This plugin isn’t switched on for your organisation. Its admin can switch it on under Organisation → Plugins.'),
+      ? t('tools.auto.plugin.inDevelopmentOnlyThePlatform')
+      : t('tools.auto.plugin.thisPluginIsntSwitchedOn')),
     TOOL_VIEWS[id] && TOOL_VIEWS[id](toolCtx()),
     h(TOOL_VIEWS[id] ? 'details' : 'div', { class: `plugin-generic${TOOL_VIEWS[id] ? ' plugin-records' : ''}` },
-      TOOL_VIEWS[id] && h('summary', {}, icon('table', 15), 'All records, as tables'),
+      TOOL_VIEWS[id] && h('summary', {}, icon('table', 15), t('tools.auto.plugin.allRecordsAsTables')),
       h('div', { class: 'plugin-generic-main' },
         (m.dataModel?.docs ?? []).flatMap((d) => (d.collections ?? []).map((c) => Collection(d, c))),
-        !(m.dataModel?.docs ?? []).some((d) => d.collections?.length) && h('p', { class: 'empty' }, 'This plugin keeps no records yet. Its data model is set in the plugin designer.')),
+        !(m.dataModel?.docs ?? []).some((d) => d.collections?.length) && h('p', { class: 'empty' }, t('tools.auto.plugin.thisPluginKeepsNoRecords'))),
       h('aside', { class: 'plugin-generic-side panel' },
-        h('h2', {}, 'About'),
-        h('p', { class: 'muted small' }, m.blurb || 'No description yet.'),
-        h('p', { class: 'small' }, `${features} feature${features === 1 ? '' : 's'} on · ${m.category ?? 'Other'}`),
-        h('p', { class: 'muted small' }, TOOL_VIEWS[id] ? 'The tables show every record this plugin keeps, field by field.' : 'This page is generated from the plugin’s data model. A plugin can ship its own page later; the records kept here stay.')))));
+        h('h2', {}, t('tools.auto.plugin.about')),
+        h('p', { class: 'muted small' }, m.blurb || t('tools.auto.plugin.noDescriptionYet')),
+        h('p', { class: 'small' }, t('tools.auto.plugin.featureOn', { n: features, x2: m.category ?? t('tools.auto.index.other') })),
+        h('p', { class: 'muted small' }, TOOL_VIEWS[id] ? t('tools.auto.plugin.theTablesShowEveryRecord') : 'This page is generated from the plugin’s data model. A plugin can ship its own page later; the records kept here stay.')))));
 }
 
 /** What a plugin's own tool view works with: its first document's records, and the forms below. */
@@ -98,21 +99,21 @@ function Collection(d, c) {
     h('div', { class: 'panel-head' },
       h('h2', {}, c.label || c.id), h('span', { class: 'badge badge-ghost' }, String(rows.length)),
       h('span', { class: 'spacer' }),
-      canEdit && h('button', { class: 'btn btn-sm btn-primary', onclick: () => edit(d, c, null) }, icon('plus', 14), `Add`)),
+      canEdit && h('button', { class: 'btn btn-sm btn-primary', onclick: () => edit(d, c, null) }, icon('plus', 14), t('tools.auto.assetChooser.add'))),
     rows.length
       ? h('div', { class: 'table-scroll' }, h('table', { class: 'table table-sm' },
           h('thead', {}, h('tr', {}, shown.map((f) => h('th', {}, f.label || f.id)), h('th', {}))),
           h('tbody', {}, rows.map((r) => h('tr', {},
             shown.map((f) => h('td', {}, display(f, r[f.id]))),
             h('td', { class: 'row-actions' }, canEdit && [
-              h('button', { class: 'btn btn-xs btn-ghost', onclick: () => edit(d, c, r) }, icon('pencil', 13), 'Edit'),
-              h('button', { class: 'btn btn-xs btn-ghost', 'aria-label': 'Delete', onclick: async () => {
-                if (!(await uiConfirm(`Delete this ${singular(c.label)}?`))) return;
+              h('button', { class: 'btn btn-xs btn-ghost', onclick: () => edit(d, c, r) }, icon('pencil', 13), t('tools.auto.index.edit')),
+              h('button', { class: 'btn btn-xs btn-ghost', 'aria-label': t('tools.auto.plugin.delete'), onclick: async () => {
+                if (!(await uiConfirm(t('tools.auto.plugin.deleteThis', { singular: singular(c.label) })))) return;
                 delete doc.collections[c.id][r.id];
                 saveDoc(docName(d), doc);
                 render();
               } }, icon('trash', 13))]))))))
-      : h('p', { class: 'muted' }, `No ${(c.label || 'records').toLowerCase()} yet.`));
+      : h('p', { class: 'muted' }, t('tools.auto.plugin.noYet', { toLowerCase: (c.label || 'records').toLowerCase() })));
 }
 
 const singular = (s = 'record') => s.toLowerCase().replace(/ies$/, 'y').replace(/s$/, '');
@@ -139,12 +140,12 @@ async function edit(d, c, record) {
       case 'url': return { ...base, type: 'url', placeholder: 'https://' };
       case 'select': return { ...base, type: 'select', options: [{ id: '', label: '—' }, ...(f.options ?? []).map((o) => ({ id: o, label: o }))] };
       case 'person': return { ...base, type: 'select', options: [{ id: '', label: '—' }, ...staff.map((s) => ({ id: s.id, label: s.name }))] };
-      case 'list': return { ...base, value: Array.isArray(value) ? value.join(', ') : value, help: 'Separate items with commas.' };
+      case 'list': return { ...base, value: Array.isArray(value) ? value.join(', ') : value, help: t('tools.auto.plugin.separateItemsWithCommas') };
       default: return base;
     }
   });
   const isNew = !record?.id;
-  const v = await uiForm({ title: isNew ? `New ${singular(c.label)}` : `Edit ${singular(c.label)}`, fields, ok: isNew ? 'Add' : 'Save', wide: fields.length > 4 });
+  const v = await uiForm({ title: isNew ? t('tools.auto.plugin.new', { singular: singular(c.label) }) : t('tools.auto.plugin.edit', { singular: singular(c.label) }), fields, ok: isNew ? t('tools.auto.assetChooser.add') : t('tools.auto.mapConnections.save'), wide: fields.length > 4 });
   if (!v) return;
   for (const f of c.fields ?? []) if (f.type === 'list' && typeof v[f.id] === 'string') v[f.id] = v[f.id].split(',').map((x) => x.trim()).filter(Boolean);
   const doc = docFor(d);

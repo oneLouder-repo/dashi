@@ -15,7 +15,7 @@ import {
   COST_SHARE_MODES, BRAND_PARTS, levelOf, levelIndex, levelCounts, childrenOf, pathOf, checkUnits, hubBill, networkCaps,
   publishDown, inbox, adopt, brandFor, alignment, isHubDoc, adoptionOf, rollup,
 } from '../platform/federation.js';
-import { locale } from '../i18n/index.js';
+import { t, locale } from '../i18n/index.js';
 
 /**
  * Hub (alpha 0.6, first slice, experimental): federations. One page, two
@@ -50,10 +50,10 @@ const social = plugins.has('social') ? loadSocial() : null;
 let net = null;
 let asked = false;
 
-const n = (count, word, plural = `${word}s`) => `${Number(count).toLocaleString(locale())} ${count === 1 ? word : plural}`;
+const n = (count, word, _plural = null) => t(`hub.count.${word.replace(/ (\w)/g, (_, c) => c.toUpperCase())}`, { n: Number(count) });
 const when = (iso) => (iso ? new Date(iso).toLocaleDateString(locale(), { year: 'numeric', month: 'short', day: 'numeric' }) : '');
 const money = (cents) => (cents / 100).toLocaleString(locale(), { style: 'currency', currency: 'CAD', minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 });
-const KIND_LABEL = { brand: 'Brand kit', 'plan-framework': 'Plan framework', campaign: 'Campaign', course: 'Course', 'site-template': 'Site template', folders: 'Library folders' };
+const KIND_LABEL = { brand: t('hub.auto.main.brandKit'), 'plan-framework': t('hub.auto.main.planFramework'), campaign: t('hub.auto.main.campaign'), course: t('hub.auto.main.course'), 'site-template': t('hub.auto.main.siteTemplate'), folders: t('hub.auto.main.libraryFolders') };
 const KIND_ICON = { brand: 'palette', 'plan-framework': 'target', campaign: 'flag', course: 'book', 'site-template': 'globe', folders: 'fileText' };
 const kindPlugin = (kind) => PLUGINS.find((p) => p.id === networkCaps().down.get(kind))?.name ?? '';
 const chip = (text, { ic = null, cls = '' } = {}) => h('span', { class: `hb-chip ${cls}` }, ic && icon(ic, 12), text);
@@ -113,15 +113,15 @@ function render() {
 addEventListener('hashchange', render);
 
 const TABS = () => [
-  { id: 'overview', label: role() === 'branch' ? 'Inbox' : 'Overview', icon: role() === 'branch' ? 'check' : 'gauge' },
-  role() === 'hub' && { id: 'rollup', label: 'Roll-up', icon: 'chart' },
-  { id: 'offices', label: 'Offices', icon: 'users' },
-  { id: 'billing', label: 'Billing', icon: 'chart' },
-  { id: 'brand', label: 'Brand', icon: 'palette' },
+  { id: 'overview', label: role() === 'branch' ? t('hub.auto.main.inbox') : t('hub.auto.main.overview'), icon: role() === 'branch' ? 'check' : 'gauge' },
+  role() === 'hub' && { id: 'rollup', label: t('hub.auto.main.rollUp'), icon: 'chart' },
+  { id: 'offices', label: t('hub.auto.main.offices'), icon: 'users' },
+  { id: 'billing', label: t('hub.auto.main.billing'), icon: 'chart' },
+  { id: 'brand', label: t('hub.auto.main.brand'), icon: 'palette' },
   role() === 'branch' && { id: 'plan', label: 'Plan', icon: 'target' },
-  { id: 'about', label: 'About', icon: 'help', more: true },
+  { id: 'about', label: t('hub.auto.main.about'), icon: 'help', more: true },
 ];
-const page = (current, ...children) => h('div', { class: 'hb-page' }, PluginHeader('hub', { tabs: TABS(), current, title: fed()?.name ?? 'Hub' }), ...children);
+const page = (current, ...children) => h('div', { class: 'hb-page' }, PluginHeader('hub', { tabs: TABS(), current, title: fed()?.name ?? t('hub.auto.main.hub') }), ...children);
 
 /* ------------------------------------------------------------ side nav */
 
@@ -132,27 +132,27 @@ function drawSide(view, r) {
   if (r === 'hub') {
     const sent = Object.keys(doc.published).length;
     items.push(
-      { label: 'Overview', sub: `${n(sent, 'item')} sent down`, icon: 'gauge', href: '#overview', on: on('overview') },
-      { label: 'Roll-up', sub: net?.role === 'hub' ? `${n(net.branches.filter((b) => b.joined && Array.isArray(b.measures)).length, 'office')} sharing measures` : 'Measures shared up', icon: 'chart', href: '#rollup', on: on('rollup') },
-      { label: 'Offices', sub: levelCounts(doc).map((c) => `${c.n} ${(c.n === 1 ? c.level.name : c.level.plural).toLowerCase()}`).join(' · '), icon: 'users', href: '#offices', on: on('offices') },
-      { label: 'Billing', sub: COST_SHARE_MODES.find((m) => m.id === doc.costShare.mode)?.label ?? '', icon: 'chart', href: '#billing', on: on('billing') },
-      { label: 'Brand', sub: `${doc.brand.locked.length} parts locked`, icon: 'palette', href: '#brand', on: on('brand') },
+      { label: t('hub.auto.main.overview'), sub: t('hub.auto.main.sentDown', { x: n(sent, 'item') }), icon: 'gauge', href: '#overview', on: on('overview') },
+      { label: t('hub.auto.main.rollUp'), sub: net?.role === 'hub' ? t('hub.auto.main.sharingMeasures', { x: n(net.branches.filter((b) => b.joined && Array.isArray(b.measures)).length, 'office') }) : t('hub.auto.main.measuresSharedUp'), icon: 'chart', href: '#rollup', on: on('rollup') },
+      { label: t('hub.auto.main.offices'), sub: levelCounts(doc).map((c) => `${c.n} ${(c.n === 1 ? c.level.name : c.level.plural).toLowerCase()}`).join(' · '), icon: 'users', href: '#offices', on: on('offices') },
+      { label: t('hub.auto.main.billing'), sub: COST_SHARE_MODES.find((m) => m.id === doc.costShare.mode)?.label ?? '', icon: 'chart', href: '#billing', on: on('billing') },
+      { label: t('hub.auto.main.brand'), sub: t('hub.auto.main.partsLocked', { length: doc.brand.locked.length }), icon: 'palette', href: '#brand', on: on('brand') },
     );
   } else if (r === 'branch') {
     const waiting = inbox(f, doc.adopted).filter((x) => x.state !== 'current').length;
     items.push(
-      { label: 'Inbox', sub: waiting ? `${n(waiting, 'thing')} to look at` : 'Up to date', icon: 'check', href: '#overview', on: on('overview') },
-      { label: 'Offices', sub: `Where ${f.units[f.unitId]?.name ?? 'you'} sits`, icon: 'users', href: '#offices', on: on('offices') },
-      { label: 'Billing', sub: 'Your share', icon: 'chart', href: '#billing', on: on('billing') },
-      { label: 'Brand', sub: 'From the hub, and your own', icon: 'palette', href: '#brand', on: on('brand') },
-      { label: 'Plan', sub: 'Lined up with the framework', icon: 'target', href: '#plan', on: on('plan') },
+      { label: t('hub.auto.main.inbox'), sub: waiting ? t('hub.auto.main.toLookAt', { x: n(waiting, 'thing') }) : t('hub.auto.main.upToDate'), icon: 'check', href: '#overview', on: on('overview') },
+      { label: t('hub.auto.main.offices'), sub: t('hub.auto.main.whereSits', { x: f.units[f.unitId]?.name ?? 'you' }), icon: 'users', href: '#offices', on: on('offices') },
+      { label: t('hub.auto.main.billing'), sub: t('hub.auto.main.yourShare'), icon: 'chart', href: '#billing', on: on('billing') },
+      { label: t('hub.auto.main.brand'), sub: t('hub.auto.main.fromTheHubAndYour'), icon: 'palette', href: '#brand', on: on('brand') },
+      { label: 'Plan', sub: t('hub.auto.main.linedUpWithTheFramework'), icon: 'target', href: '#plan', on: on('plan') },
     );
-  } else items.push({ label: 'Overview', sub: 'Not in a federation yet', icon: 'gauge', href: '#overview', on: on('overview') });
-  items.push({ label: 'About', sub: 'How a federation works', icon: 'help', href: '#about', on: view === 'about' });
-  side = swapSide(side, SideNav({ label: 'Hub', sections: [
-    { title: 'Hub · experimental', items },
-    plugins.has('convene') && { title: 'Gatherings', items: [
-      { label: 'Convene', sub: 'Events across offices', icon: 'calendar', href: linkTo('convene') },
+  } else items.push({ label: t('hub.auto.main.overview'), sub: t('hub.auto.main.notInAFederationYet'), icon: 'gauge', href: '#overview', on: on('overview') });
+  items.push({ label: t('hub.auto.main.about'), sub: t('hub.auto.main.howAFederationWorks'), icon: 'help', href: '#about', on: view === 'about' });
+  side = swapSide(side, SideNav({ label: t('hub.auto.main.hub'), sections: [
+    { title: t('hub.auto.main.hubExperimental'), items },
+    plugins.has('convene') && { title: t('hub.auto.main.gatherings'), items: [
+      { label: t('hub.auto.main.convene'), sub: t('hub.auto.main.eventsAcrossOffices'), icon: 'calendar', href: linkTo('convene') },
     ] },
   ] }));
   side.classList.add('hb-side');
@@ -161,14 +161,14 @@ function drawSide(view, r) {
 /* ------------------------------------------------------------ none yet */
 
 function Waiting() {
-  return h('p', { class: 'hb-note' }, 'Looking for your federation…');
+  return h('p', { class: 'hb-note' }, t('hub.auto.main.lookingForYourFederation'));
 }
 
 function NotYet() {
-  return EmptyState({ icon: 'sec-hub', title: 'Not part of a federation yet',
+  return EmptyState({ icon: 'sec-hub', title: t('hub.auto.main.notPartOfAFederation'),
     text: 'A federation is a national office and the regions and branches under it. Each stays its own organisation, with its own people and documents. The hub sends down a brand, a plan framework and campaigns; each branch adopts them and keeps its local touches.',
-    steps: ['Link your organisations (Organisation → Network).', 'The hub names its levels and lists its offices here.', 'Branches adopt what the hub sends down.'],
-    actions: [h('a', { class: 'btn btn-sm', href: 'org.html#network' }, 'Organisation → Network'), h('a', { class: 'btn btn-sm btn-ghost', href: '#about' }, 'How it works')] });
+    steps: [t('hub.auto.main.linkYourOrganisationsOrganisationNetwork'), t('hub.auto.main.theHubNamesItsLevels'), t('hub.auto.main.branchesAdoptWhatTheHub')],
+    actions: [h('a', { class: 'btn btn-sm', href: 'org.html#network' }, t('hub.auto.main.organisationNetwork')), h('a', { class: 'btn btn-sm btn-ghost', href: '#about' }, t('hub.auto.main.howItWorks'))] });
 }
 
 /* ------------------------------------------------------------ hub side */
@@ -182,21 +182,21 @@ function HubOverview() {
   return page('overview',
     h('div', { class: 'hb-stats' },
       levelCounts(doc).map((c) => h('div', {}, h('b', {}, String(c.n)), h('span', {}, c.n === 1 ? c.level.name : c.level.plural))),
-      h('div', {}, h('b', {}, String(joined.length)), h('span', {}, 'Offices with Dashi linked'))),
-    problems.length > 0 && h('section', { class: 'hb-panel hb-warn-panel' }, h('h3', {}, icon('warn', 15), ' The tree needs a look'), h('ul', {}, problems.map((p) => h('li', {}, p)))),
+      h('div', {}, h('b', {}, String(joined.length)), h('span', {}, t('hub.auto.main.officesWithDashiLinked')))),
+    problems.length > 0 && h('section', { class: 'hb-panel hb-warn-panel' }, h('h3', {}, icon('warn', 15), ` ${t('hub.auto.main.theTreeNeedsALook')}`), h('ul', {}, problems.map((p) => h('li', {}, p)))),
     h('section', { class: 'hb-panel' },
-      h('header', { class: 'hb-panel-head' }, h('h3', {}, 'Sent down'), h('span', { class: 'hb-note' }, net ? `Across ${n(joined.length, 'linked office')}` : 'Adoption shows when the server answers')),
+      h('header', { class: 'hb-panel-head' }, h('h3', {}, t('hub.auto.main.sentDown2')), h('span', { class: 'hb-note' }, net ? t('hub.auto.main.across', { x: n(joined.length, 'linked office') }) : t('hub.auto.main.adoptionShowsWhenTheServer'))),
       items.length ? h('ul', { class: 'hb-items' }, items.map((item) => {
-        const t = travel[item.id] ?? { new: 0, current: 0, behind: 0 };
-        const total = t.new + t.current + t.behind;
+        const tx = travel[item.id] ?? { new: 0, current: 0, behind: 0 };
+        const total = tx.new + tx.current + tx.behind;
         return h('li', { class: 'hb-item' },
           h('span', { class: 'hb-item-ico', 'aria-hidden': 'true' }, icon(KIND_ICON[item.kind] ?? 'link', 18)),
-          h('div', { class: 'hb-item-text' }, h('strong', {}, item.title), h('small', {}, [KIND_LABEL[item.kind] ?? item.kind, kindPlugin(item.kind) && `from ${kindPlugin(item.kind)}`, `version ${item.version}`, `sent ${when(item.at)}`].filter(Boolean).join(' · '))),
-          total ? h('div', { class: 'hb-travel', role: 'img', 'aria-label': `${t.current} up to date, ${t.behind} on an older version, ${t.new} not adopted yet` },
-            h('span', { class: 'hb-bar' }, ['current', 'behind', 'new'].map((k) => (t[k] ? h('i', { class: `hb-${k}`, style: `flex:${t[k]}` }) : null))),
-            h('small', {}, `${t.current} up to date · ${t.behind} behind · ${t.new} not yet`)) : h('small', { class: 'hb-note' }, 'No linked offices yet'),
-          canEdit && h('button', { class: 'btn btn-xs btn-outline', onclick: () => { publishDown(doc, { id: item.id, kind: item.kind, title: item.title, payload: item.payload }); save(`Sent ${item.title} again as version ${item.version + 1}`); } }, 'Send again'));
-      })) : h('p', { class: 'hb-note' }, 'Nothing sent down yet.')),
+          h('div', { class: 'hb-item-text' }, h('strong', {}, item.title), h('small', {}, [KIND_LABEL[item.kind] ?? item.kind, kindPlugin(item.kind) && t('hub.auto.main.from', { kindPlugin: kindPlugin(item.kind) }), t('hub.auto.main.version', { version: item.version }), t('hub.auto.main.sent', { when: when(item.at) })].filter(Boolean).join(' · '))),
+          total ? h('div', { class: 'hb-travel', role: 'img', 'aria-label': t('hub.auto.main.upToDateOnAn', { current: tx.current, behind: tx.behind, new: tx.new }) },
+            h('span', { class: 'hb-bar' }, ['current', 'behind', 'new'].map((k) => (tx[k] ? h('i', { class: `hb-${k}`, style: `flex:${tx[k]}` }) : null))),
+            h('small', {}, t('hub.auto.main.upToDateBehindNot', { current: tx.current, behind: tx.behind, new: tx.new }))) : h('small', { class: 'hb-note' }, t('hub.auto.main.noLinkedOfficesYet')),
+          canEdit && h('button', { class: 'btn btn-xs btn-outline', onclick: () => { publishDown(doc, { id: item.id, kind: item.kind, title: item.title, payload: item.payload }); save(t('hub.auto.main.sentAgainAsVersion', { title: item.title, x: item.version + 1 })); } }, t('hub.auto.main.sendAgain')));
+      })) : h('p', { class: 'hb-note' }, t('hub.auto.main.nothingSentDownYet'))),
     KitMaker());
 }
 
@@ -207,8 +207,8 @@ function KitMaker() {
   for (const p of Object.values(social.posts)) if (p.campaign && !p.kit && p.status !== 'posted') byName.set(p.campaign, [...(byName.get(p.campaign) ?? []), p]);
   const idOf = (name) => `campaign-${name.toLowerCase().normalize('NFKD').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').slice(0, 40)}`;
   return h('section', { class: 'hb-panel' },
-    h('header', { class: 'hb-panel-head' }, h('h3', {}, 'Send a campaign kit'), h('a', { class: 'hb-note', href: linkTo('social', '#queue') }, 'Your campaigns in Social')),
-    h('p', { class: 'hb-note' }, 'Posts in Social that share a campaign name become a kit: the same days and times, for every office to add to its queue. Write {office}, {town} or {contact} where each office’s own details should go.'),
+    h('header', { class: 'hb-panel-head' }, h('h3', {}, t('hub.auto.main.sendACampaignKit')), h('a', { class: 'hb-note', href: linkTo('social', '#queue') }, t('hub.auto.main.yourCampaignsInSocial'))),
+    h('p', { class: 'hb-note' }, t('hub.main.kitNote')),
     byName.size ? h('ul', { class: 'hb-items' }, [...byName].map(([name, posts]) => {
       const payload = kitFromPosts(posts);
       const sent = doc.published[idOf(name)];
@@ -216,11 +216,11 @@ function KitMaker() {
       const gaps = !posts.some((p) => /\{(office|town|contact)\}/.test(p.text));
       return h('li', { class: 'hb-item' },
         h('span', { class: 'hb-item-ico', 'aria-hidden': 'true' }, icon('flag', 18)),
-        h('div', { class: 'hb-item-text' }, h('strong', {}, name), h('small', {}, [`${kitPostsOf(payload).length} posts`, payload.window && `${payload.window[0]} to ${payload.window[1]}`, sent && `sent as version ${sent.version}`, gaps && 'no local details yet'].filter(Boolean).join(' · '))),
+        h('div', { class: 'hb-item-text' }, h('strong', {}, name), h('small', {}, [t('hub.auto.main.posts', { length: kitPostsOf(payload).length }), payload.window && t('hub.auto.main.to', { x: payload.window[0], x2: payload.window[1] }), sent && t('hub.auto.main.sentAsVersion', { version: sent.version }), gaps && t('hub.auto.main.noLocalDetailsYet')].filter(Boolean).join(' · '))),
         h('span'),
-        same ? h('span', { class: 'hb-chip hb-current' }, 'Sent, no changes since')
-          : canEdit && h('button', { class: 'btn btn-xs btn-primary', onclick: () => { const it = publishDown(doc, { id: idOf(name), kind: 'campaign', title: name, payload }); save(`${name} sent down as version ${it.version}`); } }, sent ? 'Send the changes' : 'Send as a kit'));
-    })) : h('p', { class: 'hb-note' }, 'No campaigns in Social yet. Give a few posts the same campaign name there.'));
+        same ? h('span', { class: 'hb-chip hb-current' }, t('hub.auto.main.sentNoChangesSince'))
+          : canEdit && h('button', { class: 'btn btn-xs btn-primary', onclick: () => { const it = publishDown(doc, { id: idOf(name), kind: 'campaign', title: name, payload }); save(t('hub.auto.main.sentDownAsVersion', { name, version: it.version })); } }, sent ? t('hub.auto.main.sendTheChanges') : t('hub.auto.main.sendAsAKit')));
+    })) : h('p', { class: 'hb-note' }, t('hub.auto.main.noCampaignsInSocialYet')));
 }
 
 /* ------------------------------------------------------------ roll-up */
@@ -238,7 +238,7 @@ const svg = (tag, attrs = {}, ...kids) => { const el = document.createElementNS(
 /** A small line of monthly values, with the target as a dashed rule when it fits. */
 function spark(points, { w = 120, ht = 28, target = null, label = '' } = {}) {
   const vals = points.map((p) => p.value).filter((v) => v != null);
-  if (vals.length < 2) return h('span', { class: 'hb-spark-none' }, vals.length ? 'One month so far' : '');
+  if (vals.length < 2) return h('span', { class: 'hb-spark-none' }, vals.length ? t('hub.auto.main.oneMonthSoFar') : '');
   // Scaled to its own values, so a slow climb still shows; the target rule shows only when it falls in range.
   const lo = Math.min(...vals) * 0.9;
   const top = Math.max(...vals, lo + 1);
@@ -252,12 +252,12 @@ function spark(points, { w = 120, ht = 28, target = null, label = '' } = {}) {
     svg('circle', { cx: x(points.length - 1), cy: y(last.value), r: 2.5, class: 'hb-spark-dot' }));
 }
 
-const meter = (pct) => h('span', { class: 'hb-meter', role: 'img', 'aria-label': pct == null ? 'No target' : `${pct}% of target` },
+const meter = (pct) => h('span', { class: 'hb-meter', role: 'img', 'aria-label': pct == null ? t('hub.auto.main.noTarget') : t('hub.auto.main.ofTarget', { pct }) },
   h('i', { class: pct >= 100 ? 'hb-met' : pct >= 60 ? 'hb-on' : 'hb-low', style: `width:${Math.max(2, Math.min(100, pct ?? 0))}%` }));
 
 function Rollup() {
   const fw = Object.values(doc.published).find((i) => i.kind === 'plan-framework');
-  if (!fw) return page('rollup', h('p', { class: 'hb-note' }, 'Send a plan framework down first (from Plan). Offices line their objectives up with it, and their measures roll up here.'));
+  if (!fw) return page('rollup', h('p', { class: 'hb-note' }, t('hub.auto.main.sendAPlanFrameworkDown')));
   if (!net) return page('rollup', Waiting());
   const branches = net.role === 'hub' ? net.branches : [];
   const r = rollup(fw.payload, branches);
@@ -265,14 +265,14 @@ function Rollup() {
   const quiet = branches.filter((b) => b.joined && !Array.isArray(b.measures)).map((b) => doc.units[b.unitId]).filter(Boolean);
   return page('rollup',
     h('div', { class: 'hb-stats' },
-      h('div', {}, h('b', {}, String(r.sharing)), h('span', {}, 'Offices sharing measures')),
-      h('div', {}, h('b', {}, String(r.notSharing)), h('span', {}, 'Not sharing yet')),
-      h('div', {}, h('b', {}, r.latest ? month(r.latest) : '–'), h('span', {}, 'Latest month reported'))),
-    h('p', { class: 'hb-note hb-rollup-lede' }, `Each office’s objectives that line up with ${fw.title}, and the latest value of their measures. Counts add up across offices; percentages are averaged. An office chooses to share its measures (Organisation → Network), and nothing else in its plan comes up.`),
+      h('div', {}, h('b', {}, String(r.sharing)), h('span', {}, t('hub.auto.main.officesSharingMeasures'))),
+      h('div', {}, h('b', {}, String(r.notSharing)), h('span', {}, t('hub.auto.main.notSharingYet'))),
+      h('div', {}, h('b', {}, r.latest ? month(r.latest) : '–'), h('span', {}, t('hub.auto.main.latestMonthReported')))),
+    h('p', { class: 'hb-note hb-rollup-lede' }, t('hub.main.eachOfficesObjectivesThatLine', { title: fw.title })),
     r.rows.map((row) => RollupRow(row, byUnit)),
     quiet.length > 0 && h('section', { class: 'hb-panel' },
-      h('h3', {}, 'Not shared up yet'),
-      h('p', { class: 'hb-note' }, 'These offices are linked but keep their measures to themselves. Their admins can switch on Plan measures under Organisation → Network.'),
+      h('h3', {}, t('hub.auto.main.notSharedUpYet')),
+      h('p', { class: 'hb-note' }, t('hub.auto.main.theseOfficesAreLinkedBut')),
       h('p', { class: 'hb-quiet' }, quiet.map((u) => chip(u.name, { cls: 'hb-muted' })))));
 }
 
@@ -287,25 +287,25 @@ function RollupRow(row, byUnit) {
       h('td', { class: 'num' }, fmt(o.value, unit)),
       h('td', { class: 'num hb-muted-cell' }, o.target ? fmt(o.target, unit) : '–'),
       h('td', {}, h('span', { class: 'hb-of' }, meter(o.ofTarget), h('small', {}, o.ofTarget == null ? '' : `${o.ofTarget}%`))),
-      h('td', { class: 'hb-spark-cell' }, spark(o.points, { target: o.target, label: `${u?.name ?? 'Office'}: ${o.points.length} months` })));
+      h('td', { class: 'hb-spark-cell' }, spark(o.points, { target: o.target, label: t('hub.auto.main.months', { x: u?.name ?? t('hub.auto.main.office'), length: o.points.length }) })));
   };
-  const head = h('thead', {}, h('tr', {}, [['Office'], ['Latest', 'num'], ['Its target', 'num'], ['Of target'], ['Since June']].map(([c, cls]) => h('th', { scope: 'col', class: cls ?? null }, c))));
+  const head = h('thead', {}, h('tr', {}, [[t('hub.auto.main.office')], [t('hub.auto.main.latest'), 'num'], [t('hub.auto.main.itsTarget'), 'num'], [t('hub.auto.main.ofTarget2')], [t('hub.auto.main.sinceJune')]].map(([c, cls]) => h('th', { scope: 'col', class: cls ?? null }, c))));
   const SHOW = 8;
   return h('section', { class: 'hb-panel hb-roll' },
     h('header', { class: 'hb-roll-head' },
-      h('div', {}, h('small', { class: 'hb-note' }, 'National objective'), h('h3', {}, row.national.title),
-        row.national.measure && h('small', { class: 'hb-note' }, `${row.national.measure.name} · national target ${fmt(Number(row.national.measure.target), unit)}`)),
+      h('div', {}, h('small', { class: 'hb-note' }, t('hub.auto.main.nationalObjective')), h('h3', {}, row.national.title),
+        row.national.measure && h('small', { class: 'hb-note' }, t('hub.auto.main.nationalTarget', { name: row.national.measure.name, fmt: fmt(Number(row.national.measure.target), unit) }))),
       row.total != null && h('div', { class: 'hb-roll-total' },
         h('b', {}, fmt(row.total, unit)),
-        h('small', {}, row.mode === 'sum' ? `across ${n(reporting.length, 'office')}` : `average of ${n(reporting.length, 'office')}`),
-        row.aim != null && row.aim !== row.target && h('span', { class: 'hb-of' }, meter(row.ofAim), h('small', {}, `${row.ofAim}% of what these offices aim for`)),
-        row.target && h('span', { class: 'hb-of' }, meter(row.ofTarget), h('small', {}, `${row.ofTarget}% of the national target`)),
-        spark(row.months, { w: 200, ht: 40, label: `${row.national.title}, month by month: ${row.months.map((m) => fmt(m.value, unit)).join(', ')}` }))),
-    !row.offices.length ? h('p', { class: 'hb-note' }, 'No office has shared a measure lined up with this one yet.')
+        h('small', {}, row.mode === 'sum' ? t('hub.auto.main.across2', { x: n(reporting.length, 'office') }) : t('hub.auto.main.averageOf', { x: n(reporting.length, 'office') })),
+        row.aim != null && row.aim !== row.target && h('span', { class: 'hb-of' }, meter(row.ofAim), h('small', {}, t('hub.auto.main.ofWhatTheseOfficesAim', { ofAim: row.ofAim }))),
+        row.target && h('span', { class: 'hb-of' }, meter(row.ofTarget), h('small', {}, t('hub.auto.main.ofTheNationalTarget', { ofTarget: row.ofTarget }))),
+        spark(row.months, { w: 200, ht: 40, label: t('hub.auto.main.monthByMonth', { title: row.national.title, join: row.months.map((m) => fmt(m.value, unit)).join(', ') }) }))),
+    !row.offices.length ? h('p', { class: 'hb-note' }, t('hub.auto.main.noOfficeHasSharedA'))
       : h('div', { class: 'hb-table-wrap' }, h('table', { class: 'hb-table hb-roll-table' }, head, h('tbody', {}, reporting.slice(0, SHOW).map(officeRow)))),
     reporting.length > SHOW && h('details', { class: 'hb-more' }, h('summary', {}, `${n(reporting.length - SHOW, 'more office')}`),
       h('div', { class: 'hb-table-wrap' }, h('table', { class: 'hb-table hb-roll-table' }, head.cloneNode(true), h('tbody', {}, reporting.slice(SHOW).map(officeRow))))),
-    waiting.length > 0 && h('p', { class: 'hb-note' }, `No values yet from ${waiting.map((o) => doc.units[o.unitId]?.name ?? o.unitId).join(', ')}.`));
+    waiting.length > 0 && h('p', { class: 'hb-note' }, t('hub.auto.main.noValuesYetFrom', { join: waiting.map((o) => doc.units[o.unitId]?.name ?? o.unitId).join(', ') })));
 }
 
 function HubBilling() {
@@ -316,19 +316,19 @@ function HubBilling() {
   const progs = Object.values(doc.costShare.programs ?? {});
   return page('billing',
     h('section', { class: 'hb-panel' },
-      h('h3', {}, 'Who pays'),
-      h('div', { class: 'hb-modes', role: 'radiogroup', 'aria-label': 'Who pays' }, COST_SHARE_MODES.map((m) => h('label', { class: `hb-mode${doc.costShare.mode === m.id ? ' on' : ''}` },
-        h('input', { type: 'radio', name: 'mode', value: m.id, checked: doc.costShare.mode === m.id, disabled: !canEdit, onchange: () => { doc.costShare.mode = m.id; save('Billing changed'); } }), m.label))),
+      h('h3', {}, t('hub.auto.main.whoPays')),
+      h('div', { class: 'hb-modes', role: 'radiogroup', 'aria-label': t('hub.auto.main.whoPays') }, COST_SHARE_MODES.map((m) => h('label', { class: `hb-mode${doc.costShare.mode === m.id ? ' on' : ''}` },
+        h('input', { type: 'radio', name: 'mode', value: m.id, checked: doc.costShare.mode === m.id, disabled: !canEdit, onchange: () => { doc.costShare.mode = m.id; save(t('hub.auto.main.billingChanged')); } }), m.label))),
       progs.length > 0 && h('div', { class: 'hb-progs' }, progs.map((p) => h('div', { class: 'hb-prog' }, h('strong', {}, p.name),
-        h('small', {}, p.tiers?.length ? p.tiers.map((t) => `${t.pct}% ${t.upTo == null ? 'above that' : `up to ${money(t.upTo * 100)} a year`}`).join(' · ') : `${p.pct}% of the plan`))))),
+        h('small', {}, p.tiers?.length ? p.tiers.map((tx) => `${tx.pct}% ${tx.upTo == null ? t('hub.auto.main.aboveThat') : t('hub.auto.main.upToAYear', { money: money(tx.upTo * 100) })}`).join(' · ') : t('hub.auto.main.ofThePlan', { pct: p.pct })))))),
     h('section', { class: 'hb-panel' },
-      h('header', { class: 'hb-panel-head' }, h('h3', {}, 'Each month'), h('span', { class: 'hb-note' }, `The hub pays ${money(bill.total)} a month across ${n(bill.rows.length, 'office')}`)),
+      h('header', { class: 'hb-panel-head' }, h('h3', {}, t('hub.auto.main.eachMonth')), h('span', { class: 'hb-note' }, t('hub.auto.main.theHubPaysAMonth', { money: money(bill.total), x: n(bill.rows.length, 'office') }))),
       h('div', { class: 'hb-table-wrap' }, h('table', { class: 'hb-table' },
-        h('thead', {}, h('tr', {}, ['Office', 'Level', 'Plan', 'Plan price', 'Hub pays', 'Office pays'].map((c) => h('th', { scope: 'col' }, c)))),
+        h('thead', {}, h('tr', {}, [t('hub.auto.main.office'), t('hub.auto.main.level'), 'Plan', t('hub.auto.main.planPrice'), t('hub.auto.main.hubPays'), t('hub.auto.main.officePays')].map((c) => h('th', { scope: 'col' }, c)))),
         h('tbody', {}, bill.rows.sort((a, b) => levelIndex(doc, a.unit.levelId) - levelIndex(doc, b.unit.levelId) || a.unit.name.localeCompare(b.unit.name)).map((r) => h('tr', {},
-          h('td', {}, r.unit.name), h('td', {}, levelOf(doc, r.unit)?.name ?? ''), h('td', {}, DEFAULT_PLANS[planOf(r.unit)]?.label ?? (net ? 'Not linked' : '…')),
+          h('td', {}, r.unit.name), h('td', {}, levelOf(doc, r.unit)?.name ?? ''), h('td', {}, DEFAULT_PLANS[planOf(r.unit)]?.label ?? (net ? t('hub.auto.main.notLinked') : '…')),
           h('td', { class: 'num' }, money(r.hub + r.branch)), h('td', { class: 'num' }, `${money(r.hub)}${r.pct && r.pct < 100 ? ` (${r.pct}%)` : ''}`), h('td', { class: 'num' }, money(r.branch))))))),
-      h('p', { class: 'hb-note' }, 'Custom plans show as zero here; their price is set with us. Payments go live with Stripe in alpha 0.6.')));
+      h('p', { class: 'hb-note' }, t('hub.main.customPlansZero'))));
 }
 
 /* ------------------------------------------------------------ branch side */
@@ -339,46 +339,46 @@ function Inbox() {
   const path = pathOf(f, f.unitId).slice(0, -1);
   // A campaign kit is taken in Social (its drafts in the queue), so its state comes from there.
   const list = inbox(f, doc.adopted).map((x) => (x.item.kind === 'campaign' ? { ...x, state: social ? kitState(social, x.item) : x.state } : x));
-  const STATE = { new: { label: 'New', cls: 'hb-new' }, behind: { label: 'Newer version', cls: 'hb-behind' }, current: { label: 'Up to date', cls: 'hb-current' } };
+  const STATE = { new: { label: t('hub.auto.main.new'), cls: 'hb-new' }, behind: { label: t('hub.auto.main.newerVersion'), cls: 'hb-behind' }, current: { label: t('hub.auto.main.upToDate'), cls: 'hb-current' } };
   return page('overview',
-    h('p', { class: 'hb-where' }, icon('pin', 14), h('span', {}, h('strong', {}, me?.name ?? org.name), `, a ${(levelOf(f, me)?.name ?? 'branch').toLowerCase()} of ${f.name}`, path.length ? `, under ${path.map((u) => u.name).reverse().join(', ')}` : '', '.')),
+    h('p', { class: 'hb-where' }, icon('pin', 14), h('span', {}, h('strong', {}, me?.name ?? org.name), t('hub.auto.main.aOf', { toLowerCase: (levelOf(f, me)?.name ?? 'branch').toLowerCase(), name: f.name }), path.length ? t('hub.auto.main.under', { join: path.map((u) => u.name).reverse().join(', ') }) : '', '.')),
     h('section', { class: 'hb-panel' },
-      h('header', { class: 'hb-panel-head' }, h('h3', {}, 'From the hub'), h('span', { class: 'hb-note' }, 'Adopting takes a linked copy: you see when the hub sends a newer version.')),
+      h('header', { class: 'hb-panel-head' }, h('h3', {}, t('hub.auto.main.fromTheHub')), h('span', { class: 'hb-note' }, t('hub.auto.main.adoptingTakesALinkedCopy'))),
       list.length ? h('ul', { class: 'hb-items' }, list.map(({ item, state }) => h('li', { class: `hb-item hb-is-${state}` },
         h('span', { class: 'hb-item-ico', 'aria-hidden': 'true' }, icon(KIND_ICON[item.kind] ?? 'link', 18)),
-        h('div', { class: 'hb-item-text' }, h('strong', {}, item.title), h('small', {}, [KIND_LABEL[item.kind] ?? item.kind, `version ${item.version}`, `sent ${when(item.at)}`, state === 'behind' && `you have version ${doc.adopted[item.id].version}`].filter(Boolean).join(' · '))),
+        h('div', { class: 'hb-item-text' }, h('strong', {}, item.title), h('small', {}, [KIND_LABEL[item.kind] ?? item.kind, t('hub.auto.main.version', { version: item.version }), t('hub.auto.main.sent', { when: when(item.at) }), state === 'behind' && t('hub.auto.main.youHaveVersion', { version: doc.adopted[item.id].version })].filter(Boolean).join(' · '))),
         chip(STATE[state].label, { cls: STATE[state].cls }),
         item.kind === 'campaign'
-          ? (social && h('a', { class: `btn btn-xs ${state === 'current' ? 'btn-ghost' : 'btn-primary'}`, href: linkTo('social', '#kits') }, state === 'current' ? 'Open in Social' : 'Add in Social'))
-          : state !== 'current' && canEdit && h('button', { class: 'btn btn-xs btn-primary', onclick: () => { doc.adopted = adopt(doc.adopted, item); save(`${item.title}: version ${item.version} adopted`); } }, state === 'new' ? 'Adopt' : `Take version ${item.version}`)))) : h('p', { class: 'hb-note' }, 'The hub hasn’t sent anything down yet.')));
+          ? (social && h('a', { class: `btn btn-xs ${state === 'current' ? 'btn-ghost' : 'btn-primary'}`, href: linkTo('social', '#kits') }, state === 'current' ? t('hub.auto.main.openInSocial') : t('hub.auto.main.addInSocial')))
+          : state !== 'current' && canEdit && h('button', { class: 'btn btn-xs btn-primary', onclick: () => { doc.adopted = adopt(doc.adopted, item); save(t('hub.auto.main.versionAdopted', { title: item.title, version: item.version })); } }, state === 'new' ? t('hub.auto.main.adopt') : t('hub.auto.main.takeVersion', { version: item.version }))))) : h('p', { class: 'hb-note' }, t('hub.auto.main.theHubHasntSentAnything'))));
 }
 
 function BranchBilling() {
   const f = fed();
   const mode = COST_SHARE_MODES.find((m) => m.id === f.costShare.mode);
   const p = f.costShare.program;
-  const share = f.costShare.mode === 'hub' ? 'The hub pays for your plan.' : f.costShare.mode === 'shared' && p ? `${p.name}: the hub pays ${p.pct}% of your plan; you pay the rest.` : 'You pay your own plan.';
-  return page('billing', h('section', { class: 'hb-panel' }, h('h3', {}, 'Your share'), h('p', {}, share), h('p', { class: 'hb-note' }, `Across ${f.name}: ${mode?.label.toLowerCase() ?? ''}.`)));
+  const share = f.costShare.mode === 'hub' ? t('hub.auto.main.theHubPaysForYour') : f.costShare.mode === 'shared' && p ? t('hub.main.sharePays', { name: p.name, pct: p.pct }) : t('hub.auto.main.youPayYourOwnPlan');
+  return page('billing', h('section', { class: 'hb-panel' }, h('h3', {}, t('hub.auto.main.yourShare')), h('p', {}, share), h('p', { class: 'hb-note' }, t('hub.auto.main.across3', { name: f.name, x: mode?.label.toLowerCase() ?? '' }))));
 }
 
 function BranchPlan() {
   const f = fed();
   const fw = Object.values(f.published).find((i) => i.kind === 'plan-framework');
-  if (!fw) return page('plan', h('p', { class: 'hb-note' }, 'The hub hasn’t sent a plan framework yet.'));
-  if (!plugins.has('strategy')) return page('plan', h('p', { class: 'hb-note' }, 'Plan isn’t switched on here, so there is nothing to line up yet.'));
+  if (!fw) return page('plan', h('p', { class: 'hb-note' }, t('hub.auto.main.theHubHasntSentA')));
+  if (!plugins.has('strategy')) return page('plan', h('p', { class: 'hb-note' }, t('hub.auto.main.planIsntSwitchedOnHere')));
   const a = alignment(fw.payload, loadStrategy());
   const obj = (o) => h('li', {}, icon('target', 13), h('span', {}, o.title));
   return page('plan',
     h('section', { class: 'hb-panel' },
-      h('header', { class: 'hb-panel-head' }, h('h3', {}, fw.title), h('a', { class: 'btn btn-xs btn-outline', href: linkTo('strategy') }, 'Open Plan')),
+      h('header', { class: 'hb-panel-head' }, h('h3', {}, fw.title), h('a', { class: 'btn btn-xs btn-outline', href: linkTo('strategy') }, t('hub.auto.main.openPlan'))),
       fw.payload?.mission && h('p', { class: 'hb-note' }, fw.payload.mission),
       h('p', { class: 'hb-share-note' }, icon(shareOf(org).measures ? 'check' : 'lock', 13), shareOf(org).measures
-        ? h('span', {}, 'The measures on your lined-up objectives go into the hub’s roll-up. Local priorities stay here. ', h('a', { href: 'org.html#network' }, 'Change'))
-        : h('span', {}, 'Your measures stay here. To add them to the hub’s roll-up, switch on Plan measures in ', h('a', { href: 'org.html#network' }, 'Organisation → Network'), '.')),
+        ? h('span', {}, `${t('hub.auto.main.theMeasuresOnYourLined')} `, h('a', { href: 'org.html#network' }, t('hub.auto.main.change')))
+        : h('span', {}, `${t('hub.auto.main.yourMeasuresStayHereTo')} `, h('a', { href: 'org.html#network' }, t('hub.auto.main.organisationNetwork')), '.')),
       h('ol', { class: 'hb-align' }, a.rows.map((r) => h('li', { class: r.local.length ? '' : 'hb-gap' },
-        h('div', { class: 'hb-national' }, h('small', {}, 'National'), h('strong', {}, r.national.title), r.national.measure && h('small', {}, `${r.national.measure.name}: ${r.national.measure.target} ${r.national.measure.unit}`)),
-        r.local.length ? h('ul', { class: 'hb-local' }, r.local.map(obj)) : h('p', { class: 'hb-note' }, 'Nothing here lines up with this one yet.'))))),
-    a.loose.length > 0 && h('section', { class: 'hb-panel' }, h('h3', {}, 'Local priorities'), h('p', { class: 'hb-note' }, 'Your own objectives, outside the framework. That’s fine.'), h('ul', { class: 'hb-local' }, a.loose.map(obj))));
+        h('div', { class: 'hb-national' }, h('small', {}, t('hub.auto.main.national')), h('strong', {}, r.national.title), r.national.measure && h('small', {}, `${r.national.measure.name}: ${r.national.measure.target} ${r.national.measure.unit}`)),
+        r.local.length ? h('ul', { class: 'hb-local' }, r.local.map(obj)) : h('p', { class: 'hb-note' }, t('hub.auto.main.nothingHereLinesUpWith')))))),
+    a.loose.length > 0 && h('section', { class: 'hb-panel' }, h('h3', {}, t('hub.auto.main.localPriorities')), h('p', { class: 'hb-note' }, t('hub.auto.main.yourOwnObjectivesOutsideThe')), h('ul', { class: 'hb-local' }, a.loose.map(obj))));
 }
 
 /* ------------------------------------------------------------ both sides */
@@ -394,13 +394,13 @@ function Offices() {
       h('div', { class: 'hb-office' },
         h('strong', {}, u.name), chip(levelOf(f, u)?.name ?? ''),
         u.city && h('small', {}, u.city),
-        !u.orgId && chip('Grouping', { cls: 'hb-muted' }),
-        u.id === mine && chip('You', { cls: 'hb-current' }),
-        b && (b.joined ? chip(DEFAULT_PLANS[b.plan]?.label ?? b.plan, { ic: 'link' }) : chip('Not linked yet', { cls: 'hb-behind' }))),
+        !u.orgId && chip(t('hub.auto.main.grouping'), { cls: 'hb-muted' }),
+        u.id === mine && chip(t('hub.auto.main.you'), { cls: 'hb-current' }),
+        b && (b.joined ? chip(DEFAULT_PLANS[b.plan]?.label ?? b.plan, { ic: 'link' }) : chip(t('hub.auto.main.notLinkedYet'), { cls: 'hb-behind' }))),
       kids.length > 0 && h('ul', {}, kids.map(Node)));
   };
   return page('offices', h('section', { class: 'hb-panel' },
-    h('header', { class: 'hb-panel-head' }, h('h3', {}, 'Offices'), h('span', { class: 'hb-note' }, f.levels.map((l) => l.plural).join(' → '))),
+    h('header', { class: 'hb-panel-head' }, h('h3', {}, t('hub.auto.main.offices')), h('span', { class: 'hb-note' }, f.levels.map((l) => l.plural).join(' → '))),
     h('ul', { class: 'hb-tree' }, childrenOf(f, null).map(Node))));
 }
 
@@ -410,33 +410,33 @@ function Brand() {
   const kit = role() === 'branch' ? brandFor(f, doc.local) : f.brand?.kit ?? {};
   // The four colours people recognise; the -content and base shades follow from them.
   const colours = Object.entries(kit.colours ?? {}).filter(([k]) => ['primary', 'secondary', 'accent', 'neutral'].includes(k));
-  const toggle = (id) => { doc.brand.locked = locked.has(id) ? doc.brand.locked.filter((x) => x !== id) : [...doc.brand.locked, id]; save(locked.has(id) ? 'Unlocked: branches can change it' : 'Locked: it comes from the hub'); };
+  const toggle = (id) => { doc.brand.locked = locked.has(id) ? doc.brand.locked.filter((x) => x !== id) : [...doc.brand.locked, id]; save(locked.has(id) ? t('hub.auto.main.unlockedBranchesCanChangeIt') : t('hub.auto.main.lockedItComesFromThe')); };
   return page('brand',
     h('section', { class: 'hb-panel' },
-      h('h3', {}, role() === 'branch' ? 'Your brand' : 'The brand kit'),
+      h('h3', {}, role() === 'branch' ? t('hub.auto.main.yourBrand') : t('hub.auto.main.theBrandKit')),
       colours.length > 0 && h('div', { class: 'hb-swatches' }, colours.map(([k, v]) => h('div', { class: 'hb-swatch' }, h('span', { style: `background:${v}` }), h('small', {}, k), h('code', {}, v)))),
-      kit.fonts && h('p', {}, h('strong', {}, 'Type: '), Array.isArray(kit.fonts) ? kit.fonts.join(', ') : String(kit.fonts)),
-      kit.tone && h('p', {}, h('strong', {}, 'Tone: '), kit.tone)),
+      kit.fonts && h('p', {}, h('strong', {}, `${t('hub.auto.main.type')} `), Array.isArray(kit.fonts) ? kit.fonts.join(', ') : String(kit.fonts)),
+      kit.tone && h('p', {}, h('strong', {}, `${t('hub.auto.main.tone')} `), kit.tone)),
     h('section', { class: 'hb-panel' },
-      h('header', { class: 'hb-panel-head' }, h('h3', {}, 'Locked and local'), h('span', { class: 'hb-note' }, role() === 'hub' ? 'Locked parts always come from the hub. The rest each office can make its own.' : 'Locked parts come from the hub; the rest are yours.')),
+      h('header', { class: 'hb-panel-head' }, h('h3', {}, t('hub.auto.main.lockedAndLocal')), h('span', { class: 'hb-note' }, role() === 'hub' ? t('hub.auto.main.lockedPartsAlwaysComeFrom') : t('hub.main.lockedYours'))),
       h('ul', { class: 'hb-parts' }, BRAND_PARTS.map((p) => h('li', {},
         icon(locked.has(p.id) ? 'lock' : 'notePencil', 15), h('span', {}, p.label),
-        role() === 'hub' && canEdit ? h('button', { class: 'btn btn-xs btn-ghost', onclick: () => toggle(p.id) }, locked.has(p.id) ? 'Unlock' : 'Lock')
-          : h('small', { class: 'hb-note' }, locked.has(p.id) ? 'From the hub' : role() === 'branch' ? 'Yours' : 'Local'))))));
+        role() === 'hub' && canEdit ? h('button', { class: 'btn btn-xs btn-ghost', onclick: () => toggle(p.id) }, locked.has(p.id) ? t('hub.auto.main.unlock') : t('hub.auto.main.lock'))
+          : h('small', { class: 'hb-note' }, locked.has(p.id) ? t('hub.auto.main.fromTheHub') : role() === 'branch' ? t('hub.auto.main.yours') : t('hub.auto.main.local')))))));
 }
 
 function About() {
   const ref = (title, rows) => h('section', { class: 'hb-panel' }, h('h3', {}, title), h('dl', { class: 'hb-ref' }, rows.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])));
   return page('about', h('div', { class: 'hb-two' },
-    ref('How a federation works', [
-      ['Offices', 'A national office, its regions or districts, and local offices or clubs, in two to four named levels. Each office with Dashi stays its own organisation.'],
-      ['Sent down', 'The hub sends a brand kit, a plan framework, a campaign or a course. Each office adopts it as a linked copy and sees when a newer version comes.'],
-      ['Shared up', 'Each office chooses what its network sees: its people directory, knowledge, data, measures.'],
-      ['Roll-up', 'Offices that share their plan measures show on the hub’s roll-up, against each national objective. Counts add up; percentages are averaged.'],
-      ['Groupings', 'A level can be a grouping only, like a zone, with no organisation of its own.'],
+    ref(t('hub.auto.main.howAFederationWorks'), [
+      [t('hub.auto.main.offices'), t('hub.auto.main.aNationalOfficeItsRegions')],
+      [t('hub.auto.main.sentDown2'), t('hub.auto.main.theHubSendsABrand')],
+      [t('hub.auto.main.sharedUp'), t('hub.auto.main.eachOfficeChoosesWhatIts')],
+      [t('hub.auto.main.rollUp'), 'Offices that share their plan measures show on the hub’s roll-up, against each national objective. Counts add up; percentages are averaged.'],
+      [t('hub.auto.main.groupings'), t('hub.auto.main.aLevelCanBeA')],
     ]),
-    ref('Who pays', COST_SHARE_MODES.map((m) => [m.id === 'hub' ? 'The hub' : m.id === 'branch' ? 'Each office' : 'Shared', m.label])),
-    ref('Brand', BRAND_PARTS.map((p) => [p.label, ['logo', 'palette', 'fonts'].includes(p.id) ? 'Locked by default' : 'Local by default']))));
+    ref(t('hub.auto.main.whoPays'), COST_SHARE_MODES.map((m) => [m.id === 'hub' ? t('hub.auto.main.theHub') : m.id === 'branch' ? t('hub.auto.main.eachOffice') : t('hub.auto.main.shared'), m.label])),
+    ref(t('hub.auto.main.brand'), BRAND_PARTS.map((p) => [p.label, ['logo', 'palette', 'fonts'].includes(p.id) ? t('hub.auto.main.lockedByDefault') : t('hub.auto.main.localByDefault')]))));
 }
 
 render();

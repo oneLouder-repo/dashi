@@ -7,6 +7,7 @@ import { FormView } from '../site/feedbackForm.js';
 import { applyTheme } from '../platform/themes.js';
 import { uiConfirm } from '../ui/dialog.js';
 import { short } from '../strategy/dates.js';
+import { t } from '../i18n/index.js';
 
 /**
  * Feedback forms mini-tool: ask visitors (or the board) what they make of
@@ -29,10 +30,10 @@ export function FeedbackTool(ctx) {
     ctx.render();
   };
   const head = h('div', { class: 'fb-tool-head' },
-    h('div', {}, h('h1', {}, 'Feedback forms'),
-      h('p', { class: 'lede' }, 'Ask the people who read your numbers what they make of them: is it clear, what is missing, what would they like to see. A form shows on a site, under your dashboards or on the front page, and the answers come back here.')),
-    h('button', { class: 'btn btn-sm btn-primary', onclick: add }, icon('plus', 14), 'New form'));
-  if (!forms.length) return h('div', {}, head, h('p', { class: 'empty' }, 'No forms yet. Start one, and it will have three good questions ready to change.'));
+    h('div', {}, h('h1', {}, t('dashboards.auto.feedbackTool.feedbackForms')),
+      h('p', { class: 'lede' }, t('dashboards.auto.feedbackTool.askThePeopleWhoRead'))),
+    h('button', { class: 'btn btn-sm btn-primary', onclick: add }, icon('plus', 14), t('dashboards.auto.feedbackTool.newForm')));
+  if (!forms.length) return h('div', {}, head, h('p', { class: 'empty' }, t('dashboards.auto.feedbackTool.noFormsYetStartOne')));
 
   const f = forms.find((x) => x.id === ctx.formId) ?? forms[0];
   ctx.formId = f.id;
@@ -46,8 +47,8 @@ export function FeedbackTool(ctx) {
     const st = org.sites[x.siteId];
     return h('button', { class: `fb-form-card${x.id === f.id ? ' on' : ''}`, onclick: () => { ctx.formId = x.id; ctx.render(); } },
       h('strong', {}, x.title),
-      h('small', {}, `${st?.name ?? 'No site'} · ${x.visibility === 'public' || st?.visibility === 'private' ? 'showing' : 'private draft'}`),
-      h('span', { class: 'fb-count' }, String(n), h('small', {}, n === 1 ? ' answer' : ' answers')));
+      h('small', {}, `${st?.name ?? t('dashboards.auto.dashboardsTool.noSite')} · ${x.visibility === 'public' || st?.visibility === 'private' ? 'showing' : t('dashboards.auto.feedbackTool.privateDraft')}`),
+      h('span', { class: 'fb-count' }, String(n), h('small', {}, ` ${t('dashboards.feedback.answerWord', { n })}`)));
   }));
 
   return h('div', { class: 'fb-tool' },
@@ -56,27 +57,27 @@ export function FeedbackTool(ctx) {
     h('section', { class: 'fb-detail card' },
       h('header', { class: 'fb-detail-head' },
         h('div', {}, h('h2', {}, f.title),
-          h('span', { class: `dd-status ${live || site?.visibility === 'private' ? 'on' : ''}` }, site?.visibility === 'private' ? `For members, on ${site.name}` : live ? `Showing on ${site.name}, ${PLACES.find((p) => p.id === f.place)?.label.toLowerCase()}` : 'Not showing yet')),
+          h('span', { class: `dd-status ${live || site?.visibility === 'private' ? 'on' : ''}` }, site?.visibility === 'private' ? t('dashboards.auto.feedbackTool.forMembersOn', { name: site.name }) : live ? t('dashboards.auto.feedbackTool.showingOn', { name: site.name, x: PLACES.find((p) => p.id === f.place)?.label.toLowerCase() }) : t('dashboards.auto.feedbackTool.notShowingYet'))),
         h('div', { role: 'tablist', class: 'seg' },
-          [['answers', `Answers (${sum.total})`], ['edit', 'Design the form']].map(([id, label]) => h('button', { role: 'tab', class: tab === id ? 'on' : '', 'aria-selected': String(tab === id), onclick: () => { ctx.formTab = id; ctx.render(); } }, label)))),
+          [['answers', t('dashboards.auto.feedbackTool.answers2', { total: sum.total })], ['edit', t('dashboards.auto.feedbackTool.designTheForm')]].map(([id, label]) => h('button', { role: 'tab', class: tab === id ? 'on' : '', 'aria-selected': String(tab === id), onclick: () => { ctx.formTab = id; ctx.render(); } }, label)))),
       tab === 'edit' ? Editor(ctx, f) : Answers(f, sum)));
 }
 
 function Answers(f, sum) {
-  if (!sum.total) return h('p', { class: 'empty' }, 'No answers yet. Once the form is showing on a site, answers arrive here as people send them.');
+  if (!sum.total) return h('p', { class: 'empty' }, t('dashboards.auto.feedbackTool.noAnswersYetOnceThe'));
   return h('div', { class: 'fb-answers' },
-    h('p', { class: 'muted small' }, `${sum.total} answer${sum.total === 1 ? '' : 's'}, the latest ${short(sum.latest.slice(0, 10))}.`),
+    h('p', { class: 'muted small' }, t('dashboards.auto.feedbackTool.answerTheLatest', { n: sum.total, short: short(sum.latest.slice(0, 10)) })),
     sum.questions.map((s) => h('div', { class: 'fb-sum' },
-      h('h3', {}, s.q.text, h('small', {}, ` ${s.n} answered`)),
+      h('h3', {}, s.q.text, h('small', {}, ` ${t('dashboards.auto.feedbackTool.answered', { x: s.n })}`)),
       s.q.kind === 'rating' ? h('div', { class: 'fb-rating' },
         h('strong', { class: 'fb-avg' }, s.avg ?? '—', h('small', {}, ' / 5')),
         h('div', { class: 'fb-bars' }, [5, 4, 3, 2, 1].map((k) => h('div', { class: 'fb-bar-row' }, h('span', {}, `${k}★`), h('span', { class: 'fb-bar' }, h('i', { style: `width:${s.n ? (s.counts[k - 1] / s.n) * 100 : 0}%` })), h('span', { class: 'fb-bar-n' }, String(s.counts[k - 1]))))))
-      : s.q.kind === 'yesno' ? h('div', { class: 'fb-bars' }, [['yes', 'Yes'], ['no', 'No']].map(([k, label]) => h('div', { class: 'fb-bar-row' }, h('span', {}, label), h('span', { class: 'fb-bar' }, h('i', { style: `width:${s.n ? (s.counts[k] / s.n) * 100 : 0}%` })), h('span', { class: 'fb-bar-n' }, String(s.counts[k])))))
+      : s.q.kind === 'yesno' ? h('div', { class: 'fb-bars' }, [['yes', t('dashboards.auto.feedbackTool.yes')], ['no', t('dashboards.auto.feedbackTool.no')]].map(([k, label]) => h('div', { class: 'fb-bar-row' }, h('span', {}, label), h('span', { class: 'fb-bar' }, h('i', { style: `width:${s.n ? (s.counts[k] / s.n) * 100 : 0}%` })), h('span', { class: 'fb-bar-n' }, String(s.counts[k])))))
       : s.q.kind === 'scale' ? h('div', { class: 'fb-rating' },
         h('strong', { class: 'fb-avg' }, s.avg ?? '—', h('small', {}, ' / 10')),
         h('div', { class: 'fb-scale-bars' }, s.counts.map((n, k) => h('span', { title: `${k}: ${n}` }, h('i', { style: `height:${s.n ? Math.max(4, (n / Math.max(...s.counts)) * 100) : 4}%` }), h('small', {}, String(k))))))
       : s.q.kind === 'choice' || s.q.kind === 'multi' ? h('div', { class: 'fb-bars' }, [...s.counts].sort((a, b) => b.n - a.n).map((c) => h('div', { class: 'fb-bar-row wide' }, h('span', {}, c.option), h('span', { class: 'fb-bar' }, h('i', { style: `width:${s.n ? (c.n / s.n) * 100 : 0}%` })), h('span', { class: 'fb-bar-n' }, String(c.n)))))
-      : s.texts.length ? h('ul', { class: 'fb-texts' }, s.texts.slice(0, 30).map((t) => h('li', {}, `“${t}”`))) : h('p', { class: 'muted small' }, 'No written answers yet.'))));
+      : s.texts.length ? h('ul', { class: 'fb-texts' }, s.texts.slice(0, 30).map((tx) => h('li', {}, `“${tx}”`))) : h('p', { class: 'muted small' }, t('dashboards.auto.feedbackTool.noWrittenAnswersYet')))));
 }
 
 /**
@@ -112,10 +113,10 @@ function Editor(ctx, f) {
     else if (id) moveTo(id, i);
   };
   const edit = {
-    text: (t, v) => {
-      if (t.form) { if ((f[t.form] ?? '') !== v) save({ [t.form]: v || (t.form === 'title' ? 'Feedback' : '') }); }
-      else if (t.style) save({ style: { ...(f.style ?? {}), [t.style]: v || 'Send' } });
-      else if (t.q) { const q = f.questions.find((x) => x.id === t.q); if (q && (q[t.key] ?? '') !== v) setQ(t.q, { [t.key]: v }); }
+    text: (tx, v) => {
+      if (tx.form) { if ((f[tx.form] ?? '') !== v) save({ [tx.form]: v || (tx.form === 'title' ? t('dashboards.auto.feedbackTool.feedback') : '') }); }
+      else if (tx.style) save({ style: { ...(f.style ?? {}), [tx.style]: v || 'Send' } });
+      else if (tx.q) { const q = f.questions.find((x) => x.id === tx.q); if (q && (q[tx.key] ?? '') !== v) setQ(tx.q, { [tx.key]: v }); }
     },
     block: (q, el, i) => {
       const wrap = h('div', { class: `fb-block${sel?.id === q.id ? ' on' : ''}`, 'data-id': q.id,
@@ -124,16 +125,16 @@ function Editor(ctx, f) {
         ondragleave: () => wrap.classList.remove('drop-above', 'drop-below'),
         ondrop: (e) => { const below = wrap.classList.contains('drop-below'); wrap.classList.remove('drop-above', 'drop-below'); dropAt(e, i + (below ? 1 : 0)); } },
       h('div', { class: 'fb-block-tools' },
-        h('span', { class: 'fb-grip', draggable: 'true', title: 'Drag to move', ondragstart: (e) => { e.dataTransfer.setData('text/fb-q', q.id); e.dataTransfer.effectAllowed = 'move'; wrap.classList.add('dragging'); }, ondragend: () => wrap.classList.remove('dragging') }, icon('dragHandle', 14)),
+        h('span', { class: 'fb-grip', draggable: 'true', title: t('dashboards.auto.dashboardsTool.dragToMove'), ondragstart: (e) => { e.dataTransfer.setData('text/fb-q', q.id); e.dataTransfer.effectAllowed = 'move'; wrap.classList.add('dragging'); }, ondragend: () => wrap.classList.remove('dragging') }, icon('dragHandle', 14)),
         h('span', { class: 'fb-kind-tag' }, QUESTION_KINDS.find((k) => k.id === q.kind)?.label ?? q.kind),
-        q.kind !== 'section' && h('button', { type: 'button', class: `fb-req-btn${q.required ? ' on' : ''}`, title: 'Needs an answer', 'aria-pressed': String(!!q.required), onclick: (e) => { e.stopPropagation(); setQ(q.id, { required: !q.required }); } }, 'Required'),
-        h('button', { type: 'button', title: 'Duplicate', 'aria-label': 'Duplicate', onclick: (e) => { e.stopPropagation(); insertAt(i + 1, { ...structuredClone(q), id: question(q.kind).id }); } }, icon('copy', 13)),
-        h('button', { type: 'button', title: 'Remove', 'aria-label': 'Remove', onclick: (e) => { e.stopPropagation(); ctx.fbSel = null; save({ questions: f.questions.filter((x) => x.id !== q.id) }); } }, icon('trash', 13))),
+        q.kind !== 'section' && h('button', { type: 'button', class: `fb-req-btn${q.required ? ' on' : ''}`, title: t('dashboards.auto.feedbackTool.needsAnAnswer'), 'aria-pressed': String(!!q.required), onclick: (e) => { e.stopPropagation(); setQ(q.id, { required: !q.required }); } }, t('dashboards.auto.feedbackTool.required')),
+        h('button', { type: 'button', title: t('dashboards.auto.feedbackTool.duplicate'), 'aria-label': t('dashboards.auto.feedbackTool.duplicate'), onclick: (e) => { e.stopPropagation(); insertAt(i + 1, { ...structuredClone(q), id: question(q.kind).id }); } }, icon('copy', 13)),
+        h('button', { type: 'button', title: t('dashboards.auto.dashboardsTool.remove'), 'aria-label': t('dashboards.auto.dashboardsTool.remove'), onclick: (e) => { e.stopPropagation(); ctx.fbSel = null; save({ questions: f.questions.filter((x) => x.id !== q.id) }); } }, icon('trash', 13))),
       el);
       return wrap;
     },
     after: () => h('div', { class: 'fb-drop-end', ondragover: (e) => { e.preventDefault(); e.currentTarget.classList.add('over'); }, ondragleave: (e) => e.currentTarget.classList.remove('over'), ondrop: (e) => { e.currentTarget.classList.remove('over'); dropAt(e, f.questions.length); } },
-      icon('plus', 14), 'Drop a question here, or pick one on the left'),
+      icon('plus', 14), t('dashboards.auto.feedbackTool.dropAQuestionHereOr')),
   };
 
   const canvas = h('div', { class: 'fb-canvas' });
@@ -142,53 +143,53 @@ function Editor(ctx, f) {
     ? FormView(f, { onSubmit: async () => { /* a try-out sends nothing */ } })
     : FormView(f, { edit }));
 
-  const palette = h('aside', { class: 'fb-palette', 'aria-label': 'Add a question' },
-    h('h3', {}, 'Add'),
+  const palette = h('aside', { class: 'fb-palette', 'aria-label': t('dashboards.auto.feedbackTool.addAQuestion') },
+    h('h3', {}, t('dashboards.auto.feedbackTool.add')),
     QUESTION_KINDS.map((k) => h('button', { type: 'button', class: 'fb-kind', draggable: 'true', title: k.blurb,
       ondragstart: (e) => { e.dataTransfer.setData('text/fb-kind', k.id); e.dataTransfer.effectAllowed = 'copy'; },
       onclick: () => insertAt(sel ? f.questions.indexOf(sel) + 1 : f.questions.length, starter(k.id)) }, icon(k.icon, 15), h('span', {}, h('strong', {}, k.label), h('small', {}, k.blurb)))),
-    h('p', { class: 'muted small' }, 'Click to add after the selected question, or drag into place.'));
+    h('p', { class: 'muted small' }, t('dashboards.auto.feedbackTool.clickToAddAfterThe')));
 
   const field = (label, input, hint) => h('label', { class: 'fb-insp-field' }, h('span', {}, label), input, hint && h('small', { class: 'muted' }, hint));
   const inspector = h('aside', { class: 'fb-inspector' }, sel ? [
-    h('div', { class: 'fb-insp-head' }, h('h3', {}, 'Question'), h('button', { type: 'button', class: 'btn btn-xs btn-ghost', onclick: () => select(null) }, 'The whole form')),
-    field('Kind of answer', h('select', { class: 'select select-sm w-full', onchange: (e) => { const k = e.target.value; setQ(sel.id, { kind: k, options: ['choice', 'multi'].includes(k) && !(sel.options ?? []).length ? starter(k).options : sel.options, ...(k === 'scale' && !sel.low ? { low: 'Not at all', high: 'Very much' } : {}) }); } }, options(QUESTION_KINDS, sel.kind))),
-    sel.kind !== 'section' && h('label', { class: 'fb-insp-check' }, h('input', { type: 'checkbox', class: 'toggle toggle-sm', checked: !!sel.required, onchange: (e) => setQ(sel.id, { required: e.target.checked }) }), 'Needs an answer'),
-    ['choice', 'multi'].includes(sel.kind) && h('div', { class: 'fb-insp-opts' }, h('span', { class: 'fb-insp-label' }, 'Options'),
+    h('div', { class: 'fb-insp-head' }, h('h3', {}, t('dashboards.auto.feedbackTool.question')), h('button', { type: 'button', class: 'btn btn-xs btn-ghost', onclick: () => select(null) }, t('dashboards.auto.feedbackTool.theWholeForm'))),
+    field(t('dashboards.auto.feedbackTool.kindOfAnswer'), h('select', { class: 'select select-sm w-full', onchange: (e) => { const k = e.target.value; setQ(sel.id, { kind: k, options: ['choice', 'multi'].includes(k) && !(sel.options ?? []).length ? starter(k).options : sel.options, ...(k === 'scale' && !sel.low ? { low: t('dashboards.auto.feedbackTool.notAtAll'), high: t('dashboards.auto.feedbackTool.veryMuch') } : {}) }); } }, options(QUESTION_KINDS, sel.kind))),
+    sel.kind !== 'section' && h('label', { class: 'fb-insp-check' }, h('input', { type: 'checkbox', class: 'toggle toggle-sm', checked: !!sel.required, onchange: (e) => setQ(sel.id, { required: e.target.checked }) }), t('dashboards.auto.feedbackTool.needsAnAnswer')),
+    ['choice', 'multi'].includes(sel.kind) && h('div', { class: 'fb-insp-opts' }, h('span', { class: 'fb-insp-label' }, t('dashboards.auto.feedbackTool.options')),
       (sel.options ?? []).map((o, k) => h('div', { class: 'fb-insp-opt' },
-        h('input', { class: 'input input-xs', value: o, 'aria-label': `Option ${k + 1}`, onchange: (e) => setQ(sel.id, { options: sel.options.map((x, j) => (j === k ? e.target.value : x)).filter(Boolean) }) }),
-        h('button', { type: 'button', class: 'btn btn-xs btn-ghost', disabled: k === 0, 'aria-label': 'Move up', onclick: () => { const os = [...sel.options]; [os[k - 1], os[k]] = [os[k], os[k - 1]]; setQ(sel.id, { options: os }); } }, icon('chevronUp', 12)),
-        h('button', { type: 'button', class: 'btn btn-xs btn-ghost', 'aria-label': 'Remove option', onclick: () => setQ(sel.id, { options: sel.options.filter((_, j) => j !== k) }) }, icon('close', 12)))),
-      h('button', { type: 'button', class: 'btn btn-xs', onclick: () => setQ(sel.id, { options: [...(sel.options ?? []), `Option ${(sel.options ?? []).length + 1}`] }) }, icon('plus', 12), 'Add an option')),
+        h('input', { class: 'input input-xs', value: o, 'aria-label': t('dashboards.auto.feedbackTool.option', { x: k + 1 }), onchange: (e) => setQ(sel.id, { options: sel.options.map((x, j) => (j === k ? e.target.value : x)).filter(Boolean) }) }),
+        h('button', { type: 'button', class: 'btn btn-xs btn-ghost', disabled: k === 0, 'aria-label': t('dashboards.auto.feedbackTool.moveUp'), onclick: () => { const os = [...sel.options]; [os[k - 1], os[k]] = [os[k], os[k - 1]]; setQ(sel.id, { options: os }); } }, icon('chevronUp', 12)),
+        h('button', { type: 'button', class: 'btn btn-xs btn-ghost', 'aria-label': t('dashboards.auto.feedbackTool.removeOption'), onclick: () => setQ(sel.id, { options: sel.options.filter((_, j) => j !== k) }) }, icon('close', 12)))),
+      h('button', { type: 'button', class: 'btn btn-xs', onclick: () => setQ(sel.id, { options: [...(sel.options ?? []), t('dashboards.auto.feedbackTool.option', { x: (sel.options ?? []).length + 1 })] }) }, icon('plus', 12), t('dashboards.auto.feedbackTool.addAnOption'))),
     sel.kind === 'scale' && [
-      field('Words at 0', h('input', { class: 'input input-sm w-full', value: sel.low ?? '', onchange: (e) => setQ(sel.id, { low: e.target.value }) })),
-      field('Words at 10', h('input', { class: 'input input-sm w-full', value: sel.high ?? '', onchange: (e) => setQ(sel.id, { high: e.target.value }) }))],
-    ['text', 'long'].includes(sel.kind) && field('Placeholder', h('input', { class: 'input input-sm w-full', value: sel.placeholder ?? '', placeholder: 'e.g. A sentence or two', onchange: (e) => setQ(sel.id, { placeholder: e.target.value }) })),
-    h('p', { class: 'muted small' }, 'Click the question’s words on the form to change them.'),
+      field(t('dashboards.auto.feedbackTool.wordsAt0'), h('input', { class: 'input input-sm w-full', value: sel.low ?? '', onchange: (e) => setQ(sel.id, { low: e.target.value }) })),
+      field(t('dashboards.auto.feedbackTool.wordsAt10'), h('input', { class: 'input input-sm w-full', value: sel.high ?? '', onchange: (e) => setQ(sel.id, { high: e.target.value }) }))],
+    ['text', 'long'].includes(sel.kind) && field(t('dashboards.auto.feedbackTool.placeholder'), h('input', { class: 'input input-sm w-full', value: sel.placeholder ?? '', placeholder: t('dashboards.auto.feedbackTool.eGASentenceOr'), onchange: (e) => setQ(sel.id, { placeholder: e.target.value }) })),
+    h('p', { class: 'muted small' }, t('dashboards.auto.feedbackTool.clickTheQuestionsWordsOn')),
   ] : [
-    h('div', { class: 'fb-insp-head' }, h('h3', {}, 'The form')),
-    h('div', { class: 'fb-insp-label' }, 'Layout'),
-    h('div', { class: 'fb-layouts', role: 'radiogroup', 'aria-label': 'Layout' }, LAYOUTS.map((l) => h('button', { type: 'button', role: 'radio', 'aria-checked': String((f.style?.layout ?? 'card') === l.id), class: `fb-layout${(f.style?.layout ?? 'card') === l.id ? ' on' : ''}`, onclick: () => save({ style: { ...(f.style ?? {}), layout: l.id } }) },
+    h('div', { class: 'fb-insp-head' }, h('h3', {}, t('dashboards.auto.feedbackTool.theForm'))),
+    h('div', { class: 'fb-insp-label' }, t('dashboards.auto.feedbackTool.layout')),
+    h('div', { class: 'fb-layouts', role: 'radiogroup', 'aria-label': t('dashboards.auto.feedbackTool.layout') }, LAYOUTS.map((l) => h('button', { type: 'button', role: 'radio', 'aria-checked': String((f.style?.layout ?? 'card') === l.id), class: `fb-layout${(f.style?.layout ?? 'card') === l.id ? ' on' : ''}`, onclick: () => save({ style: { ...(f.style ?? {}), layout: l.id } }) },
       h('span', { class: `fb-layout-art ${l.id}`, 'aria-hidden': 'true' }, h('i'), h('i'), h('i')), h('strong', {}, l.label), h('small', {}, l.blurb)))),
-    field('Thank-you message', h('input', { class: 'input input-sm w-full', value: f.thanks ?? '', onchange: (e) => save({ thanks: e.target.value }) })),
-    field('Site', h('select', { class: 'select select-sm w-full', onchange: (e) => save({ siteId: e.target.value || null }) },
-      h('option', { value: '' }, 'No site'), options(Object.values(org.sites).map((x) => ({ id: x.id, label: `${x.name}${x.visibility === 'private' ? ' (members only)' : ''}` })), f.siteId))),
-    field('Where on the site', h('select', { class: 'select select-sm w-full', onchange: (e) => save({ place: e.target.value }) }, options(PLACES, f.place)),
-      f.place === 'dashboards' ? (() => { const d = Object.values(store.doc.dashboards).filter((x) => x.siteId === f.siteId); return d.length ? `Under ${d.map((x) => x.title).join(', ')}.` : 'This site has no dashboards yet: pick the front page instead.'; })() : null),
+    field(t('dashboards.auto.feedbackTool.thankYouMessage'), h('input', { class: 'input input-sm w-full', value: f.thanks ?? '', onchange: (e) => save({ thanks: e.target.value }) })),
+    field(t('dashboards.auto.dashboardsTool.site'), h('select', { class: 'select select-sm w-full', onchange: (e) => save({ siteId: e.target.value || null }) },
+      h('option', { value: '' }, t('dashboards.auto.dashboardsTool.noSite')), options(Object.values(org.sites).map((x) => ({ id: x.id, label: `${x.name}${x.visibility === 'private' ? ` ${t('dashboards.auto.feedbackTool.membersOnly')}` : ''}` })), f.siteId))),
+    field(t('dashboards.auto.feedbackTool.whereOnTheSite'), h('select', { class: 'select select-sm w-full', onchange: (e) => save({ place: e.target.value }) }, options(PLACES, f.place)),
+      f.place === 'dashboards' ? (() => { const d = Object.values(store.doc.dashboards).filter((x) => x.siteId === f.siteId); return d.length ? t('dashboards.auto.feedbackTool.under', { join: d.map((x) => x.title).join(', ') }) : t('dashboards.auto.feedbackTool.thisSiteHasNoDashboards'); })() : null),
     h('div', { class: 'fb-insp-actions' },
       f.visibility === 'public'
-        ? h('button', { type: 'button', class: 'btn btn-sm', onclick: () => save({ visibility: 'private' }) }, 'Stop showing it')
-        : h('button', { type: 'button', class: 'btn btn-sm btn-primary', disabled: !f.siteId, onclick: () => save({ visibility: 'public' }) }, 'Show it on the site'),
-      h('button', { type: 'button', class: 'btn btn-sm btn-ghost text-error', onclick: async () => { if (await uiConfirm(`Delete “${f.title}”? Its answers stay in the feedback record.`)) { store.apply(col.remove('forms', f.id)); ctx.formId = null; ctx.render(); } } }, icon('trash', 14), 'Delete')),
-    h('p', { class: 'muted small' }, 'Keep it short: three or four questions get the most answers. Answers are anonymous; the form never asks for a name or email.'),
+        ? h('button', { type: 'button', class: 'btn btn-sm', onclick: () => save({ visibility: 'private' }) }, t('dashboards.auto.feedbackTool.stopShowingIt'))
+        : h('button', { type: 'button', class: 'btn btn-sm btn-primary', disabled: !f.siteId, onclick: () => save({ visibility: 'public' }) }, t('dashboards.auto.feedbackTool.showItOnTheSite')),
+      h('button', { type: 'button', class: 'btn btn-sm btn-ghost text-error', onclick: async () => { if (await uiConfirm(t('dashboards.auto.feedbackTool.deleteItsAnswersStayIn', { title: f.title }))) { store.apply(col.remove('forms', f.id)); ctx.formId = null; ctx.render(); } } }, icon('trash', 14), t('dashboards.auto.feedbackTool.delete'))),
+    h('p', { class: 'muted small' }, t('dashboards.feedback.keepShort')),
   ]);
 
   return h('div', { class: `fb-designer${trying ? ' trying' : ''}` },
     h('div', { class: 'fb-designer-bar' },
-      h('span', { class: 'muted small' }, trying ? 'Trying it as a visitor: nothing is sent.' : 'Click any words to change them. Drag to arrange.'),
+      h('span', { class: 'muted small' }, trying ? t('dashboards.auto.feedbackTool.tryingItAsAVisitor') : t('dashboards.auto.feedbackTool.clickAnyWordsToChange')),
       h('span', { class: 'spacer' }),
       h('div', { class: 'seg', role: 'tablist' },
-        h('button', { role: 'tab', class: trying ? '' : 'on', 'aria-selected': String(!trying), onclick: () => { ctx.fbTry = null; ctx.render(); } }, icon('pencil', 13), 'Design'),
-        h('button', { role: 'tab', class: trying ? 'on' : '', 'aria-selected': String(trying), onclick: () => { ctx.fbTry = f.id; ctx.render(); } }, icon('play', 13), 'Try it'))),
+        h('button', { role: 'tab', class: trying ? '' : 'on', 'aria-selected': String(!trying), onclick: () => { ctx.fbTry = null; ctx.render(); } }, icon('pencil', 13), t('dashboards.auto.dashboardsTool.design2')),
+        h('button', { role: 'tab', class: trying ? 'on' : '', 'aria-selected': String(trying), onclick: () => { ctx.fbTry = f.id; ctx.render(); } }, icon('play', 13), t('dashboards.auto.feedbackTool.tryIt')))),
     h('div', { class: 'fb-designer-grid' }, !trying && palette, h('div', { class: 'fb-stage' }, canvas), !trying && inspector));
 }

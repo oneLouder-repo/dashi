@@ -15,44 +15,45 @@
  * feedback = { id: 'feedback', responses: { [id]: { id, formId, siteId, at, answers: { [questionId]: value } } } }
  */
 import { uid } from '../core/ops.js';
+import { t } from '../i18n/index.js';
 
 export const QUESTION_KINDS = [
-  { id: 'rating', label: '1 to 5 rating', blurb: 'Stars, for how clear or useful something is', icon: 'star' },
-  { id: 'scale', label: '0 to 10 scale', blurb: 'How likely, how much: with words at each end', icon: 'sliders' },
-  { id: 'yesno', label: 'Yes or no', blurb: 'One quick question', icon: 'check' },
-  { id: 'choice', label: 'Pick one', blurb: 'A short list of options', icon: 'list' },
-  { id: 'multi', label: 'Pick several', blurb: 'Tick all that apply', icon: 'checklist' },
-  { id: 'text', label: 'In their words', blurb: 'A short written answer', icon: 'chats' },
-  { id: 'long', label: 'A longer answer', blurb: 'Room for a story or a suggestion', icon: 'notePencil' },
-  { id: 'section', label: 'Heading', blurb: 'A title and a line between questions', icon: 'textAa' },
+  { id: 'rating', label: '1 to 5 rating', blurb: t('dashboards.auto.feedback.starsForHowClearOr'), icon: 'star' },
+  { id: 'scale', label: '0 to 10 scale', blurb: t('dashboards.auto.feedback.howLikelyHowMuchWith'), icon: 'sliders' },
+  { id: 'yesno', label: t('dashboards.auto.feedback.yesOrNo'), blurb: t('dashboards.auto.feedback.oneQuickQuestion'), icon: 'check' },
+  { id: 'choice', label: t('dashboards.auto.feedback.pickOne'), blurb: t('dashboards.auto.feedback.aShortListOfOptions'), icon: 'list' },
+  { id: 'multi', label: t('dashboards.auto.feedback.pickSeveral'), blurb: t('dashboards.auto.feedback.tickAllThatApply'), icon: 'checklist' },
+  { id: 'text', label: t('dashboards.auto.feedback.inTheirWords'), blurb: t('dashboards.auto.feedback.aShortWrittenAnswer'), icon: 'chats' },
+  { id: 'long', label: t('dashboards.auto.feedback.aLongerAnswer'), blurb: t('dashboards.auto.feedback.roomForAStoryOr'), icon: 'notePencil' },
+  { id: 'section', label: t('dashboards.auto.dashboardsTool.heading'), blurb: t('dashboards.auto.feedback.aTitleAndALine'), icon: 'textAa' },
 ];
 export const LAYOUTS = [
-  { id: 'card', label: 'Card', blurb: 'A card on the page' },
-  { id: 'plain', label: 'Plain', blurb: 'Sits in the page, no box' },
-  { id: 'steps', label: 'One at a time', blurb: 'A question per step, with progress' },
+  { id: 'card', label: t('dashboards.auto.feedback.card'), blurb: t('dashboards.auto.feedback.aCardOnThePage') },
+  { id: 'plain', label: t('dashboards.auto.feedback.plain'), blurb: t('dashboards.auto.feedback.sitsInThePageNo') },
+  { id: 'steps', label: t('dashboards.auto.feedback.oneAtATime'), blurb: t('dashboards.auto.feedback.aQuestionPerStepWith') },
 ];
 const ANSWERS = new Set(['rating', 'scale', 'yesno', 'choice', 'multi', 'text', 'long']);
 const STARTERS = {
-  choice: ['First', 'Second'], multi: ['First', 'Second', 'Third'],
+  choice: [t('dashboards.auto.feedback.first'), t('dashboards.auto.feedback.second')], multi: [t('dashboards.auto.feedback.first'), t('dashboards.auto.feedback.second'), t('dashboards.auto.feedback.third')],
 };
 /** A new block of a kind, with sensible words to change. */
-export const starter = (kind) => ({ ...question(kind, { rating: 'How clear was this?', scale: 'How likely are you to tell a friend?', yesno: 'Did you find what you came for?', choice: 'Which matters most to you?', multi: 'Which of these would you use?', text: 'Anything we missed?', long: 'Tell us more', section: 'A few more questions' }[kind] ?? '', STARTERS[kind] ?? []), ...(kind === 'scale' ? { low: 'Not at all likely', high: 'Very likely' } : {}) });
+export const starter = (kind) => ({ ...question(kind, { rating: t('dashboards.auto.feedback.howClearWasThis'), scale: t('dashboards.auto.feedback.howLikelyAreYouTo'), yesno: t('dashboards.auto.feedback.didYouFindWhatYou'), choice: t('dashboards.auto.feedback.whichMattersMostToYou'), multi: t('dashboards.auto.feedback.whichOfTheseWouldYou'), text: t('dashboards.auto.feedback.anythingWeMissed'), long: t('dashboards.auto.feedback.tellUsMore'), section: t('dashboards.auto.feedback.aFewMoreQuestions') }[kind] ?? '', STARTERS[kind] ?? []), ...(kind === 'scale' ? { low: t('dashboards.auto.feedback.notAtAllLikely'), high: t('dashboards.auto.feedback.veryLikely') } : {}) });
 export const PLACES = [
-  { id: 'home', label: 'Bottom of the front page' },
-  { id: 'dashboards', label: 'Under every dashboard' },
+  { id: 'home', label: t('dashboards.auto.feedback.bottomOfTheFrontPage') },
+  { id: 'dashboards', label: t('dashboards.auto.feedback.underEveryDashboard') },
 ];
 
 export const question = (kind, text = '', options = []) => ({ id: uid('q'), kind, text, options, required: false, help: '' });
 
 export const blankForm = (siteId = null) => ({
-  title: 'What do you make of these numbers?',
-  intro: 'A minute of your time helps us report better.',
-  thanks: 'Thank you. We read every answer.',
+  title: t('dashboards.auto.feedback.whatDoYouMakeOf'),
+  intro: t('dashboards.auto.feedback.aMinuteOfYourTime'),
+  thanks: t('dashboards.auto.feedback.thankYouWeReadEvery'),
   visibility: 'private', siteId, place: 'dashboards',
   questions: [
-    question('rating', 'How clear are these numbers?'),
-    question('choice', 'Which would you like to see more of?', ['Where the money goes', 'Stories from programs', 'How we compare with last year', 'Regional numbers']),
-    question('text', 'Anything the numbers miss?'),
+    question('rating', t('dashboards.auto.feedback.howClearAreTheseNumbers')),
+    question('choice', t('dashboards.auto.feedback.whichWouldYouLikeTo'), [t('dashboards.auto.feedback.whereTheMoneyGoes'), t('dashboards.auto.feedback.storiesFromPrograms'), t('dashboards.auto.feedback.howWeCompareWithLast'), t('dashboards.auto.feedback.regionalNumbers')]),
+    question('text', t('dashboards.auto.feedback.anythingTheNumbersMiss')),
   ],
   createdAt: new Date().toISOString().slice(0, 10),
 });

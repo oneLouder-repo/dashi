@@ -9,6 +9,7 @@ import { SERIES_MAX } from '../charts/widgets.js';
 import { applyTheme } from '../platform/themes.js';
 import { uiConfirm } from '../ui/dialog.js';
 import { AddToToolbox } from '../ui/addToToolbox.js';
+import { t } from '../i18n/index.js';
 
 /** Dashboards mini-tool: a gallery of dashboards, or the designer for one (#<id>). */
 export function DashboardsTool(ctx) {
@@ -23,9 +24,9 @@ const sourceNodes = (strategy) =>
 /** Who a dashboard is for, from its visibility and its site. */
 export function audienceOf(d, sites) {
   const site = sites[d.siteId];
-  if (site?.visibility === 'private') return { id: 'members', label: 'Members only', blurb: `For the board and staff, on ${site.name}`, icon: 'lock' };
-  if (d.visibility === 'public' && site) return { id: 'public', label: site.visibility === 'unlisted' ? 'Unlisted' : 'Public', blurb: `Live on ${site.name}`, icon: 'globe' };
-  return { id: 'staff', label: 'Staff only', blurb: d.visibility === 'public' ? 'Public, but not on a site yet' : 'Inside Dashi only', icon: 'person' };
+  if (site?.visibility === 'private') return { id: 'members', label: t('dashboards.auto.dashboardsTool.membersOnly'), blurb: t('dashboards.auto.dashboardsTool.forTheBoardAndStaff', { name: site.name }), icon: 'lock' };
+  if (d.visibility === 'public' && site) return { id: 'public', label: site.visibility === 'unlisted' ? t('dashboards.auto.dashboardsTool.unlisted') : t('dashboards.auto.dashboardsTool.public'), blurb: t('dashboards.auto.dashboardsTool.liveOn', { name: site.name }), icon: 'globe' };
+  return { id: 'staff', label: t('dashboards.auto.dashboardsTool.staffOnly'), blurb: d.visibility === 'public' ? t('dashboards.auto.dashboardsTool.publicButNotOnA') : t('dashboards.auto.dashboardsTool.insideDashiOnly'), icon: 'person' };
 }
 
 /** A small picture of a dashboard's layout: one block per widget, in its size and kind. */
@@ -33,67 +34,67 @@ export function DashThumb(d) {
   return h('div', { class: 'dg-thumb', 'aria-hidden': 'true' },
     h('i', { class: 'dg-thumb-title' }),
     h('div', { class: 'dg-thumb-grid' }, d.widgets.slice(0, 10).map((w) => h('span', { class: `dg-w ${w.size ?? 'wide'} t-${w.type}` }, h('b')))),
-    !d.widgets.length && h('span', { class: 'dg-thumb-empty' }, 'Empty'));
+    !d.widgets.length && h('span', { class: 'dg-thumb-empty' }, t('dashboards.auto.dashboardsTool.empty')));
 }
 
 function Gallery(ctx) {
   const { org } = ctx;
   const list = Object.values(ctx.dashboards.doc.dashboards).sort((a, b) => a.title.localeCompare(b.title));
   const nodes = sourceNodes(ctx.strategy);
-  const from = h('select', { class: 'select select-sm w-full', name: 'from-node', 'aria-label': 'Objective or goal' },
+  const from = h('select', { class: 'select select-sm w-full', name: 'from-node', 'aria-label': t('dashboards.auto.dashboardsTool.objectiveOrGoal') },
     nodes.map((n) => h('option', { value: n.id }, `${NODE_TYPES[n.type].glyph} ${n.title}`)));
   const groups = [
-    { id: 'public', title: 'On your public sites', blurb: 'What visitors see.' },
-    { id: 'members', title: 'For the board and members', blurb: 'On a members-only portal.' },
-    { id: 'staff', title: 'Staff only', blurb: 'Working dashboards, inside Dashi.' },
+    { id: 'public', title: t('dashboards.auto.dashboardsTool.onYourPublicSites'), blurb: t('dashboards.auto.dashboardsTool.whatVisitorsSee') },
+    { id: 'members', title: t('dashboards.auto.dashboardsTool.forTheBoardAndMembers'), blurb: t('dashboards.auto.dashboardsTool.onAMembersOnlyPortal') },
+    { id: 'staff', title: t('dashboards.auto.dashboardsTool.staffOnly'), blurb: t('dashboards.auto.dashboardsTool.workingDashboardsInsideDashi') },
   ];
   const card = (d) => {
     const aud = audienceOf(d, org.sites);
     const site = org.sites[d.siteId];
     return h('article', { class: `dg-card ${aud.id}` },
-      h('a', { class: 'dg-card-shot', href: `#${d.id}`, title: `Design ${d.title}` }, DashThumb(d)),
+      h('a', { class: 'dg-card-shot', href: `#${d.id}`, title: t('dashboards.auto.dashboardsTool.design', { title: d.title }) }, DashThumb(d)),
       h('div', { class: 'dg-card-body' },
         h('a', { class: 'dg-card-title', href: `#${d.id}` }, d.title),
-        h('p', {}, d.description || 'No description yet.'),
+        h('p', {}, d.description || t('dashboards.auto.dashboardsTool.noDescriptionYet')),
         h('div', { class: 'dg-card-meta' },
           h('span', { class: `wv-vis ${aud.id === 'members' ? 'private' : aud.id === 'staff' ? 'unlisted' : 'public'}` }, icon(aud.icon, 12), aud.label),
-          h('span', { class: 'muted small' }, `${d.widgets.length} widget${d.widgets.length === 1 ? '' : 's'}`)),
+          h('span', { class: 'muted small' }, t('dashboards.auto.dashboardsTool.widget', { n: d.widgets.length }))),
         h('div', { class: 'dg-card-foot' },
           h('span', { class: 'muted small' }, aud.blurb),
-          h('button', { class: 'btn btn-xs btn-ghost', title: 'Make a private copy', onclick: () => ctx.create(null, { copyOf: d }) }, icon('copy', 12)),
-          site && (d.visibility === 'public' || site.visibility === 'private') && h('a', { class: 'btn btn-xs btn-ghost', href: siteUrl(d), target: '_blank', rel: 'noopener', title: 'See it on the site' }, icon('share', 12)),
-          h('a', { class: 'btn btn-xs btn-primary', href: `#${d.id}` }, 'Design'))));
+          h('button', { class: 'btn btn-xs btn-ghost', title: t('dashboards.auto.dashboardsTool.makeAPrivateCopy'), onclick: () => ctx.create(null, { copyOf: d }) }, icon('copy', 12)),
+          site && (d.visibility === 'public' || site.visibility === 'private') && h('a', { class: 'btn btn-xs btn-ghost', href: siteUrl(d), target: '_blank', rel: 'noopener', title: t('dashboards.auto.dashboardsTool.seeItOnTheSite') }, icon('share', 12)),
+          h('a', { class: 'btn btn-xs btn-primary', href: `#${d.id}` }, t('dashboards.auto.dashboardsTool.design2')))));
   };
   return h('div', { class: 'dg' },
-    h('h1', {}, 'Dashboards'),
-    h('p', { class: 'lede' }, 'Design dashboards from your strategy and program data: working views for staff, a scorecard for the board, or live numbers on a public site. Everything stays live as the data and the plan move.'),
+    h('h1', {}, t('dashboards.auto.dashboardsTool.dashboards')),
+    h('p', { class: 'lede' }, t('dashboards.auto.dashboardsTool.designDashboardsFromYourStrategy')),
     h('section', { class: 'dg-start' },
       h('div', { class: 'dg-start-card' },
         h('span', { class: 'dg-start-icon' }, icon('target', 20)),
-        h('strong', {}, 'From an objective or goal'),
-        h('p', {}, 'A headline number and a chart for every measure on it, then the work.'),
-        nodes.length ? [from, h('button', { class: 'btn btn-sm btn-primary', onclick: () => ctx.create(from.value) }, 'Create')] : h('p', { class: 'muted small' }, 'Add measures to an objective or goal in Plan first.')),
+        h('strong', {}, t('dashboards.auto.dashboardsTool.fromAnObjectiveOrGoal')),
+        h('p', {}, t('dashboards.auto.dashboardsTool.aHeadlineNumberAndA')),
+        nodes.length ? [from, h('button', { class: 'btn btn-sm btn-primary', onclick: () => ctx.create(from.value) }, t('dashboards.auto.dashboardsTool.create'))] : h('p', { class: 'muted small' }, t('dashboards.auto.dashboardsTool.addMeasuresToAnObjective'))),
       h('div', { class: 'dg-start-card featured' },
         h('span', { class: 'dg-start-icon board' }, icon('org', 20)),
-        h('strong', {}, 'Board dashboard'),
-        h('p', {}, 'One page for the board meeting: headline numbers, how they moved, the goal lights, what is next, and what you ask of the board. Goes on the board portal.'),
-        h('button', { class: 'btn btn-sm btn-primary', onclick: () => ctx.create(null, { template: 'board' }) }, 'Create')),
+        h('strong', {}, t('dashboards.auto.dashboardsTool.boardDashboard')),
+        h('p', {}, t('dashboards.auto.dashboardsTool.onePageForTheBoard')),
+        h('button', { class: 'btn btn-sm btn-primary', onclick: () => ctx.create(null, { template: 'board' }) }, t('dashboards.auto.dashboardsTool.create'))),
       h('div', { class: 'dg-start-card' },
         h('span', { class: 'dg-start-icon road' }, icon('flag', 20)),
-        h('strong', {}, 'Strategy scorecard'),
-        h('p', {}, 'The road so far, four headline numbers, the goal lights and what is coming up.'),
-        h('button', { class: 'btn btn-sm', onclick: () => ctx.create(null, { template: 'scorecard' }) }, 'Create')),
+        h('strong', {}, t('dashboards.auto.dashboardsTool.strategyScorecard')),
+        h('p', {}, t('dashboards.auto.dashboardsTool.theRoadSoFarFour')),
+        h('button', { class: 'btn btn-sm', onclick: () => ctx.create(null, { template: 'scorecard' }) }, t('dashboards.auto.dashboardsTool.create'))),
       h('div', { class: 'dg-start-card' },
         h('span', { class: 'dg-start-icon blank' }, icon('plus', 20)),
-        h('strong', {}, 'Blank'),
-        h('p', {}, 'Start empty and add widgets from your measures and your plan.'),
-        h('button', { class: 'btn btn-sm', onclick: () => ctx.create() }, 'Create'))),
+        h('strong', {}, t('dashboards.auto.dashboardsTool.blank')),
+        h('p', {}, t('dashboards.auto.dashboardsTool.startEmptyAndAddWidgets')),
+        h('button', { class: 'btn btn-sm', onclick: () => ctx.create() }, t('dashboards.auto.dashboardsTool.create')))),
     list.length ? groups.map((g) => {
       const mine = list.filter((d) => audienceOf(d, org.sites).id === g.id);
       return mine.length > 0 && h('section', { class: 'dg-group' },
         h('header', {}, h('h2', {}, g.title, h('span', { class: 'dg-count' }, String(mine.length))), h('span', { class: 'muted small' }, g.blurb)),
         h('div', { class: 'dg-grid' }, mine.map(card)));
-    }) : h('p', { class: 'empty' }, 'No dashboards yet. Start one above.'));
+    }) : h('p', { class: 'empty' }, t('dashboards.auto.dashboardsTool.noDashboardsYetStartOne')));
 }
 
 /**
@@ -115,14 +116,14 @@ function Editor(ctx, dash) {
   const onlyPlans = Object.values(ctx.strategy.nodes).filter((n) => n.type === 'plan');
   // Plans sit side by side; with more than one, a widget can also span them all.
   const root = Object.values(ctx.strategy.nodes).find((n) => n.type === 'framework');
-  const plans = onlyPlans.length > 1 && root ? [{ ...root, title: 'All plans, end to end' }, ...onlyPlans] : onlyPlans;
+  const plans = onlyPlans.length > 1 && root ? [{ ...root, title: t('dashboards.auto.dashboardsTool.allPlansEndToEnd') }, ...onlyPlans] : onlyPlans;
   const sites = Object.values(org.sites);
   const site = org.sites[dash.siteId];
   const live = dash.visibility === 'public' && site && site.visibility !== 'private';
 
   // Editable in place: the title and description.
   const inline = (tag, cls, value, placeholder, onchange) => {
-    const el = h(tag, { class: `dd-inline ${cls}`, contentEditable: 'plaintext-only', spellcheck: true, 'data-placeholder': placeholder, title: 'Click to edit' }, value ?? '');
+    const el = h(tag, { class: `dd-inline ${cls}`, contentEditable: 'plaintext-only', spellcheck: true, 'data-placeholder': placeholder, title: t('dashboards.auto.dashboardsTool.clickToEdit') }, value ?? '');
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } });
     el.addEventListener('blur', () => { const v = el.textContent.trim(); if (v !== (value ?? '')) onchange(v); });
     return el;
@@ -152,12 +153,12 @@ function Editor(ctx, dash) {
     });
     const sizes = ['small', 'wide', 'full'];
     el.append(h('div', { class: 'dd-bar' },
-      h('span', { class: 'dd-grip', title: 'Drag to move', 'aria-hidden': 'true' }, '⋮⋮'),
-      h('button', { type: 'button', title: 'Change what it shows', onclick: () => select(w.id) }, icon('settings', 14)),
-      h('button', { type: 'button', title: `Size: ${w.size ?? 'wide'} (click for the next size)`, onclick: () => setWidget(w.id, { size: sizes[(sizes.indexOf(w.size ?? 'wide') + 1) % 3] }) }, '⇔'),
-      h('button', { type: 'button', title: 'Move earlier', disabled: i === 0, onclick: () => { const ws = [...dash.widgets]; ws.splice(i - 1, 0, ws.splice(i, 1)[0]); update({ widgets: ws }); } }, '←'),
-      h('button', { type: 'button', title: 'Move later', disabled: i === dash.widgets.length - 1, onclick: () => { const ws = [...dash.widgets]; ws.splice(i + 1, 0, ws.splice(i, 1)[0]); update({ widgets: ws }); } }, '→'),
-      h('button', { type: 'button', title: 'Remove', class: 'dd-del', onclick: () => update({ widgets: dash.widgets.filter((x) => x.id !== w.id) }) }, '×')));
+      h('span', { class: 'dd-grip', title: t('dashboards.auto.dashboardsTool.dragToMove'), 'aria-hidden': 'true' }, '⋮⋮'),
+      h('button', { type: 'button', title: t('dashboards.auto.dashboardsTool.changeWhatItShows'), onclick: () => select(w.id) }, icon('settings', 14)),
+      h('button', { type: 'button', title: t('dashboards.auto.dashboardsTool.sizeClickForTheNext', { x: w.size ?? 'wide' }), onclick: () => setWidget(w.id, { size: sizes[(sizes.indexOf(w.size ?? 'wide') + 1) % 3] }) }, '⇔'),
+      h('button', { type: 'button', title: t('dashboards.auto.dashboardsTool.moveEarlier'), disabled: i === 0, onclick: () => { const ws = [...dash.widgets]; ws.splice(i - 1, 0, ws.splice(i, 1)[0]); update({ widgets: ws }); } }, '←'),
+      h('button', { type: 'button', title: t('dashboards.auto.dashboardsTool.moveLater'), disabled: i === dash.widgets.length - 1, onclick: () => { const ws = [...dash.widgets]; ws.splice(i + 1, 0, ws.splice(i, 1)[0]); update({ widgets: ws }); } }, '→'),
+      h('button', { type: 'button', title: t('dashboards.auto.dashboardsTool.remove'), class: 'dd-del', onclick: () => update({ widgets: dash.widgets.filter((x) => x.id !== w.id) }) }, '×')));
     return el;
   };
 
@@ -165,29 +166,29 @@ function Editor(ctx, dash) {
   preview.querySelector('.dashboard-head')?.remove();
   const canvas = h('div', { class: 'dd-canvas site-page' },
     h('div', { class: 'dd-site-bar', 'aria-hidden': 'true' }, h('span', { class: 'dd-dot' }), h('span', { class: 'dd-dot' }), h('span', { class: 'dd-dot' }),
-      h('span', { class: 'dd-url' }, site ? `${site.url ?? site.name}` : 'Not on a site yet')),
+      h('span', { class: 'dd-url' }, site ? `${site.url ?? site.name}` : t('dashboards.auto.dashboardsTool.notOnASiteYet'))),
     h('div', { class: 'dd-page' },
       h('header', { class: 'dashboard-head dd-head' },
-        inline('h2', 'dd-title', dash.title, 'Name this dashboard', (v) => update({ title: v || 'Untitled dashboard' })),
-        inline('p', 'dd-desc', dash.description, 'Add a sentence about what this shows and why it matters', (v) => update({ description: v }))),
-      dash.widgets.length ? preview : h('div', { class: 'dd-empty' }, h('p', {}, 'This dashboard is empty.'), h('p', { class: 'muted' }, 'Add numbers and charts from the panel on the right: pick a measure and how to show it.'))));
+        inline('h2', 'dd-title', dash.title, t('dashboards.auto.dashboardsTool.nameThisDashboard'), (v) => update({ title: v || t('dashboards.auto.dashboardsTool.untitledDashboard') })),
+        inline('p', 'dd-desc', dash.description, t('dashboards.auto.dashboardsTool.addASentenceAboutWhat'), (v) => update({ description: v }))),
+      dash.widgets.length ? preview : h('div', { class: 'dd-empty' }, h('p', {}, t('dashboards.auto.dashboardsTool.thisDashboardIsEmpty')), h('p', { class: 'muted' }, t('dashboards.auto.dashboardsTool.addNumbersAndChartsFrom')))));
   applyTheme(canvas, org.theme);
   canvas.addEventListener('click', (e) => { if (e.target === canvas || e.target.classList.contains('dd-page')) select(null); });
 
   return h('div', { class: 'dd' },
     h('div', { class: 'dd-top' },
-      h('a', { class: 'btn btn-sm btn-ghost', href: '#dashboards' }, '← All dashboards'),
-      h('span', { class: `dd-status ${live ? 'on' : ''}` }, live ? `Public on ${site.name}` : dash.visibility === 'public' ? 'Public, but not on a public site' : 'Private: staff and board only'),
+      h('a', { class: 'btn btn-sm btn-ghost', href: '#dashboards' }, t('dashboards.auto.dashboardsTool.allDashboards')),
+      h('span', { class: `dd-status ${live ? 'on' : ''}` }, live ? t('dashboards.auto.dashboardsTool.publicOn', { name: site.name }) : dash.visibility === 'public' ? t('dashboards.auto.dashboardsTool.publicButNotOnA2') : t('dashboards.auto.dashboardsTool.privateStaffAndBoardOnly')),
       h('span', { class: 'spacer' }),
-      h('label', { class: 'dd-field' }, 'Site', h('select', { class: 'select select-sm', name: 'siteId', onchange: (e) => update({ siteId: e.target.value || null }) },
-        h('option', { value: '' }, 'No site'), options(sites.map((s) => ({ id: s.id, label: `${s.name}${s.visibility === 'private' ? ' (private)' : ''}` })), dash.siteId))),
+      h('label', { class: 'dd-field' }, t('dashboards.auto.dashboardsTool.site'), h('select', { class: 'select select-sm', name: 'siteId', onchange: (e) => update({ siteId: e.target.value || null }) },
+        h('option', { value: '' }, t('dashboards.auto.dashboardsTool.noSite')), options(sites.map((s) => ({ id: s.id, label: `${s.name}${s.visibility === 'private' ? ` ${t('dashboards.auto.dashboardsTool.private')}` : ''}` })), dash.siteId))),
       dash.visibility === 'public'
-        ? h('button', { class: 'btn btn-sm', onclick: () => update({ visibility: 'private' }) }, 'Make private')
-        : h('button', { class: 'btn btn-sm btn-primary', disabled: !site, title: site ? '' : 'Choose a site first', onclick: () => update({ visibility: 'public' }) }, 'Publish'),
-      site && h('a', { href: siteUrl(dash), target: '_blank', class: 'btn btn-sm btn-ghost' }, 'View ↗'),
+        ? h('button', { class: 'btn btn-sm', onclick: () => update({ visibility: 'private' }) }, t('dashboards.auto.dashboardsTool.makePrivate'))
+        : h('button', { class: 'btn btn-sm btn-primary', disabled: !site, title: site ? '' : t('dashboards.auto.dashboardsTool.chooseASiteFirst'), onclick: () => update({ visibility: 'public' }) }, t('dashboards.auto.dashboardsTool.publish')),
+      site && h('a', { href: siteUrl(dash), target: '_blank', class: 'btn btn-sm btn-ghost' }, t('dashboards.auto.dashboardsTool.view')),
       AddToToolbox({ kind: 'dashboard', id: dash.id, title: dash.title, summary: dash.description ?? '', public: !!live }),
-      h('button', { class: 'btn btn-sm btn-ghost btn-square', title: 'Delete this dashboard', 'aria-label': 'Delete this dashboard', onclick: async () => {
-        if (!await uiConfirm(`Delete “${dash.title}”? You can undo.`)) return;
+      h('button', { class: 'btn btn-sm btn-ghost btn-square', title: t('dashboards.auto.dashboardsTool.deleteThisDashboard'), 'aria-label': t('dashboards.auto.dashboardsTool.deleteThisDashboard'), onclick: async () => {
+        if (!await uiConfirm(t('dashboards.auto.dashboardsTool.deleteYouCanUndo', { title: dash.title }))) return;
         ctx.go('dashboards');
         dashboards.apply(col.remove('dashboards', dash.id));
       } }, icon('trash', 16))),
@@ -200,7 +201,7 @@ function Editor(ctx, dash) {
 
 /** Add widgets: straight from a measure, or by kind. */
 function AddPanel(ctx, dash, { measures, add }) {
-  const q = h('input', { class: 'input input-sm w-full', name: 'dd-search', placeholder: 'Find a measure', value: ctx.ddSearch ?? '' });
+  const q = h('input', { class: 'input input-sm w-full', name: 'dd-search', placeholder: t('dashboards.auto.dashboardsTool.findAMeasure'), value: ctx.ddSearch ?? '' });
   const list = h('div', { class: 'dd-measures' });
   const draw = () => {
     ctx.ddSearch = q.value;
@@ -212,31 +213,31 @@ function AddPanel(ctx, dash, { measures, add }) {
     list.replaceChildren(...Object.entries(groups).map(([title, ms]) => h('div', { class: 'dd-group' },
       h('h4', {}, title),
       ms.map((m) => h('div', { class: `dd-measure${inUse.has(m.id) ? ' used' : ''}` },
-        h('span', { class: 'dd-measure-name', title: inUse.has(m.id) ? 'Already on this dashboard' : '' }, m.name, inUse.has(m.id) && h('small', {}, ' ✓')),
+        h('span', { class: 'dd-measure-name', title: inUse.has(m.id) ? t('dashboards.auto.dashboardsTool.alreadyOnThisDashboard') : '' }, m.name, inUse.has(m.id) && h('small', {}, ' ✓')),
         h('span', { class: 'dd-measure-add' },
-          h('button', { type: 'button', title: 'Add as a headline number', onclick: () => add(widget('kpi', { measureId: m.id })) }, '123'),
-          h('button', { type: 'button', title: 'Add as a line over time', onclick: () => add(widget('line', { measureId: m.id })) }, '⟋'),
-          h('button', { type: 'button', title: 'Add as monthly columns', onclick: () => add(widget('bar', { measureId: m.id })) }, '▮▮')))))));
-    if (!shown.length) list.replaceChildren(h('p', { class: 'muted small' }, measures.length ? 'No measures match.' : 'Add measures to objectives and goals in Plan.'));
+          h('button', { type: 'button', title: t('dashboards.auto.dashboardsTool.addAsAHeadlineNumber'), onclick: () => add(widget('kpi', { measureId: m.id })) }, '123'),
+          h('button', { type: 'button', title: t('dashboards.auto.dashboardsTool.addAsALineOver'), onclick: () => add(widget('line', { measureId: m.id })) }, '⟋'),
+          h('button', { type: 'button', title: t('dashboards.auto.dashboardsTool.addAsMonthlyColumns'), onclick: () => add(widget('bar', { measureId: m.id })) }, '▮▮')))))));
+    if (!shown.length) list.replaceChildren(h('p', { class: 'muted small' }, measures.length ? t('dashboards.auto.dashboardsTool.noMeasuresMatch') : t('dashboards.auto.dashboardsTool.addMeasuresToObjectivesAnd')));
   };
   q.addEventListener('input', draw);
   draw();
   return h('div', {},
-    h('h3', {}, 'Add to the dashboard'),
-    h('div', { class: 'dd-kinds' }, WIDGET_TYPES.map((t) => h('button', { type: 'button', class: 'dd-kind', onclick: () => {
-      const first = { measure: { measureId: measures[0]?.id }, measures: { measureIds: measures.slice(0, 2).map((m) => m.id) }, node: { nodeId: dash.sourceNodeId ?? Object.values(ctx.strategy.nodes).find((n) => n.type === 'objective')?.id }, plan: { nodeId: planFor(ctx, dash) }, null: { title: 'Heading', text: 'Say what this shows and why it matters.' } };
-      add(widget(t.id, first[t.needs]));
-    } }, h('span', { class: `dd-kind-icon k-${t.id}`, 'aria-hidden': 'true' }), t.label))),
-    h('h3', {}, 'From your strategy'),
-    h('p', { class: 'muted small' }, 'Show where the plan stands, live from Plan: the road, the goals’ lights, what is coming up.'),
+    h('h3', {}, t('dashboards.auto.dashboardsTool.addToTheDashboard')),
+    h('div', { class: 'dd-kinds' }, WIDGET_TYPES.map((tx) => h('button', { type: 'button', class: 'dd-kind', onclick: () => {
+      const first = { measure: { measureId: measures[0]?.id }, measures: { measureIds: measures.slice(0, 2).map((m) => m.id) }, node: { nodeId: dash.sourceNodeId ?? Object.values(ctx.strategy.nodes).find((n) => n.type === 'objective')?.id }, plan: { nodeId: planFor(ctx, dash) }, null: { title: t('dashboards.auto.dashboardsTool.heading'), text: t('dashboards.auto.dashboardsTool.sayWhatThisShowsAnd') } };
+      add(widget(tx.id, first[tx.needs]));
+    } }, h('span', { class: `dd-kind-icon k-${tx.id}`, 'aria-hidden': 'true' }), tx.label))),
+    h('h3', {}, t('dashboards.auto.dashboardsTool.fromYourStrategy')),
+    h('p', { class: 'muted small' }, t('dashboards.auto.dashboardsTool.showWhereThePlanStands')),
     h('div', { class: 'dd-strategic' },
-      [['road', 'The road so far', 'Lights passed and ahead, milestones, today', { nodeId: planFor(ctx, dash) }],
-        ['lights', 'Goal lights', 'A light per workplan, goal by goal', { nodeId: dash.sourceNodeId ?? planFor(ctx, dash) }],
-        ['milestones', 'Next milestones', 'The next five, nearest first', { nodeId: dash.sourceNodeId ?? planFor(ctx, dash) }],
-        ['progress', 'Work progress', 'Tasks by status', { nodeId: dash.sourceNodeId ?? planFor(ctx, dash) }]].map(([type, label, blurb, more]) =>
+      [['road', t('dashboards.auto.dashboardsTool.theRoadSoFar'), t('dashboards.auto.dashboardsTool.lightsPassedAndAheadMilestones'), { nodeId: planFor(ctx, dash) }],
+        ['lights', t('dashboards.auto.dashboardsTool.goalLights'), t('dashboards.auto.dashboardsTool.aLightPerWorkplanGoal'), { nodeId: dash.sourceNodeId ?? planFor(ctx, dash) }],
+        ['milestones', t('dashboards.auto.dashboardsTool.nextMilestones'), t('dashboards.auto.dashboardsTool.theNextFiveNearestFirst'), { nodeId: dash.sourceNodeId ?? planFor(ctx, dash) }],
+        ['progress', t('dashboards.auto.dashboardsTool.workProgress'), t('dashboards.auto.dashboardsTool.tasksByStatus'), { nodeId: dash.sourceNodeId ?? planFor(ctx, dash) }]].map(([type, label, blurb, more]) =>
         h('button', { type: 'button', class: 'dd-strat', onclick: () => add(widget(type, more)) }, h('span', { class: `dd-kind-icon k-${type}`, 'aria-hidden': 'true' }), h('span', {}, h('strong', {}, label), h('small', {}, blurb))))),
-    h('h3', {}, 'From your measures'),
-    h('p', { class: 'muted small' }, 'Add a measure as a number, a line or columns.'),
+    h('h3', {}, t('dashboards.auto.dashboardsTool.fromYourMeasures')),
+    h('p', { class: 'muted small' }, t('dashboards.auto.dashboardsTool.addAMeasureAsA')),
     q, list);
 }
 
@@ -253,38 +254,38 @@ function planFor(ctx, dash) {
 
 /** Settings for the selected widget. */
 function WidgetPanel(ctx, w, { measures, nodes, plans, setWidget, close, remove }) {
-  const type = WIDGET_TYPES.find((t) => t.id === w.type);
+  const type = WIDGET_TYPES.find((tx) => tx.id === w.type);
   const field = (label, control) => h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, label), control);
   const groups = {};
   for (const m of measures) (groups[m.nodeTitle] ??= []).push(m);
   const measureSelect = (value, onchange, name) => h('select', { class: 'select select-sm w-full', name, onchange },
-    !value && h('option', { value: '' }, 'Choose a measure…'),
+    !value && h('option', { value: '' }, t('dashboards.auto.dashboardsTool.chooseAMeasure')),
     Object.entries(groups).map(([title, ms]) => h('optgroup', { label: title }, options(ms.map((m) => ({ id: m.id, label: m.name })), value))));
   const on = new Set(w.measureIds ?? []);
   return h('div', {},
-    h('div', { class: 'dd-panel-head' }, h('h3', {}, type?.label ?? w.type), h('button', { class: 'btn btn-xs btn-ghost', onclick: close }, 'Done')),
-    field('Show it as', h('select', { class: 'select select-sm w-full', name: 'dd-type', onchange: (e) => {
-      const next = WIDGET_TYPES.find((t) => t.id === e.target.value);
+    h('div', { class: 'dd-panel-head' }, h('h3', {}, type?.label ?? w.type), h('button', { class: 'btn btn-xs btn-ghost', onclick: close }, t('dashboards.auto.dashboardsTool.done'))),
+    field(t('dashboards.auto.dashboardsTool.showItAs'), h('select', { class: 'select select-sm w-full', name: 'dd-type', onchange: (e) => {
+      const next = WIDGET_TYPES.find((tx) => tx.id === e.target.value);
       const patch = { type: next.id, size: next.size };
       if (next.needs === 'measures' && !w.measureIds) patch.measureIds = [w.measureId ?? measures[0]?.id].filter(Boolean);
       if (next.needs === 'measure' && !w.measureId) patch.measureId = w.measureIds?.[0] ?? measures[0]?.id;
       if (next.needs === 'node' && !w.nodeId) patch.nodeId = nodes[0]?.id;
       if (next.needs === 'plan' && !plans.some((p) => p.id === w.nodeId)) patch.nodeId = plans[0]?.id;
       setWidget(w.id, patch);
-    } }, options(WIDGET_TYPES.map((t) => ({ id: t.id, label: t.label })), w.type))),
-    type?.needs === 'measure' && field('Measure', measureSelect(w.measureId, (e) => setWidget(w.id, { measureId: e.target.value }), 'dd-measure')),
-    type?.needs === 'measures' && h('fieldset', { class: 'fieldset' }, h('legend', { class: 'fieldset-legend' }, `Measures to compare (up to ${SERIES_MAX})`),
+    } }, options(WIDGET_TYPES.map((tx) => ({ id: tx.id, label: tx.label })), w.type))),
+    type?.needs === 'measure' && field(t('dashboards.auto.chartDesigner.measure'), measureSelect(w.measureId, (e) => setWidget(w.id, { measureId: e.target.value }), 'dd-measure')),
+    type?.needs === 'measures' && h('fieldset', { class: 'fieldset' }, h('legend', { class: 'fieldset-legend' }, t('dashboards.auto.dashboardsTool.measuresToCompareUpTo', { SERIES_MAX })),
       h('div', { class: 'dd-checks' }, measures.map((m) => h('label', {},
         h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', checked: on.has(m.id), disabled: !on.has(m.id) && on.size >= SERIES_MAX,
           onchange: (e) => setWidget(w.id, { measureIds: e.target.checked ? [...on, m.id] : [...on].filter((id) => id !== m.id) }) }), m.name)))),
-    type?.needs === 'node' && field('Work under', h('select', { class: 'select select-sm w-full', name: 'dd-node', onchange: (e) => setWidget(w.id, { nodeId: e.target.value }) },
+    type?.needs === 'node' && field(t('dashboards.auto.dashboardsTool.workUnder'), h('select', { class: 'select select-sm w-full', name: 'dd-node', onchange: (e) => setWidget(w.id, { nodeId: e.target.value }) },
       nodes.map((n) => h('option', { value: n.id, selected: n.id === w.nodeId }, `${NODE_TYPES[n.type].glyph} ${n.title}`)))),
     type?.needs === 'plan' && field('Plan', h('select', { class: 'select select-sm w-full', name: 'dd-plan', onchange: (e) => setWidget(w.id, { nodeId: e.target.value }) },
       plans.map((n) => h('option', { value: n.id, selected: n.id === w.nodeId }, n.title)))),
-    type?.needs === 'plan' && h('p', { class: 'muted small' }, 'Visitors see the road: lights passed and ahead, milestones and today. Titles stay out of it; the table view lists the goals.'),
-    field('Title (leave empty for the measure’s name)', h('input', { class: 'input input-sm w-full', name: 'dd-title', value: w.title ?? '', onchange: (e) => setWidget(w.id, { title: e.target.value || undefined }) })),
-    w.type === 'text' && field('Text', h('textarea', { class: 'textarea textarea-sm w-full', rows: 4, name: 'dd-text', onchange: (e) => setWidget(w.id, { text: e.target.value }) }, w.text ?? '')),
-    field('Size', h('div', { class: 'join' }, [['small', 'Small'], ['wide', 'Wide'], ['full', 'Full width']].map(([id, label]) =>
+    type?.needs === 'plan' && h('p', { class: 'muted small' }, t('dashboards.tool.roadNote')),
+    field(t('dashboards.auto.dashboardsTool.titleLeaveEmptyForThe'), h('input', { class: 'input input-sm w-full', name: 'dd-title', value: w.title ?? '', onchange: (e) => setWidget(w.id, { title: e.target.value || undefined }) })),
+    w.type === 'text' && field(t('dashboards.auto.dashboardsTool.text'), h('textarea', { class: 'textarea textarea-sm w-full', rows: 4, name: 'dd-text', onchange: (e) => setWidget(w.id, { text: e.target.value }) }, w.text ?? '')),
+    field(t('dashboards.auto.dashboardsTool.size'), h('div', { class: 'join' }, [['small', t('dashboards.auto.dashboardsTool.small')], ['wide', t('dashboards.auto.dashboardsTool.wide')], ['full', t('dashboards.auto.dashboardsTool.fullWidth')]].map(([id, label]) =>
       h('button', { type: 'button', class: `btn btn-sm join-item${(w.size ?? 'wide') === id ? ' btn-active' : ''}`, onclick: () => setWidget(w.id, { size: id }) }, label)))),
-    h('button', { class: 'btn btn-sm btn-ghost text-error', onclick: () => remove(w.id) }, icon('trash', 14), 'Remove this widget'));
+    h('button', { class: 'btn btn-sm btn-ghost text-error', onclick: () => remove(w.id) }, icon('trash', 14), t('dashboards.auto.dashboardsTool.removeThisWidget')));
 }

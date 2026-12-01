@@ -4,7 +4,7 @@ import { measureIndex } from '../platform/strategy.js';
 import { applyTheme } from '../platform/themes.js';
 import { monthLabel } from '../strategy/dates.js';
 import { measureFacts } from '../platform/data.js';
-import { locale } from '../i18n/index.js';
+import { t, locale } from '../i18n/index.js';
 
 /**
  * Data postcards: turn one measure into a picture to share in a newsletter,
@@ -12,17 +12,17 @@ import { locale } from '../i18n/index.js';
  * alt text, so it can be posted accessibly.
  */
 const SIZES = [
-  { id: 'wide', label: 'Wide (social post)', w: 1200, h: 675 },
-  { id: 'square', label: 'Square', w: 1080, h: 1080 },
+  { id: 'wide', label: t('dashboards.auto.postcardTool.wideSocialPost'), w: 1200, h: 675 },
+  { id: 'square', label: t('dashboards.auto.postcardTool.square'), w: 1080, h: 1080 },
 ];
-const STYLES = [{ id: 'bold', label: 'Bold' }, { id: 'light', label: 'Light' }];
+const STYLES = [{ id: 'bold', label: t('dashboards.auto.postcardTool.bold') }, { id: 'light', label: t('dashboards.auto.postcardTool.light') }];
 
 const num = (v) => (Math.abs(v) >= 100000 ? new Intl.NumberFormat('en-CA', { notation: 'compact', maximumFractionDigits: 1 }).format(v) : v.toLocaleString(locale(), { maximumFractionDigits: 1 }));
 const withUnit = (v, unit) => (unit === '%' ? `${num(v)}%` : num(v));
 
 export function PostcardTool(ctx) {
   const measures = Object.values(measureIndex(ctx.strategy)).filter((m) => ctx.data.doc.series[m.id]?.points.length);
-  if (!measures.length) return h('div', {}, h('h1', {}, 'Data postcards'), h('p', { class: 'empty' }, 'Add measures in Plan and some program data first.'));
+  if (!measures.length) return h('div', {}, h('h1', {}, t('dashboards.auto.postcardTool.dataPostcards')), h('p', { class: 'empty' }, t('dashboards.auto.postcardTool.addMeasuresInPlanAnd')));
   const s = (ctx.postcard ??= { measureId: measures[0].id, size: 'wide', style: 'bold', headline: '', note: '' });
   if (!measures.some((m) => m.id === s.measureId)) s.measureId = measures[0].id;
   const m = measures.find((x) => x.id === s.measureId);
@@ -37,37 +37,37 @@ export function PostcardTool(ctx) {
   document.fonts?.ready.then(draw);
 
   return h('div', {},
-    h('h1', {}, 'Data postcards'),
-    h('p', { class: 'lede' }, 'Turn a measure into a card to share in a newsletter, a social post or a slide. It uses your colours, and comes with alt text so everyone can read it.'),
+    h('h1', {}, t('dashboards.auto.postcardTool.dataPostcards')),
+    h('p', { class: 'lede' }, t('dashboards.auto.postcardTool.turnAMeasureIntoA')),
     h('div', { class: 'postcard-layout' },
       h('div', { class: 'postcard-controls' },
-        h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, 'Measure'),
+        h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, t('dashboards.auto.chartDesigner.measure')),
           h('select', { class: 'select select-sm', name: 'pc-measure', onchange: (e) => set({ measureId: e.target.value }) },
             measures.map((x) => h('option', { value: x.id, selected: x.id === m.id }, x.name)))),
-        h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, 'Headline (optional)'),
+        h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, t('dashboards.auto.postcardTool.headlineOptional')),
           h('input', { class: 'input input-sm', name: 'pc-headline', value: s.headline, placeholder: m.name, maxLength: 70, onchange: (e) => set({ headline: e.target.value }) })),
-        h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, 'A line of your own (optional)'),
-          h('input', { class: 'input input-sm', name: 'pc-note', value: s.note, placeholder: 'Thank you to our partners!', maxLength: 90, onchange: (e) => set({ note: e.target.value }) })),
-        h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, 'Size'),
+        h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, t('dashboards.auto.postcardTool.aLineOfYourOwn')),
+          h('input', { class: 'input input-sm', name: 'pc-note', value: s.note, placeholder: t('dashboards.auto.postcardTool.thankYouToOurPartners'), maxLength: 90, onchange: (e) => set({ note: e.target.value }) })),
+        h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, t('dashboards.auto.dashboardsTool.size')),
           h('select', { class: 'select select-sm', name: 'pc-size', onchange: (e) => set({ size: e.target.value }) }, options(SIZES, s.size))),
-        h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, 'Style'),
+        h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, t('dashboards.auto.postcardTool.style')),
           h('select', { class: 'select select-sm', name: 'pc-style', onchange: (e) => set({ style: e.target.value }) }, options(STYLES, s.style))),
         h('div', { class: 'postcard-actions' },
           h('button', { class: 'btn btn-sm btn-primary', onclick: () => canvas.toBlob((blob) => {
             const a = h('a', { href: URL.createObjectURL(blob), download: `${m.name.toLowerCase().replace(/[^\w]+/g, '-')}.png` });
             a.click();
             setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-          }, 'image/png') }, icon('upload', 14), 'Download PNG'),
-          h('button', { class: 'btn btn-sm', onclick: (e) => navigator.clipboard?.writeText(alt).then(() => { e.target.textContent = 'Copied'; }) }, 'Copy alt text'))),
-      h('figure', { class: 'postcard-preview' }, canvas, h('figcaption', { class: 'muted small' }, h('strong', {}, 'Alt text: '), alt))));
+          }, 'image/png') }, icon('upload', 14), t('dashboards.auto.postcardTool.downloadPng')),
+          h('button', { class: 'btn btn-sm', onclick: (e) => navigator.clipboard?.writeText(alt).then(() => { e.target.textContent = t('dashboards.auto.postcardTool.copied'); }) }, t('dashboards.auto.postcardTool.copyAltText')))),
+      h('figure', { class: 'postcard-preview' }, canvas, h('figcaption', { class: 'muted small' }, h('strong', {}, `${t('dashboards.auto.postcardTool.altText')} `), alt))));
 }
 
 function altText(org, m, f, s) {
-  const bits = [`${s.headline || m.name}: ${withUnit(f.value, m.unit)}${m.unit && m.unit !== '%' ? ` ${m.unit}` : ''} as of ${monthLabel(f.date)}.`];
-  if (f.ofTarget != null) bits.push(`That is ${f.ofTarget}% of the target of ${withUnit(f.target, m.unit)}.`);
-  if (f.change != null) bits.push(`${f.change >= 0 ? 'Up' : 'Down'} ${Math.abs(f.change)}% from a year earlier.`);
+  const bits = [t('dashboards.auto.postcardTool.asOf', { x: s.headline || m.name, withUnit: withUnit(f.value, m.unit), x2: m.unit && m.unit !== '%' ? ` ${m.unit}` : '', monthLabel: monthLabel(f.date) })];
+  if (f.ofTarget != null) bits.push(t('dashboards.auto.postcardTool.thatIsOfTheTarget', { ofTarget: f.ofTarget, withUnit: withUnit(f.target, m.unit) }));
+  if (f.change != null) bits.push(t('dashboards.auto.postcardTool.fromAYearEarlier', { x: f.change >= 0 ? t('dashboards.auto.postcardTool.up') : t('dashboards.auto.postcardTool.down'), abs: Math.abs(f.change) }));
   if (s.note) bits.push(s.note);
-  bits.push(`From ${org.name}.`);
+  bits.push(t('dashboards.auto.postcardTool.from', { name: org.name }));
   return bits.join(' ');
 }
 
@@ -138,7 +138,7 @@ export function drawPostcard(canvas, { org, measure, facts, style, headline, not
   // Context: target and change.
   y += 58;
   c.font = font(500, 32);
-  const context = [facts.ofTarget != null && `${facts.ofTarget}% of our ${withUnit(facts.target, measure.unit)} target`, facts.change != null && `${facts.change >= 0 ? '▲' : '▼'} ${Math.abs(facts.change)}% on last year`].filter(Boolean).join('   ·   ');
+  const context = [facts.ofTarget != null && t('dashboards.auto.postcardTool.ofOurTarget', { ofTarget: facts.ofTarget, withUnit: withUnit(facts.target, measure.unit) }), facts.change != null && t('dashboards.auto.postcardTool.onLastYear', { x: facts.change >= 0 ? '▲' : '▼', abs: Math.abs(facts.change) })].filter(Boolean).join('   ·   ');
   if (context) c.fillText(context, pad, y);
 
   // Progress bar to target.
@@ -200,7 +200,7 @@ export function drawPostcard(canvas, { org, measure, facts, style, headline, not
   c.font = font(500, 22);
   c.globalAlpha = 0.7;
   c.textAlign = 'right';
-  c.fillText(`Data to ${monthLabel(facts.date)}`, W - pad, footer);
+  c.fillText(t('dashboards.auto.postcardTool.dataTo', { monthLabel: monthLabel(facts.date) }), W - pad, footer);
   c.textAlign = 'left';
   c.globalAlpha = 1;
 }

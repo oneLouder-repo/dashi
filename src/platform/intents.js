@@ -24,10 +24,10 @@ import { search } from './search.js';
 import { linkTo, PLUGINS } from '../plugins.js';
 import { measureIndex } from './strategy.js';
 import { measureFacts, seriesOf } from './data.js';
-import { locale } from '../i18n/index.js';
+import { t, locale } from '../i18n/index.js';
 
 const fold = (s) => String(s ?? '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, ' ').trim();
-const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const plural = (n, one, _many = null) => t(`tools.count.${one.replace(/ (\w)/g, (_, c) => c.toUpperCase())}`, { n });
 /** @type {Intl.DateTimeFormatOptions} */
 const SHORT = { month: 'short', day: 'numeric' };
 const short = (d) => (d ? new Date(`${d}T12:00:00`).toLocaleDateString(locale(), SHORT) : '');
@@ -39,17 +39,17 @@ export const keywords = (s) => fold(s).replace(/[^\p{L}\p{N}' -]/gu, ' ').split(
 
 /** "new plan", "add an actor", "record an episode": what each word starts. */
 export const CREATE = [
-  { words: ['task', 'todo', 'to-do'], plugin: 'strategy', label: 'Add a task', sub: 'In a workplan', icon: 'checklist', href: () => linkTo('strategy', '#workplans') },
-  { words: ['plan', 'objective', 'goal', 'workplan'], plugin: 'strategy', label: 'Add to the plan', sub: 'An objective, goal or workplan', icon: 'target', href: () => linkTo('strategy') },
-  { words: ['map', 'actor', 'agent', 'link', 'ecosystem'], plugin: 'mapper', label: 'Map the ecosystem', sub: 'Add actors and links', icon: 'sec-mapper', href: () => linkTo('mapper') },
-  { words: ['episode', 'podcast', 'recording', 'show'], plugin: 'podcasts', label: 'New episode', sub: 'Record, upload or link', icon: 'mic', href: () => linkTo('podcasts') },
-  { words: ['post', 'tweet', 'social'], plugin: 'social', label: 'Create a post', sub: 'For every network at once', icon: 'share', href: () => linkTo('social', '#compose') },
-  { words: ['reading', 'paper', 'reference', 'source', 'article', 'doc'], plugin: 'library', label: 'Add a reading', sub: 'A paper, report or link', icon: 'books', href: () => linkTo('library', '#files/all') },
-  { words: ['asset', 'file', 'photo', 'image', 'upload', 'video'], plugin: 'assets', label: 'Upload assets', sub: 'Files, photos, audio', icon: 'cloudUpload', href: () => linkTo('assets') },
-  { words: ['page', 'site', 'news'], plugin: 'pages', label: 'Write a page', sub: 'For your public site', icon: 'fileText', href: () => linkTo('pages') },
-  { words: ['course', 'module', 'lesson', 'cartridge'], plugin: 'teach', label: 'Start a course', sub: 'A new cartridge in Teach', icon: 'sec-teach', href: () => linkTo('teach', '#new') },
-  { words: ['place', 'pin', 'location'], plugin: 'place', label: 'Add a place', sub: 'On your map of places', icon: 'pin', href: () => linkTo('place', '#map') },
-  { words: ['output', 'knowledge', 'finding', 'brief'], plugin: 'mobilize', label: 'Share what we know', sub: 'A knowledge object and its outputs', icon: 'sec-mobilize', href: () => linkTo('mobilize') },
+  { words: ['task', 'todo', 'to-do'], plugin: 'strategy', label: t('tools.auto.intents.addATask'), sub: t('tools.auto.intents.inAWorkplan'), icon: 'checklist', href: () => linkTo('strategy', '#workplans') },
+  { words: ['plan', 'objective', 'goal', 'workplan'], plugin: 'strategy', label: t('tools.auto.intents.addToThePlan'), sub: t('tools.auto.intents.anObjectiveGoalOrWorkplan'), icon: 'target', href: () => linkTo('strategy') },
+  { words: ['map', 'actor', 'agent', 'link', 'ecosystem'], plugin: 'mapper', label: t('tools.auto.intents.mapTheEcosystem'), sub: t('tools.auto.intents.addActorsAndLinks'), icon: 'sec-mapper', href: () => linkTo('mapper') },
+  { words: ['episode', 'podcast', 'recording', 'show'], plugin: 'podcasts', label: t('tools.auto.intents.newEpisode'), sub: t('tools.auto.intents.recordUploadOrLink'), icon: 'mic', href: () => linkTo('podcasts') },
+  { words: ['post', 'tweet', 'social'], plugin: 'social', label: t('tools.auto.intents.createAPost'), sub: t('tools.auto.intents.forEveryNetworkAtOnce'), icon: 'share', href: () => linkTo('social', '#compose') },
+  { words: ['reading', 'paper', 'reference', 'source', 'article', 'doc'], plugin: 'library', label: t('tools.auto.intents.addAReading'), sub: t('tools.auto.intents.aPaperReportOrLink'), icon: 'books', href: () => linkTo('library', '#files/all') },
+  { words: ['asset', 'file', 'photo', 'image', 'upload', 'video'], plugin: 'assets', label: t('tools.auto.intents.uploadAssets'), sub: t('tools.auto.intents.filesPhotosAudio'), icon: 'cloudUpload', href: () => linkTo('assets') },
+  { words: ['page', 'site', 'news'], plugin: 'pages', label: t('tools.auto.intents.writeAPage'), sub: t('tools.auto.intents.forYourPublicSite'), icon: 'fileText', href: () => linkTo('pages') },
+  { words: ['course', 'module', 'lesson', 'cartridge'], plugin: 'teach', label: t('tools.auto.intents.startACourse'), sub: t('tools.auto.intents.aNewCartridgeInTeach'), icon: 'sec-teach', href: () => linkTo('teach', '#new') },
+  { words: ['place', 'pin', 'location'], plugin: 'place', label: t('tools.auto.intents.addAPlace'), sub: t('tools.auto.intents.onYourMapOfPlaces'), icon: 'pin', href: () => linkTo('place', '#map') },
+  { words: ['output', 'knowledge', 'finding', 'brief'], plugin: 'mobilize', label: t('tools.auto.intents.shareWhatWeKnow'), sub: t('tools.auto.intents.aKnowledgeObjectAndIts'), icon: 'sec-mobilize', href: () => linkTo('mobilize') },
 ];
 
 /* -------------------------------------------------------------- intents */
@@ -60,21 +60,21 @@ export const CREATE = [
  * They are tried in order; the first that fits answers.
  */
 export const INTENTS = [
-  { id: 'due', label: 'What needs you', plugin: 'strategy', icon: 'checklist',
+  { id: 'due', label: t('tools.auto.intents.whatNeedsYou'), plugin: 'strategy', icon: 'checklist',
     test: (q) => (/\b(what'?s|what is|whats) (due|late|overdue|next)\b|\bwhat needs (me|you|us|doing)\b|\bmy (tasks|work|to-?dos?)\b|\boverdue\b|\bdue (today|soon|this|next)\b/.test(q) ? { late: /\b(late|overdue)\b/.test(q) } : null) },
-  { id: 'help', label: 'Learn how', icon: 'help',
+  { id: 'help', label: t('tools.auto.intents.learnHow'), icon: 'help',
     test: (q) => { const m = q.match(/^(how (do|can|should|would) (i|we|you)|how to|where (can|do|should) (i|we) (learn|find out|read)( about)?|teach me( about)?|learn( about)?|help( me)?( with)?|what is|what are)\b\s*(.*)$/); return m ? { topic: m[m.length - 1] } : null; } },
-  { id: 'funds', label: 'Who funds what', plugin: 'mapper', icon: 'flow',
+  { id: 'funds', label: t('tools.auto.intents.whoFundsWhat'), plugin: 'mapper', icon: 'flow',
     test: (q) => { const m = q.match(/\bwho (funds|pays for|supports|backs|gives to)\s*(.*)$|\b(funders?|funding|money flows?)\b(?: (?:of|for|to))?\s*(.*)$/); return m ? { target: (m[2] ?? m[4] ?? '').replace(/\?$/, '') } : null; } },
-  { id: 'ecosystem', label: 'Your ecosystem', plugin: 'mapper', icon: 'sec-mapper',
+  { id: 'ecosystem', label: t('tools.auto.intents.yourEcosystem'), plugin: 'mapper', icon: 'sec-mapper',
     test: (q) => (/\b(our|my|the) (ecosystem|network|map)s?\b|^ecosystem\b|\bwho'?s around\b|\bwho is around\b/.test(q) ? {} : null) },
-  { id: 'create', label: 'Start something', icon: 'plus',
+  { id: 'create', label: t('tools.auto.intents.startSomething'), icon: 'plus',
     test: (q) => { const m = q.match(/^(new|add|create|start|record|upload|write|draft|make|post|log)\b\s*(?:a |an |the |some )?(.*)$/); return m ? { verb: m[1], what: m[2] } : null; } },
-  { id: 'measure', label: 'How we are doing', plugin: 'strategy', icon: 'target',
+  { id: 'measure', label: t('tools.auto.intents.howWeAreDoing'), plugin: 'strategy', icon: 'target',
     test: (q) => { const m = q.match(/^how (?:are|is) (?:we|it|our|the|things)\b\s*(?:doing|going|tracking)?\s*(?:on|with)?\s*(.*)$|\bprogress (?:on|for|with)\s*(.*)$|^how'?s (?:our |the )?(.*?) (?:going|doing|tracking)$|^(?:measures|kpis?|results)\b\s*(?:for|on)?\s*(.*)$/); return m ? { topic: (m[1] ?? m[2] ?? m[3] ?? m[4] ?? '').replace(/\?$/, '') } : null; } },
-  { id: 'place', label: 'Places', plugin: 'place', icon: 'pin',
+  { id: 'place', label: t('tools.auto.intents.places'), plugin: 'place', icon: 'pin',
     test: (q) => { const m = q.match(/^(?:near|around|places? (?:in|near|around)|where is|where's|map of|what'?s in|in)\s+(.+)$/); return m ? { where: m[1].replace(/\?$/, '') } : null; } },
-  { id: 'person', label: 'People', icon: 'person',
+  { id: 'person', label: t('tools.auto.intents.people'), icon: 'person',
     test: (q) => { const m = q.match(/^(?:who is|who's|find|contact)\s+(.+)$/); return m ? { name: m[1].replace(/\?$/, '') } : null; } },
 ];
 export const intentById = Object.fromEntries(INTENTS.map((i) => [i.id, i]));
@@ -92,12 +92,12 @@ export function readIntent(q, { extra = [] } = {}) {
 
 /** Examples to show under an empty box, only for plugins the person has. */
 export const EXAMPLES = [
-  { q: 'What needs me?', plugin: 'strategy' },
-  { q: 'How are we doing on reach?', plugin: 'strategy' },
-  { q: 'Who funds us?', plugin: 'mapper' },
-  { q: 'Our ecosystem', plugin: 'mapper' },
-  { q: 'How do I share a dashboard?' },
-  { q: 'New episode', plugin: 'podcasts' },
+  { q: t('tools.auto.intents.whatNeedsMe'), plugin: 'strategy' },
+  { q: t('tools.auto.intents.howAreWeDoingOn'), plugin: 'strategy' },
+  { q: t('tools.auto.intents.whoFundsUs'), plugin: 'mapper' },
+  { q: t('tools.auto.intents.ourEcosystem'), plugin: 'mapper' },
+  { q: t('tools.auto.intents.howDoIShareA') },
+  { q: t('tools.auto.intents.newEpisode'), plugin: 'podcasts' },
 ];
 export const examplesFor = (has, extra = []) => [...extra, ...EXAMPLES].filter((e) => !e.plugin || has(e.plugin));
 
@@ -111,14 +111,14 @@ function due(ctx, { late }) {
   const open = nodes.filter((n) => n.type === 'task' && n.status !== 'done');
   const now = ctx.today;
   const soon = new Date(Date.parse(`${now}T12:00:00Z`) + 14 * 864e5).toISOString().slice(0, 10);
-  const row = (t) => ({ label: t.title, sub: t.end ? (t.end < now ? `Overdue · ${short(t.end)}` : `Due ${short(t.end)}`) : 'No date', href: linkTo('strategy', `#${t.id}`), icon: 'checklist', late: !!(t.end && t.end < now) });
+  const row = (tx) => ({ label: tx.title, sub: tx.end ? (tx.end < now ? t('tools.auto.intents.overdue', { short: short(tx.end) }) : t('tools.auto.intents.due', { short: short(tx.end) })) : t('tools.auto.intents.noDate'), href: linkTo('strategy', `#${tx.id}`), icon: 'checklist', late: !!(tx.end && tx.end < now) });
   const byDate = (a, b) => (a.end ?? '9').localeCompare(b.end ?? '9');
   const mine = open.filter((n) => (n.assigneeIds ?? []).includes(ctx.me?.id) && (!late || (n.end && n.end < now))).sort(byDate);
   const team = open.filter((n) => !mine.includes(n) && n.end && (late ? n.end < now : n.end <= soon)).sort(byDate);
   const cards = [];
-  cards.push(mine.length ? { type: 'list', title: late ? 'Yours, overdue' : 'Yours', items: mine.slice(0, 8).map(row), more: { href: 'me.html', label: 'My work →' } }
-    : { type: 'text', title: 'Yours', text: late ? 'Nothing of yours is overdue.' : 'No open tasks are assigned to you.' });
-  if (team.length) cards.push({ type: 'list', title: late ? 'Overdue across the team' : 'Due in the next two weeks, across the team', items: team.slice(0, 8).map(row) });
+  cards.push(mine.length ? { type: 'list', title: late ? t('tools.auto.intents.yoursOverdue') : t('tools.auto.intents.yours'), items: mine.slice(0, 8).map(row), more: { href: 'me.html', label: t('tools.auto.intents.myWork') } }
+    : { type: 'text', title: t('tools.auto.intents.yours'), text: late ? t('tools.auto.intents.nothingOfYoursIsOverdue') : t('tools.auto.intents.noOpenTasksAreAssigned') });
+  if (team.length) cards.push({ type: 'list', title: late ? t('tools.auto.intents.overdueAcrossTheTeam') : t('tools.auto.intents.dueInTheNextTwo'), items: team.slice(0, 8).map(row) });
   return cards;
 }
 
@@ -126,7 +126,7 @@ function due(ctx, { late }) {
 function help(ctx, { topic }) {
   const q = topic.trim() || '';
   const terms = keywords(q).join(' ');
-  if (!terms) return [{ type: 'text', title: 'Help', text: 'Ask about something, like “how do I share a dashboard?”', href: 'help.html' }];
+  if (!terms) return [{ type: 'text', title: t('tools.auto.intents.help'), text: t('tools.auto.intents.askAboutSomethingLikeHow'), href: 'help.html' }];
   const cards = [];
   // Every word first; failing that, the entries that hold the most of the words.
   const loose = (idx) => {
@@ -139,16 +139,16 @@ function help(ctx, { topic }) {
     return [...by.values()].filter((x) => x.n === best && best >= Math.ceil(words.length / 2)).sort((a, b) => b.score - a.score);
   };
   const helpHits = loose(ctx.help ?? []);
-  cards.push(helpHits.length ? { type: 'list', title: 'Help guides', items: hitsOf(helpHits, 6), more: { href: `help.html`, label: 'All help →' } }
-    : { type: 'text', title: 'Help guides', text: `No guide mentions “${q}” yet.`, href: 'help.html' });
+  cards.push(helpHits.length ? { type: 'list', title: t('tools.auto.intents.helpGuides'), items: hitsOf(helpHits, 6), more: { href: `help.html`, label: t('tools.auto.intents.allHelp') } }
+    : { type: 'text', title: t('tools.auto.intents.helpGuides'), text: t('tools.auto.intents.noGuideMentionsYet', { q }), href: 'help.html' });
   if (ctx.has('teach') || ctx.has('learn')) {
     const want = keywords(q);
     const courses = Object.values(ctx.docs.teach?.cartridges ?? {}).filter((c) => { const hay = fold([c.title, c.summary, c.description, ...(c.tags ?? [])].join(' ')); return want.some((w) => hay.includes(w)); });
-    if (courses.length) cards.push({ type: 'list', title: 'Courses', items: courses.slice(0, 4).map((c) => ({ label: c.title || 'Untitled course', sub: c.summary ?? 'Course', href: ctx.has('teach') ? linkTo('teach', `#${c.id}`) : linkTo('learn'), icon: 'sec-teach' })) });
+    if (courses.length) cards.push({ type: 'list', title: t('tools.auto.intents.courses'), items: courses.slice(0, 4).map((c) => ({ label: c.title || t('tools.auto.intents.untitledCourse'), sub: c.summary ?? t('tools.auto.intents.course'), href: ctx.has('teach') ? linkTo('teach', `#${c.id}`) : linkTo('learn'), icon: 'sec-teach' })) });
   }
   if (ctx.has('library')) {
     const lib = search((ctx.index ?? []).filter((e) => e.group === 'library'), terms);
-    if (lib.length) cards.push({ type: 'list', title: 'In your Library', items: hitsOf(lib, 4) });
+    if (lib.length) cards.push({ type: 'list', title: t('tools.auto.intents.inYourLibrary'), items: hitsOf(lib, 4) });
   }
   return cards;
 }
@@ -170,23 +170,23 @@ function funds(ctx, { target }) {
       flows.push({ mapId, map, c, from, to });
     }
   }
-  if (!flows.length) return [{ type: 'text', title: 'No funding links yet', text: 'Draw a resource-flow link on an ecosystem map, from the funder to who it funds, and it shows up here.', href: linkTo('mapper') }];
+  if (!flows.length) return [{ type: 'text', title: t('tools.auto.intents.noFundingLinksYet'), text: t('tools.auto.intents.drawAResourceFlowLink'), href: linkTo('mapper') }];
   const hit = (a) => { const hay = fold(a.label); return want.every((w) => hay.includes(w)); };
   const shown = want.length ? flows.filter((f) => hit(f.to) || hit(f.from)) : flows;
-  if (!shown.length) return [{ type: 'text', title: 'No match', text: `No resource-flow link touches “${target}”. There are ${plural(flows.length, 'funding link')} on your maps.` }];
+  if (!shown.length) return [{ type: 'text', title: t('tools.auto.intents.noMatch'), text: t('tools.auto.intents.noResourceFlowLinkTouches', { target, plural: plural(flows.length, t('tools.auto.intents.fundingLink')) }) }];
   const byFunder = new Map();
   for (const f of shown) byFunder.set(f.from.label, [...(byFunder.get(f.from.label) ?? []), f]);
   const items = [...byFunder.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])).map(([name, fs]) => ({
     label: name, sub: fs.map((f) => `→ ${f.to.label}${f.c.label ? ` (${f.c.label})` : ''}`).join(' · '), href: linkTo('mapper', `#${fs[0].mapId}/${fs[0].from.id}`), icon: 'flow',
   }));
   const maps = new Set(shown.map((f) => f.map.title));
-  return [{ type: 'list', title: `${plural(byFunder.size, 'funder')}, ${plural(shown.length, 'flow')}`, items: items.slice(0, 10), more: items.length > 10 ? { href: linkTo('mapper'), label: `${items.length - 10} more on the maps →` } : null, note: `From resource-flow links on ${[...maps].join(', ')}.` }];
+  return [{ type: 'list', title: `${plural(byFunder.size, 'funder')}, ${plural(shown.length, 'flow')}`, items: items.slice(0, 10), more: items.length > 10 ? { href: linkTo('mapper'), label: t('tools.auto.intents.moreOnTheMaps', { x: items.length - 10 }) } : null, note: t('tools.auto.intents.fromResourceFlowLinksOn', { join: [...maps].join(', ') }) }];
 }
 
 /** Your ecosystem: the maps, how big they are, and the most connected actors. */
 function ecosystem(ctx) {
   const entries = Object.entries(ctx.docs.maps?.maps ?? {});
-  if (!entries.length) return [{ type: 'text', title: 'No maps yet', text: 'Start a map of the people and organisations around your work.', href: linkTo('mapper') }];
+  if (!entries.length) return [{ type: 'text', title: t('tools.auto.intents.noMapsYet'), text: t('tools.auto.intents.startAMapOfThe'), href: linkTo('mapper') }];
   const all = actorsOf(ctx.docs);
   const ties = new Map();
   let links = 0;
@@ -196,9 +196,9 @@ function ecosystem(ctx) {
   }
   const top = all.filter((x) => x.actor.kind !== 'agent').map((x) => ({ ...x, n: ties.get(`${x.mapId}/${x.actor.id}`) ?? 0 })).sort((a, b) => b.n - a.n || String(a.actor.label).localeCompare(String(b.actor.label))).slice(0, 6);
   return [
-    { type: 'stats', title: 'At a glance', stats: [{ n: entries.length, label: entries.length === 1 ? 'map' : 'maps' }, { n: all.filter((x) => x.actor.kind !== 'agent').length, label: 'actors' }, { n: links, label: 'links' }], href: linkTo('mapper') },
-    { type: 'list', title: 'Maps', items: entries.slice(0, 5).map(([id, m]) => ({ label: m.title || 'Untitled map', sub: `${plural(Object.keys(ctx.docs.mapContents?.[id]?.actors ?? {}).length, 'actor')} · ${plural(Object.keys(ctx.docs.mapContents?.[id]?.connectors ?? {}).length, 'link')}`, href: linkTo('mapper', `#${id}`), icon: 'sec-mapper' })) },
-    top.length && top[0].n > 0 ? { type: 'list', title: 'Most connected', items: top.map((x) => ({ label: x.actor.label, sub: `${plural(x.n, 'link')} · ${x.map.title}`, href: linkTo('mapper', `#${x.mapId}/${x.actor.id}`), icon: 'actor' })) } : null,
+    { type: 'stats', title: t('tools.auto.intents.atAGlance'), stats: [{ n: entries.length, label: t('tools.stat.map', { n: entries.length }) }, { n: all.filter((x) => x.actor.kind !== 'agent').length, label: t('tools.stat.actor', { n: all.filter((x) => x.actor.kind !== 'agent').length }) }, { n: links, label: t('tools.stat.link', { n: links }) }], href: linkTo('mapper') },
+    { type: 'list', title: t('tools.auto.intents.maps'), items: entries.slice(0, 5).map(([id, m]) => ({ label: m.title || t('tools.auto.intents.untitledMap'), sub: `${plural(Object.keys(ctx.docs.mapContents?.[id]?.actors ?? {}).length, 'actor')} · ${plural(Object.keys(ctx.docs.mapContents?.[id]?.connectors ?? {}).length, 'link')}`, href: linkTo('mapper', `#${id}`), icon: 'sec-mapper' })) },
+    top.length && top[0].n > 0 ? { type: 'list', title: t('tools.auto.intents.mostConnected'), items: top.map((x) => ({ label: x.actor.label, sub: `${plural(x.n, 'link')} · ${x.map.title}`, href: linkTo('mapper', `#${x.mapId}/${x.actor.id}`), icon: 'actor' })) } : null,
   ].filter(Boolean);
 }
 
@@ -208,49 +208,49 @@ function create(ctx, { what }) {
   const on = CREATE.filter((c) => ctx.has(c.plugin));
   const fit = on.filter((c) => c.words.some((x) => w.some((y) => y === x || y === `${x}s` || (x.length > 4 && y.startsWith(x)))));
   const pick = (fit.length ? fit : on).map((c) => ({ label: c.label, sub: c.sub, href: c.href(), icon: c.icon }));
-  return [{ type: 'list', title: fit.length ? 'Start here' : `Nothing called “${what}” to start. These you can:`, items: pick, action: true }];
+  return [{ type: 'list', title: fit.length ? t('tools.auto.intents.startHere') : t('tools.auto.intents.nothingCalledToStartThese', { what }), items: pick, action: true }];
 }
 
 /** How we are doing: measures that match, with their latest value against target. */
 function measure(ctx, { topic }) {
   const all = Object.values(measureIndex(ctx.docs.strategy ?? { nodes: {} }));
-  if (!all.length) return [{ type: 'text', title: 'No measures yet', text: 'Add measures to an objective or goal in the plan, and they show up here.', href: linkTo('strategy') }];
+  if (!all.length) return [{ type: 'text', title: t('tools.auto.intents.noMeasuresYet'), text: t('tools.auto.intents.addMeasuresToAnObjective'), href: linkTo('strategy') }];
   const want = keywords(topic);
   const match = (m) => { const hay = fold([m.name, m.nodeTitle, m.unit].join(' ')); return want.every((w) => hay.includes(w.replace(/s$/, ''))); };
   const shown = want.length ? all.filter(match) : all;
-  if (!shown.length) return [{ type: 'text', title: 'No match', text: `No measure mentions “${topic}”. Try one of: ${all.slice(0, 4).map((m) => m.name).join(', ')}.` }];
+  if (!shown.length) return [{ type: 'text', title: t('tools.auto.intents.noMatch'), text: t('tools.auto.intents.noMeasureMentionsTryOne', { topic, join: all.slice(0, 4).map((m) => m.name).join(', ') }) }];
   const items = shown.slice(0, 8).map((m) => {
     const f = ctx.docs.data ? measureFacts(m, seriesOf(m.id, ctx.docs.data)) : null;
     return { label: m.name, sub: m.nodeTitle, value: f?.value ?? null, unit: m.unit ?? '', ofTarget: f?.ofTarget ?? null, change: f?.change ?? null, date: f?.date ?? null, href: linkTo('strategy', `#${m.nodeId}`) };
   });
-  return [{ type: 'measures', title: want.length ? `Measures on “${topic}”` : 'Every measure', items }];
+  return [{ type: 'measures', title: want.length ? t('tools.auto.intents.measuresOn', { topic }) : t('tools.auto.intents.everyMeasure'), items }];
 }
 
 /** Places: named places that match, and how much is pinned there. */
 function place(ctx, { where }) {
   const doc = ctx.docs.place;
   const places = Object.values(doc?.places ?? {});
-  if (!places.length) return [{ type: 'text', title: 'No places yet', text: 'Add the places you work in, then ask about them here.', href: linkTo('place', '#map') }];
+  if (!places.length) return [{ type: 'text', title: t('tools.auto.intents.noPlacesYet'), text: t('tools.auto.intents.addThePlacesYouWork'), href: linkTo('place', '#map') }];
   const want = keywords(where);
   const shown = places.filter((p) => { const hay = fold([p.name, p.description, ...(p.tags ?? [])].join(' ')); return want.every((w) => hay.includes(w)); });
-  if (!shown.length) return [{ type: 'text', title: 'No match', text: `No place called “${where}”.`, href: linkTo('place', '#places') }];
+  if (!shown.length) return [{ type: 'text', title: t('tools.auto.intents.noMatch'), text: t('tools.auto.intents.noPlaceCalled', { where }), href: linkTo('place', '#places') }];
   const pinned = (id) => Object.values(doc.pins ?? {}).filter((p) => p.placeId === id).length;
   const inside = (id) => places.filter((p) => p.within === id).length;
-  return [{ type: 'list', title: plural(shown.length, 'place'), items: shown.slice(0, 8).map((p) => ({ label: p.name, sub: [p.kind && p.kind[0].toUpperCase() + p.kind.slice(1), pinned(p.id) ? plural(pinned(p.id), 'thing') + ' here' : '', inside(p.id) ? plural(inside(p.id), 'place') + ' inside' : ''].filter(Boolean).join(' · '), href: linkTo('place', `#map/${p.id}`), icon: 'pin' })) }];
+  return [{ type: 'list', title: plural(shown.length, 'place'), items: shown.slice(0, 8).map((p) => ({ label: p.name, sub: [p.kind && p.kind[0].toUpperCase() + p.kind.slice(1), pinned(p.id) ? plural(pinned(p.id), 'thing') + ` ${t('tools.auto.intents.here')}` : '', inside(p.id) ? plural(inside(p.id), 'place') + ` ${t('tools.auto.intents.inside')}` : ''].filter(Boolean).join(' · '), href: linkTo('place', `#map/${p.id}`), icon: 'pin' })) }];
 }
 
 function person(ctx, { name }) {
   const hits = search((ctx.index ?? []).filter((e) => e.group === 'people' || e.kind === 'Actor'), keywords(name).join(' '));
-  return hits.length ? [{ type: 'list', title: 'People and actors', items: hitsOf(hits, 8) }] : [{ type: 'text', title: 'Nobody by that name', text: `No one on the team or your maps is called “${name}”.` }];
+  return hits.length ? [{ type: 'list', title: t('tools.auto.intents.peopleAndActors'), items: hitsOf(hits, 8) }] : [{ type: 'text', title: t('tools.auto.intents.nobodyByThatName'), text: t('tools.auto.intents.noOneOnTheTeam', { name }) }];
 }
 
 /** No intent: search everything, help last. */
 function find(ctx, q) {
   const res = search(ctx.index ?? [], q, { limit: 12 });
   const hres = search(ctx.help ?? [], q, { limit: 3 });
-  if (!res.length && !hres.length) return [{ type: 'text', title: 'Nothing found', text: `Nothing matches “${q}”. Try fewer words, or ask a question like “what needs me?”` }];
-  return [res.length ? { type: 'list', title: 'Found', items: hitsOf(res, 10), more: { href: `search.html?q=${encodeURIComponent(q)}`, label: 'See all results →' } } : null,
-    hres.length ? { type: 'list', title: 'Help', items: hitsOf(hres, 3) } : null].filter(Boolean);
+  if (!res.length && !hres.length) return [{ type: 'text', title: t('tools.auto.intents.nothingFound'), text: t('tools.auto.intents.nothingMatchesTryFewerWords', { q }) }];
+  return [res.length ? { type: 'list', title: t('tools.auto.intents.found'), items: hitsOf(res, 10), more: { href: `search.html?q=${encodeURIComponent(q)}`, label: t('tools.auto.intents.seeAllResults') } } : null,
+    hres.length ? { type: 'list', title: t('tools.auto.intents.help'), items: hitsOf(hres, 3) } : null].filter(Boolean);
 }
 
 const HANDLERS = { due, help, funds, ecosystem, create, measure, place, person };
@@ -265,11 +265,11 @@ export function answer(q, ctx, { extra = [] } = {}) {
   const text = String(q ?? '').trim();
   if (!text) return { q: text, intent: null, cards: [], empty: true };
   const hit = readIntent(text, { extra });
-  if (!hit) return { q: text, intent: { id: 'find', label: 'Search' }, cards: find(c, text) };
+  if (!hit) return { q: text, intent: { id: 'find', label: t('tools.auto.commandBox.search') }, cards: find(c, text) };
   const { intent, args } = hit;
   if (intent.plugin && !c.has(intent.plugin)) {
-    const name = PLUGINS.find((p) => p.id === intent.plugin)?.name ?? 'The plugin this needs';
-    return { q: text, intent, cards: [{ type: 'text', title: 'Not on for you', text: `${name} isn’t on for you, so this can’t be answered here. Here is what a search finds instead.` }, ...find(c, text)] };
+    const name = PLUGINS.find((p) => p.id === intent.plugin)?.name ?? t('tools.auto.intents.thePluginThisNeeds');
+    return { q: text, intent, cards: [{ type: 'text', title: t('tools.auto.intents.notOnForYou'), text: t('tools.auto.intents.isntOnForYouSo', { name }) }, ...find(c, text)] };
   }
   const run = intent.run ?? HANDLERS[intent.id];
   return { q: text, intent, cards: run(c, args, text) };
