@@ -16,35 +16,36 @@ import { measureFacts } from './measures.js';
 import { runAnalysis, analysesFor, ANALYSES } from './rules.js';
 import './adapters.js';
 import { readingFor } from './harvest.js';
+import { t } from '../i18n/index.js';
 
 export const RHIZOME_VERSION = 1;
 
 /** Themes the tip library (stage 2) is filed under; the profile picks the ones that matter here. */
 export const THEMES = [
-  { id: 'network', label: 'Network weaving', blurb: 'Hubs, bridges, isolates and the ties between them' },
-  { id: 'leverage', label: 'Leverage points', blurb: 'Where a small shift moves a whole system (Meadows)' },
-  { id: 'water', label: 'Water of systems change', blurb: 'Structural, relational and transformative conditions' },
-  { id: 'abcd', label: 'Asset-based community development', blurb: 'Start from what the community already has' },
-  { id: 'soar', label: 'SOAR and appreciative strategy', blurb: 'Strengths, opportunities, aspirations, results' },
-  { id: 'toc', label: 'Theory of change', blurb: 'Causal bets, assumptions and evidence' },
-  { id: 'impact', label: 'Collective impact', blurb: 'Shared agendas, measures and backbone work' },
-  { id: 'hygiene', label: 'Strategy hygiene', blurb: 'Owners, measures, dates and work behind every goal' },
-  { id: 'ai', label: 'AI literacy and responsible AI', blurb: 'Understanding, using and questioning AI' },
-  { id: 'curriculum', label: 'Curriculum design', blurb: 'Learning outcomes, pathways and assessment' },
-  { id: 'equity', label: 'Equity of access', blurb: 'Who is reached, who is missing, and why' },
-  { id: 'evaluation', label: 'Program evaluation', blurb: 'Knowing whether it worked, and for whom' },
-  { id: 'place', label: 'Place-based development', blurb: 'Change led by and for one place, from its own people and assets' },
+  { id: 'network', label: t('rhizome.setup.networkWeaving'), blurb: t('rhizome.setup.hubsBridgesIsolatesAndThe') },
+  { id: 'leverage', label: t('rhizome.setup.leveragePoints'), blurb: t('rhizome.setup.whereASmallShiftMoves') },
+  { id: 'water', label: t('rhizome.setup.waterOfSystemsChange'), blurb: t('rhizome.setup.structuralRelationalAndTransformativeConditions') },
+  { id: 'abcd', label: t('rhizome.setup.assetBasedCommunityDevelopment'), blurb: t('rhizome.setup.startFromWhatTheCommunity') },
+  { id: 'soar', label: t('rhizome.setup.soarAndAppreciativeStrategy'), blurb: t('rhizome.setup.strengthsOpportunitiesAspirationsResults') },
+  { id: 'toc', label: t('rhizome.setup.theoryOfChange'), blurb: t('rhizome.setup.causalBetsAssumptionsAndEvidence') },
+  { id: 'impact', label: t('rhizome.setup.collectiveImpact'), blurb: t('rhizome.setup.sharedAgendasMeasuresAndBackbone') },
+  { id: 'hygiene', label: t('rhizome.setup.strategyHygiene'), blurb: t('rhizome.setup.ownersMeasuresDatesAndWork') },
+  { id: 'ai', label: t('rhizome.setup.aiLiteracyAndResponsibleAi'), blurb: t('rhizome.setup.understandingUsingAndQuestioningAi') },
+  { id: 'curriculum', label: t('rhizome.setup.curriculumDesign'), blurb: t('rhizome.setup.learningOutcomesPathwaysAndAssessment') },
+  { id: 'equity', label: t('rhizome.setup.equityOfAccess'), blurb: t('rhizome.setup.whoIsReachedWhoIs') },
+  { id: 'evaluation', label: t('rhizome.setup.programEvaluation'), blurb: t('rhizome.setup.knowingWhetherItWorkedAnd') },
+  { id: 'place', label: t('rhizome.setup.placeBasedDevelopment'), blurb: t('rhizome.setup.changeLedByAndFor') },
 ];
-export const themeById = Object.fromEntries(THEMES.map((t) => [t.id, t]));
+export const themeById = Object.fromEntries(THEMES.map((tt) => [tt.id, tt]));
 
 export const SECTORS = [
-  { id: 'foundation', label: 'Community foundation' },
-  { id: 'education', label: 'Education and STEM outreach' },
-  { id: 'media', label: 'Community media' },
-  { id: 'nonprofit', label: 'Nonprofit or charity' },
-  { id: 'network', label: 'Network or coalition' },
-  { id: 'public', label: 'Public sector' },
-  { id: 'other', label: 'Something else' },
+  { id: 'foundation', label: t('rhizome.setup.communityFoundation') },
+  { id: 'education', label: t('rhizome.setup.educationAndStemOutreach') },
+  { id: 'media', label: t('rhizome.setup.communityMedia') },
+  { id: 'nonprofit', label: t('rhizome.setup.nonprofitOrCharity') },
+  { id: 'network', label: t('rhizome.setup.networkOrCoalition') },
+  { id: 'public', label: t('rhizome.setup.publicSector') },
+  { id: 'other', label: t('rhizome.setup.somethingElse') },
 ];
 
 /** Ready-made context profiles for the two pilots. */
@@ -82,13 +83,13 @@ export function profileFromOrg(org = {}, strategy = null) {
  * run now; the rest show on the checklist as coming next.
  */
 export const SETUP_STEPS = [
-  { id: 'switchOn', label: 'Switch on', blurb: 'Rhizome is on for this organisation, for the roles you chose in Organisation → Plugins.', stage: 1 },
-  { id: 'profile', label: 'Context profile', blurb: 'Sector, focus, who you serve, your words and the themes that matter. This tunes everything else.', stage: 1 },
-  { id: 'index', label: 'Read in your data', blurb: 'Build the fact layer from every plugin you use, work out the measures, and keep a baseline to compare against later.', stage: 1 },
-  { id: 'calibrate', label: 'Calibrate', blurb: 'Set thresholds from your own data (percentiles), so “few links” means few for you.', stage: 1 },
-  { id: 'packs', label: 'Pick tip packs and starter analyses', blurb: 'Match the tip library and the canned analyses to your context profile. Change the choice any time in Analyses.', stage: 2 },
-  { id: 'firstRun', label: 'First run', blurb: 'Run the chosen analyses and show a short welcome report on Home.', stage: 2 },
-  { id: 'harvest', label: 'Context harvest', blurb: 'Pick a reading list from the tip harvester’s sources that fits your themes. Fresh tips from your field come through the review queue in Tips.', stage: 2, optional: true },
+  { id: 'switchOn', label: t('rhizome.setup.switchOn'), blurb: t('rhizome.setup.rhizomeIsOnForThis'), stage: 1 },
+  { id: 'profile', label: t('rhizome.main.contextProfile'), blurb: t('rhizome.setup.sectorFocusWhoYouServe'), stage: 1 },
+  { id: 'index', label: t('rhizome.setup.readInYourData'), blurb: t('rhizome.setup.buildTheFactLayerFrom'), stage: 1 },
+  { id: 'calibrate', label: t('rhizome.setup.calibrate'), blurb: t('rhizome.setup.setThresholdsFromYourOwn'), stage: 1 },
+  { id: 'packs', label: t('rhizome.setup.pickTipPacksAndStarter'), blurb: t('rhizome.setup.matchTheTipLibraryAnd'), stage: 2 },
+  { id: 'firstRun', label: t('rhizome.setup.firstRun'), blurb: t('rhizome.setup.runTheChosenAnalysesAnd'), stage: 2 },
+  { id: 'harvest', label: t('rhizome.setup.contextHarvest'), blurb: t('rhizome.setup.pickAReadingListFrom'), stage: 2, optional: true },
 ];
 export const STAGE_NOW = 2;
 export const stepsNow = () => SETUP_STEPS.filter((s) => s.stage <= STAGE_NOW && !s.optional);
@@ -187,7 +188,7 @@ export function cleanProfile(p = {}) {
     focus: list(p.focus),
     serves: String(p.serves ?? '').slice(0, 400),
     words: list(p.words, 24),
-    themes: list(p.themes, 12).filter((t) => themeById[t]),
+    themes: list(p.themes, 12).filter((tt) => themeById[tt]),
     weights: { speculative: Math.min(1, Math.max(0, Number(p.weights?.speculative ?? 1))) },
   };
 }

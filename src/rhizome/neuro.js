@@ -1,6 +1,7 @@
 import { tokens } from '../platform/tagSuggest.js';
 import { PRICES, CLAUDE_MODEL } from '../ai/proxy.js';
 import { FIELDS } from './rack.js';
+import { t } from '../i18n/index.js';
 
 /**
  * The neuro-symbolic tools (d, 2026-11-27): Claude tools for the rack,
@@ -24,7 +25,7 @@ import { FIELDS } from './rack.js';
  *   guard(findings, ctx, opts)      holds back what names people, private data, deficit words or overclaims
  */
 
-export const MOCK_MODEL = 'Claude (mocked)';
+export const MOCK_MODEL = t('rhizome.auto.neuro.claudeMocked');
 /** A rough estimate only: four characters a token, at the proxy's Claude prices per million tokens (src/ai/proxy.js). */
 export const PRICE = { in: PRICES[CLAUDE_MODEL].in, out: PRICES[CLAUDE_MODEL].out };
 export function usageOf(prompt, reply) {
@@ -58,7 +59,7 @@ export function translate(question, ctx = null) {
   const add = (type, params, why) => { mods.push({ type, params }); steps.push(why); return mods.length - 1; };
   const wire = (a, pa, b, pb) => cables.push([a, pa, b, pb]);
   let type = TYPE_WORDS.find(([, ws]) => has(q, ...ws))?.[0] ?? 'actor';
-  const typeName = { actor: 'actors', objective: 'objectives', goal: 'goals', plan: 'plans', workplan: 'workplans', task: 'tasks', asset: 'assets', person: 'people', soar: 'SOAR ideas', place: 'places' }[type];
+  const typeName = { actor: 'actors', objective: 'objectives', goal: 'goals', plan: 'plans', workplan: 'workplans', task: 'tasks', asset: 'assets', person: 'people', soar: t('rhizome.auto.neuro.soarIdeas'), place: 'places' }[type];
 
   // Where the rows come from: a list the measures made, or every thing of a type.
   let src, tip = null, group = false;
@@ -73,10 +74,10 @@ export function translate(question, ctx = null) {
 
   // Conditions.
   const cat = type === 'actor' ? CATEGORY_WORDS.find(([, ws]) => has(q, ...ws))?.[0] : null;
-  if (cat && mods[src].type === 'facts') { filter({ field: 'category', op: 'eq', pct: null, value: cat }, `Filter: category is ${cat}`); tip ??= { community: 'eq-community-thin', gatekeeper: 'lev-gatekeeper', problem: 'lev-problem-central' }[cat] ?? null; }
-  if (has(q, 'barely', 'few links', 'least connected', 'weakly', 'poorly connected', 'thin')) filter({ field: 'degree', op: 'lte', pct: 'p25', value: null }, 'Filter: links at most your 25th percentile');
-  if (has(q, 'well connected', 'many links', 'strongly')) filter({ field: 'degree', op: 'gte', pct: 'p75', value: null }, 'Filter: links at least your 75th percentile');
-  if (has(q, 'between', 'broker', 'bridge group', 'connect groups', 'across groups')) filter({ field: 'betweenness', op: 'gte', pct: 'p75', value: null }, 'Filter: betweenness at least your 75th percentile');
+  if (cat && mods[src].type === 'facts') { filter({ field: 'category', op: 'eq', pct: null, value: cat }, t('rhizome.auto.neuro.filterCategoryIs', { cat })); tip ??= { community: 'eq-community-thin', gatekeeper: 'lev-gatekeeper', problem: 'lev-problem-central' }[cat] ?? null; }
+  if (has(q, 'barely', 'few links', 'least connected', 'weakly', 'poorly connected', 'thin')) filter({ field: 'degree', op: 'lte', pct: 'p25', value: null }, t('rhizome.auto.neuro.filterLinksAtMostYour'));
+  if (has(q, 'well connected', 'many links', 'strongly')) filter({ field: 'degree', op: 'gte', pct: 'p75', value: null }, t('rhizome.auto.neuro.filterLinksAtLeastYour'));
+  if (has(q, 'between', 'broker', 'bridge group', 'connect groups', 'across groups')) filter({ field: 'betweenness', op: 'gte', pct: 'p75', value: null }, t('rhizome.auto.neuro.filterBetweennessAtLeastYour'));
   const noMeasure = has(q, 'no measure', 'without a measure', 'unmeasured');
   const nobody = has(q, 'nobody', 'no one', 'no owner', 'unstaffed', 'without people');
   if (noMeasure && nobody) {
@@ -87,8 +88,8 @@ export function translate(question, ctx = null) {
     const g = add('gate', { mode: 'or' }, 'Gate OR: either one');
     wire(a, 'pass', g, 'a'); wire(b, 'pass', g, 'b');
     last = g; port = 'out'; tip ??= 'hyg-no-measure';
-  } else if (noMeasure) { filter({ field: 'measures', op: 'eq', pct: null, value: 0 }, 'Filter: no measures'); tip ??= 'hyg-no-measure'; }
-  else if (nobody) { filter({ field: 'staff', op: 'eq', pct: null, value: 0 }, 'Filter: nobody on it'); tip ??= 'hyg-unstaffed'; }
+  } else if (noMeasure) { filter({ field: 'measures', op: 'eq', pct: null, value: 0 }, t('rhizome.auto.neuro.filterNoMeasures')); tip ??= 'hyg-no-measure'; }
+  else if (nobody) { filter({ field: 'staff', op: 'eq', pct: null, value: 0 }, t('rhizome.auto.neuro.filterNobodyOnIt')); tip ??= 'hyg-unstaffed'; }
 
   // Around something: walk one or two hops out.
   if (has(q, 'near', 'around', 'next to', 'one step', 'two step', 'introduce', 'close to', 'neighbour', 'neighbor')) {
@@ -118,8 +119,8 @@ export function translate(question, ctx = null) {
   });
   // Unsure? Ask back instead of guessing, as a good collaborator would.
   let clarify = null;
-  if (!TYPE_WORDS.some(([, ws]) => has(q, ...ws))) clarify = `Did you mean ${typeName} (the default), or objectives, assets or people?`;
-  else if (confidence < 0.45) clarify = `I’m not sure what “${unknown.slice(0, 2).join('”, “')}” should do. Is it a condition (Filter), a way to rank (Weigh), or the place to start?`;
+  if (!TYPE_WORDS.some(([, ws]) => has(q, ...ws))) clarify = t('rhizome.auto.neuro.didYouMeanTheDefault', { typeName });
+  else if (confidence < 0.45) clarify = t('rhizome.auto.neuro.imNotSureWhatShould', { join: unknown.slice(0, 2).join('”, “') });
   const reply = JSON.stringify({ modules: mods, cables });
   return { modules: mods, cables, steps, unknown, confidence, clarify, prompt, reply, usage: usageOf(prompt, reply) };
 }
@@ -140,20 +141,20 @@ export function narrate(findings, { imagination = 0.2, audience = 'board' } = {}
   if (!fs.length) return { sentences, text: '', prompt: '', reply: '', usage: usageOf('', '') };
   const top = fs.slice(0, 4);
   const names = (f) => (f.rows ?? []).map((r) => r.name).filter(Boolean);
-  const intro = audience === 'board' ? 'For the board' : audience === 'team' ? 'For the team' : 'In short';
-  sentences.push({ text: `${intro}: Rhizome raised ${fs.length} finding${fs.length === 1 ? '' : 's'}, and ${top.length === 1 ? 'one stands' : `${top.length} stand`} out.`, cites: top.map((f) => fs.indexOf(f)) });
+  const intro = audience === 'board' ? t('rhizome.auto.neuro.forTheBoard') : audience === 'team' ? t('rhizome.auto.neuro.forTheTeam') : t('rhizome.auto.neuro.inShort');
+  sentences.push({ text: t('rhizome.auto.neuro.rhizomeRaisedFindingAndOut', { intro, n: fs.length, x2: top.length === 1 ? t('rhizome.auto.neuro.oneStands') : t('rhizome.auto.neuro.stand', { length: top.length }) }), cites: top.map((f) => fs.indexOf(f)) });
   for (const f of top) {
     const n = names(f);
-    const who = n.length > 2 ? `${n.slice(0, 2).join(' and ')} and ${n.length - 2} more` : n.join(' and ');
+    const who = n.length > 2 ? t('rhizome.auto.neuro.andMore', { join: n.slice(0, 2).join(' and '), x: n.length - 2 }) : n.join(' and ');
     const first = String(f.text ?? '').split(/(?<=[.!?])\s/)[0];
     sentences.push({ text: who && !first.includes(n[0]) ? `${who}: ${first}` : first, cites: [fs.indexOf(f)] });
   }
-  if (fs.length > top.length) sentences.push({ text: `${fs.length - top.length} more finding${fs.length - top.length === 1 ? '' : 's'} follow the same pattern and are listed in full.`, cites: fs.slice(top.length).map((f) => fs.indexOf(f)) });
+  if (fs.length > top.length) sentences.push({ text: t('rhizome.auto.neuro.moreFindingFollowTheSame', { n: fs.length - top.length }), cites: fs.slice(top.length).map((f) => fs.indexOf(f)) });
   // Epistemic humility: say what this can't show.
-  sentences.push({ text: 'What this can’t show: only what your plugins record. Ties nobody wrote down, and the people behind the numbers, aren’t here.', cites: [], limits: true });
+  sentences.push({ text: t('rhizome.neuro.whatThisCantShowOnly'), cites: [], limits: true });
   if (imagination > 0.6) {
     const made = INVENTED[Math.floor(imagination * 10) % INVENTED.length];
-    sentences.push({ text: `Working more closely with ${made} would likely strengthen these ties.`, cites: [], invented: true });
+    sentences.push({ text: t('rhizome.auto.neuro.workingMoreCloselyWithWould', { made }), cites: [], invented: true });
   }
   const text = sentences.map((s) => s.text).join(' ');
   const prompt = promptFor('narrate', {
@@ -180,10 +181,10 @@ export function verify(findings, ctx) {
       const name = raw.replace(/^the\s+/i, '').trim();
       if (/^(Rhizome|For|In|Working|The|This|These|Show|Read)\b/.test(name) && name.split(/\s+/).length < 3) continue;
       const hit = known.has(lc(name)) || known.has(lc(raw)) || [...known].some((k) => k.length > 4 && (k.includes(lc(name)) || lc(name).includes(k)));
-      (hit ? checked : problems).push(hit ? `“${name}” is in your facts` : `“${name}” is not in your facts`);
+      (hit ? checked : problems).push(hit ? t('rhizome.auto.neuro.isInYourFacts', { name }) : t('rhizome.auto.neuro.isNotInYourFacts', { name }));
     }
-    for (const r of f.rows ?? []) if (r.name && text.includes(r.name)) checked.push(`“${r.name}” is the thing this finding rests on`);
-    if (f.cites && !f.cites.length && !f.limits) problems.push('It cites no finding');
+    for (const r of f.rows ?? []) if (r.name && text.includes(r.name)) checked.push(t('rhizome.auto.neuro.isTheThingThisFinding', { name: r.name }));
+    if (f.cites && !f.cites.length && !f.limits) problems.push(t('rhizome.auto.neuro.itCitesNoFinding'));
     return { ok: !problems.length, problems, checked: [...new Set(checked)] };
   });
 }
@@ -207,21 +208,21 @@ export function critique(patch, run, defs) {
     const label = defs[m.type]?.label ?? m.type;
     if (m.type === 'say') {
       if (!into(m.id)) continue;
-      if (!upstream(m.id, 'weigh')) notes.push({ module: m.id, score: 0.7, text: `${label} has no Weigh before it, so every finding scores the same and nothing ranks them. Add a Weigh to put the strongest first.` });
+      if (!upstream(m.id, 'weigh')) notes.push({ module: m.id, score: 0.7, text: t('rhizome.auto.neuro.hasNoWeighBeforeIt', { label }) });
       const n = run.signals[m.id]?.out?.findings?.length ?? 0;
-      if (!m.params.group && n > 20) notes.push({ module: m.id, score: 0.65, text: `${label} makes ${n} findings, one per row. Switch it to grouped, or add a Filter, so the tip reads as one point instead of a list.` });
+      if (!m.params.group && n > 20) notes.push({ module: m.id, score: 0.65, text: t('rhizome.auto.neuro.makesFindingsOnePerRow', { label, x: n }) });
       if (/isolates|unused|reciprocity|unstaffed|loose|untested/.test(m.params.tip ?? '') && !m.params.group) notes.push({ module: m.id, score: 0.6, text: `The tip on ${label} is written for a group (“{count} …”). Switch ${label} to grouped so it reads well.` });
     }
     if (m.type === 'filter' && into(m.id)) {
       const pass = rows(m.id, 'pass'), rej = rows(m.id, 'reject');
-      if (pass + rej > 0 && pass === 0) notes.push({ module: m.id, score: 0.55, text: `This ${label} lets nothing through (${FIELDS[m.params.field] ?? m.params.field}). It may be too strict for your data.` });
-      if (pass + rej > 0 && rej === 0) notes.push({ module: m.id, score: 0.4, text: `This ${label} lets everything through, so it isn’t doing anything yet.` });
-      if (rej > 0 && !outOf(m.id, 'reject').length && rej > pass * 3) notes.push({ module: m.id, score: 0.3, text: `Most rows (${rej}) leave this ${label} by reject. Patch reject into a Scope to see who you’re leaving out.` });
+      if (pass + rej > 0 && pass === 0) notes.push({ module: m.id, score: 0.55, text: t('rhizome.auto.neuro.thisLetsNothingThroughIt', { label, x: FIELDS[m.params.field] ?? m.params.field }) });
+      if (pass + rej > 0 && rej === 0) notes.push({ module: m.id, score: 0.4, text: t('rhizome.auto.neuro.thisLetsEverythingThroughSo', { label }) });
+      if (rej > 0 && !outOf(m.id, 'reject').length && rej > pass * 3) notes.push({ module: m.id, score: 0.3, text: t('rhizome.auto.neuro.mostRowsLeaveThisBy', { rej, label }) });
     }
-    if (m.type === 'gate' && into(m.id) && (!into(m.id, 'a') || !into(m.id, 'b'))) notes.push({ module: m.id, score: 0.5, text: `The Gate has only one input. ${m.params.mode === 'not' ? 'NOT needs B to take anything away.' : 'Patch a second stream into it.'}` });
-    if (defs[m.type]?.outs.length && !['Displays', 'Engines'].includes(defs[m.type].cat) && !outOf(m.id).length && !['say', 'translator'].includes(m.type) && m.type !== 'patchbay' && into(m.id)) notes.push({ module: m.id, score: 0.25, text: `Nothing listens to the ${label}. Patch it into a display, or into Say.` });
+    if (m.type === 'gate' && into(m.id) && (!into(m.id, 'a') || !into(m.id, 'b'))) notes.push({ module: m.id, score: 0.5, text: t('rhizome.auto.neuro.theGateHasOnlyOne', { x: m.params.mode === 'not' ? t('rhizome.auto.neuro.notNeedsBToTake') : t('rhizome.auto.neuro.patchASecondStreamInto') }) });
+    if (defs[m.type]?.outs.length && ![t('rhizome.auto.neuro.displays'), t('rhizome.auto.neuro.engines')].includes(defs[m.type].cat) && !outOf(m.id).length && !['say', 'translator'].includes(m.type) && m.type !== 'patchbay' && into(m.id)) notes.push({ module: m.id, score: 0.25, text: t('rhizome.auto.neuro.nothingListensToThePatch', { label }) });
   }
-  if (!patch.modules.some((m) => m.type === 'say')) notes.push({ module: null, score: 0.45, text: 'The patch has no Say, so it finds rows but tells nobody. Add a Say to turn them into findings.' });
+  if (!patch.modules.some((m) => m.type === 'say')) notes.push({ module: null, score: 0.45, text: t('rhizome.neuro.thePatchHasNoSay') });
   return notes.sort((a, b) => b.score - a.score);
 }
 
@@ -280,29 +281,29 @@ export function tutor(patch, run, defs) {
     if (!into) continue;
     if (m.type === 'filter') {
       const pass = len(sig(m.id, 'pass')), all = pass + len(sig(m.id, 'reject'));
-      const what = `${FIELDS[m.params.field] ?? m.params.field} ${m.params.op === 'lte' ? 'at most' : m.params.op === 'gte' ? 'at least' : m.params.op === 'eq' ? 'is' : m.params.op} ${m.params.pct ? `your ${m.params.pct === 'p50' ? 'median' : `${m.params.pct.slice(1)}th percentile`}` : m.params.value ?? ''}`.trim();
-      qs.push({ kind: 'predict', module: m.id, text: `Predict first: of ${all} rows, how many will pass “${what}”?`, answer: `${pass} pass and ${all - pass} go out of reject.` });
-      if (m.params.pct && ['lte', 'gte'].includes(m.params.op)) qs.push({ kind: 'what if', module: m.id, text: `What if you moved the level from the ${m.params.pct.slice(1)}th percentile to the median: more rows or fewer?`, answer: m.params.op === 'lte' ? 'More: a higher ceiling lets more in.' : 'More: a lower floor lets more in.' });
+      const what = `${FIELDS[m.params.field] ?? m.params.field} ${m.params.op === 'lte' ? t('rhizome.auto.neuro.atMost') : m.params.op === 'gte' ? t('rhizome.auto.neuro.atLeast') : m.params.op === 'eq' ? 'is' : m.params.op} ${m.params.pct ? t('rhizome.auto.rackView.your', { x: m.params.pct === 'p50' ? 'median' : t('rhizome.auto.neuro.thPercentile', { slice: m.params.pct.slice(1) }) }) : m.params.value ?? ''}`.trim();
+      qs.push({ kind: 'predict', module: m.id, text: t('rhizome.auto.neuro.predictFirstOfRowsHow', { all, what }), answer: t('rhizome.auto.neuro.passAndGoOutOf', { pass, x: all - pass }) });
+      if (m.params.pct && ['lte', 'gte'].includes(m.params.op)) qs.push({ kind: 'what if', module: m.id, text: t('rhizome.auto.neuro.whatIfYouMovedThe', { slice: m.params.pct.slice(1) }), answer: m.params.op === 'lte' ? t('rhizome.auto.neuro.moreAHigherCeilingLets') : t('rhizome.auto.neuro.moreALowerFloorLets') });
     }
-    if (m.type === 'weigh' && m.params.field) qs.push({ kind: 'why', module: m.id, text: `This Weigh ranks by ${FIELDS[m.params.field] ?? m.params.field}. Who might that put last who matters most to you?`, answer: 'There’s no right answer: a ranking is a choice about what counts. Try another field and compare.' });
+    if (m.type === 'weigh' && m.params.field) qs.push({ kind: 'why', module: m.id, text: t('rhizome.auto.neuro.thisWeighRanksByWho', { x: FIELDS[m.params.field] ?? m.params.field }), answer: t('rhizome.auto.neuro.theresNoRightAnswerA') });
     if (m.type === 'say') {
       const top = sig(m.id, 'out')?.findings?.[0];
       const name = top?.rows?.[0]?.name;
-      if (name) qs.push({ kind: 'notice', module: m.id, text: `The top finding is about ${name}. What do you know about ${name} that the facts don’t?`, answer: 'Write it down, and add it as a tie or a note: the rack only knows what someone recorded.' });
+      if (name) qs.push({ kind: 'notice', module: m.id, text: t('rhizome.auto.neuro.theTopFindingIsAbout', { name, name2: name }), answer: t('rhizome.auto.neuro.writeItDownAndAdd') });
     }
   }
-  if (!qs.length) qs.push({ kind: 'start', module: null, text: 'Patch a source into a Filter, and I’ll ask you to predict what gets through before you look.', answer: '' });
+  if (!qs.length) qs.push({ kind: 'start', module: null, text: t('rhizome.neuro.patchASourceIntoA'), answer: '' });
   return qs;
 }
 
 /* ------------------------------------------------------------ round table */
 
 export const SEATS = {
-  community: { label: 'A community member', ask: (n) => `Who decided ${n} belongs in this, and did anyone ask us?` },
-  staff: { label: 'Frontline staff', ask: (n) => `What would it take, this month, to do something about ${n}? Who has the time?` },
-  funder: { label: 'A funder', ask: (n) => `How would we know if working on ${n} made a difference? What would we measure?` },
-  board: { label: 'The board', ask: (n) => `What’s the risk to the organisation if we leave ${n} as it is for a year?` },
-  missing: { label: 'Someone not in the data', ask: (n) => `Who isn’t on any map at all, and so can’t show up next to ${n}?` },
+  community: { label: t('rhizome.neuro.aCommunityMember'), ask: (n) => t('rhizome.auto.neuro.whoDecidedBelongsInThis', { x: n }) },
+  staff: { label: t('rhizome.neuro.frontlineStaff'), ask: (n) => t('rhizome.auto.neuro.whatWouldItTakeThis', { x: n }) },
+  funder: { label: t('rhizome.neuro.aFunder'), ask: (n) => t('rhizome.auto.neuro.howWouldWeKnowIf', { x: n }) },
+  board: { label: t('rhizome.neuro.theBoard'), ask: (n) => t('rhizome.auto.neuro.whatsTheRiskToThe', { x: n }) },
+  missing: { label: t('rhizome.neuro.someoneNotInTheData'), ask: (n) => t('rhizome.auto.neuro.whoIsntOnAnyMap', { x: n }) },
 };
 
 /** The same findings through several people's eyes: one question per seat, per finding. */
@@ -333,14 +334,14 @@ export function guard(findings, ctx, { audience = 'team', approved = [] } = {}) 
     const reasons = [], suggest = [];
     const ids = [...new Set([...(f.items ?? []), ...(f.rows ?? []).map((r) => r.id)])];
     const people = ids.filter((id) => E[id]?.type === 'person');
-    if (people.length) { reasons.push(`It names ${people.length === 1 ? 'a person' : `${people.length} people`} (${people.slice(0, 2).map((id) => E[id].name).join(', ')})`); suggest.push('Check they’re happy to be named, or speak of the role instead.'); }
+    if (people.length) { reasons.push(t('rhizome.auto.neuro.itNames', { x: people.length === 1 ? t('rhizome.auto.neuro.aPerson') : t('rhizome.auto.neuro.people', { length: people.length }), join: people.slice(0, 2).map((id) => E[id].name).join(', ') })); suggest.push(t('rhizome.auto.neuro.checkTheyreHappyToBe')); }
     const secret = ids.filter((id) => ['confidential', 'restricted'].includes(E[id]?.attrs?.sensitivity) || (audience === 'public' && E[id]?.attrs?.sensitivity === 'internal'));
-    if (secret.length) { reasons.push(`It rests on data marked ${E[secret[0]].attrs.sensitivity}`); suggest.push(audience === 'public' ? 'Keep it for the team, or leave the names out.' : 'Share it only with people who can see that data.'); }
+    if (secret.length) { reasons.push(t('rhizome.auto.neuro.itRestsOnDataMarked', { sensitivity: E[secret[0]].attrs.sensitivity })); suggest.push(audience === 'public' ? t('rhizome.auto.neuro.keepItForTheTeam') : t('rhizome.auto.neuro.shareItOnlyWithPeople')); }
     const deficit = DEFICIT.filter((w) => text.includes(w));
-    if (deficit.length) { reasons.push(`Deficit words: “${deficit.join('”, “')}”`); suggest.push('Try asset-based words: what people and places have, not what they lack.'); }
+    if (deficit.length) { reasons.push(t('rhizome.auto.neuro.deficitWords', { join: deficit.join('”, “') })); suggest.push(t('rhizome.auto.neuro.tryAssetBasedWordsWhat')); }
     const over = OVERCLAIM.filter((w) => new RegExp(`\\b${w}`).test(text));
-    if (over.length) { reasons.push(`Claims more than the facts can: “${over.join('”, “')}”`); suggest.push('Hedge it: “suggests”, “may”, “in what we’ve recorded”.'); }
-    if (f.invented || (f.cites && !f.cites.length && !f.limits)) { reasons.push('It rests on no finding'); suggest.push('Leave it out, or find the fact behind it.'); }
+    if (over.length) { reasons.push(t('rhizome.auto.neuro.claimsMoreThanTheFacts', { join: over.join('”, “') })); suggest.push(t('rhizome.auto.neuro.hedgeItSuggestsMayIn')); }
+    if (f.invented || (f.cites && !f.cites.length && !f.limits)) { reasons.push(t('rhizome.auto.neuro.itRestsOnNoFinding')); suggest.push(t('rhizome.auto.neuro.leaveItOutOrFind')); }
     const ok = approved.includes(f.id);
     return { hold: reasons.length > 0 && !ok, approved: ok && reasons.length > 0, reasons, suggest };
   });

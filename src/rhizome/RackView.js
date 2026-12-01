@@ -35,7 +35,7 @@ import { AskClaude, aiOn } from '../ai/askUi.js';
 import { loadOrg } from '../platform/docs.js';
 import { loadDoc } from '../platform/storage.js';
 import { usable, isSigned } from '../ai/weaveGate.js';
-import { locale } from '../i18n/index.js';
+import { t } from '../i18n/index.js';
 
 const svgNS = 'http://www.w3.org/2000/svg';
 const svg = (tag, attrs = {}, parent = null) => {
@@ -44,7 +44,7 @@ const svg = (tag, attrs = {}, parent = null) => {
   if (parent) parent.append(el);
   return el;
 };
-const n = (count, word, plural = `${word}s`) => `${count.toLocaleString(locale())} ${count === 1 ? word : plural}`;
+const n = (count, word, _plural = null) => t(`rhizome.count.${word.replace(/ (\w)/g, (_, c) => c.toUpperCase())}`, { n: count });
 const CAT_TONE = { Routing: '#56657f', Sources: '#3e8fa6', Shapers: '#ee7d2b', Logic: '#8a4fd8', 'Sets & graphs': '#2e9d8f', Voice: '#d23c2c', Displays: '#22252b', Engines: '#2f6fd6', 'Neuro-symbolic': '#6c4ee6' };
 const PCTS = ['p25', 'p50', 'p75', 'p90'];
 const PCT_LABEL = { p25: '25%', p50: 'median', p75: '75%', p90: '90%' };
@@ -97,36 +97,36 @@ export function Rack(env, patchId) {
   const compiled = patchToRule(patch);
   const own = doc.ownRules?.[compiled.rule?.id];
   const strip = h('div', { class: 'rk-strip' },
-    h('select', { class: 'select select-bordered select-sm rk-pick', title: 'Your patches', onchange: (e) => { location.hash = `#rack/${e.target.value}`; } },
-      Object.values(doc.patches).map((p) => h('option', { value: p.id, selected: p.id === patch.id }, p.name || 'Untitled patch')),
+    h('select', { class: 'select select-bordered select-sm rk-pick', title: t('rhizome.labView.yourPatches'), onchange: (e) => { location.hash = `#rack/${e.target.value}`; } },
+      Object.values(doc.patches).map((p) => h('option', { value: p.id, selected: p.id === patch.id }, p.name || t('rhizome.rackView.untitledPatch'))),
       doc.patches[patch.id] ? null : h('option', { value: patch.id, selected: true }, patch.name)),
-    canSet ? h('input', { class: 'input input-bordered input-sm rk-name', value: patch.name, maxlength: 80, title: 'The patch’s name', onchange: (e) => { patch.name = e.target.value.trim() || 'Untitled patch'; commit('Renamed'); } }) : h('b', {}, patch.name),
-    canSet && h('label', { class: 'rk-vis', title: 'Public patches will be offered to the shared library when it opens' },
-      h('input', { type: 'checkbox', class: 'toggle toggle-xs', checked: patch.visibility !== 'private', onchange: (e) => { patch.visibility = e.target.checked ? 'public' : 'private'; commit(e.target.checked ? 'Public' : 'Private'); } }),
-      patch.visibility === 'private' ? 'Private' : 'Public'),
+    canSet ? h('input', { class: 'input input-bordered input-sm rk-name', value: patch.name, maxlength: 80, title: t('rhizome.rackView.thePatchsName'), onchange: (e) => { patch.name = e.target.value.trim() || t('rhizome.rackView.untitledPatch'); commit(t('rhizome.auto.rackView.renamed')); } }) : h('b', {}, patch.name),
+    canSet && h('label', { class: 'rk-vis', title: t('rhizome.rackView.publicPatchesWillBeOffered') },
+      h('input', { type: 'checkbox', class: 'toggle toggle-xs', checked: patch.visibility !== 'private', onchange: (e) => { patch.visibility = e.target.checked ? 'public' : 'private'; commit(e.target.checked ? t('rhizome.rackView.public') : t('rhizome.rackView.private')); } }),
+      patch.visibility === 'private' ? t('rhizome.rackView.private') : t('rhizome.rackView.public')),
     h('span', { class: 'rk-grow' }),
-    h('div', { class: 'rk-vtoggle', role: 'radiogroup', 'aria-label': 'Which rack' },
-      [['1', 'Classic'], ['2', 'Rack 2.0']].map(([v, label]) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(rackVersion() === v), class: rackVersion() === v ? 'on' : '',
-        title: v === '2' ? 'One wide rack, tool panels, and the neuro-symbolic tools close at hand' : 'The twin 1950s racks', onclick: () => { if (rackVersion() !== v) { setRackVersion(v); env.render(); } } }, label))),
-    h('button', { class: `btn btn-sm ${flipped ? 'btn-primary' : 'btn-ghost'}`, 'aria-pressed': String(flipped), title: 'Turn the rack round to see the power bus and the wiring', onclick: () => { flipped = !flipped; env.render(); } }, icon('swap', 14), flipped ? 'Front' : 'Flip'),
-    canSet && h('select', { class: 'select select-bordered select-sm', title: 'Open one of the built-in rules as a patch', onchange: (e) => {
+    h('div', { class: 'rk-vtoggle', role: 'radiogroup', 'aria-label': t('rhizome.rackView.whichRack') },
+      [['1', t('rhizome.auto.rackView.classic')], ['2', t('rhizome.auto.rackView.rack20')]].map(([v, label]) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(rackVersion() === v), class: rackVersion() === v ? 'on' : '',
+        title: v === '2' ? t('rhizome.rackView.oneWideRackToolPanels') : t('rhizome.rackView.theTwin1950sRacks'), onclick: () => { if (rackVersion() !== v) { setRackVersion(v); env.render(); } } }, label))),
+    h('button', { class: `btn btn-sm ${flipped ? 'btn-primary' : 'btn-ghost'}`, 'aria-pressed': String(flipped), title: t('rhizome.rackView.turnTheRackRoundTo'), onclick: () => { flipped = !flipped; env.render(); } }, icon('swap', 14), flipped ? t('rhizome.rackView.front') : t('rhizome.rackView.flip')),
+    canSet && h('select', { class: 'select select-bordered select-sm', title: t('rhizome.rackView.openOneOfTheBuilt'), onchange: (e) => {
       if (!e.target.value) return;
       const p = ruleToPatch(ruleById[e.target.value]);
       p.at = new Date().toISOString();
-      doc.patches[p.id] = p; env.save(`Opened “${p.name}” in the rack`);
+      doc.patches[p.id] = p; env.save(t('rhizome.auto.rackView.openedInTheRack', { name: p.name }));
       location.hash = `#rack/${p.id}`;
-    } }, h('option', { value: '' }, 'Open a rule…'), RULES.map((r) => h('option', { value: r.id }, r.name))),
-    canSet && h('button', { class: 'btn btn-sm btn-ghost', onclick: () => { const p = blankPatch(); p.at = new Date().toISOString(); doc.patches[p.id] = p; env.save('A new, empty rack'); location.hash = `#rack/${p.id}`; } }, icon('plus', 14), 'New'),
-    canSet && h('button', { class: `btn btn-sm ${own ? 'btn-outline' : 'btn-primary'}`, disabled: !compiled.rule, title: compiled.problem ?? 'Keep this patch as one of your rules, in Analyses', onclick: () => {
+    } }, h('option', { value: '' }, t('rhizome.rackView.openARule')), RULES.map((r) => h('option', { value: r.id }, r.name))),
+    canSet && h('button', { class: 'btn btn-sm btn-ghost', onclick: () => { const p = blankPatch(); p.at = new Date().toISOString(); doc.patches[p.id] = p; env.save(t('rhizome.auto.rackView.aNewEmptyRack')); location.hash = `#rack/${p.id}`; } }, icon('plus', 14), t('rhizome.rackView.new')),
+    canSet && h('button', { class: `btn btn-sm ${own ? 'btn-outline' : 'btn-primary'}`, disabled: !compiled.rule, title: compiled.problem ?? t('rhizome.auto.rackView.keepThisPatchAsOne'), onclick: () => {
       const rule = { ...compiled.rule, visibility: patch.visibility ?? 'public', patchId: patch.id };
       (doc.ownRules ??= {})[rule.id] = rule;
       if (!(doc.analyses ?? []).includes('own')) doc.analyses = [...(doc.analyses ?? []), 'own'];
-      commit(own ? 'Your rule is updated' : 'Added to Analyses as one of your rules');
-    } }, icon('check', 14), own ? 'Update my rule' : 'Add to analyses'),
-    canSet && Object.keys(doc.patches).length > 1 && h('button', { class: 'btn btn-sm btn-ghost', title: 'Delete this patch', onclick: async () => {
-      if (!(await env.confirm(`Delete the patch “${patch.name}”?`))) return;
+      commit(own ? t('rhizome.auto.rackView.yourRuleIsUpdated') : t('rhizome.auto.rackView.addedToAnalysesAsOne'));
+    } }, icon('check', 14), own ? t('rhizome.rackView.updateMyRule') : t('rhizome.rackView.addToAnalyses')),
+    canSet && Object.keys(doc.patches).length > 1 && h('button', { class: 'btn btn-sm btn-ghost', title: t('rhizome.rackView.deleteThisPatch'), onclick: async () => {
+      if (!(await env.confirm(t('rhizome.auto.rackView.deleteThePatch', { name: patch.name })))) return;
       delete doc.patches[patch.id];
-      env.save('Patch deleted');
+      env.save(t('rhizome.auto.rackView.patchDeleted'));
       location.hash = '#rack';
     } }, icon('trash', 14)));
 
@@ -135,24 +135,24 @@ export function Rack(env, patchId) {
       h('small', { style: `--c:${CAT_TONE[cat]}` }, cat),
       Object.entries(MODULES).filter(([, d]) => d.cat === cat).map(([type, d]) => h('button', {
         class: `rk-add ${d.look}${d.neuro ? ' neuro' : ''}`, title: d.blurb, disabled: !canSet || (type === 'patchbay' && patch.modules.some((m) => m.type === 'patchbay')),
-        onclick: () => { const made = addModule(patch, type); selected = made?.id ?? selected; commit(`${d.label} added`); },
+        onclick: () => { const made = addModule(patch, type); selected = made?.id ?? selected; commit(t('rhizome.auto.rackView.added', { label: d.label })); },
         draggable: v2 && canSet ? 'true' : null, ondragstart: v2 ? (e) => { e.dataTransfer.setData('text/x-rk-module', type); e.dataTransfer.effectAllowed = 'copy'; } : null,
-      }, h('b', {}, d.label), h('span', {}, d.neuro ? 'mock' : d.stage ? `Stage ${d.stage}` : d.stage === null ? 'Open' : `${d.hp} HP`)))));
+      }, h('b', {}, d.label), h('span', {}, d.neuro ? 'mock' : d.stage ? t('rhizome.auto.rackView.stage', { stage: d.stage }) : d.stage === null ? t('rhizome.auto.rackView.open') : t('rhizome.auto.rackView.hp', { hp: d.hp }))))));
   const drawer = h('aside', { class: 'rk-drawer' },
-    h('h4', {}, 'Modules'),
+    h('h4', {}, t('rhizome.rackView.modules')),
     CATEGORIES.map((cat) => h('div', { class: 'rk-cat' },
       h('small', { style: `--c:${CAT_TONE[cat]}` }, cat),
       Object.entries(MODULES).filter(([, d]) => d.cat === cat).map(([type, d]) => h('button', {
         class: `rk-add ${d.look}`, title: d.blurb, disabled: !canSet || (type === 'patchbay' && patch.modules.some((m) => m.type === 'patchbay')),
-        onclick: () => { addModule(patch, type); commit(`${d.label} added`); },
-      }, h('b', {}, d.label), h('span', {}, d.stage ? `Stage ${d.stage}` : d.stage === null ? 'Open' : `${d.hp} HP`))))),
-    h('p', { class: 'rk-hint' }, 'Drag from a jack to a jack to patch a cable. An output can feed many inputs. Drag a plug from an input, or press a cable, to move it or pull it out. Drag a knob up or down, or use the arrow keys.'));
+        onclick: () => { addModule(patch, type); commit(t('rhizome.auto.rackView.added', { label: d.label })); },
+      }, h('b', {}, d.label), h('span', {}, d.stage ? t('rhizome.auto.rackView.stage', { stage: d.stage }) : d.stage === null ? t('rhizome.auto.rackView.open') : t('rhizome.auto.rackView.hp', { hp: d.hp })))))),
+    h('p', { class: 'rk-hint' }, t('rhizome.rackView.dragFromAJackTo')));
 
   /* ------------------------------------------------------ the twin racks */
   const stage = h('div', { class: 'rk-stage' });
   const cables = svg('svg', { class: 'rk-cables', 'aria-hidden': 'true' });
   const racks = h('div', { class: `rk-twins${v2 ? ' rk-one' : ''}` },
-    Case('a', v2 ? 'Controls' : 'Rack A · controls'), Case('b', v2 ? 'Screens · engines · neuro-symbolic' : 'Rack B · screens and engines'));
+    Case('a', v2 ? t('rhizome.auto.rackView.controls') : t('rhizome.auto.rackView.rackAControls')), Case('b', v2 ? t('rhizome.auto.rackView.screensEnginesNeuroSymbolic') : t('rhizome.auto.rackView.rackBScreensAndEngines')));
   stage.append(racks, cables);
 
   function Case(rack, title) {
@@ -166,7 +166,7 @@ export function Rack(env, patchId) {
         rows.length ? rows.map((row) => h('div', { class: 'rk-row' },
           h('div', { class: 'rk-rail' }),
           h('div', { class: 'rk-mods' }, row.map((m) => Module(m)), Blank(width - row.reduce((s, m) => s + (MODULES[m.type]?.hp ?? 10), 0))),
-          h('div', { class: 'rk-rail' }))) : h('div', { class: 'rk-row' }, h('div', { class: 'rk-rail' }), h('div', { class: 'rk-mods' }, Blank(width, rack === 'a' ? (v2 ? 'Add modules from the Modules panel' : 'Add modules from the left') : (v2 ? 'Screens, engines and neuro-symbolic tools land here' : 'Screens and engines land here'))), h('div', { class: 'rk-rail' }))),
+          h('div', { class: 'rk-rail' }))) : h('div', { class: 'rk-row' }, h('div', { class: 'rk-rail' }), h('div', { class: 'rk-mods' }, Blank(width, rack === 'a' ? (v2 ? t('rhizome.auto.rackView.addModulesFromTheModules') : t('rhizome.auto.rackView.addModulesFromTheLeft')) : (v2 ? t('rhizome.auto.rackView.screensEnginesAndNeuroSymbolic') : t('rhizome.auto.rackView.screensAndEnginesLandHere')))), h('div', { class: 'rk-rail' }))),
       h('div', { class: 'rk-cheek' }));
   }
   function Blank(hp, words = '') { return hp > 0 ? h('div', { class: 'rk-blank', style: `flex:${hp} 1 0` }, words && h('span', {}, words)) : null; }
@@ -181,11 +181,11 @@ export function Rack(env, patchId) {
     const face = m.type === 'visualiser' ? VisFace(m, p, set) : m.type === 'claude' ? ClaudeFace(m, def, ins, outs, p, set) : m.type === 'weave' ? WeaveFace(m, ins, outs, p, set) : def.neuro ? NeuroFace(m, def, ins, outs, p, set) : def.look === 'digital' ? Digital(m, def, ins) : Face(m, def, ins, outs, p, set);
     const movable = canSet && m.type !== 'patchbay';
     return h('div', { class: `rk-mod ${def.look}${def.neuro ? ' neuro' : ''} t-${m.type}${v2 ? ` fam-${FAMILY_OF[m.type] ?? FAMILY[def.cat] ?? 'sampler'}` : ''}${v2 && selected === m.id ? ' sel' : ''}`, style: `flex:${def.hp} 1 0;--c:${CAT_TONE[def.cat]}`, 'data-mod': m.id },
-      h('header', { onclick: v2 ? (e) => { if (e.target.closest('button')) return; selected = selected === m.id ? null : m.id; if (selected) trayTab = 'inspect'; env.render(); } : null, title: v2 ? 'Click to inspect' : null },
+      h('header', { onclick: v2 ? (e) => { if (e.target.closest('button')) return; selected = selected === m.id ? null : m.id; if (selected) trayTab = 'inspect'; env.render(); } : null, title: v2 ? t('rhizome.rackView.clickToInspect') : null },
         movable ? Grip(m, def) : h('i', { class: 'rk-screw' }),
         h('span', { class: 'rk-title', title: def.label }, h('span', { class: 'rk-title-long' }, def.label), def.short ? h('span', { class: 'rk-title-short' }, def.short) : null),
-        movable ? h('button', { type: 'button', class: 'rk-x', title: `Take the ${def.label} out of the rack`, 'aria-label': `Take the ${def.label} out of the rack`, onclick: () => { removeModule(patch, m.id); commit(`${def.label} taken out`); } }, '×') : h('i', { class: 'rk-screw' })),
-      m.type === 'visualiser' ? h('span', { class: 'rk-brand-future', 'aria-hidden': 'true' }, h('b', {}, 'DASHI'), h('i', {}), h('small', {}, 'VIS·01')) : null,
+        movable ? h('button', { type: 'button', class: 'rk-x', title: t('rhizome.rackView.takeTheOutOfThe', { label: def.label }), 'aria-label': t('rhizome.rackView.takeTheOutOfThe', { label: def.label }), onclick: () => { removeModule(patch, m.id); commit(t('rhizome.auto.rackView.takenOut', { label: def.label })); } }, '×') : h('i', { class: 'rk-screw' })),
+      m.type === 'visualiser' ? h('span', { class: 'rk-brand-future', 'aria-hidden': 'true' }, h('b', {}, t('rhizome.rackView.dashi')), h('i', {}), h('small', {}, t('rhizome.rackView.vis01'))) : null,
       face,
       def.brand || (v2 && m.type !== 'visualiser') ? h('span', { class: 'rk-logo', title: 'Dashi' }, RippleMark(15, 'rk-logo-mark')) : null,
       Jacks(m, def, ins, outs));
@@ -196,12 +196,12 @@ export function Rack(env, patchId) {
   // move it too (left and right along the rack, up and down to the other rack).
   function Grip(m, def) {
     return h('button', {
-      type: 'button', class: 'rk-grip', title: `Drag to move the ${def.label}. Arrow keys move it too.`, 'aria-label': `Move the ${def.label}`,
+      type: 'button', class: 'rk-grip', title: t('rhizome.rackView.dragToMoveTheArrow', { label: def.label }), 'aria-label': t('rhizome.rackView.moveThe', { label: def.label }),
       onkeydown: (e) => {
         const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
         if (d) { e.preventDefault(); if (moveModule(patch, m.id, d)) { commit(); refocus(m.id); } }
         else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); swapRack(patch, m.id); commit(); refocus(m.id); }
-        else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); removeModule(patch, m.id); commit(`${def.label} taken out`); }
+        else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); removeModule(patch, m.id); commit(t('rhizome.auto.rackView.takenOut', { label: def.label })); }
       },
       onpointerdown: (e) => startMove(e, m),
     }, h('i', {}), h('i', {}), h('i', {}));
@@ -250,7 +250,7 @@ export function Rack(env, patchId) {
       ghost.remove();
       el.classList.remove('rk-moving');
       clear();
-      if (drop && placeModule(patch, m.id, drop.rack, drop.ref, drop.after)) commit('Moved');
+      if (drop && placeModule(patch, m.id, drop.rack, drop.ref, drop.after)) commit(t('rhizome.auto.rackView.moved'));
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
@@ -260,7 +260,7 @@ export function Rack(env, patchId) {
   /** Everything on a cable, in full, in a tray. */
   function openReadout(signal, title) {
     const n = signal?.kind === 'findings' ? signal.findings.length : signal?.rows?.length ?? 0;
-    Drawer({ title, sub: `${n} ${signal?.kind === 'findings' ? (n === 1 ? 'finding' : 'findings') : (n === 1 ? 'row' : 'rows')}, in full`, wide: true, body: Readout(signal, { typeLabel, toast: env.toast }) });
+    Drawer({ title, sub: t('rhizome.auto.rackView.inFull', { x: n, x2: signal?.kind === 'findings' ? (n === 1 ? 'finding' : 'findings') : (n === 1 ? 'row' : 'rows') }), wide: true, body: Readout(signal, { typeLabel, toast: env.toast }) });
   }
 
   /* ------------------------------------------------------ the AI visualiser */
@@ -270,16 +270,16 @@ export function Rack(env, patchId) {
     if (!trace) return h('div', { class: 'rk-face' });
     const panel = (big, st) => VisualiserPanel({
       trace, state: st, big, canSet, graph: graphOf(facts),
-      onAsk: (q) => { set({ q, mode: 'ask' }, 'Asked the visualiser'); },
+      onAsk: (q) => { set({ q, mode: 'ask' }, t('rhizome.auto.rackView.askedTheVisualiser')); },
       onWeights: (weights) => set({ weights }),
       mode: p.mode ?? 'ask', pick: Number(p.pick) || 0,
-      onMode: (mode) => set({ mode, pick: 0 }, mode === 'statements' ? 'The visualiser reads the rack’s statements' : 'The visualiser takes questions'),
+      onMode: (mode) => set({ mode, pick: 0 }, mode === 'statements' ? t('rhizome.auto.rackView.theVisualiserReadsTheRacks') : t('rhizome.auto.rackView.theVisualiserTakesQuestions')),
       onPick: (pick) => set({ pick }),
       onExpand: big ? null : () => openTray(),
     });
     const openTray = () => {
       const st = { ...state, playing: false };
-      Drawer({ title: 'AI visualiser', sub: 'Watch a tiny engine think, one step at a time', wide: true, body: panel(true, st), onClose: () => { Object.assign(state, st, { playing: false }); env.render(); } });
+      Drawer({ title: t('rhizome.rackView.aiVisualiser'), sub: t('rhizome.rackView.watchATinyEngineThink'), wide: true, body: panel(true, st), onClose: () => { Object.assign(state, st, { playing: false }); env.render(); } });
     };
     return h('div', { class: 'rk-face rk-vis-face' }, panel(false, state));
   }
@@ -292,7 +292,7 @@ export function Rack(env, patchId) {
   }
   function Jack(m, port, dir, sig) {
     const count = sig ? (sig.kind === 'findings' ? sig.findings.length : sig.rows.length) : null;
-    return h('span', { class: `rk-jack ${dir}${sig && count ? ' live' : ''}`, 'data-jack': `${m.id}|${port}|${dir}`, title: `${dir === 'in' ? 'In' : 'Out'}: ${port}${count != null ? ` · ${count}` : ''}`, onpointerdown: (e) => startCable(e, m, port, dir) },
+    return h('span', { class: `rk-jack ${dir}${sig && count ? ' live' : ''}`, 'data-jack': `${m.id}|${port}|${dir}`, title: `${dir === 'in' ? t('rhizome.auto.rackView.in') : t('rhizome.auto.rackView.out')}: ${port}${count != null ? ` · ${count}` : ''}`, onpointerdown: (e) => startCable(e, m, port, dir) },
       h('i', {}), h('small', {}, port === 'in' || port === 'out' ? dir.toUpperCase() : port === 'reject' ? 'REJ' : port.toUpperCase()));
   }
 
@@ -300,10 +300,10 @@ export function Rack(env, patchId) {
   function Face(m, def, ins, outs, p, set) {
     const rows = (s) => (s?.kind === 'rows' ? s.rows : []);
     if (m.type === 'facts') {
-      const types = Object.keys(ENTITY_TYPES).filter((t) => Object.values(facts.entities).some((e) => e.type === t));
+      const types = Object.keys(ENTITY_TYPES).filter((tt) => Object.values(facts.entities).some((e) => e.type === tt));
       return h('div', { class: 'rk-face' },
         Nixie(rows(outs.out).length),
-        Knob({ label: 'type', options: types, value: p.type, show: (t) => typeLabel(t, 2), onChange: (v) => set({ type: v }), big: true }));
+        Knob({ label: 'type', options: types, value: p.type, show: (tt) => typeLabel(tt, 2), onChange: (v) => set({ type: v }), big: true }));
     }
     if (m.type === 'measure') {
       const lists = Object.keys(measures.lists).filter((l) => l !== 'supported');
@@ -319,8 +319,8 @@ export function Rack(env, patchId) {
           Knob({ label: 'field', options: Object.keys(FIELDS), value: p.field, show: (f) => FIELDS[f], onChange: (v) => set({ field: v, op: isNumeric(v) ? (isNumeric(p.field) ? p.op : 'lte') : 'eq', pct: isNumeric(v) ? p.pct ?? 'p25' : null }) }),
           Knob({ label: 'test', options: ops, value: ops.includes(p.op) ? p.op : ops[0], show: (o) => OPS[o]?.label ?? o, onChange: (v) => set({ op: v }) })),
         numeric
-          ? Knob({ label: 'level', options: PCTS, value: p.pct ?? 'p25', show: (x) => `your ${PCT_LABEL[x]}`, onChange: (v) => set({ pct: v }), small: true })
-          : ['yes', 'no'].includes(p.op) ? null : h('input', { class: 'rk-tape', value: p.value ?? '', placeholder: 'value', disabled: !canSet, onchange: (e) => set({ value: e.target.value.trim() }) }),
+          ? Knob({ label: 'level', options: PCTS, value: p.pct ?? 'p25', show: (x) => t('rhizome.auto.rackView.your', { x: PCT_LABEL[x] }), onChange: (v) => set({ pct: v }), small: true })
+          : ['yes', 'no'].includes(p.op) ? null : h('input', { class: 'rk-tape', value: p.value ?? '', placeholder: t('rhizome.rackView.value'), disabled: !canSet, onchange: (e) => set({ value: e.target.value.trim() }) }),
         h('div', { class: 'rk-leds' }, Led('pass', rows(outs.pass).length, 'green'), Led('reject', rows(outs.reject).length, 'red')));
     }
     if (m.type === 'weigh') {
@@ -330,7 +330,7 @@ export function Rack(env, patchId) {
           Knob({ label: 'base', min: 0, max: 1, step: 0.05, value: Number(p.base ?? 0.5), onChange: (v) => set({ base: v }) }),
           Knob({ label: 'weight', min: 0, max: 1, step: 0.05, value: Number(p.w ?? 0), onChange: (v) => set({ w: v }) })),
         Knob({ label: 'by', options: ['degree', 'betweenness', 'votes', 'value', 'measures', 'staff'], value: p.field ?? 'degree', show: (f) => FIELDS[f], onChange: (v) => set({ field: v }), small: true }),
-        h('div', { class: 'rk-readout' }, top != null ? `top ${top.toFixed(2)}` : '—'));
+        h('div', { class: 'rk-readout' }, top != null ? t('rhizome.auto.rackView.top', { toFixed: top.toFixed(2) }) : '—'));
     }
     if (m.type === 'gate') {
       return h('div', { class: 'rk-face' },
@@ -340,8 +340,8 @@ export function Rack(env, patchId) {
     if (m.type === 'say') {
       const f = outs.out?.findings ?? [];
       return h('div', { class: 'rk-face' },
-        h('select', { class: 'rk-dymo', disabled: !canSet, title: 'The tip it speaks with', onchange: (e) => set({ tip: e.target.value }) },
-          TIPS.map((t) => h('option', { value: t.id, selected: t.id === p.tip }, `${themeById[t.theme]?.label ?? t.theme} · ${t.id}`))),
+        h('select', { class: 'rk-dymo', disabled: !canSet, title: t('rhizome.rackView.theTipItSpeaksWith'), onchange: (e) => set({ tip: e.target.value }) },
+          TIPS.map((tt) => h('option', { value: tt.id, selected: tt.id === p.tip }, `${themeById[tt.theme]?.label ?? tt.theme} · ${tt.id}`))),
         h('div', { class: 'rk-crt amber small' }, h('p', {}, f[0]?.text ?? (tipById[p.tip]?.text ?? '').replace(/\{(\w+)\}/g, '‹$1›'))),
         h('div', { class: 'rk-switchrow' }, Toggle(['each', 'grouped'], p.group ? 'grouped' : 'each', (v) => set({ group: v === 'grouped' })), Led('findings', f.length, 'amber')));
     }
@@ -351,26 +351,26 @@ export function Rack(env, patchId) {
       const total = !s ? 0 : s.kind === 'findings' ? s.findings.length : s.rows.length;
       return h('div', { class: 'rk-face' },
         h('div', { class: `rk-crt big ${p.phosphor === 'amber' ? 'amber' : 'green'}` },
-          h('div', { class: 'rk-crt-head' }, h('span', {}, !s ? 'NO SIGNAL' : s.kind === 'findings' ? 'FINDINGS' : 'ROWS'), h('span', {}, String(total).padStart(3, '0'))),
-          !s ? h('p', { class: 'rk-nosig' }, 'Patch a cable into IN') : lines.length ? h('ol', {}, lines.map(([sc, t]) => h('li', {}, sc ? h('b', {}, sc) : null, t))) : h('p', { class: 'rk-nosig' }, 'Nothing flowing'),
-          total > lines.length ? h('small', {}, `+${total - lines.length} more`) : null),
+          h('div', { class: 'rk-crt-head' }, h('span', {}, !s ? t('rhizome.rackView.noSignal') : s.kind === 'findings' ? 'FINDINGS' : 'ROWS'), h('span', {}, String(total).padStart(3, '0'))),
+          !s ? h('p', { class: 'rk-nosig' }, t('rhizome.rackView.patchACableIntoIn')) : lines.length ? h('ol', {}, lines.map(([sc, tt]) => h('li', {}, sc ? h('b', {}, sc) : null, tt))) : h('p', { class: 'rk-nosig' }, t('rhizome.rackView.nothingFlowing')),
+          total > lines.length ? h('small', {}, t('rhizome.rackView.more', { num: String(total - lines.length) })) : null),
         h('div', { class: 'rk-switchrow' },
           Toggle(['green', 'amber'], p.phosphor === 'amber' ? 'amber' : 'green', (v) => set({ phosphor: v })),
-          h('button', { type: 'button', class: 'rk-read', disabled: !total, title: 'Read every line in full, with why each one got through', onclick: () => openReadout(s, 'Scope readout') }, 'Read')));
+          h('button', { type: 'button', class: 'rk-read', disabled: !total, title: t('rhizome.rackView.readEveryLineInFull'), onclick: () => openReadout(s, t('rhizome.auto.rackView.scopeReadout')) }, t('rhizome.rackView.read'))));
     }
     if (m.type === 'printer') {
       const s = ins.in;
       const lines = readoutLines(s, { typeLabel });
       return h('div', { class: 'rk-face' },
-        h('div', { class: 'rk-paper', tabindex: '0', 'aria-label': 'The paper roll' },
-          !s ? h('p', { class: 'rk-paper-idle' }, '— patch a cable into IN —') : !lines.length ? h('p', { class: 'rk-paper-idle' }, '— nothing to print —')
+        h('div', { class: 'rk-paper', tabindex: '0', 'aria-label': t('rhizome.rackView.thePaperRoll') },
+          !s ? h('p', { class: 'rk-paper-idle' }, t('rhizome.rackView.patchACableIntoIn2')) : !lines.length ? h('p', { class: 'rk-paper-idle' }, t('rhizome.rackView.nothingToPrint'))
             : lines.slice(0, 40).map((l, i) => h('div', { class: 'rk-paper-line' },
               h('p', {}, h('b', {}, `${String(i + 1).padStart(2, '0')}${l.score != null ? ` · ${l.score.toFixed(2)}` : ''}`), ' ', l.text),
-              l.trail.length > 0 && h('small', {}, l.trail.map((t) => `${t.kind === 'weigh' ? '⚖' : t.kind === 'cite' ? (t.ok ? '↳' : '?') : t.kind === 'meaning' ? '≈' : t.ok ? '✓' : '✗'} ${t.text}`).join('  ')))),
-          lines.length > 40 && h('p', { class: 'rk-paper-idle' }, `— ${lines.length - 40} more: tear it off to read them all —`)),
+              l.trail.length > 0 && h('small', {}, l.trail.map((tt) => `${tt.kind === 'weigh' ? '⚖' : tt.kind === 'cite' ? (tt.ok ? '↳' : '?') : tt.kind === 'meaning' ? '≈' : tt.ok ? '✓' : '✗'} ${tt.text}`).join('  ')))),
+          lines.length > 40 && h('p', { class: 'rk-paper-idle' }, t('rhizome.rackView.moreTearItOffTo', { num: String(lines.length - 40) }))),
         h('div', { class: 'rk-switchrow' },
           Led('lines', lines.length, 'amber'),
-          h('button', { type: 'button', class: 'rk-read', disabled: !lines.length, title: 'Tear it off: read it all in a tray, find in it, copy it', onclick: () => openReadout(s, 'Teleprinter') }, 'Tear off')));
+          h('button', { type: 'button', class: 'rk-read', disabled: !lines.length, title: t('rhizome.rackView.tearItOffReadIt'), onclick: () => openReadout(s, t('rhizome.rack.teleprinter')) }, t('rhizome.rackView.tearOff'))));
     }
     if (m.type === 'meter') {
       const s = ins.in;
@@ -381,7 +381,7 @@ export function Rack(env, patchId) {
     if (m.type === 'complement') {
       const type = rows(ins.in).find((r) => r.type)?.type;
       return h('div', { class: 'rk-face' },
-        h('div', { class: 'rk-glyph', title: 'Everything else' }, 'Aᶜ'),
+        h('div', { class: 'rk-glyph', title: t('rhizome.rackView.everythingElse') }, t('rhizome.rackView.aᶜ')),
         h('div', { class: 'rk-readout' }, type ? typeLabel(type, 2).toLowerCase() : '—'),
         Led('out', rows(outs.out).length, 'green'));
     }
@@ -424,7 +424,7 @@ export function Rack(env, patchId) {
     return h('div', { class: 'rk-face rk-bay' },
       MODULES.patchbay.ins.map((port) => h('div', { class: 'rk-bay-col' },
         h('small', {}, label(port, 'in')), Jack(m, port, 'in', ins[port]),
-        h('span', { class: 'rk-normal', title: 'Normalled: what goes in comes out below' }, '↓'),
+        h('span', { class: 'rk-normal', title: t('rhizome.rackView.normalledWhatGoesInComes') }, '↓'),
         Jack(m, port, 'out', outs[port]), h('small', {}, label(port, 'out')))));
   }
 
@@ -461,13 +461,13 @@ export function Rack(env, patchId) {
     const C = { a: [46, 38], b: [74, 38], c: [60, 62] };
     for (const [k, [cx, cy]] of Object.entries(C)) {
       svg('circle', { cx, cy, r: 24, class: `rk-venn-c ${k}${sets['abc'.indexOf(k)] ? ' on' : ''}` }, box);
-      const t = svg('text', { x: cx + (k === 'a' ? -30 : k === 'b' ? 30 : 0), y: cy + (k === 'c' ? 34 : -22), class: 'rk-venn-k' }, box);
-      t.textContent = k.toUpperCase();
+      const tt = svg('text', { x: cx + (k === 'a' ? -30 : k === 'b' ? 30 : 0), y: cy + (k === 'c' ? 34 : -22), class: 'rk-venn-k' }, box);
+      tt.textContent = k.toUpperCase();
     }
     const at = { a: [38, 32], b: [82, 32], c: [60, 76], ab: [60, 28], ac: [47, 56], bc: [73, 56], abc: [60, 47] };
     for (const [k, [x, y]] of Object.entries(at)) {
-      const t = svg('text', { x, y, class: `rk-venn-n${v[k] ? '' : ' zero'}` }, box);
-      t.textContent = String(v[k]);
+      const tt = svg('text', { x, y, class: `rk-venn-n${v[k] ? '' : ' zero'}` }, box);
+      tt.textContent = String(v[k]);
     }
     return box;
   }
@@ -484,8 +484,8 @@ export function Rack(env, patchId) {
       for (let y = 0; y < hgt; y += 4) svg('rect', { x: 6 + i * w + 1, y: 54 - y - 3, width: Math.max(1, w - 2), height: 3, class: `rk-spec-seg${y > 34 ? ' hot' : y > 22 ? ' warm' : ''}` }, box);
     });
     const label = svg('text', { x: 60, y: 62, class: 'rk-spec-text' }, box);
-    label.textContent = sp.count ? `${sp.lo?.toFixed?.(sp.hi - sp.lo < 3 ? 2 : 0)} … ${sp.hi?.toFixed?.(sp.hi - sp.lo < 3 ? 2 : 0)}` : 'NO SIGNAL';
-    return h('div', { class: 'rk-spec-wrap', title: sp.count ? `${n(sp.count, 'row')} on ${FIELDS[field]}` : 'Patch a cable into IN' }, box);
+    label.textContent = sp.count ? `${sp.lo?.toFixed?.(sp.hi - sp.lo < 3 ? 2 : 0)} … ${sp.hi?.toFixed?.(sp.hi - sp.lo < 3 ? 2 : 0)}` : t('rhizome.rackView.noSignal');
+    return h('div', { class: 'rk-spec-wrap', title: sp.count ? t('rhizome.auto.rackView.on', { x: n(sp.count, 'row'), x2: FIELDS[field] }) : t('rhizome.rackView.patchACableIntoIn') }, box);
   }
   function PlotterFace(sig, ink) {
     const rowsIn = sig?.kind === 'rows' ? sig.rows : sig?.kind === 'findings' ? sig.findings.flatMap((f) => f.rows ?? []) : [];
@@ -496,8 +496,8 @@ export function Rack(env, patchId) {
     for (let x = 10; x < W; x += 10) svg('line', { x1: x, y1: 0, x2: x, y2: H, class: 'rk-plot-grid' }, box);
     for (let y = 10; y < H; y += 10) svg('line', { x1: 0, y1: y, x2: W, y2: y, class: 'rk-plot-grid' }, box);
     if (!lay.nodes.length) {
-      const t = svg('text', { x: W / 2, y: H / 2, class: 'rk-plot-empty' }, box);
-      t.textContent = sig ? 'Nothing to plot' : 'Patch a cable into IN';
+      const tt = svg('text', { x: W / 2, y: H / 2, class: 'rk-plot-empty' }, box);
+      tt.textContent = sig ? t('rhizome.auto.rackView.nothingToPlot') : t('rhizome.rackView.patchACableIntoIn');
       return h('div', { class: 'rk-plot-wrap' }, box);
     }
     const P = (nd) => [8 + nd.x * (W - 16), 6 + nd.y * (H - 16)];
@@ -510,55 +510,55 @@ export function Rack(env, patchId) {
       const [x, y] = P(nd);
       const r = 2 + Math.min(4, nd.deg * 0.7);
       const c = svg('circle', { cx: x, cy: y, r, class: 'rk-plot-node', style: `--d:${(0.4 + k * 0.02).toFixed(2)}s` }, pen);
-      svg('title', {}, c).textContent = `${nd.name} · ${n(nd.deg, 'tie')} here`;
+      svg('title', {}, c).textContent = t('rhizome.auto.rackView.here', { name: nd.name, x: n(nd.deg, 'tie') });
     });
     // The busiest few get a handwritten label, like a plotter annotating its own drawing.
     [...lay.nodes].sort((a, b) => b.deg - a.deg).slice(0, 3).filter((nd) => nd.deg).forEach((nd) => {
       const [x, y] = P(nd);
-      const t = svg('text', { x: x + 6, y: y - 4, class: 'rk-plot-label' }, pen);
-      t.textContent = nd.name.length > 18 ? `${nd.name.slice(0, 17)}…` : nd.name;
+      const tt = svg('text', { x: x + 6, y: y - 4, class: 'rk-plot-label' }, pen);
+      tt.textContent = nd.name.length > 18 ? `${nd.name.slice(0, 17)}…` : nd.name;
     });
     return h('div', { class: 'rk-plot-wrap' }, box,
-      h('small', {}, `${n(lay.nodes.length, 'point')} · ${n(lay.edges.length, 'tie')}${lay.more > 0 ? ` · +${lay.more} off the paper` : ''}`));
+      h('small', {}, `${n(lay.nodes.length, 'point')} · ${n(lay.edges.length, 'tie')}${lay.more > 0 ? ` ${t('rhizome.auto.rackView.offThePaper', { more: lay.more })}` : ''}`));
   }
 
   /* ------------------------------------------------------ neuro-symbolic faces (mocked Claude tools) */
-  function Usage(u) { return u ? h('small', { class: 'rk-usage', title: 'An estimate only: four characters a token, at Claude Opus 5.5 prices. No call is made.' }, `≈ ${u.inTok} in · ${u.outTok} out · $${u.cost.toFixed(4)} · mock`) : null; }
+  function Usage(u) { return u ? h('small', { class: 'rk-usage', title: t('rhizome.rackView.anEstimateOnlyFourCharacters') }, t('rhizome.rackView.inOutMock', { inTok: u.inTok, outTok: u.outTok, toFixed: u.cost.toFixed(4) })) : null; }
   function openPrompt(m, def) {
     const tr = traces[m.id] ?? {};
     const u = tr.usage ?? (tr.prompt ? usageOf(tr.prompt, tr.reply ?? '') : null);
-    Drawer({ title: `${def.label}: the prompt`, sub: `What it would send to ${MOCK_MODEL.replace(' (mocked)', '')}. The module itself runs here; you can send the prompt through Dashi’s proxy below.`, wide: true,
+    Drawer({ title: t('rhizome.auto.rackView.thePrompt', { label: def.label }), sub: `What it would send to ${MOCK_MODEL.replace(' (mocked)', '')}. The module itself runs here; you can send the prompt through Dashi’s proxy below.`, wide: true,
       body: h('div', { class: 'rk-prompt' },
-        h('h4', {}, 'Prompt'), h('pre', {}, tr.prompt ?? '—'),
-        tr.reply ? [h('h4', {}, 'Reply (mocked)'), h('pre', {}, tr.reply)] : null,
-        u ? h('p', { class: 'rz-note' }, `About ${u.inTok} tokens in and ${u.outTok} out, roughly US$${u.cost.toFixed(4)} at Claude Opus 5.5 prices.`) : null,
-        tr.prompt && aiOn(loadOrg()) ? [h('h4', {}, 'Through the proxy'), AskClaude({ prompt: tr.prompt, purpose: `Rhizome ${def.label}`, plugin: 'rhizome', task: m.type, label: 'Send through Dashi’s proxy' })] : null) });
+        h('h4', {}, t('rhizome.rackView.prompt')), h('pre', {}, tr.prompt ?? '—'),
+        tr.reply ? [h('h4', {}, t('rhizome.rackView.replyMocked')), h('pre', {}, tr.reply)] : null,
+        u ? h('p', { class: 'rz-note' }, t('rhizome.rackView.aboutTokensInAndOut', { inTok: u.inTok, outTok: u.outTok, toFixed: u.cost.toFixed(4) })) : null,
+        tr.prompt && aiOn(loadOrg()) ? [h('h4', {}, t('rhizome.rackView.throughTheProxy')), AskClaude({ prompt: tr.prompt, purpose: `Rhizome ${def.label}`, plugin: 'rhizome', task: m.type, label: t('rhizome.rackView.sendThroughDashisProxy') })] : null) });
   }
   function NeuroFace(m, def, ins, outs, p, set) {
     const tr = traces[m.id] ?? {};
     const Pad = (label, onclick, opts = {}) => h('button', { type: 'button', class: `rk-pad${opts.alt ? ' alt' : ''}`, disabled: opts.disabled ?? false, title: opts.title ?? label, onclick }, label);
-    const promptPad = () => Pad('PROMPT', () => openPrompt(m, def), { alt: true, title: 'Show the prompt it would send' });
+    const promptPad = () => Pad('PROMPT', () => openPrompt(m, def), { alt: true, title: t('rhizome.rackView.showThePromptItWould') });
     const count = (sig) => (!sig ? 0 : sig.kind === 'findings' ? sig.findings.length : sig.rows.length);
     if (m.type === 'translator') {
       return h('div', { class: 'rk-face rk-neuro' },
-        h('textarea', { class: 'rk-lcd-in', rows: 2, disabled: !canSet, 'aria-label': 'Your question', onchange: (e) => set({ q: e.target.value.trim() }, 'The Translator has a new question') }, p.q ?? ''),
+        h('textarea', { class: 'rk-lcd-in', rows: 2, disabled: !canSet, 'aria-label': t('rhizome.rackView.yourQuestion'), onchange: (e) => set({ q: e.target.value.trim() }, t('rhizome.auto.rackView.theTranslatorHasANew')) }, p.q ?? ''),
         h('div', { class: 'rk-lcd' },
-          h('div', { class: 'rk-lcd-head' }, h('span', {}, 'PATCH'), h('span', {}, `CONF ${Math.round((tr.confidence ?? 0) * 100)}%`)),
+          h('div', { class: 'rk-lcd-head' }, h('span', {}, t('rhizome.rackView.patch')), h('span', {}, t('rhizome.auto.rackView.conf', { round: Math.round((tr.confidence ?? 0) * 100) }))),
           h('ol', {}, (tr.steps ?? []).map((st) => h('li', {}, st))),
-          tr.unknown?.length ? h('small', {}, `no word for: ${tr.unknown.slice(0, 4).join(', ')}`) : null,
+          tr.unknown?.length ? h('small', {}, t('rhizome.rackView.noWordFor', { join: tr.unknown.slice(0, 4).join(', ') })) : null,
           tr.clarify ? h('small', { class: 'rk-ask-back' }, `? ${tr.clarify}`) : null),
         h('div', { class: 'rk-switchrow' },
-          Pad('UNFOLD', () => { unfoldTranslator(patch, m.id, env.ctx()); commit('Unfolded into the rack: read it, turn a knob, run it'); }, { disabled: !canSet, title: 'Put the proposed modules in the rack, cabled up' }),
+          Pad('UNFOLD', () => { unfoldTranslator(patch, m.id, env.ctx()); commit(t('rhizome.auto.rackView.unfoldedIntoTheRackRead')); }, { disabled: !canSet, title: t('rhizome.rackView.putTheProposedModulesIn') }),
           promptPad(), Led('out', count(outs.out), 'green')),
         Usage(tr.usage));
     }
     if (m.type === 'concept') {
       return h('div', { class: 'rk-face rk-neuro' },
-        h('input', { class: 'rk-lcd-in', value: p.seed ?? '', disabled: !canSet, 'aria-label': 'The concept', placeholder: 'a concept', onchange: (e) => set({ seed: e.target.value.trim() }) }),
+        h('input', { class: 'rk-lcd-in', value: p.seed ?? '', disabled: !canSet, 'aria-label': t('rhizome.rackView.theConcept'), placeholder: t('rhizome.rackView.aConcept'), onchange: (e) => set({ seed: e.target.value.trim() }) }),
         h('div', { class: 'rk-lcd' },
-          h('div', { class: 'rk-lcd-head' }, h('span', {}, 'MEANING'), h('span', {}, `CUT ${Number(p.cut ?? 0.3).toFixed(2)}`)),
+          h('div', { class: 'rk-lcd-head' }, h('span', {}, t('rhizome.rackView.meaning')), h('span', {}, t('rhizome.auto.rackView.cut', { toFixed: Number(p.cut ?? 0.3).toFixed(2) }))),
           (tr.ranked ?? []).slice(0, 5).map((x) => h('div', { class: 'rk-lcd-bar' }, h('span', {}, x.name), h('i', { style: `width:${Math.round(x.sim * 100)}%` }))),
-          !ins.in ? h('p', { class: 'rk-nosig' }, 'PATCH IN') : null),
+          !ins.in ? h('p', { class: 'rk-nosig' }, t('rhizome.rackView.patchIn')) : null),
         h('div', { class: 'rk-switchrow' },
           Knob({ label: 'cut', min: 0, max: 1, step: 0.05, value: Number(p.cut ?? 0.3), onChange: (v) => set({ cut: v }), small: true }),
           h('div', { class: 'rk-leds col' }, Led('near', count(outs.near), 'green'), Led('far', count(outs.far), 'amber'))));
@@ -566,8 +566,8 @@ export function Rack(env, patchId) {
     if (m.type === 'narrator') {
       return h('div', { class: 'rk-face rk-neuro' },
         h('div', { class: 'rk-lcd tall' },
-          h('div', { class: 'rk-lcd-head' }, h('span', {}, 'SUMMARY'), h('span', {}, String(p.audience ?? 'board').toUpperCase())),
-          (tr.sentences ?? []).length ? h('p', {}, tr.sentences.map((st) => [st.text, ' ', h('sup', {}, st.cites.length ? `[${st.cites.slice(0, 3).map((c) => c + 1).join(',')}${st.cites.length > 3 ? '…' : ''}]` : '[?]'), ' '])) : h('p', { class: 'rk-nosig' }, 'PATCH FINDINGS IN')),
+          h('div', { class: 'rk-lcd-head' }, h('span', {}, t('rhizome.rackView.summary')), h('span', {}, String(p.audience ?? 'board').toUpperCase())),
+          (tr.sentences ?? []).length ? h('p', {}, tr.sentences.map((st) => [st.text, ' ', h('sup', {}, st.cites.length ? `[${st.cites.slice(0, 3).map((c) => c + 1).join(',')}${st.cites.length > 3 ? '…' : ''}]` : '[?]'), ' '])) : h('p', { class: 'rk-nosig' }, t('rhizome.rackView.patchFindingsIn'))),
         h('div', { class: 'rk-switchrow' },
           Toggle(['board', 'team', 'public'], p.audience ?? 'board', (v) => set({ audience: v })),
           Knob({ label: 'imagination', min: 0, max: 1, step: 0.05, value: Number(p.imagination ?? 0.2), onChange: (v) => set({ imagination: v }), small: true }),
@@ -578,19 +578,19 @@ export function Rack(env, patchId) {
       const flagged = outs.flag?.findings ?? [];
       return h('div', { class: 'rk-face rk-neuro' },
         h('div', { class: 'rk-lcd' },
-          h('div', { class: 'rk-lcd-head' }, h('span', {}, 'GROUNDING'), h('span', {}, `${tr.checked ?? 0} CHK`)),
-          !ins.in ? h('p', { class: 'rk-nosig' }, 'PATCH WORDS IN') : flagged.length
-            ? h('ol', {}, flagged.slice(0, 3).map((f) => h('li', {}, (f.trail ?? []).filter((t) => t.ok === false).map((t) => t.text)[0] ?? 'Flagged')))
-            : h('p', {}, 'ALL GROUNDED ✓')),
+          h('div', { class: 'rk-lcd-head' }, h('span', {}, t('rhizome.rackView.grounding')), h('span', {}, t('rhizome.auto.rackView.chk', { x: tr.checked ?? 0 }))),
+          !ins.in ? h('p', { class: 'rk-nosig' }, t('rhizome.rackView.patchWordsIn')) : flagged.length
+            ? h('ol', {}, flagged.slice(0, 3).map((f) => h('li', {}, (f.trail ?? []).filter((tt) => tt.ok === false).map((tt) => tt.text)[0] ?? t('rhizome.rackView.flagged'))))
+            : h('p', {}, t('rhizome.rackView.allGrounded'))),
         h('div', { class: 'rk-leds' }, Led('ok', count(outs.ok), 'green'), Led('flag', count(outs.flag), 'red')));
     }
     if (m.type === 'critic') {
       const notes = tr.notes ?? [];
       return h('div', { class: 'rk-face rk-neuro' },
         h('div', { class: 'rk-lcd tall' },
-          h('div', { class: 'rk-lcd-head' }, h('span', {}, 'REVIEW'), h('span', {}, `${notes.length} NOTE${notes.length === 1 ? '' : 'S'}`)),
-          notes.length ? h('ol', {}, notes.slice(0, 4).map((x) => h('li', {}, x.text))) : h('p', {}, 'NOTHING TO ADD ✓')),
-        h('div', { class: 'rk-switchrow' }, Pad('READ', () => openReadout(outs.out, 'Critic'), { disabled: !notes.length }), Led('notes', notes.length, 'amber')));
+          h('div', { class: 'rk-lcd-head' }, h('span', {}, t('rhizome.rackView.review')), h('span', {}, t('rhizome.auto.rackView.note', { n: notes.length }))),
+          notes.length ? h('ol', {}, notes.slice(0, 4).map((x) => h('li', {}, x.text))) : h('p', {}, t('rhizome.rackView.nothingToAdd'))),
+        h('div', { class: 'rk-switchrow' }, Pad('READ', () => openReadout(outs.out, t('rhizome.rack.critic')), { disabled: !notes.length }), Led('notes', notes.length, 'amber')));
     }
     if (m.type === 'tutor') {
       const qs = tr.questions ?? [];
@@ -599,7 +599,7 @@ export function Rack(env, patchId) {
       const redraw = () => env.render();
       return h('div', { class: 'rk-face rk-neuro' },
         h('div', { class: 'rk-lcd tall' },
-          h('div', { class: 'rk-lcd-head' }, h('span', {}, q ? String(q.kind).toUpperCase() : 'TUTOR'), h('span', {}, `${qs.length ? Math.min(st.at, qs.length - 1) + 1 : 0}/${qs.length}`)),
+          h('div', { class: 'rk-lcd-head' }, h('span', {}, q ? String(q.kind).toUpperCase() : t('rhizome.rackView.tutor')), h('span', {}, `${qs.length ? Math.min(st.at, qs.length - 1) + 1 : 0}/${qs.length}`)),
           q ? h('p', {}, q.text) : null,
           q && st.show && q.answer ? h('small', { class: 'rk-answer' }, `→ ${q.answer}`) : null),
         h('div', { class: 'rk-switchrow' },
@@ -610,32 +610,32 @@ export function Rack(env, patchId) {
       const vs = tr.variants ?? [];
       return h('div', { class: 'rk-face rk-neuro' },
         h('div', { class: 'rk-lcd tall' },
-          h('div', { class: 'rk-lcd-head' }, h('span', {}, 'WHAT IF'), h('span', {}, `${vs.length} IDEAS`)),
-          vs.length ? h('ol', { class: 'rk-muse' }, vs.map((v, k) => h('li', {}, h('span', {}, `${v.label}: `, h('b', {}, v.count), ` (now ${v.before})`),
-            canSet ? h('button', { type: 'button', class: 'rk-mini', title: v.why, onclick: () => { const fresh = museVariants({ ...patch, modules: patch.modules.filter((x) => !MODULES[x.type]?.reads) }, env.ctx())[k]; if (fresh) { fresh.apply(patch); commit(`Muse: ${v.label}`); } } }, 'TRY') : null)))
-            : h('p', {}, 'PATCH A FEW MODULES AND I’LL PLAY WHAT-IF')));
+          h('div', { class: 'rk-lcd-head' }, h('span', {}, t('rhizome.rackView.whatIf')), h('span', {}, t('rhizome.rackView.ideas', { n: vs.length }))),
+          vs.length ? h('ol', { class: 'rk-muse' }, vs.map((v, k) => h('li', {}, h('span', {}, `${v.label}: `, h('b', {}, v.count), ` ${t('rhizome.rackView.now', { before: v.before })}`),
+            canSet ? h('button', { type: 'button', class: 'rk-mini', title: v.why, onclick: () => { const fresh = museVariants({ ...patch, modules: patch.modules.filter((x) => !MODULES[x.type]?.reads) }, env.ctx())[k]; if (fresh) { fresh.apply(patch); commit(t('rhizome.auto.rackView.muse', { label: v.label })); } } }, t('rhizome.rackView.try')) : null)))
+            : h('p', {}, t('rhizome.rackView.patchAFewModulesAnd'))));
     }
     if (m.type === 'roundtable') {
       const said = tr.said ?? [];
       return h('div', { class: 'rk-face rk-neuro' },
         h('div', { class: 'rk-lcd tall' },
-          h('div', { class: 'rk-lcd-head' }, h('span', {}, 'ROUND TABLE'), h('span', {}, `${(p.seats ?? []).length} SEATS`)),
-          !ins.in ? h('p', { class: 'rk-nosig' }, 'PATCH FINDINGS IN') : h('ol', {}, said.slice(0, 5).map((x) => h('li', {}, x.text)))),
-        h('div', { class: 'rk-switchrow' }, Pad('READ', () => openReadout(outs.out, 'Round table'), { disabled: !said.length }), promptPad()));
+          h('div', { class: 'rk-lcd-head' }, h('span', {}, t('rhizome.rackView.roundTable')), h('span', {}, t('rhizome.auto.rackView.seats', { length: (p.seats ?? []).length }))),
+          !ins.in ? h('p', { class: 'rk-nosig' }, t('rhizome.rackView.patchFindingsIn')) : h('ol', {}, said.slice(0, 5).map((x) => h('li', {}, x.text)))),
+        h('div', { class: 'rk-switchrow' }, Pad('READ', () => openReadout(outs.out, t('rhizome.rack.roundTable')), { disabled: !said.length }), promptPad()));
     }
     if (m.type === 'guardrail') {
       const held = outs.hold?.findings ?? [];
       return h('div', { class: 'rk-face rk-neuro' },
         h('div', { class: 'rk-lcd tall' },
-          h('div', { class: 'rk-lcd-head' }, h('span', {}, 'GUARDRAIL'), h('span', {}, String(p.audience ?? 'team').toUpperCase())),
-          !ins.in ? h('p', { class: 'rk-nosig' }, 'PATCH WORDS IN') : held.length
-            ? h('ol', {}, held.slice(0, 3).map((f) => h('li', {}, h('span', {}, (f.held ?? [])[0] ?? 'Held'),
-              canSet ? h('button', { type: 'button', class: 'rk-mini', title: 'I’ve looked at it: let it through', onclick: () => set({ approved: [...(p.approved ?? []), f.id] }, 'Approved by a person') }, 'OK') : null)))
-            : h('p', {}, 'NOTHING HELD ✓')),
+          h('div', { class: 'rk-lcd-head' }, h('span', {}, t('rhizome.rackView.guardrail')), h('span', {}, String(p.audience ?? 'team').toUpperCase())),
+          !ins.in ? h('p', { class: 'rk-nosig' }, t('rhizome.rackView.patchWordsIn')) : held.length
+            ? h('ol', {}, held.slice(0, 3).map((f) => h('li', {}, h('span', {}, (f.held ?? [])[0] ?? t('rhizome.rackView.held')),
+              canSet ? h('button', { type: 'button', class: 'rk-mini', title: t('rhizome.rackView.iveLookedAtItLet'), onclick: () => set({ approved: [...(p.approved ?? []), f.id] }, t('rhizome.auto.rackView.approvedByAPerson')) }, t('rhizome.rackView.ok')) : null)))
+            : h('p', {}, t('rhizome.rackView.nothingHeld'))),
         h('div', { class: 'rk-switchrow' },
           Toggle(['team', 'board', 'public'], p.audience ?? 'team', (v) => set({ audience: v })),
           h('div', { class: 'rk-leds col' }, Led('pass', count(outs.pass), 'green'), Led('hold', count(outs.hold), 'red'))),
-        (p.approved ?? []).length ? h('small', { class: 'rk-usage' }, `${p.approved.length} approved by a person`) : null);
+        (p.approved ?? []).length ? h('small', { class: 'rk-usage' }, t('rhizome.rackView.approvedByAPerson', { n: p.approved.length })) : null);
     }
     return h('div', { class: 'rk-face rk-neuro' });
   }
@@ -648,27 +648,27 @@ export function Rack(env, patchId) {
     const Pad = (label, onclick, opts = {}) => h('button', { type: 'button', class: `rk-pad${opts.alt ? ' alt' : ''}`, disabled: opts.disabled ?? false, title: opts.title ?? label, onclick }, label);
     const ask = () => {
       const prompt = tr.prompt ?? '';
-      Drawer({ title: 'Claude engine: ask', sub: 'The rack wrote this prompt from what came in. It goes through Dashi’s proxy, which checks it first.', wide: true,
+      Drawer({ title: t('rhizome.rackView.claudeEngineAsk'), sub: t('rhizome.rackView.theRackWroteThisPrompt'), wide: true,
         body: h('div', { class: 'rk-prompt' },
-          h('h4', {}, 'Prompt'), h('pre', {}, prompt),
-          AskClaude({ prompt, purpose: `Rhizome: ${p.q || 'Claude engine'}`, plugin: 'rhizome', task: 'claude', label: 'Send through Dashi’s proxy',
-            onAnswer: canSet ? (t) => set({ answer: t, at: new Date().toISOString(), basis: hashOf(prompt) }, 'Claude’s answer is in the rack: read it, and check it') : null }),
-          h('p', { class: 'rz-note' }, canSet ? 'Press “Use this” to put the answer in the rack. Each line becomes a finding marked as made with AI.' : 'You can read the answer here; someone who can edit the rack puts it in.')) });
+          h('h4', {}, t('rhizome.rackView.prompt')), h('pre', {}, prompt),
+          AskClaude({ prompt, purpose: `Rhizome: ${p.q || 'Claude engine'}`, plugin: 'rhizome', task: 'claude', label: t('rhizome.rackView.sendThroughDashisProxy'),
+            onAnswer: canSet ? (tt) => set({ answer: tt, at: new Date().toISOString(), basis: hashOf(prompt) }, t('rhizome.auto.rackView.claudesAnswerIsInThe')) : null }),
+          h('p', { class: 'rz-note' }, canSet ? t('rhizome.rackView.pressUseThisToPut') : t('rhizome.rackView.youCanReadTheAnswer'))) });
     };
     return h('div', { class: 'rk-face rk-neuro' },
-      h('textarea', { class: 'rk-lcd-in', rows: 2, disabled: !canSet, 'aria-label': 'Your question for Claude', onchange: (e) => set({ q: e.target.value.trim() }, 'The Claude engine has a new question') }, p.q ?? ''),
+      h('textarea', { class: 'rk-lcd-in', rows: 2, disabled: !canSet, 'aria-label': t('rhizome.rackView.yourQuestionForClaude'), onchange: (e) => set({ q: e.target.value.trim() }, t('rhizome.auto.rackView.theClaudeEngineHasA')) }, p.q ?? ''),
       h('div', { class: 'rk-lcd tall' },
-        h('div', { class: 'rk-lcd-head' }, h('span', {}, tr.stale ? 'INPUT CHANGED' : tr.answered ? 'ANSWERED' : 'CLAUDE'), h('span', {}, `${tr.items ?? 0} IN`)),
-        !ins.in ? h('p', { class: 'rk-nosig' }, 'PATCH FINDINGS IN')
+        h('div', { class: 'rk-lcd-head' }, h('span', {}, tr.stale ? t('rhizome.rackView.inputChanged') : tr.answered ? 'ANSWERED' : 'CLAUDE'), h('span', {}, t('rhizome.auto.rackView.in2', { x: tr.items ?? 0 }))),
+        !ins.in ? h('p', { class: 'rk-nosig' }, t('rhizome.rackView.patchFindingsIn'))
           : said.length ? h('ol', {}, said.slice(0, 4).map((f) => h('li', {}, f.text)))
-            : h('p', {}, on ? 'PRESS ASK TO SEND IT THROUGH THE PROXY' : 'SWITCH ON THE AI PLUGIN TO ASK'),
-        tr.stale ? h('small', { class: 'rk-ask-back' }, 'The findings coming in have changed: ask again.') : null),
+            : h('p', {}, on ? t('rhizome.rackView.pressAskToSendIt') : t('rhizome.rackView.switchOnTheAiPlugin')),
+        tr.stale ? h('small', { class: 'rk-ask-back' }, t('rhizome.rackView.theFindingsComingInHave')) : null),
       h('div', { class: 'rk-switchrow' },
-        Pad('ASK', ask, { disabled: !on || !tr.items, title: on ? 'Send the prompt through Dashi’s proxy' : 'Switch on the AI plugin to ask Claude' }),
-        Pad('READ', () => openReadout(outs.out, 'Claude engine'), { alt: true, disabled: !said.length }),
-        canSet && p.answer ? Pad('CLEAR', () => set({ answer: '', at: '', basis: '' }, 'Claude’s answer is out of the rack'), { alt: true, title: 'Take the answer out of the rack' }) : null,
+        Pad('ASK', ask, { disabled: !on || !tr.items, title: on ? t('rhizome.rackView.sendThePromptThroughDashis') : t('rhizome.rackView.switchOnTheAiPlugin2') }),
+        Pad('READ', () => openReadout(outs.out, t('rhizome.main.claudeEngine')), { alt: true, disabled: !said.length }),
+        canSet && p.answer ? Pad('CLEAR', () => set({ answer: '', at: '', basis: '' }, t('rhizome.auto.rackView.claudesAnswerIsOutOf')), { alt: true, title: t('rhizome.rackView.takeTheAnswerOutOf') }) : null,
         Led('out', said.length, 'green')),
-      p.at ? h('small', { class: 'rk-usage' }, `Made with AI · ${String(p.at).slice(0, 10)}`) : null);
+      p.at ? h('small', { class: 'rk-usage' }, t('rhizome.rackView.madeWithAi', { slice: String(p.at).slice(0, 10) })) : null);
   }
 
   /** A weave from AI › Weaves (final AI stage 7): pick a signed one, run it on the findings coming in. */
@@ -686,28 +686,28 @@ export function Rack(env, patchId) {
       try {
         const [{ runWeave }, { ask }] = await Promise.all([import('../ai/weaves.js'), import('../ai/ask.js')]);
         const r = await runWeave(p.weave, tr.words ?? '', { ask, purpose: `Rhizome: weave “${p.weave.name}”`, plugin: 'rhizome', task: 'weave', mask: true });
-        if (r.status === 'answered') set({ answer: r.answer, at: new Date().toISOString(), basis: tr.basis }, `The weave answered: read it, and check it${r.flags.length ? ` (${n(r.flags.length, 'flag')} on it)` : ''}`);
-        else set({}, r.note || 'The weave didn’t answer.');
+        if (r.status === 'answered') set({ answer: r.answer, at: new Date().toISOString(), basis: tr.basis }, t('rhizome.auto.rackView.theWeaveAnsweredReadIt', { x: r.flags.length ? ` ${t('rhizome.auto.rackView.onIt', { x: n(r.flags.length, 'flag') })}` : '' }));
+        else set({}, r.note || t('rhizome.auto.rackView.theWeaveDidntAnswer'));
       } catch (e) { set({}, e.message); }
       running = false;
     };
     return h('div', { class: 'rk-face rk-neuro' },
-      h('select', { class: 'rk-lcd-in', disabled: !canSet, 'aria-label': 'Which weave', onchange: (e) => { const w = offered.find((x) => x.id === e.target.value); set({ weave: w ? structuredClone(w) : null, answer: '', at: '', basis: '' }, w ? `The rack now runs “${w.name}”` : 'No weave'); } },
-        h('option', { value: '' }, offered.length ? 'Pick a weave…' : 'No weaves offered to the rack'),
-        p.weave && !offered.some((x) => x.id === p.weave.id) && h('option', { value: p.weave.id, selected: true }, `${p.weave.name} (kept copy)`),
+      h('select', { class: 'rk-lcd-in', disabled: !canSet, 'aria-label': t('rhizome.rackView.whichWeave'), onchange: (e) => { const w = offered.find((x) => x.id === e.target.value); set({ weave: w ? structuredClone(w) : null, answer: '', at: '', basis: '' }, w ? t('rhizome.auto.rackView.theRackNowRuns', { name: w.name }) : t('rhizome.auto.rackView.noWeave')); } },
+        h('option', { value: '' }, offered.length ? t('rhizome.rackView.pickAWeave') : t('rhizome.rackView.noWeavesOfferedToThe')),
+        p.weave && !offered.some((x) => x.id === p.weave.id) && h('option', { value: p.weave.id, selected: true }, t('rhizome.rackView.keptCopy', { name: p.weave.name })),
         offered.map((w) => h('option', { value: w.id, selected: p.weave?.id === w.id }, w.name))),
       h('div', { class: 'rk-lcd tall' },
-        h('div', { class: 'rk-lcd-head' }, h('span', {}, tr.stale ? 'INPUT CHANGED' : tr.answered ? 'ANSWERED' : 'WEAVE'), h('span', {}, `${tr.items ?? 0} IN`)),
-        !ins.in ? h('p', { class: 'rk-nosig' }, 'PATCH FINDINGS IN')
-          : !p.weave ? h('p', {}, 'PICK A SIGNED-OFF WEAVE')
-            : !ok ? h('p', {}, 'THIS COPY ISN’T SIGNED OFF')
+        h('div', { class: 'rk-lcd-head' }, h('span', {}, tr.stale ? t('rhizome.rackView.inputChanged') : tr.answered ? 'ANSWERED' : 'WEAVE'), h('span', {}, t('rhizome.auto.rackView.in2', { x: tr.items ?? 0 }))),
+        !ins.in ? h('p', { class: 'rk-nosig' }, t('rhizome.rackView.patchFindingsIn'))
+          : !p.weave ? h('p', {}, t('rhizome.rackView.pickASignedOffWeave'))
+            : !ok ? h('p', {}, t('rhizome.rackView.thisCopyIsntSignedOff'))
               : said.length ? h('ol', {}, said.slice(0, 4).map((f) => h('li', {}, f.text)))
-                : h('p', {}, on ? 'PRESS RUN TO SEND IT THROUGH THE PROXY' : 'SWITCH ON THE AI PLUGIN TO RUN')),
+                : h('p', {}, on ? t('rhizome.rackView.pressRunToSendIt') : t('rhizome.rackView.switchOnTheAiPlugin3'))),
       h('div', { class: 'rk-switchrow' },
-        Pad('RUN', run, { disabled: !on || !ok || !tr.items || !canSet, title: 'Run the weave on what comes in, through Dashi’s proxy' }),
-        Pad('READ', () => openReadout(outs.out, `Weave: ${p.weave?.name ?? ''}`), { alt: true, disabled: !said.length }),
+        Pad('RUN', run, { disabled: !on || !ok || !tr.items || !canSet, title: t('rhizome.rackView.runTheWeaveOnWhat') }),
+        Pad('READ', () => openReadout(outs.out, t('rhizome.auto.rackView.weave', { x: p.weave?.name ?? '' })), { alt: true, disabled: !said.length }),
         Led('out', said.length, 'green')),
-      p.at ? h('small', { class: 'rk-usage' }, `Made with AI · ${String(p.at).slice(0, 10)}`) : null);
+      p.at ? h('small', { class: 'rk-usage' }, t('rhizome.rackView.madeWithAi', { slice: String(p.at).slice(0, 10) })) : null);
   }
 
   /* ------------------------------------------------------ digital faces (the engines) */
@@ -715,10 +715,10 @@ export function Rack(env, patchId) {
     const s = ins.in;
     const count = !s ? null : s.kind === 'findings' ? s.findings.length : s.rows.length;
     return h('div', { class: 'rk-face rk-glass' },
-      h('div', { class: 'rk-glass-top' }, h('span', { class: 'rk-dot' }), h('span', {}, def.stage ? `Arrives in stage ${def.stage}` : 'Open slot')),
+      h('div', { class: 'rk-glass-top' }, h('span', { class: 'rk-dot' }), h('span', {}, def.stage ? t('rhizome.main.arrivesInStage', { stage: def.stage }) : t('rhizome.rackView.openSlot'))),
       h('p', {}, def.blurb),
       h('div', { class: 'rk-glass-meter' }, h('span', { style: `width:${count ? Math.min(100, 12 + Math.log2(count + 1) * 12) : 0}%` })),
-      h('small', {}, count == null ? 'Nothing patched in yet' : `${n(count, s.kind === 'findings' ? 'finding' : 'row')} waiting at the input`));
+      h('small', {}, count == null ? t('rhizome.rackView.nothingPatchedInYet') : t('rhizome.auto.rackView.waitingAtTheInput', { x: n(count, s.kind === 'findings' ? 'finding' : 'row') })));
   }
 
   /* ------------------------------------------------------ controls */
@@ -783,7 +783,7 @@ export function Rack(env, patchId) {
     }, h('i', {}), o.toUpperCase())));
   }
   function Led(label, count, color) { return h('span', { class: `rk-led ${color}${count ? ' lit' : ''}` }, h('i', {}), h('small', {}, `${label} ${count}`)); }
-  function Nixie(count) { return h('div', { class: 'rk-nixie', title: `${count} rows` }, String(Math.min(9999, count)).padStart(4, '0').split('').map((d) => h('span', {}, d))); }
+  function Nixie(count) { return h('div', { class: 'rk-nixie', title: t('rhizome.rackView.rows', { count }) }, String(Math.min(9999, count)).padStart(4, '0').split('').map((d) => h('span', {}, d))); }
   function Vu(count, top) {
     const box = svg('svg', { viewBox: '0 0 120 74', class: 'rk-vu' });
     svg('rect', { x: 2, y: 2, width: 116, height: 70, rx: 6, class: 'rk-vu-face' }, box);
@@ -794,13 +794,13 @@ export function Rack(env, patchId) {
       const [x1, y1] = arc(a);
       svg('line', { x1, y1, x2: 60 + Math.sin(a) * 52, y2: 66 - Math.cos(a) * 52, class: i >= 6 ? 'rk-vu-red' : 'rk-vu-tick' }, box);
     }
-    const t = Math.min(1, Math.log10(count + 1) / 2);
-    const a = (-50 + t * 100) * Math.PI / 180;
+    const tt = Math.min(1, Math.log10(count + 1) / 2);
+    const a = (-50 + tt * 100) * Math.PI / 180;
     svg('line', { x1: 60, y1: 66, x2: 60 + Math.sin(a) * 50, y2: 66 - Math.cos(a) * 50, class: 'rk-vu-needle' }, box);
     svg('circle', { cx: 60, cy: 66, r: 4, class: 'rk-vu-hub' }, box);
     const label = svg('text', { x: 60, y: 30, class: 'rk-vu-text' }, box);
     label.textContent = 'VU';
-    return h('div', { class: 'rk-vu-wrap' }, box, h('small', {}, `${n(count, 'row')} · top ${top ? top.toFixed(2) : '—'}`));
+    return h('div', { class: 'rk-vu-wrap' }, box, h('small', {}, t('rhizome.auto.rackView.top2', { x: n(count, 'row'), x2: top ? top.toFixed(2) : '—' })));
   }
 
   /* ------------------------------------------------------ cables */
@@ -870,14 +870,14 @@ export function Rack(env, patchId) {
       window.removeEventListener('pointercancel', cancel);
       temp.remove();
       const target = cancelled ? null : document.elementFromPoint(ev.clientX, ev.clientY)?.closest('[data-jack]');
-      if (!target) return held ? commit('Cable pulled out') : undefined;
+      if (!target) return held ? commit(t('rhizome.auto.rackView.cablePulledOut')) : undefined;
       const [tm, tport, tdir] = target.dataset.jack.split('|');
       if (held && tm === m.id && tport === port && tdir === dir) { connect(patch, held.from, held.to, held.color); return drawCables(); } // put back
-      if (tdir === start.dir) { if (held) commit('Cable pulled out'); return env.toast(start.dir === 'out' ? 'Patch an output into an input' : 'Patch an input from an output'); }
+      if (tdir === start.dir) { if (held) commit(t('rhizome.auto.rackView.cablePulledOut')); return env.toast(start.dir === 'out' ? t('rhizome.auto.rackView.patchAnOutputIntoAn') : t('rhizome.auto.rackView.patchAnInputFromAn')); }
       const a = start.dir === 'out' ? { m: start.m, port: start.port } : { m: tm, port: tport };
       const b = start.dir === 'out' ? { m: tm, port: tport } : { m: start.m, port: start.port };
-      if (connect(patch, a, b, color || undefined)) commit(held ? 'Re-patched' : 'Patched');
-      else { if (held) commit('Cable pulled out'); env.toast('That cable would make a loop, or those jacks don’t fit'); }
+      if (connect(patch, a, b, color || undefined)) commit(held ? t('rhizome.auto.rackView.rePatched') : t('rhizome.auto.rackView.patched'));
+      else { if (held) commit(t('rhizome.auto.rackView.cablePulledOut')); env.toast(t('rhizome.auto.rackView.thatCableWouldMakeA')); }
     };
     const up = (ev) => end(ev, false);
     const cancel = (ev) => end(ev, true);
@@ -908,13 +908,13 @@ export function Rack(env, patchId) {
     const plugIds = [...new Set([...Object.keys(feeding), ...Object.keys(available)])].filter((id) => PLUGINS.some((p) => p.id === id));
     const on = env.ctx().plugins;
     const bus = h('div', { class: 'rk-bus' },
-      h('span', { class: 'rk-bus-label' }, 'POWER BUS'),
+      h('span', { class: 'rk-bus-label' }, t('rhizome.rackView.powerBus')),
       plugIds.map((id) => {
         const pl = PLUGINS.find((p) => p.id === id);
         const f = feeding[id];
         const off = on && !on.has(id);
-        return h('div', { class: `rk-fuse${f ? ' live' : ''}${off ? ' off' : ''}`, style: `--tone:${pl.tone ?? '#888'}`, title: f ? `${pl.name} feeds ${n(f.mods, 'source module')} with ${n(f.rows, 'row')}` : off ? `${pl.name} is switched off for you` : `${pl.name} could feed this patch: ${n(available[id] ?? 0, 'thing')} in the fact layer` },
-          h('i', {}), h('b', {}, pl.name), h('small', {}, f ? `${f.rows} rows` : `${available[id] ?? 0} facts`));
+        return h('div', { class: `rk-fuse${f ? ' live' : ''}${off ? ' off' : ''}`, style: `--tone:${pl.tone ?? '#888'}`, title: f ? t('rhizome.auto.rackView.feedsWith', { name: pl.name, x: n(f.mods, 'source module'), x2: n(f.rows, 'row') }) : off ? t('rhizome.auto.rackView.isSwitchedOffForYou', { name: pl.name }) : t('rhizome.auto.rackView.couldFeedThisPatchIn', { name: pl.name, x: n(available[id] ?? 0, 'thing') }) },
+          h('i', {}), h('b', {}, pl.name), h('small', {}, f ? t('rhizome.auto.rackView.rows', { rows: f.rows }) : t('rhizome.auto.rackView.facts', { x: available[id] ?? 0 })));
       }));
 
     // Columns by depth: the longest run of cables from a source.
@@ -957,21 +957,21 @@ export function Rack(env, patchId) {
       svg('rect', { x, y, width: 4, height: BH, class: 'rk-node-tab', fill: CAT_TONE[def.cat] }, g);
       const t1 = svg('text', { x: x + 12, y: y + 19, class: 'rk-node-t' }, g); t1.textContent = def.label;
       const d = describeModule(m);
-      const t2 = svg('text', { x: x + 12, y: y + 35, class: 'rk-node-d' }, g); t2.textContent = d === def.label ? `${def.hp} HP · rack ${(m.rack ?? 'a').toUpperCase()}` : d.length > 20 ? `${d.slice(0, 19)}…` : d;
+      const t2 = svg('text', { x: x + 12, y: y + 35, class: 'rk-node-d' }, g); t2.textContent = d === def.label ? t('rhizome.auto.rackView.hpRack', { hp: def.hp, toUpperCase: (m.rack ?? 'a').toUpperCase() }) : d.length > 20 ? `${d.slice(0, 19)}…` : d;
     }
     tags.forEach((draw) => draw());
     const used = patch.modules.reduce((sum, m) => sum + (MODULES[m.type]?.hp ?? 0), 0);
     return h('section', { class: 'rk-back' },
       h('div', { class: 'rk-back-head' },
-        h('span', { class: 'rk-serial' }, h('b', {}, 'Dashi'), h('small', {}, `RHIZOME MODEL 3 · ${patch.modules.length} MODULES · ${patch.cables.length} CABLES · ${used} HP`)),
-        h('small', {}, 'Seen from behind. Thicker wires carry more rows.')),
+        h('span', { class: 'rk-serial' }, h('b', {}, 'Dashi'), h('small', {}, t('rhizome.rackView.rhizomeModel3ModulesCables', { n: patch.modules.length, n2: patch.cables.length, used }))),
+        h('small', {}, t('rhizome.rackView.seenFromBehindThickerWires'))),
       bus,
-      h('div', { class: 'rk-wiring-wrap' }, patch.modules.length ? box : h('p', { class: 'rk-nosig' }, 'Nothing wired yet')));
+      h('div', { class: 'rk-wiring-wrap' }, patch.modules.length ? box : h('p', { class: 'rk-nosig' }, t('rhizome.rackView.nothingWiredYet'))));
   }
 
   /* ------------------------------------------------------ the rule it makes */
   const ruleBox = h('details', { class: 'rz-panel rk-asrule' },
-    h('summary', {}, compiled.rule ? 'This patch, as a rule' : 'Why this patch isn’t a rule yet'),
+    h('summary', {}, compiled.rule ? t('rhizome.rackView.thisPatchAsARule') : t('rhizome.rackView.whyThisPatchIsntA')),
     compiled.rule ? h('pre', { class: 'rz-json' }, JSON.stringify(compiled.rule, null, 2)) : h('p', { class: 'rz-note' }, compiled.problem));
 
   if (!v2) return h('div', { class: 'rk-wrap' }, strip, h('div', { class: 'rk-work' }, drawer, flipped ? Back() : stage), ruleBox);
@@ -1002,7 +1002,7 @@ export function Rack(env, patchId) {
     try { pos = { ...pos, ...JSON.parse(localStorage.getItem(TRAY_KEY) ?? '{}') }; } catch { /* fine */ }
     const keep = () => { try { localStorage.setItem(TRAY_KEY, JSON.stringify(pos)); } catch { /* fine */ } };
     const minTop = () => Math.ceil((document.querySelector('#shell')?.getBoundingClientRect().bottom ?? 60) + 8);
-    const tray = h('aside', { class: `rk2-tray${pos.folded ? ' folded' : ''}`, 'aria-label': 'Rack tools' });
+    const tray = h('aside', { class: `rk2-tray${pos.folded ? ' folded' : ''}`, 'aria-label': t('rhizome.rackView.rackTools') });
     const place = () => {
       pos.y = Math.max(minTop(), Math.min(innerHeight - 50, pos.y));
       if (pos.x != null) { pos.x = Math.max(0, Math.min(innerWidth - 140, pos.x)); tray.style.left = `${pos.x}px`; tray.style.right = 'auto'; }
@@ -1010,8 +1010,8 @@ export function Rack(env, patchId) {
     };
     place();
     requestAnimationFrame(place);
-    const head = h('header', { class: 'rk2-tray-head' }, icon('dragHandle', 14), h('b', {}, 'Rack tools'),
-      h('button', { type: 'button', class: 'btn btn-ghost btn-xs btn-square', 'aria-label': pos.folded ? 'Open the tray' : 'Fold the tray', onclick: () => { pos.folded = !pos.folded; tray.classList.toggle('folded', pos.folded); keep(); } }, icon(pos.folded ? 'chevronDown' : 'chevronUp', 14)));
+    const head = h('header', { class: 'rk2-tray-head' }, icon('dragHandle', 14), h('b', {}, t('rhizome.rackView.rackTools')),
+      h('button', { type: 'button', class: 'btn btn-ghost btn-xs btn-square', 'aria-label': pos.folded ? t('rhizome.auto.rackView.openTheTray') : t('rhizome.auto.rackView.foldTheTray'), onclick: () => { pos.folded = !pos.folded; tray.classList.toggle('folded', pos.folded); keep(); } }, icon(pos.folded ? 'chevronDown' : 'chevronUp', 14)));
     head.addEventListener('pointerdown', (e) => {
       if (e.target.closest('button')) return;
       const r = tray.getBoundingClientRect();
@@ -1022,50 +1022,50 @@ export function Rack(env, patchId) {
       head.addEventListener('pointermove', move);
       head.addEventListener('pointerup', up);
     });
-    const tabs = [['modules', 'Modules'], ['neuro', 'Neuro-symbolic'], ['inspect', 'Inspect']];
+    const tabs = [['modules', t('rhizome.rackView.modules')], ['neuro', t('rhizome.auto.rackView.neuroSymbolic')], ['inspect', t('rhizome.auto.rackView.inspect')]];
     const tabBar = h('div', { class: 'rk2-tray-tabs', role: 'tablist' }, tabs.map(([id, label]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(trayTab === id), class: trayTab === id ? 'on' : '',
       onclick: () => { trayTab = id; tray.replaceWith(Tray()); } }, label, id === 'inspect' && selected ? h('i', { class: 'rk2-dot', 'aria-hidden': 'true' }) : null)));
     const body = trayTab === 'neuro' ? NeuroPanel() : trayTab === 'inspect' ? Inspector()
-      : h('div', { class: 'rk2-panel' }, h('p', { class: 'rk-hint' }, 'Drag a module onto the rack, or click to add it. Click a module’s name to inspect it.'), h('div', { class: 'rk2-grid' }, addButtons(CATEGORIES.filter((c) => c !== 'Neuro-symbolic'))));
+      : h('div', { class: 'rk2-panel' }, h('p', { class: 'rk-hint' }, t('rhizome.rackView.dragAModuleOntoThe')), h('div', { class: 'rk2-grid' }, addButtons(CATEGORIES.filter((c) => c !== 'Neuro-symbolic'))));
     tray.append(head, tabBar, body);
     return tray;
   }
 
   /** The neuro-symbolic tools: ask in words, add a tool, or wire the loop. */
   function NeuroPanel() {
-    const q = h('textarea', { class: 'rk2-ask', rows: 3, placeholder: 'Ask in plain words, e.g. Who is one step away from our hubs?', disabled: !canSet });
+    const q = h('textarea', { class: 'rk2-ask', rows: 3, placeholder: t('rhizome.rackView.askInPlainWordsE'), disabled: !canSet });
     const firstSay = patch.modules.find((m) => m.type === 'say' && patch.cables.some((c) => c.to.m === m.id));
     return h('div', { class: 'rk2-panel' },
-      h('p', { class: 'rk2-mock' }, h('b', {}, 'Mocked'), ` · ${MOCK_MODEL}. Each tool shows the prompt it would send. Claude arrives with the AI plugin.`),
+      h('p', { class: 'rk2-mock' }, h('b', {}, t('rhizome.rackView.mocked')), ` ${t('rhizome.rackView.eachToolShowsThePrompt', { MOCK_MODEL })}`),
       q,
       h('button', { type: 'button', class: 'rk-pad wide', disabled: !canSet, onclick: () => {
         const text = q.value.trim();
-        if (!text) return env.toast('Ask a question first');
-        const t = addModule(patch, 'translator', { q: text });
-        selected = t.id;
-        commit('The Translator proposes a patch');
-      } }, 'Translate to a patch'),
-      h('button', { type: 'button', class: 'rk-pad wide alt', disabled: !canSet || !firstSay, title: firstSay ? 'Narrator and Verifier after your Say: words from the findings, checked against the facts' : 'Patch a Say first', onclick: () => {
+        if (!text) return env.toast(t('rhizome.auto.rackView.askAQuestionFirst'));
+        const tt = addModule(patch, 'translator', { q: text });
+        selected = tt.id;
+        commit(t('rhizome.auto.rackView.theTranslatorProposesAPatch'));
+      } }, t('rhizome.rackView.translateToAPatch')),
+      h('button', { type: 'button', class: 'rk-pad wide alt', disabled: !canSet || !firstSay, title: firstSay ? t('rhizome.rackView.narratorAndVerifierAfterYour') : t('rhizome.rackView.patchASayFirst'), onclick: () => {
         const nm = addModule(patch, 'narrator'), vf = addModule(patch, 'verifier'), pr = addModule(patch, 'printer');
         connect(patch, { m: firstSay.id, port: 'out' }, { m: nm.id, port: 'in' });
         connect(patch, { m: nm.id, port: 'out' }, { m: vf.id, port: 'in' });
         connect(patch, { m: vf.id, port: 'flag' }, { m: pr.id, port: 'in' });
         selected = nm.id;
-        commit('Wired the loop: Say → Narrator → Verifier');
-      } }, 'Wire the loop after Say'),
-      addButtons(['Neuro-symbolic']),
+        commit(t('rhizome.auto.rackView.wiredTheLoopSayNarrator'));
+      } }, t('rhizome.rackView.wireTheLoopAfterSay')),
+      addButtons([t('rhizome.auto.rackView.neuroSymbolic')]),
       h('dl', { class: 'rk2-kinds' },
-        h('dt', {}, 'Words → rules'), h('dd', {}, 'Translator, Concept lens'),
-        h('dt', {}, 'Rules → words'), h('dd', {}, 'Narrator'),
-        h('dt', {}, 'Checks'), h('dd', {}, 'Verifier, Critic, Guardrail'),
-        h('dt', {}, 'Learn and make'), h('dd', {}, 'Tutor, Muse, Round table')),
-      h('p', { class: 'rk-hint' }, 'Neural tools read and write words; the rack’s rules count and check. Every tool keeps a person in the loop: nothing it says goes anywhere until you patch it on.'));
+        h('dt', {}, t('rhizome.rackView.wordsRules')), h('dd', {}, t('rhizome.rackView.translatorConceptLens')),
+        h('dt', {}, t('rhizome.rackView.rulesWords')), h('dd', {}, t('rhizome.rackView.narrator')),
+        h('dt', {}, t('rhizome.rackView.checks')), h('dd', {}, t('rhizome.rackView.verifierCriticGuardrail')),
+        h('dt', {}, t('rhizome.rackView.learnAndMake')), h('dd', {}, t('rhizome.rackView.tutorMuseRoundTable'))),
+      h('p', { class: 'rk-hint' }, t('rhizome.rackView.neuralToolsReadAndWrite')));
   }
 
   /** The selected module: what it is, its settings, what flows through it, and for a tool, its prompt. */
   function Inspector() {
     const m = patch.modules.find((x) => x.id === selected);
-    if (!m) return h('div', { class: 'rk2-panel' }, h('p', { class: 'rk-hint' }, 'Click a module’s name in the rack to see it here: its settings, what flows in and out, and for a neuro-symbolic tool, the prompt it would send.'));
+    if (!m) return h('div', { class: 'rk2-panel' }, h('p', { class: 'rk-hint' }, t('rhizome.rackView.clickAModulesNameIn')));
     const def = MODULES[m.type];
     const count = (sig) => (!sig ? '—' : sig.kind === 'findings' ? n(sig.findings.length, 'finding') : n(sig.rows.length, 'row'));
     const tr = traces[m.id];
@@ -1074,12 +1074,12 @@ export function Rack(env, patchId) {
       h('p', { class: 'rk-hint' }, def.blurb),
       h('dl', {},
         Object.entries(m.params ?? {}).filter(([, v]) => v != null && typeof v !== 'object').flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, String(v))]),
-        def.ins.flatMap((port) => [h('dt', {}, `in ${port}`), h('dd', {}, count(inputs[m.id]?.[port]))]),
-        def.outs.flatMap((port) => [h('dt', {}, `out ${port}`), h('dd', {}, count(signals[m.id]?.[port]))])),
+        def.ins.flatMap((port) => [h('dt', {}, t('rhizome.rackView.in', { port })), h('dd', {}, count(inputs[m.id]?.[port]))]),
+        def.outs.flatMap((port) => [h('dt', {}, t('rhizome.rackView.out', { port })), h('dd', {}, count(signals[m.id]?.[port]))])),
       h('div', { class: 'rk2-row' },
-        def.outs.length > 0 && h('button', { type: 'button', class: 'rk-pad', onclick: () => openReadout(signals[m.id]?.[def.outs[0]], `${def.label} · ${def.outs[0]}`) }, 'Read out'),
-        tr?.prompt && h('button', { type: 'button', class: 'rk-pad alt', onclick: () => openPrompt(m, def) }, 'Prompt'),
-        canSet && m.type !== 'patchbay' && h('button', { type: 'button', class: 'rk-pad', onclick: () => { removeModule(patch, m.id); selected = null; commit(`${def.label} taken out`); } }, 'Remove')));
+        def.outs.length > 0 && h('button', { type: 'button', class: 'rk-pad', onclick: () => openReadout(signals[m.id]?.[def.outs[0]], `${def.label} · ${def.outs[0]}`) }, t('rhizome.rackView.readOut')),
+        tr?.prompt && h('button', { type: 'button', class: 'rk-pad alt', onclick: () => openPrompt(m, def) }, t('rhizome.rackView.prompt')),
+        canSet && m.type !== 'patchbay' && h('button', { type: 'button', class: 'rk-pad', onclick: () => { removeModule(patch, m.id); selected = null; commit(t('rhizome.auto.rackView.takenOut', { label: def.label })); } }, t('rhizome.rackView.remove'))));
   }
 }
 

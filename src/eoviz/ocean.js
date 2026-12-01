@@ -21,29 +21,30 @@
  */
 import { parseCsv as csvRows } from '../place/model.js';
 import { rng } from './formats.js';
+import { t } from '../i18n/index.js';
 
 export const OCEAN_PARAMS = [
-  { id: 'temp', label: 'Temperature', short: 'T', unit: '°C', range: [-2, 12], ramp: 'thermal' },
-  { id: 'sal', label: 'Salinity', short: 'S', unit: 'PSS-78', range: [32, 35.2], ramp: 'haline' },
-  { id: 'oxy', label: 'Oxygen', short: 'O₂', unit: 'µmol/kg', range: [240, 360], ramp: 'oxy' },
-  { id: 'dic', label: 'Dissolved inorganic carbon', short: 'DIC', unit: 'µmol/kg', range: [2050, 2200], ramp: 'carbon' },
-  { id: 'talk', label: 'Total alkalinity', short: 'TA', unit: 'µmol/kg', range: [2220, 2320], ramp: 'carbon' },
-  { id: 'ph', label: 'pH (total scale)', short: 'pH', unit: '', range: [7.9, 8.15], ramp: 'balance' },
-  { id: 'no3', label: 'Nitrate', short: 'NO₃', unit: 'µmol/kg', range: [0, 20], ramp: 'nutrient' },
-  { id: 'sio4', label: 'Silicate', short: 'Si', unit: 'µmol/kg', range: [0, 14], ramp: 'nutrient' },
-  { id: 'po4', label: 'Phosphate', short: 'PO₄', unit: 'µmol/kg', range: [0, 1.4], ramp: 'nutrient' },
-  { id: 'chla', label: 'Chlorophyll a', short: 'Chl', unit: 'mg/m³', range: [0, 4], ramp: 'algae' },
+  { id: 'temp', label: t('eoviz.ocean.temperature'), short: 'T', unit: '°C', range: [-2, 12], ramp: 'thermal' },
+  { id: 'sal', label: t('eoviz.model.salinity'), short: 'S', unit: 'PSS-78', range: [32, 35.2], ramp: 'haline' },
+  { id: 'oxy', label: t('eoviz.ocean.oxygen'), short: 'O₂', unit: 'µmol/kg', range: [240, 360], ramp: 'oxy' },
+  { id: 'dic', label: t('eoviz.model.dissolvedInorganicCarbon'), short: 'DIC', unit: 'µmol/kg', range: [2050, 2200], ramp: 'carbon' },
+  { id: 'talk', label: t('eoviz.ocean.totalAlkalinity'), short: 'TA', unit: 'µmol/kg', range: [2220, 2320], ramp: 'carbon' },
+  { id: 'ph', label: t('eoviz.ocean.phTotalScale'), short: 'pH', unit: '', range: [7.9, 8.15], ramp: 'balance' },
+  { id: 'no3', label: t('eoviz.ocean.nitrate'), short: 'NO₃', unit: 'µmol/kg', range: [0, 20], ramp: 'nutrient' },
+  { id: 'sio4', label: t('eoviz.ocean.silicate'), short: 'Si', unit: 'µmol/kg', range: [0, 14], ramp: 'nutrient' },
+  { id: 'po4', label: t('eoviz.ocean.phosphate'), short: 'PO₄', unit: 'µmol/kg', range: [0, 1.4], ramp: 'nutrient' },
+  { id: 'chla', label: t('eoviz.model.chlorophyllA'), short: 'Chl', unit: 'mg/m³', range: [0, 4], ramp: 'algae' },
   // Worked out from the others, never stored.
-  { id: 'sigma0', label: 'Density anomaly σθ', short: 'σθ', unit: 'kg/m³', range: [25.5, 27.95], ramp: 'dense', derived: true },
-  { id: 'aou', label: 'Apparent oxygen utilisation', short: 'AOU', unit: 'µmol/kg', range: [-30, 80], ramp: 'balance', derived: true },
+  { id: 'sigma0', label: t('eoviz.ocean.densityAnomalyΣθ'), short: 'σθ', unit: 'kg/m³', range: [25.5, 27.95], ramp: 'dense', derived: true },
+  { id: 'aou', label: t('eoviz.ocean.apparentOxygenUtilisation'), short: 'AOU', unit: 'µmol/kg', range: [-30, 80], ramp: 'balance', derived: true },
 ];
 export const oceanParam = (id) => OCEAN_PARAMS.find((p) => p.id === id) ?? null;
 export const COLLECTION_KINDS = [
-  { id: 'cruise', label: 'Cruise', about: 'Bottles and CTD casts along a line, once or twice a year: rich, sparse in time' },
-  { id: 'track', label: 'Float or glider', about: 'Profiles along a drifting track every few days: frequent, roaming' },
-  { id: 'mooring', label: 'Mooring', about: 'Sensors fixed in place, reading every hour: frequent, in one spot' },
+  { id: 'cruise', label: t('eoviz.ocean.cruise'), about: t('eoviz.auto.ocean.bottlesAndCtdCastsAlong') },
+  { id: 'track', label: t('eoviz.ocean.floatOrGlider'), about: t('eoviz.auto.ocean.profilesAlongADriftingTrack') },
+  { id: 'mooring', label: t('eoviz.ocean.mooring'), about: t('eoviz.auto.ocean.sensorsFixedInPlaceReading') },
 ];
-export const WOCE = { 2: 'Good', 3: 'Questionable', 4: 'Bad', 6: 'Mean of replicates', 0: 'Calculated', 9: 'Not sampled', 1: 'Not reported' };
+export const WOCE = { 2: t('eoviz.auto.ocean.good'), 3: t('eoviz.auto.ocean.questionable'), 4: t('eoviz.auto.ocean.bad'), 6: t('eoviz.auto.ocean.meanOfReplicates'), 0: t('eoviz.auto.ocean.calculated'), 9: t('eoviz.auto.ocean.notSampled'), 1: t('eoviz.auto.ocean.notReported') };
 export const KEEP_GOOD = ['2', '6', '0'];
 
 /* ---------------------------------------------------------------- reading a collection */
@@ -178,7 +179,7 @@ export function readGlodap(text, name = 'glodap.csv') {
   }
   return [...cruises].map(([expo, list]) => collect(list, Object.keys(GLODAP_VARS), {
     name: `Cruise ${expo}`, kind: 'cruise', meta: { format: 'glodap', file: name, expocode: expo },
-    cite: { text: 'Lauvset, S. K., et al. GLODAPv2 (data product). Cite the version you downloaded.', license: 'CC BY 4.0', url: 'https://www.glodap.info' },
+    cite: { text: t('eoviz.ocean.lauvsetSKEtAl'), license: 'CC BY 4.0', url: 'https://www.glodap.info' },
   }));
 }
 
@@ -227,7 +228,7 @@ export function readFloat(text, name = 'float.csv') {
     if (!floats.has(id)) floats.set(id, []);
     floats.get(id).push(o);
   }
-  return [...floats].map(([id, list]) => collect(list, Object.keys(ARGO_VARS), { name: `Float ${id}`, kind: 'track', platform: 'Profiling float', meta: { format: 'float', file: name, wmo: id } }));
+  return [...floats].map(([id, list]) => collect(list, Object.keys(ARGO_VARS), { name: `Float ${id}`, kind: 'track', platform: t('eoviz.auto.ocean.profilingFloat'), meta: { format: 'float', file: name, wmo: id } }));
 }
 
 /** A mooring's CSV: "# mooring: DS-C1", "# lat: 66.75", "# lon: -58.8", then time, depth, temp, sal, oxy (and _flag columns). */
@@ -243,14 +244,14 @@ export function readMooring(text, name = 'mooring.csv') {
     for (const [k, hs] of Object.entries(vars)) { const i = col(...hs); if (i >= 0) { o[k] = num(r[i]); const f = col(...hs.map((h) => `${h}_flag`)); if (f >= 0) o[`${k}_flag`] = r[f]; } }
     return o;
   });
-  return [collect(list, Object.keys(vars), { name: `Mooring ${head.mooring ?? name}`, kind: 'mooring', platform: head.platform ?? 'Mooring', region: head.region ?? '', meta: { format: 'mooring', file: name } })];
+  return [collect(list, Object.keys(vars), { name: `Mooring ${head.mooring ?? name}`, kind: 'mooring', platform: head.platform ?? t('eoviz.ocean.mooring'), region: head.region ?? '', meta: { format: 'mooring', file: name } })];
 }
 
 export const OCEAN_FORMATS = [
-  { id: 'glodap', label: 'GLODAP merged product (CSV)', spec: 'GLODAPv2 column names (G2…), -9999 missing, flags 0/2/9', read: readGlodap, test: (t) => /G2expocode|G2tco2|G2latitude/i.test(t.slice(0, 2000)) },
-  { id: 'exchange', label: 'WOCE / CCHDO bottle exchange', spec: 'BOTTLE header, # comments, names and units lines, _FLAG_W columns, END_DATA', read: readExchange, test: (t) => /^BOTTLE/i.test(t) || /_FLAG_W/.test(t.slice(0, 4000)) },
-  { id: 'float', label: 'Profiling float (Argo-style CSV)', spec: 'PLATFORM_NUMBER, CYCLE_NUMBER, PRES, TEMP, PSAL, DOXY with _QC columns', read: readFloat, test: (t) => /PLATFORM_NUMBER/i.test(t.slice(0, 2000)) },
-  { id: 'mooring', label: 'Mooring time series (CSV)', spec: '# mooring/lat/lon header lines, then time, depth and variables', read: readMooring, test: (t) => /^#\s*mooring:/im.test(t.slice(0, 1000)) },
+  { id: 'glodap', label: t('eoviz.ocean.glodapMergedProductCsv'), spec: 'GLODAPv2 column names (G2…), -9999 missing, flags 0/2/9', read: readGlodap, test: (tt) => /G2expocode|G2tco2|G2latitude/i.test(tt.slice(0, 2000)) },
+  { id: 'exchange', label: t('eoviz.ocean.woceCchdoBottleExchange'), spec: 'BOTTLE header, # comments, names and units lines, _FLAG_W columns, END_DATA', read: readExchange, test: (tt) => /^BOTTLE/i.test(tt) || /_FLAG_W/.test(tt.slice(0, 4000)) },
+  { id: 'float', label: t('eoviz.ocean.profilingFloatArgoStyleCsv'), spec: 'PLATFORM_NUMBER, CYCLE_NUMBER, PRES, TEMP, PSAL, DOXY with _QC columns', read: readFloat, test: (tt) => /PLATFORM_NUMBER/i.test(tt.slice(0, 2000)) },
+  { id: 'mooring', label: t('eoviz.ocean.mooringTimeSeriesCsv'), spec: '# mooring/lat/lon header lines, then time, depth and variables', read: readMooring, test: (tt) => /^#\s*mooring:/im.test(tt.slice(0, 1000)) },
 ];
 /** Which ocean format a file is, or null. */
 export const detectOcean = (text) => OCEAN_FORMATS.find((f) => f.test(String(text))) ?? null;
@@ -269,7 +270,7 @@ function column(depth, x, year, conv, r) {
   const lswTop = 300; const lswBottom = 900 + 1300 * conv; // how deep convection mixed this winter
   const lsw = depth > lswTop && depth < lswBottom ? 1 : Math.exp(-(((depth - (depth < lswTop ? lswTop : lswBottom)) / 300) ** 2));
   const dsow = Math.max(0, (depth - 2900) / 500); // dense overflow water on the bottom
-  const t = depth < 50 ? 3.2 - 2.8 * shelf + r() * 0.6 : 3.5 + 1.3 * irminger - 0.35 * lsw * conv - 1.6 * dsow - 2.5 * shelf * Math.exp(-depth / 120) + (r() - 0.5) * 0.08;
+  const tt = depth < 50 ? 3.2 - 2.8 * shelf + r() * 0.6 : 3.5 + 1.3 * irminger - 0.35 * lsw * conv - 1.6 * dsow - 2.5 * shelf * Math.exp(-depth / 120) + (r() - 0.5) * 0.08;
   const s = depth < 50 ? 34.4 - 1.2 * shelf + (r() - 0.5) * 0.05 : 34.86 + 0.12 * irminger - 0.03 * lsw + 0.04 * Math.min(1, depth / 2500) - 0.95 * shelf * Math.exp(-depth / 150) + (r() - 0.5) * 0.01;
   const years = year - 2014;
   const oxy = 322 - 40 * Math.min(1, depth / 600) + 16 * lsw * conv - 10 * irminger + 6 * dsow + (r() - 0.5) * 3;
@@ -279,7 +280,7 @@ function column(depth, x, year, conv, r) {
   const no3 = 4 + 12 * Math.min(1, depth / 700) + 1.5 * irminger + (r() - 0.5) * 0.4;
   const sio4 = 3 + 7 * Math.min(1, depth / 1200) + 3 * dsow + (r() - 0.5) * 0.3;
   const po4 = 0.45 + 0.65 * Math.min(1, depth / 700) + (r() - 0.5) * 0.03;
-  return { temp: r2(t, 3), sal: r2(s, 3), oxy: r2(oxy, 1), dic: r2(dic, 1), talk: r2(talk, 1), ph: r2(ph, 4), no3: r2(no3, 2), sio4: r2(sio4, 2), po4: r2(po4, 3) };
+  return { temp: r2(tt, 3), sal: r2(s, 3), oxy: r2(oxy, 1), dic: r2(dic, 1), talk: r2(talk, 1), ph: r2(ph, 4), no3: r2(no3, 2), sio4: r2(sio4, 2), po4: r2(po4, 3) };
 }
 
 /** Bottom depth along the line, shelf to Greenland. */
@@ -347,7 +348,7 @@ export function mockDavisStrait(array, { from = '2024-10-01', days = 730 } = {})
     const id = `col-${name.toLowerCase()}`;
     out[id] = { id, ...collect(list, ['temp', 'sal', 'oxy'], {
       name: `Mooring ${name}, Davis Strait`, kind: 'mooring', platform: 'Subsurface mooring (CTD and oxygen)', region: 'Davis Strait', line: 'Davis Strait array',
-      meta: { format: 'mooring', file: `${name}_daily.csv`, mock: true, note: 'Daily means of hourly readings, every third day kept for the example' },
+      meta: { format: 'mooring', file: `${name}_daily.csv`, mock: true, note: t('eoviz.ocean.dailyMeansOfHourlyReadings') },
       cite: { text: `Davis Strait Moorings Group (2026). ${name} daily means, 2024–2026. Mock data for the Dashi example.`, license: 'CC BY 4.0', url: '' },
     }) };
   });

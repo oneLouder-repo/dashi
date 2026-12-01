@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.js';
 /**
  * Place's document (Place stage 1): the places an organisation works in,
  * and pins that tie Dashi things to them. Pure: no storage, no DOM, so the
@@ -28,23 +29,23 @@
 export const PLACE_VERSION = 1;
 
 export const PLACE_KINDS = [
-  { id: 'community', label: 'Community', plural: 'Communities', why: 'A town, village or First Nation: where people live' },
-  { id: 'neighbourhood', label: 'Neighbourhood', plural: 'Neighbourhoods', why: 'Part of a community, with its own feel' },
-  { id: 'site', label: 'Site', plural: 'Sites', why: 'A building, a hall, a wharf, a street: somewhere you can stand' },
-  { id: 'landmark', label: 'Landmark', plural: 'Landmarks', why: 'Land, water and places people know: a marsh, an island, a trail' },
-  { id: 'region', label: 'Region', plural: 'Regions', why: 'The wider area: a county, a watershed, a whole bay' },
+  { id: 'community', label: t('place.model.community'), plural: t('place.auto.model.communities'), why: t('place.auto.model.aTownVillageOrFirst') },
+  { id: 'neighbourhood', label: t('place.model.neighbourhood'), plural: t('place.auto.model.neighbourhoods'), why: t('place.auto.model.partOfACommunityWith') },
+  { id: 'site', label: t('place.model.site'), plural: t('place.auto.model.sites'), why: t('place.auto.model.aBuildingAHallA') },
+  { id: 'landmark', label: t('place.model.landmark'), plural: t('place.auto.model.landmarks'), why: t('place.auto.model.landWaterAndPlacesPeople') },
+  { id: 'region', label: t('place.model.region'), plural: t('place.auto.model.regions'), why: t('place.auto.model.theWiderAreaACounty') },
 ];
 export const kindById = Object.fromEntries(PLACE_KINDS.map((k) => [k.id, k]));
-export const kindLabel = (id, n = 1) => (n === 1 ? kindById[id]?.label : kindById[id]?.plural) ?? 'Place';
+export const kindLabel = (id, n = 1) => (n === 1 ? kindById[id]?.label : kindById[id]?.plural) ?? t('place.main.place');
 
 /** The layers a map can show, in drawing order (bottom first). */
 export const LAYERS = [
-  { id: 'areas', label: 'Place outlines', sub: 'Communities, neighbourhoods and regions', icon: 'mapTrifold' },
-  { id: 'links', label: 'Links', sub: 'Ties between pinned actors, from your ecosystem maps', icon: 'connect' },
-  { id: 'serves', label: 'Who serves where', sub: 'Lines from an actor to the places it serves', icon: 'flow' },
-  { id: 'places', label: 'Places', sub: 'Named places, with how much is there', icon: 'pin' },
-  { id: 'actors', label: 'Actors', sub: 'Actors from your ecosystem maps', icon: 'sec-mapper' },
-  { id: 'assets', label: 'Assets', sub: 'Stories, documents and other assets', icon: 'sec-assets' },
+  { id: 'areas', label: t('place.model.placeOutlines'), sub: t('place.model.communitiesNeighbourhoodsAndRegions'), icon: 'mapTrifold' },
+  { id: 'links', label: t('place.model.links'), sub: t('place.model.tiesBetweenPinnedActorsFrom'), icon: 'connect' },
+  { id: 'serves', label: t('place.model.whoServesWhere'), sub: t('place.model.linesFromAnActorTo'), icon: 'flow' },
+  { id: 'places', label: t('place.main.places'), sub: t('place.model.namedPlacesWithHowMuch'), icon: 'pin' },
+  { id: 'actors', label: t('place.model.actors'), sub: t('place.model.actorsFromYourEcosystemMaps'), icon: 'sec-mapper' },
+  { id: 'assets', label: t('place.model.assets'), sub: t('place.model.storiesDocumentsAndOtherAssets'), icon: 'sec-assets' },
 ];
 const LAYER_DEFAULTS = { areas: true, links: true, serves: false, places: true, actors: true, assets: true };
 
@@ -244,14 +245,14 @@ const NAME_COLS = ['name', 'title', 'label', 'site', 'place', 'organisation', 'o
  */
 export function featuresFromCsv(text) {
   const rows = parseCsv(text);
-  if (rows.length < 2) return { features: [], skipped: 0, columns: rows[0] ?? [], error: 'The file has no rows under its header.' };
+  if (rows.length < 2) return { features: [], skipped: 0, columns: rows[0] ?? [], error: t('place.auto.model.theFileHasNoRows') };
   const head = rows[0].map((c) => c.trim());
   const low = head.map((c) => c.toLowerCase().replace(/[\s-]+/g, '_'));
   const find = (names) => low.findIndex((c) => names.includes(c));
   const li = find(LAT_COLS), gi = find(LNG_COLS);
   let ni = find(NAME_COLS);
   if (ni < 0) ni = low.findIndex((_, i) => i !== li && i !== gi);
-  if (li < 0 || gi < 0) return { features: [], skipped: rows.length - 1, columns: head, error: 'It needs a latitude and a longitude column (headed lat and lng, or latitude and longitude).' };
+  if (li < 0 || gi < 0) return { features: [], skipped: rows.length - 1, columns: head, error: t('place.auto.model.itNeedsALatitudeAnd') };
   const features = [];
   let skipped = 0;
   for (const r of rows.slice(1)) {
@@ -269,8 +270,8 @@ export function featureName(f, nameCol = null) {
   const p = f?.properties ?? {};
   const key = (nameCol && p[nameCol] != null && p[nameCol] !== '') ? nameCol : Object.keys(p).find((k) => NAME_COLS.includes(k.toLowerCase()) && p[k] !== '' && p[k] != null);
   if (key) return String(p[key]);
-  const t = f?.geometry?.type ?? '';
-  return /Point/.test(t) ? 'Point' : /Line/.test(t) ? 'Line' : /Polygon/.test(t) ? 'Area' : 'Feature';
+  const tt = f?.geometry?.type ?? '';
+  return /Point/.test(tt) ? t('place.main.point') : /Line/.test(tt) ? t('place.main.line') : /Polygon/.test(tt) ? t('place.main.area') : t('place.auto.model.feature');
 }
 
 /** Every position in a set of features, as { lat, lng } (for fitting the map). */

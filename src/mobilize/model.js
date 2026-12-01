@@ -48,61 +48,62 @@
  */
 
 import { migrateCall } from './academic.js';
+import { t } from '../i18n/index.js';
 
 export const MOBILIZE_DOC = 'mobilize';
 
 export const KINDS = [
-  { id: 'finding', label: 'Finding', icon: 'lightbulb', about: 'Something research or evaluation showed' },
-  { id: 'practice', label: 'Practice', icon: 'hand', about: 'A way of working worth spreading' },
-  { id: 'lesson', label: 'Lesson learned', icon: 'refresh', about: 'What we would do differently' },
-  { id: 'resource', label: 'Resource', icon: 'book', about: 'A tool, guide or curriculum and how it fits' },
-  { id: 'question', label: 'Open question', icon: 'question', about: 'Something we are still learning, shared to learn with others' },
+  { id: 'finding', label: t('mobilize.model.finding'), icon: 'lightbulb', about: t('mobilize.auto.model.somethingResearchOrEvaluationShowed') },
+  { id: 'practice', label: t('mobilize.model.practice'), icon: 'hand', about: t('mobilize.auto.model.aWayOfWorkingWorth') },
+  { id: 'lesson', label: t('mobilize.model.lessonLearned'), icon: 'refresh', about: t('mobilize.auto.model.whatWeWouldDoDifferently') },
+  { id: 'resource', label: t('mobilize.model.resource'), icon: 'book', about: t('mobilize.auto.model.aToolGuideOrCurriculum') },
+  { id: 'question', label: t('mobilize.model.openQuestion'), icon: 'question', about: t('mobilize.auto.model.somethingWeAreStillLearning') },
 ];
 
 /** How sure we are. Plain words, so a reader outside research can weigh it. */
 export const STRENGTHS = [
-  { id: 'emerging', label: 'Emerging', about: 'Early signs, one source or a small group' },
-  { id: 'tested', label: 'Tested', about: 'Tried more than once, or checked against other sources' },
-  { id: 'established', label: 'Established', about: 'Strong, repeated evidence' },
+  { id: 'emerging', label: t('mobilize.model.emerging'), about: t('mobilize.auto.model.earlySignsOneSourceOr') },
+  { id: 'tested', label: t('mobilize.model.tested'), about: t('mobilize.auto.model.triedMoreThanOnceOr') },
+  { id: 'established', label: t('mobilize.model.established'), about: t('mobilize.auto.model.strongRepeatedEvidence') },
 ];
 
 /** The lifecycle (plan → act → observe → reflect, then again). */
 export const STAGES = [
-  { id: 'draft', label: 'Draft', loop: 'make', about: 'Being shaped: the message, who it is for, the evidence' },
-  { id: 'ready', label: 'Ready to share', loop: 'make', about: 'Checked and signed off; outputs can go out' },
-  { id: 'out', label: 'Out in the world', loop: 'share', about: 'Outputs are out; listening for what happens' },
-  { id: 'reviewed', label: 'Reviewed', loop: 'review', about: 'Looked back on: what we heard and what we change' },
-  { id: 'revised', label: 'Revised', loop: 'make', about: 'Changed after a review, ready to go round again' },
-  { id: 'retired', label: 'Retired', loop: null, about: 'No longer shared; kept for its history' },
+  { id: 'draft', label: t('mobilize.main.draft'), loop: 'make', about: t('mobilize.auto.model.beingShapedTheMessageWho') },
+  { id: 'ready', label: t('mobilize.main.readyToShare'), loop: 'make', about: 'Checked and signed off; outputs can go out' },
+  { id: 'out', label: t('mobilize.main.outInTheWorld'), loop: 'share', about: 'Outputs are out; listening for what happens' },
+  { id: 'reviewed', label: t('mobilize.main.reviewed'), loop: 'review', about: t('mobilize.auto.model.lookedBackOnWhatWe') },
+  { id: 'revised', label: t('mobilize.model.revised'), loop: 'make', about: t('mobilize.auto.model.changedAfterAReviewReady') },
+  { id: 'retired', label: t('mobilize.model.retired'), loop: null, about: 'No longer shared; kept for its history' },
 ];
 export const stageById = Object.fromEntries(STAGES.map((s) => [s.id, s]));
 
 /** The four turns of the loop, as the Loop page draws them. */
 export const LOOP = [
-  { id: 'make', label: 'Make', step: 'Plan', about: 'Draft the object: the five questions, the hoped-for change' },
-  { id: 'share', label: 'Share', step: 'Act', about: 'Outputs reach the people who can use them' },
-  { id: 'listen', label: 'Listen', step: 'Observe', about: 'Signals, stories, citations and decisions come back' },
-  { id: 'review', label: 'Review', step: 'Reflect', about: 'What changed, for whom, and what we do next' },
+  { id: 'make', label: t('mobilize.model.make'), step: 'Plan', about: t('mobilize.auto.model.draftTheObjectTheFive') },
+  { id: 'share', label: t('mobilize.model.share'), step: t('mobilize.auto.model.act'), about: t('mobilize.auto.model.outputsReachThePeopleWho') },
+  { id: 'listen', label: t('mobilize.model.listen'), step: t('mobilize.auto.model.observe'), about: t('mobilize.auto.model.signalsStoriesCitationsAndDecisions') },
+  { id: 'review', label: t('mobilize.main.review'), step: t('mobilize.auto.model.reflect'), about: t('mobilize.auto.model.whatChangedForWhomAnd') },
 ];
 
 /** Two lanes: practice outputs run in weeks, academic ones in months with strict formats. */
 export const STREAMS = [
-  { id: 'practice', label: 'Practice' },
-  { id: 'academic', label: 'Academic' },
-  { id: 'both', label: 'Practice and academic' },
+  { id: 'practice', label: t('mobilize.model.practice') },
+  { id: 'academic', label: t('mobilize.main.academic') },
+  { id: 'both', label: t('mobilize.model.practiceAndAcademic') },
 ];
 
 export const AUDIENCES = [
-  { id: 'staff', label: 'Our staff and instructors' },
-  { id: 'members', label: 'Member organizations' },
-  { id: 'educators', label: 'Educators' },
-  { id: 'youth', label: 'Youth' },
-  { id: 'families', label: 'Families and caregivers' },
-  { id: 'communities', label: 'Communities and partners' },
-  { id: 'funders', label: 'Funders' },
-  { id: 'policy', label: 'Policy makers' },
-  { id: 'researchers', label: 'Researchers' },
-  { id: 'media', label: 'Media and the public' },
+  { id: 'staff', label: t('mobilize.model.ourStaffAndInstructors') },
+  { id: 'members', label: t('mobilize.model.memberOrganizations') },
+  { id: 'educators', label: t('mobilize.model.educators') },
+  { id: 'youth', label: t('mobilize.model.youth') },
+  { id: 'families', label: t('mobilize.model.familiesAndCaregivers') },
+  { id: 'communities', label: t('mobilize.model.communitiesAndPartners') },
+  { id: 'funders', label: t('mobilize.model.funders') },
+  { id: 'policy', label: t('mobilize.model.policyMakers') },
+  { id: 'researchers', label: t('mobilize.model.researchers') },
+  { id: 'media', label: t('mobilize.model.mediaAndThePublic') },
 ];
 export const audienceLabel = (id) => AUDIENCES.find((a) => a.id === id)?.label ?? id;
 
@@ -112,26 +113,26 @@ export const audienceLabel = (id) => AUDIENCES.find((a) => a.id === id)?.label ?
  * own designer).
  */
 export const OUTPUTS = [
-  { id: 'brief', label: 'Plain-language brief', plugin: 'pages', alt: 'plandoc', icon: 'fileText', stream: 'practice' },
-  { id: 'posts', label: 'Social posts', plugin: 'social', icon: 'news', stream: 'practice' },
-  { id: 'episode', label: 'Podcast episode', plugin: 'podcasts', icon: 'mic', stream: 'practice' },
-  { id: 'talk', label: 'Conference talk', plugin: 'studio', icon: 'studio', stream: 'academic' },
-  { id: 'poster', label: 'Poster', plugin: 'studio', icon: 'tiles', stream: 'academic' },
-  { id: 'paper', label: 'Paper or chapter', plugin: 'plandoc', icon: 'notePencil', stream: 'academic' },
-  { id: 'module', label: 'Course module', plugin: 'teach', icon: 'graduation', stream: 'practice' },
-  { id: 'story', label: 'Story card', plugin: 'assets', icon: 'story', stream: 'practice' },
-  { id: 'report', label: 'Funder report section', plugin: 'strategy', icon: 'chart', stream: 'practice' },
-  { id: 'session', label: 'Workshop or webinar', plugin: null, icon: 'users', stream: 'practice' },
+  { id: 'brief', label: t('mobilize.model.plainLanguageBrief'), plugin: 'pages', alt: 'plandoc', icon: 'fileText', stream: 'practice' },
+  { id: 'posts', label: t('mobilize.model.socialPosts'), plugin: 'social', icon: 'news', stream: 'practice' },
+  { id: 'episode', label: t('mobilize.model.podcastEpisode'), plugin: 'podcasts', icon: 'mic', stream: 'practice' },
+  { id: 'talk', label: t('mobilize.model.conferenceTalk'), plugin: 'studio', icon: 'studio', stream: 'academic' },
+  { id: 'poster', label: t('mobilize.model.poster'), plugin: 'studio', icon: 'tiles', stream: 'academic' },
+  { id: 'paper', label: t('mobilize.model.paperOrChapter'), plugin: 'plandoc', icon: 'notePencil', stream: 'academic' },
+  { id: 'module', label: t('mobilize.model.courseModule'), plugin: 'teach', icon: 'graduation', stream: 'practice' },
+  { id: 'story', label: t('mobilize.model.storyCard'), plugin: 'assets', icon: 'story', stream: 'practice' },
+  { id: 'report', label: t('mobilize.model.funderReportSection'), plugin: 'strategy', icon: 'chart', stream: 'practice' },
+  { id: 'session', label: t('mobilize.model.workshopOrWebinar'), plugin: null, icon: 'users', stream: 'practice' },
 ];
 export const outputById = Object.fromEntries(OUTPUTS.map((o) => [o.id, o]));
-export const OUTPUT_STATUS = { idea: 'Idea', drafting: 'Drafting', out: 'Out' };
+export const OUTPUT_STATUS = { idea: t('mobilize.auto.model.idea'), drafting: t('mobilize.academic.drafting'), out: t('mobilize.stage2.out') };
 
 /** What comes back. */
 export const UPTAKE = [
-  { id: 'count', label: 'Count', icon: 'chart', about: 'Views, plays, replies, completions' },
-  { id: 'story', label: 'Story of use', icon: 'quotes', about: '“What did you do differently after this?”' },
-  { id: 'citation', label: 'Pickup or citation', icon: 'link', about: 'A talk accepted, a policy that quotes it, a partner that reuses it' },
-  { id: 'decision', label: 'Decision', icon: 'check', about: 'A decision that names it' },
+  { id: 'count', label: t('mobilize.model.count'), icon: 'chart', about: t('mobilize.auto.model.viewsPlaysRepliesCompletions') },
+  { id: 'story', label: t('mobilize.model.storyOfUse'), icon: 'quotes', about: t('mobilize.auto.model.whatDidYouDoDifferently') },
+  { id: 'citation', label: t('mobilize.model.pickupOrCitation'), icon: 'link', about: t('mobilize.auto.model.aTalkAcceptedAPolicy') },
+  { id: 'decision', label: t('mobilize.model.decision'), icon: 'check', about: t('mobilize.auto.model.aDecisionThatNamesIt') },
 ];
 
 /**
@@ -140,30 +141,30 @@ export const UPTAKE = [
  * control, access, possession); `held` keeps it with the holders only.
  */
 export const SHARES = {
-  open: { label: 'Open', icon: 'globe', about: 'Anyone: public outputs are fine' },
-  partners: { label: 'Partners', icon: 'handshake', about: 'Named partners and members only' },
-  internal: { label: 'Internal', icon: 'lock', about: 'Our own staff only' },
-  held: { label: 'Held by its holders', icon: 'shield', about: 'Shared only as and when the holders decide' },
+  open: { label: t('mobilize.model.open'), icon: 'globe', about: t('mobilize.auto.model.anyonePublicOutputsAreFine') },
+  partners: { label: t('mobilize.model.partners'), icon: 'handshake', about: t('mobilize.auto.model.namedPartnersAndMembersOnly') },
+  internal: { label: t('mobilize.model.internal'), icon: 'lock', about: t('mobilize.auto.model.ourOwnStaffOnly') },
+  held: { label: t('mobilize.model.heldByItsHolders'), icon: 'shield', about: t('mobilize.auto.model.sharedOnlyAsAndWhen') },
 };
 
 /** Kirkpatrick's four levels, read from what comes back (3 and 4 are what a strategy is judged on). */
 export const LEVELS = [
-  { id: 'reaction', n: 1, label: 'Reaction', about: 'They saw it and responded' },
-  { id: 'learning', n: 2, label: 'Learning', about: 'They know or can do something new' },
-  { id: 'behaviour', n: 3, label: 'Behaviour', about: 'They did something differently' },
-  { id: 'results', n: 4, label: 'Results', about: 'Something changed for the people they serve, or a decision was made' },
+  { id: 'reaction', n: 1, label: t('mobilize.model.reaction'), about: t('mobilize.auto.model.theySawItAndResponded') },
+  { id: 'learning', n: 2, label: t('mobilize.model.learning'), about: t('mobilize.auto.model.theyKnowOrCanDo') },
+  { id: 'behaviour', n: 3, label: t('mobilize.model.behaviour'), about: t('mobilize.auto.model.theyDidSomethingDifferently') },
+  { id: 'results', n: 4, label: t('mobilize.model.results'), about: t('mobilize.auto.model.somethingChangedForThePeople') },
 ];
 
 /** The rhythm of a community of practice: what keeps the practice alive between deliverables. */
 export const PRACTICE = [
-  { id: 'circle', label: 'Learning circle', icon: 'users' },
-  { id: 'review', label: 'Review cycle', icon: 'refresh' },
-  { id: 'convene', label: 'Convene session', icon: 'handshake' },
-  { id: 'teach', label: 'Teach run', icon: 'graduation' },
-  { id: 'clinic', label: 'Clinic or office hours', icon: 'chats' },
+  { id: 'circle', label: t('mobilize.model.learningCircle'), icon: 'users' },
+  { id: 'review', label: t('mobilize.model.reviewCycle'), icon: 'refresh' },
+  { id: 'convene', label: t('mobilize.model.conveneSession'), icon: 'handshake' },
+  { id: 'teach', label: t('mobilize.model.teachRun'), icon: 'graduation' },
+  { id: 'clinic', label: t('mobilize.model.clinicOrOfficeHours'), icon: 'chats' },
 ];
 
-export const DELIVERABLE_STATUS = { planned: 'Planned', underway: 'Underway', done: 'Done' };
+export const DELIVERABLE_STATUS = { planned: t('mobilize.auto.model.planned'), underway: t('mobilize.auto.model.underway'), done: t('mobilize.reports.done') };
 
 export const blankMobilize = () => ({ id: MOBILIZE_DOC, objects: {}, settings: /** @type {Record<string, any>} */ ({ reviewEvery: 90, fiscalStart: 4 }), window: null, deliverables: {}, practice: {}, calls: {} });
 
@@ -243,14 +244,14 @@ export function migratePractice(p) {
  */
 export function readiness(o) {
   const checks = [
-    { id: 'what', q: 'What?', label: 'A message in plain words', ok: o.message.trim().length >= 20, hint: 'Write the finding in one plain sentence someone outside the team would understand.' },
-    { id: 'whom', q: 'To whom?', label: 'At least one audience, with what they would do', ok: o.audiences.some((a) => a.group && (a.use ?? '').trim()), hint: 'Name who needs this, and what they could do with it.' },
-    { id: 'by', q: 'By whom?', label: 'A messenger each audience trusts', ok: o.messengers.length > 0, hint: 'Name who should carry it. Often not the person who did the work.' },
-    { id: 'how', q: 'How?', label: 'At least one output planned', ok: o.outputs.length > 0, hint: 'Pick the routes: a brief, an episode, a module, a talk…' },
-    { id: 'effect', q: 'With what effect?', label: 'The change hoped for, and how we’d know', ok: !!(o.effect.hoped.trim() && o.effect.signs.trim()), hint: 'Say what should change, and the lightest way to notice it.' },
-    { id: 'evidence', q: 'Evidence', label: 'Where it comes from', ok: o.evidence.sources.length > 0 || o.evidence.from.trim().length > 0, hint: 'Link a library source, or say which project or practice it came from.' },
-    { id: 'consent', q: 'Consent', label: o.consent.share === 'held' || o.consent.ocap ? 'Holders have signed off' : 'Sharing level set', ok: (o.consent.share === 'held' || o.consent.ocap) ? !!o.consent.signedOff : !!o.consent.share, hint: 'Community knowledge is shared on its holders’ terms: record who agreed, and when.' },
-    { id: 'review', q: 'Review', label: 'An owner and a review date', ok: !!(o.ownerId && o.nextReview), hint: 'Someone keeps it current and looks back on a date.' },
+    { id: 'what', q: t('mobilize.auto.main.what'), label: t('mobilize.model.aMessageInPlainWords'), ok: o.message.trim().length >= 20, hint: t('mobilize.model.writeTheFindingInOne') },
+    { id: 'whom', q: t('mobilize.main.toWhom'), label: t('mobilize.model.atLeastOneAudienceWith'), ok: o.audiences.some((a) => a.group && (a.use ?? '').trim()), hint: t('mobilize.model.nameWhoNeedsThisAnd') },
+    { id: 'by', q: t('mobilize.auto.main.byWhom'), label: t('mobilize.model.aMessengerEachAudienceTrusts'), ok: o.messengers.length > 0, hint: t('mobilize.model.nameWhoShouldCarryIt') },
+    { id: 'how', q: t('mobilize.auto.main.how'), label: t('mobilize.model.atLeastOneOutputPlanned'), ok: o.outputs.length > 0, hint: t('mobilize.model.pickTheRoutesABrief') },
+    { id: 'effect', q: t('mobilize.auto.main.withWhatEffect'), label: t('mobilize.model.theChangeHopedForAnd'), ok: !!(o.effect.hoped.trim() && o.effect.signs.trim()), hint: t('mobilize.model.sayWhatShouldChangeAnd') },
+    { id: 'evidence', q: t('mobilize.auto.main.evidence'), label: t('mobilize.model.whereItComesFrom'), ok: o.evidence.sources.length > 0 || o.evidence.from.trim().length > 0, hint: t('mobilize.model.linkALibrarySourceOr') },
+    { id: 'consent', q: t('mobilize.auto.main.consent'), label: o.consent.share === 'held' || o.consent.ocap ? t('mobilize.model.holdersHaveSignedOff') : t('mobilize.model.sharingLevelSet'), ok: (o.consent.share === 'held' || o.consent.ocap) ? !!o.consent.signedOff : !!o.consent.share, hint: t('mobilize.model.communityKnowledgeIsSharedOn') },
+    { id: 'review', q: t('mobilize.main.review'), label: t('mobilize.model.anOwnerAndAReview'), ok: !!(o.ownerId && o.nextReview), hint: t('mobilize.model.someoneKeepsItCurrentAnd') },
   ];
   return { checks, ready: checks.every((c) => c.ok), done: checks.filter((c) => c.ok).length };
 }
@@ -275,7 +276,7 @@ export function nextStages(o) {
 
 /** Move an object to a stage, if that move is allowed. Returns a new object. */
 export function moveTo(o, stage, at = new Date().toISOString()) {
-  if (!nextStages(o).includes(stage)) throw new Error(`An object can't go from ${o.stage} to ${stage}`);
+  if (!nextStages(o).includes(stage)) throw new Error(t('mobilize.auto.model.anObjectCantGoFrom', { stage: o.stage, stage2: stage }));
   return { ...o, stage, updatedAt: at };
 }
 
@@ -317,9 +318,9 @@ export function signalOf(o, today = new Date().toISOString().slice(0, 10)) {
   return 'quiet';
 }
 export const SIGNALS = {
-  heard: { label: 'Heard back', icon: 'chats', tone: 'ok' },
-  quiet: { label: 'Quiet', icon: 'clock', tone: 'muted' },
-  look: { label: 'Needs a look', icon: 'warn', tone: 'warn' },
+  heard: { label: t('mobilize.model.heardBack'), icon: 'chats', tone: 'ok' },
+  quiet: { label: t('mobilize.model.quiet'), icon: 'clock', tone: 'muted' },
+  look: { label: t('mobilize.model.needsALook'), icon: 'warn', tone: 'warn' },
 };
 
 /** Double-loop findings: reviews that propose changing the plan, newest first. */
@@ -370,8 +371,8 @@ export function assetCards(doc) {
   return Object.values(doc?.objects ?? {}).filter((o) => o.consent.share !== 'held').map((o) => ({
     ref: { type: 'knowledge', id: o.id },
     card: {
-      source: 'knowledge', title: o.title || 'Untitled knowledge object', description: o.message,
-      kindLabel: 'Knowledge object', icon: 'lightbulb', sub: `${KINDS.find((k) => k.id === o.kind)?.label ?? ''} · ${stageById[o.stage]?.label ?? ''}`,
+      source: 'knowledge', title: o.title || t('mobilize.auto.model.untitledKnowledgeObject'), description: o.message,
+      kindLabel: t('mobilize.stage2.knowledgeObject'), icon: 'lightbulb', sub: `${KINDS.find((k) => k.id === o.kind)?.label ?? ''} · ${stageById[o.stage]?.label ?? ''}`,
       updatedAt: o.updatedAt, by: o.ownerId, abcd: 'cultural', tagsFrom: o.tags,
       sensitivity: o.consent.share === 'open' ? 'public' : 'internal', text: o.summary || null,
     },

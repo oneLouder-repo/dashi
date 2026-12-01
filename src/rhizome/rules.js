@@ -18,95 +18,96 @@
  *   { id, ruleId, analysisId, score, title, text, items: [entity ids], placed: [ids with a location], subject, why }
  */
 import { tipById, fillTip, SOURCES } from './tips.js';
+import { t } from '../i18n/index.js';
 
 /** Condition operators, in the words the Why? panel uses. */
 export const OPS = {
   eq: { label: 'is', test: (a, b) => a === b },
-  ne: { label: 'is not', test: (a, b) => a !== b },
-  gt: { label: 'is more than', test: (a, b) => a > b },
-  gte: { label: 'is at least', test: (a, b) => a >= b },
-  lt: { label: 'is less than', test: (a, b) => a < b },
-  lte: { label: 'is at most', test: (a, b) => a <= b },
-  in: { label: 'is one of', test: (a, b) => (b ?? []).includes(a) },
-  yes: { label: 'is true', test: (a) => !!a },
-  no: { label: 'is false', test: (a) => !a },
+  ne: { label: t('rhizome.rules.isNot'), test: (a, b) => a !== b },
+  gt: { label: t('rhizome.rules.isMoreThan'), test: (a, b) => a > b },
+  gte: { label: t('rhizome.rules.isAtLeast'), test: (a, b) => a >= b },
+  lt: { label: t('rhizome.rules.isLessThan'), test: (a, b) => a < b },
+  lte: { label: t('rhizome.rules.isAtMost'), test: (a, b) => a <= b },
+  in: { label: t('rhizome.rules.isOneOf'), test: (a, b) => (b ?? []).includes(a) },
+  yes: { label: t('rhizome.rules.isTrue'), test: (a) => !!a },
+  no: { label: t('rhizome.rules.isFalse'), test: (a) => !a },
 };
-const PCT = { p25: '25th percentile', p50: 'median', p75: '75th percentile', p90: '90th percentile' };
+const PCT = { p25: t('rhizome.auto.rules.n25thPercentile'), p50: 'median', p75: t('rhizome.auto.rules.n75thPercentile'), p90: t('rhizome.auto.rules.n90thPercentile') };
 
 export const RULES = [
   // Ecosystem
-  { id: 'single-point', name: 'Single points of failure', theme: 'network', source: 'mapper', from: { list: 'bridges' }, when: [],
+  { id: 'single-point', name: t('rhizome.ruleName.singlePoint'), theme: 'network', source: 'mapper', from: { list: 'bridges' }, when: [],
     weigh: { base: 0.5, plus: [{ field: 'betweenness', w: 0.4, scale: 'betweenness' }] }, say: 'net-bridge', show: 'map' },
-  { id: 'hub-load', name: 'Hubs carrying a lot', theme: 'network', source: 'mapper', from: { list: 'hubs' }, when: [{ field: 'degree', op: 'gte', pct: 'p90' }],
+  { id: 'hub-load', name: t('rhizome.ruleName.hubLoad'), theme: 'network', source: 'mapper', from: { list: 'hubs' }, when: [{ field: 'degree', op: 'gte', pct: 'p90' }],
     weigh: { base: 0.4, plus: [{ field: 'degree', w: 0.3, scale: 'degree' }] }, say: 'net-hub', show: 'map' },
-  { id: 'isolates', name: 'Actors linked to nobody', theme: 'network', source: 'mapper', from: { list: 'isolates' }, when: [], group: true,
+  { id: 'isolates', name: t('rhizome.ruleName.isolates'), theme: 'network', source: 'mapper', from: { list: 'isolates' }, when: [], group: true,
     weigh: { base: 0.5, plus: [] }, say: 'net-isolates', show: 'map' },
-  { id: 'gatekeeper-distant', name: 'Gatekeepers you barely touch', theme: 'leverage', source: 'mapper', from: { type: 'actor' },
+  { id: 'gatekeeper-distant', name: t('rhizome.ruleName.gatekeeperDistant'), theme: 'leverage', source: 'mapper', from: { type: 'actor' },
     when: [{ field: 'category', op: 'eq', value: 'gatekeeper' }, { field: 'degree', op: 'lte', pct: 'p25' }],
     weigh: { base: 0.6, plus: [] }, say: 'lev-gatekeeper', show: 'map' },
-  { id: 'problem-central', name: 'Problems in the middle of the flows', theme: 'leverage', source: 'mapper', from: { type: 'actor' },
+  { id: 'problem-central', name: t('rhizome.ruleName.problemCentral'), theme: 'leverage', source: 'mapper', from: { type: 'actor' },
     when: [{ field: 'category', op: 'eq', value: 'problem' }, { field: 'betweenness', op: 'gte', pct: 'p75' }, { field: 'betweenness', op: 'gt', value: 0 }],
     weigh: { base: 0.45, plus: [{ field: 'betweenness', w: 0.35, scale: 'betweenness' }] }, say: 'lev-problem-central', show: 'map' },
-  { id: 'community-thin', name: 'Community voices on the edge', theme: 'equity', source: 'mapper', from: { type: 'actor' },
+  { id: 'community-thin', name: t('rhizome.ruleName.communityThin'), theme: 'equity', source: 'mapper', from: { type: 'actor' },
     when: [{ field: 'category', op: 'eq', value: 'community' }, { field: 'degree', op: 'lte', pct: 'p25' }, { field: 'degree', op: 'gt', value: 0 }],
     weigh: { base: 0.5, plus: [] }, say: 'eq-community-thin', show: 'map' },
-  { id: 'resource-one-way', name: 'Resources that only flow one way', theme: 'network', source: 'mapper', from: { list: 'oneWay' }, when: [{ field: 'rel', op: 'eq', value: 'resource-flow' }], group: true,
+  { id: 'resource-one-way', name: t('rhizome.ruleName.resourceOneWay'), theme: 'network', source: 'mapper', from: { list: 'oneWay' }, when: [{ field: 'rel', op: 'eq', value: 'resource-flow' }], group: true,
     weigh: { base: 0.45, plus: [] }, say: 'net-reciprocity', show: 'map' },
-  { id: 'power-one-way', name: 'Power that only runs one way', theme: 'water', source: 'mapper', from: { list: 'oneWay' }, when: [{ field: 'rel', op: 'eq', value: 'power' }], group: true,
+  { id: 'power-one-way', name: t('rhizome.ruleName.powerOneWay'), theme: 'water', source: 'mapper', from: { list: 'oneWay' }, when: [{ field: 'rel', op: 'eq', value: 'power' }], group: true,
     weigh: { base: 0.5, plus: [] }, say: 'water-power', show: 'map' },
-  { id: 'zone-empty', name: 'Empty zones on a lens', theme: 'water', source: 'mapper', from: { list: 'zoneGaps' }, when: [{ field: 'kind', op: 'eq', value: 'empty' }],
+  { id: 'zone-empty', name: t('rhizome.ruleName.zoneEmpty'), theme: 'water', source: 'mapper', from: { list: 'zoneGaps' }, when: [{ field: 'kind', op: 'eq', value: 'empty' }],
     weigh: { base: 0.3, plus: [] }, say: 'water-zone', show: 'map' },
-  { id: 'zones-apart', name: 'Zones that never link', theme: 'network', source: 'mapper', from: { list: 'zoneGaps' }, when: [{ field: 'kind', op: 'eq', value: 'apart' }],
+  { id: 'zones-apart', name: t('rhizome.ruleName.zonesApart'), theme: 'network', source: 'mapper', from: { list: 'zoneGaps' }, when: [{ field: 'kind', op: 'eq', value: 'apart' }],
     weigh: { base: 0.4, plus: [] }, say: 'net-weave', show: 'map' },
   // Across plugins
-  { id: 'hub-unplanned', name: 'Central partners no plan leans on', theme: 'impact', source: 'mapper', needs: ['strategy'], from: { list: 'hubs' }, when: [{ field: 'used', op: 'no' }],
+  { id: 'hub-unplanned', name: t('rhizome.ruleName.hubUnplanned'), theme: 'impact', source: 'mapper', needs: ['strategy'], from: { list: 'hubs' }, when: [{ field: 'used', op: 'no' }],
     weigh: { base: 0.5, plus: [{ field: 'degree', w: 0.25, scale: 'degree' }] }, say: 'net-hub-unplanned', show: 'map' },
   // Plan
-  { id: 'hollow-objective', name: 'Objectives with no work behind them', theme: 'hygiene', source: 'strategy', from: { list: 'hollowObjectives' }, when: [],
+  { id: 'hollow-objective', name: t('rhizome.ruleName.hollowObjective'), theme: 'hygiene', source: 'strategy', from: { list: 'hollowObjectives' }, when: [],
     weigh: { base: 0.75, plus: [] }, say: 'hyg-hollow-objective', show: 'list' },
-  { id: 'hollow-goal', name: 'Goals with no workplan', theme: 'hygiene', source: 'strategy', from: { list: 'hollowGoals' }, when: [],
+  { id: 'hollow-goal', name: t('rhizome.ruleName.hollowGoal'), theme: 'hygiene', source: 'strategy', from: { list: 'hollowGoals' }, when: [],
     weigh: { base: 0.6, plus: [] }, say: 'hyg-hollow-goal', show: 'list' },
-  { id: 'unstaffed', name: 'Workplans with nobody on them', theme: 'hygiene', source: 'strategy', from: { list: 'unstaffed' }, when: [], group: true,
+  { id: 'unstaffed', name: t('rhizome.ruleName.unstaffed'), theme: 'hygiene', source: 'strategy', from: { list: 'unstaffed' }, when: [], group: true,
     weigh: { base: 0.6, plus: [] }, say: 'hyg-unstaffed', show: 'list' },
-  { id: 'overdue', name: 'Work running late', theme: 'hygiene', source: 'strategy', from: { list: 'overdue' }, when: [],
+  { id: 'overdue', name: t('rhizome.ruleName.overdue'), theme: 'hygiene', source: 'strategy', from: { list: 'overdue' }, when: [],
     weigh: { base: 0.5, plus: [{ field: 'value', w: 0.3, cap: 180 }] }, say: 'hyg-overdue', show: 'list' },
-  { id: 'blocked', name: 'Blocked work', theme: 'hygiene', source: 'strategy', from: { list: 'blockedWork' }, when: [],
+  { id: 'blocked', name: t('rhizome.ruleName.blocked'), theme: 'hygiene', source: 'strategy', from: { list: 'blockedWork' }, when: [],
     weigh: { base: 0.55, plus: [{ field: 'value', w: 0.2, cap: 5 }] }, say: 'hyg-blocked', show: 'list' },
-  { id: 'no-measure', name: 'Objectives with no measure', theme: 'hygiene', source: 'strategy', from: { type: 'objective' }, when: [{ field: 'measures', op: 'eq', value: 0 }, { field: 'draft', op: 'no' }],
+  { id: 'no-measure', name: t('rhizome.ruleName.noMeasure'), theme: 'hygiene', source: 'strategy', from: { type: 'objective' }, when: [{ field: 'measures', op: 'eq', value: 0 }, { field: 'draft', op: 'no' }],
     weigh: { base: 0.5, plus: [] }, say: 'hyg-no-measure', show: 'list' },
   // Assets
-  { id: 'unused-assets', name: 'Assets nothing leans on', theme: 'abcd', source: 'assets', from: { list: 'unusedAssets' }, when: [], group: true,
+  { id: 'unused-assets', name: t('rhizome.ruleName.unusedAssets'), theme: 'abcd', source: 'assets', from: { list: 'unusedAssets' }, when: [], group: true,
     weigh: { base: 0.35, plus: [] }, say: 'abcd-unused', show: 'list' },
-  { id: 'abcd-thin', name: 'Thin ABCD types', theme: 'abcd', source: 'assets', from: { list: 'abcdThin' }, when: [],
+  { id: 'abcd-thin', name: t('rhizome.ruleName.abcdThin'), theme: 'abcd', source: 'assets', from: { list: 'abcdThin' }, when: [],
     weigh: { base: 0.4, plus: [] }, say: 'abcd-thin', show: 'list' },
   // Place (needs the Place plugin): things with no real-world location yet.
-  { id: 'place-unplaced', name: 'Things with no place yet', theme: 'place', source: 'place', from: { list: 'unplaced' }, when: [], group: true,
+  { id: 'place-unplaced', name: t('rhizome.ruleName.placeUnplaced'), theme: 'place', source: 'place', from: { list: 'unplaced' }, when: [], group: true,
     weigh: { base: 0.35, plus: [] }, say: 'place-unplaced', show: 'geo' },
   // Planning Studio
-  { id: 'loose-soar', name: 'SOAR ideas never patched in', theme: 'soar', source: 'studio', from: { list: 'looseIdeas' }, when: [], group: true,
+  { id: 'loose-soar', name: t('rhizome.ruleName.looseSoar'), theme: 'soar', source: 'studio', from: { list: 'looseIdeas' }, when: [], group: true,
     weigh: { base: 0.4, plus: [] }, say: 'soar-loose', show: 'list' },
-  { id: 'strength-unused', name: 'Strengths the plan doesn’t use', theme: 'soar', source: 'studio', from: { type: 'soar' }, when: [{ field: 'quadrant', op: 'eq', value: 's' }, { field: 'wired', op: 'no' }],
+  { id: 'strength-unused', name: t('rhizome.ruleName.strengthUnused'), theme: 'soar', source: 'studio', from: { type: 'soar' }, when: [{ field: 'quadrant', op: 'eq', value: 's' }, { field: 'wired', op: 'no' }],
     weigh: { base: 0.45, plus: [{ field: 'votes', w: 0.3, cap: 5 }] }, say: 'soar-strengths', show: 'list' },
-  { id: 'untested-toc', name: 'Untested causal bets', theme: 'toc', source: 'studio', from: { list: 'untestedLinks' }, when: [], group: true,
+  { id: 'untested-toc', name: t('rhizome.ruleName.untestedToc'), theme: 'toc', source: 'studio', from: { list: 'untestedLinks' }, when: [], group: true,
     weigh: { base: 0.5, plus: [] }, say: 'toc-untested', show: 'list' },
 ];
 export const ruleById = Object.fromEntries(RULES.map((r) => [r.id, r]));
 
 /** The starter canned analyses: named sets of rules. */
 export const ANALYSES = [
-  { id: 'network-health', name: 'Network health', blurb: 'Where your ecosystem is fragile: single points of failure, overloaded hubs, isolated actors, and zones that never talk.', icon: 'sec-mapper',
+  { id: 'network-health', name: t('rhizome.setName.networkHealth'), blurb: t('rhizome.rules.whereYourEcosystemIsFragile'), icon: 'sec-mapper',
     rules: ['single-point', 'hub-load', 'isolates', 'zones-apart', 'zone-empty'] },
-  { id: 'power-leverage', name: 'Power and leverage', blurb: 'Gatekeepers, problems in the middle of the flows, power and resources that only run one way, and community voices on the edge.', icon: 'spark',
+  { id: 'power-leverage', name: t('rhizome.setName.powerLeverage'), blurb: t('rhizome.rules.gatekeepersProblemsInTheMiddle'), icon: 'spark',
     rules: ['gatekeeper-distant', 'problem-central', 'power-one-way', 'resource-one-way', 'community-thin'] },
-  { id: 'plan-hygiene', name: 'Plan hygiene', blurb: 'Objectives and goals with no work behind them, no measures, nobody on the work, and work that’s late or blocked.', icon: 'sec-strategy',
+  { id: 'plan-hygiene', name: t('rhizome.setName.planHygiene'), blurb: t('rhizome.rules.objectivesAndGoalsWithNo'), icon: 'sec-strategy',
     rules: ['hollow-objective', 'hollow-goal', 'no-measure', 'unstaffed', 'overdue', 'blocked'] },
-  { id: 'assets-in-use', name: 'Assets in use', blurb: 'Asset-based development: what you have that no plan uses yet, and which kinds of assets are thin.', icon: 'sec-assets',
+  { id: 'assets-in-use', name: t('rhizome.setName.assetsInUse'), blurb: t('rhizome.rules.assetBasedDevelopmentWhatYou'), icon: 'sec-assets',
     rules: ['unused-assets', 'abcd-thin'] },
-  { id: 'studio-to-plan', name: 'From studio to plan', blurb: 'SOAR ideas and strengths that never made it into the plan, and causal bets nobody has tested.', icon: 'sec-studio',
+  { id: 'studio-to-plan', name: t('rhizome.setName.studioToPlan'), blurb: t('rhizome.rules.soarIdeasAndStrengthsThat'), icon: 'sec-studio',
     rules: ['loose-soar', 'strength-unused', 'untested-toc'] },
-  { id: 'place-based', name: 'Place-based view', blurb: 'Starting from one place: what it already has, who is on the edge, and what isn’t placed on the map yet.', icon: 'globe',
+  { id: 'place-based', name: t('rhizome.setName.placeBased'), blurb: t('rhizome.rules.startingFromOnePlaceWhat'), icon: 'globe',
     rules: ['place-unplaced', 'unused-assets', 'abcd-thin', 'community-thin'] },
-  { id: 'across', name: 'Map meets plan', blurb: 'Where your ecosystem and your strategy don’t meet: central partners no plan leans on.', icon: 'connect',
+  { id: 'across', name: t('rhizome.setName.across'), blurb: t('rhizome.rules.whereYourEcosystemAndYour'), icon: 'connect',
     rules: ['hub-unplanned'] },
 ];
 export const analysisById = Object.fromEntries(ANALYSES.map((a) => [a.id, a]));
@@ -153,13 +154,13 @@ export function check(cond, row, calibration) {
 /** A row's score from the rule's weigh, the profile's themes, and how much speculative links count. */
 export function weigh(rule, row, ctx) {
   const cal = ctx.calibration ?? ctx.measures.calibration;
-  const terms = (rule.weigh.plus ?? []).map((t) => {
-    const v = Number(row[t.field] ?? 0);
-    const top = t.scale ? Math.max(1e-9, cal?.[t.scale]?.p90 || 1) : t.cap ?? 1;
-    const part = t.w * Math.min(1, Math.max(0, v / top));
-    return { field: t.field, w: t.w, value: v, part: Math.round(part * 100) / 100 };
+  const terms = (rule.weigh.plus ?? []).map((tt) => {
+    const v = Number(row[tt.field] ?? 0);
+    const top = tt.scale ? Math.max(1e-9, cal?.[tt.scale]?.p90 || 1) : tt.cap ?? 1;
+    const part = tt.w * Math.min(1, Math.max(0, v / top));
+    return { field: tt.field, w: tt.w, value: v, part: Math.round(part * 100) / 100 };
   });
-  let score = rule.weigh.base + terms.reduce((n, t) => n + t.part, 0);
+  let score = rule.weigh.base + terms.reduce((n, tt) => n + tt.part, 0);
   const themed = (ctx.profile?.themes ?? []).includes(rule.theme);
   // A rule in one of the profile's themes counts a little more.
   if (themed) score += 0.06;
@@ -170,7 +171,7 @@ export function weigh(rule, row, ctx) {
 
 const nameList = (rows, n = 3) => {
   const names = rows.slice(0, n).map((r) => r.name);
-  return rows.length > n ? `${names.join(', ')} and ${rows.length - n} more` : names.join(', ').replace(/, ([^,]*)$/, ' and $1');
+  return rows.length > n ? t('rhizome.auto.neuro.andMore', { join: names.join(', '), x: rows.length - n }) : names.join(', ').replace(/, ([^,]*)$/, ' and $1');
 };
 
 /** Run one rule: its findings, best first. */
@@ -233,7 +234,7 @@ export function runAnalysis(analysisIds, ctx, { dismissed = {} } = {}) {
 /** The words for a condition, as the Why? panel shows it. */
 export function describeCheck(c) {
   const field = c.field.replace(/([A-Z])/g, ' $1').toLowerCase();
-  const want = c.pct ? `${c.want} (your ${PCT[c.pct]})` : Array.isArray(c.want) ? c.want.join(', ') : c.want;
+  const want = c.pct ? t('rhizome.auto.rules.your', { want: c.want, x: PCT[c.pct] }) : Array.isArray(c.want) ? c.want.join(', ') : c.want;
   return `${field} ${OPS[c.op]?.label ?? c.op}${['yes', 'no'].includes(c.op) ? '' : ` ${want}`}`;
 }
 

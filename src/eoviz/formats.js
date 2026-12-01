@@ -1,5 +1,6 @@
 import { parseCsv } from '../place/model.js';
 import { paramOf, unitOf } from './model.js';
+import { t } from '../i18n/index.js';
 
 /**
  * The file formats working scientists use, each with the spec it follows,
@@ -17,7 +18,7 @@ import { paramOf, unitOf } from './model.js';
 
 export function rng(seed = 1) {
   let a = seed >>> 0;
-  return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  return () => { a = (a + 0x6d2b79f5) >>> 0; let tt = a; tt = Math.imul(tt ^ (tt >>> 15), tt | 1); tt ^= tt + Math.imul(tt ^ (tt >>> 7), tt | 61); return ((tt ^ (tt >>> 14)) >>> 0) / 4294967296; };
 }
 const round = (v, d = 2) => Math.round(v * 10 ** d) / 10 ** d;
 const pad = (n) => String(n).padStart(2, '0');
@@ -53,28 +54,28 @@ const doy = (d) => Math.floor((d - Date.UTC(d.getUTCFullYear(), 0, 1)) / DAY);
 /* ------------------------------------------------------------ readers' helpers */
 
 const num = (s) => {
-  const t = String(s ?? '').trim().replace(/^[<>~]/, '');
-  if (t === '') return NaN;
-  return Number(t.replace(',', '.').match(/^-?\d+(\.\d+)?(e-?\d+)?$/i) ? t.replace(',', '.') : NaN);
+  const tt = String(s ?? '').trim().replace(/^[<>~]/, '');
+  if (tt === '') return NaN;
+  return Number(tt.replace(',', '.').match(/^-?\d+(\.\d+)?(e-?\d+)?$/i) ? tt.replace(',', '.') : NaN);
 };
 const flagOf = (s, cond = '') => {
-  const t = String(s ?? '').trim();
-  if (t.startsWith('<') || /not detected|below/i.test(cond)) return '<';
-  if (t.startsWith('>') || /above|over/i.test(cond)) return '>';
+  const tt = String(s ?? '').trim();
+  if (tt.startsWith('<') || /not detected|below/i.test(cond)) return '<';
+  if (tt.startsWith('>') || /above|over/i.test(cond)) return '>';
   if (/estimated|^e$|^j$/i.test(cond)) return 'e';
   return null;
 };
 /** "2025-06-14" + "13:05" (or "06/14/2025" + "1:05:00 PM") → an ISO time. */
 export function timeOf(date, time = '') {
-  let d = String(date ?? '').trim(), t = String(time ?? '').trim();
-  if (!t && /[ T]\d{1,2}:\d\d/.test(d)) [d, t] = d.split(/[ T](?=\d{1,2}:)/);
+  let d = String(date ?? '').trim(), tt = String(time ?? '').trim();
+  if (!tt && /[ T]\d{1,2}:\d\d/.test(d)) [d, tt] = d.split(/[ T](?=\d{1,2}:)/);
   let y, m, dd;
   let mm = d.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
   if (mm) [, y, m, dd] = mm;
   else if ((mm = d.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})/))) { [, m, dd, y] = mm; if (y.length === 2) y = `20${y}`; }
   else return null;
   let hh = 0, mi = 0, ss = 0;
-  const tm = t.match(/^(\d{1,2}):(\d\d)(?::(\d\d))?\s*(AM|PM)?/i);
+  const tm = tt.match(/^(\d{1,2}):(\d\d)(?::(\d\d))?\s*(AM|PM)?/i);
   if (tm) { hh = +tm[1]; mi = +tm[2]; ss = +(tm[3] ?? 0); if (tm[4]) { if (/pm/i.test(tm[4]) && hh < 12) hh += 12; if (/am/i.test(tm[4]) && hh === 12) hh = 0; } }
   const ms = Date.UTC(+y, +m - 1, +dd, hh, mi, ss);
   return Number.isFinite(ms) ? isoOf(new Date(ms)) : null;
@@ -109,25 +110,25 @@ const C_UMOL = 1000 / 12.011; // mg C/L → µmol C/L
 
 export const FORMATS = [
   {
-    id: 'csv-wide', label: 'Spreadsheet table (CSV)', family: 'Tables', ext: ['.csv', '.tsv', '.txt'],
+    id: 'csv-wide', label: t('eoviz.formats.spreadsheetTableCsv'), family: t('eoviz.auto.formats.tables'), ext: ['.csv', '.tsv', '.txt'],
     spec: { name: 'RFC 4180, comma-separated values', url: 'https://www.rfc-editor.org/rfc/rfc4180' },
-    about: 'One row per time, one column per parameter: what most people save from Excel. Columns are matched to parameters by their header (Temp °C, DO mg/L, pH, SpCond µS/cm).',
+    about: t('eoviz.auto.formats.oneRowPerTimeOne'),
     detect: () => 1,
     parse(text) {
       const rows = parseCsv(text);
-      if (rows.length < 2) return { records: [], error: 'The file has no rows under its header.' };
+      if (rows.length < 2) return { records: [], error: t('eoviz.auto.formats.theFileHasNoRows') };
       const head = header(rows);
       const tCol = head.findIndex((h) => /date|time|timestamp|datetime/i.test(h));
       const tCol2 = head.findIndex((h, i) => i !== tCol && /^time\b/i.test(h));
       const sCol = col(head, 'site', 'station', 'location', 'site name', 'station_id');
       const params = head.map((h, i) => (i === tCol || i === tCol2 || i === sCol ? null : paramOf(h) && { i, param: paramOf(h), unit: unitOf(h, paramOf(h)) })).filter(Boolean);
-      if (tCol < 0) return { records: [], error: 'No date or time column was found.', columns: head };
-      if (!params.length) return { records: [], error: 'No column matched a parameter. Name columns like “Temp °C”, “DO mg/L” or “pH”.', columns: head };
+      if (tCol < 0) return { records: [], error: t('eoviz.auto.formats.noDateOrTimeColumn'), columns: head };
+      if (!params.length) return { records: [], error: t('eoviz.auto.formats.noColumnMatchedAParameter'), columns: head };
       const records = [];
       for (const r of rows.slice(1)) {
-        const t = timeOf(r[tCol], tCol2 >= 0 ? r[tCol2] : '');
-        if (!t) continue;
-        for (const p of params) records.push({ site: sCol >= 0 ? r[sCol]?.trim() || null : null, param: p.param, unit: p.unit, t, v: num(r[p.i]), flag: flagOf(r[p.i]) });
+        const tt = timeOf(r[tCol], tCol2 >= 0 ? r[tCol2] : '');
+        if (!tt) continue;
+        for (const p of params) records.push({ site: sCol >= 0 ? r[sCol]?.trim() || null : null, param: p.param, unit: p.unit, t: tt, v: num(r[p.i]), flag: flagOf(r[p.i]) });
       }
       return { records, meta: { columns: head, matched: params.map((p) => `${head[p.i]} → ${p.param}`) } };
     },
@@ -142,9 +143,9 @@ export const FORMATS = [
     },
   },
   {
-    id: 'datastream', label: 'DataStream schema (long CSV)', family: 'Community water data', ext: ['.csv'],
+    id: 'datastream', label: t('eoviz.formats.datastreamSchemaLongCsv'), family: t('eoviz.auto.formats.communityWaterData'), ext: ['.csv'],
     spec: { name: 'DataStream open data schema (built on WQX)', url: 'https://datastream.org/en-ca/' },
-    about: 'Canada’s open hub for community water monitoring. One row per result, with the monitoring location, characteristic, value, unit and detection condition. EoViz reads it and can write it back out for sharing.',
+    about: t('eoviz.auto.formats.canadasOpenHubForCommunity'),
     detect: (text) => (/MonitoringLocationID/.test(text.slice(0, 2000)) && /CharacteristicName/.test(text.slice(0, 2000)) ? 10 : 0),
     parse(text) {
       const rows = parseCsv(text), head = header(rows);
@@ -180,9 +181,9 @@ export const FORMATS = [
     },
   },
   {
-    id: 'wqx', label: 'Water Quality Portal (WQX)', family: 'Government open data', ext: ['.csv'],
+    id: 'wqx', label: t('eoviz.formats.waterQualityPortalWqx'), family: t('eoviz.auto.formats.governmentOpenData'), ext: ['.csv'],
     spec: { name: 'WQX 3.0 result profile (EPA and USGS)', url: 'https://www.waterqualitydata.us/' },
-    about: 'The US Water Quality Portal’s result download, shared by the EPA and USGS. Many Canadian and tribal programs use the same WQX names.',
+    about: t('eoviz.auto.formats.theUsWaterQualityPortals'),
     detect: (text) => (/MonitoringLocationIdentifier/.test(text.slice(0, 3000)) && /ResultMeasureValue/.test(text.slice(0, 3000)) ? 10 : 0),
     parse(text) {
       const rows = parseCsv(text), head = header(rows);
@@ -202,9 +203,9 @@ export const FORMATS = [
     },
   },
   {
-    id: 'hobo', label: 'Onset HOBO logger (CSV export)', family: 'Data loggers', ext: ['.csv'],
+    id: 'hobo', label: t('eoviz.formats.onsetHoboLoggerCsvExport'), family: t('eoviz.auto.formats.dataLoggers'), ext: ['.csv'],
     spec: { name: 'Onset HOBOware / HOBOconnect CSV export', url: 'https://www.onsetcomp.com/' },
-    about: 'Temperature and water level loggers left in a stream for a season. The export starts with a plot title, then columns with units and serial numbers in the header.',
+    about: t('eoviz.auto.formats.temperatureAndWaterLevelLoggers'),
     detect: (text) => (/Plot Title|LGR S\/N|SEN S\/N/.test(text.slice(0, 600)) ? 12 : 0),
     parse(text) {
       const rows = parseCsv(text);
@@ -212,7 +213,7 @@ export const FORMATS = [
       const head = header(rows), tCol = head.findIndex((h) => /date time/i.test(h));
       const params = head.map((h, i) => (paramOf(h) && i !== tCol ? { i, param: paramOf(h), unit: unitOf(h, paramOf(h)), serial: h.match(/LGR S\/N:\s*(\d+)/)?.[1] } : null)).filter(Boolean);
       const records = [];
-      for (const r of rows.slice(1)) { const t = timeOf(r[tCol]); if (t) for (const p of params) records.push({ site: title || null, param: p.param, unit: p.unit, t, v: num(r[p.i]) }); }
+      for (const r of rows.slice(1)) { const tt = timeOf(r[tCol]); if (tt) for (const p of params) records.push({ site: title || null, param: p.param, unit: p.unit, t: tt, v: num(r[p.i]) }); }
       return { records, meta: { title, serial: params[0]?.serial ?? '', zone: head[tCol]?.match(/GMT[-+]\d\d:\d\d/)?.[0] ?? '' } };
     },
     mock(seed = 11) {
@@ -227,17 +228,17 @@ export const FORMATS = [
     },
   },
   {
-    id: 'xle', label: 'Solinst Levelogger (.xle)', family: 'Data loggers', ext: ['.xle'],
+    id: 'xle', label: t('eoviz.formats.solinstLeveloggerXle'), family: t('eoviz.auto.formats.dataLoggers'), ext: ['.xle'],
     spec: { name: 'Solinst Levelogger XLE (XML)', url: 'https://www.solinst.com/products/dataloggers-and-telemetry/' },
-    about: 'Water level and temperature loggers in wells and streams. An .xle file is XML: the instrument, channel headers with units, then one Log per reading.',
+    about: t('eoviz.auto.formats.waterLevelAndTemperatureLoggers'),
     detect: (text, name) => (/\.xle$/i.test(name) || /<Body_xle>|<Ch1_data_header>/.test(text.slice(0, 4000)) ? 20 : 0),
     parse(text) {
       const site = tag(text, 'Location') || tag(text, 'Project_ID') || null;
       const chans = [1, 2, 3].map((k) => { const hd = tag(text, `Ch${k}_data_header`); if (!hd) return null; const id = tag(hd, 'Identification'), u = tag(hd, 'Unit'); return { k, param: paramOf(id) ?? (/level/i.test(id) ? 'level' : /temp/i.test(id) ? 'temp' : null), unit: u.replace('Deg C', '°C').replace('degC', '°C') }; }).filter((c) => c?.param);
       const records = [];
       for (const m of text.matchAll(/<Log[^>]*>([\s\S]*?)<\/Log>/g)) {
-        const t = timeOf(tag(m[1], 'Date'), tag(m[1], 'Time'));
-        for (const c of chans) records.push({ site, param: c.param, unit: c.unit, t, v: num(tag(m[1], `ch${c.k}`)) });
+        const tt = timeOf(tag(m[1], 'Date'), tag(m[1], 'Time'));
+        for (const c of chans) records.push({ site, param: c.param, unit: c.unit, t: tt, v: num(tag(m[1], `ch${c.k}`)) });
       }
       return { records: records.filter((x) => x.t), meta: { instrument: tag(text, 'Instrument_type'), serial: tag(text, 'Serial_number') } };
     },
@@ -253,9 +254,9 @@ export const FORMATS = [
     },
   },
   {
-    id: 'exo', label: 'YSI EXO sonde (KorEXO CSV)', family: 'Data loggers', ext: ['.csv'],
+    id: 'exo', label: t('eoviz.formats.ysiExoSondeKorexoCsv'), family: t('eoviz.auto.formats.dataLoggers'), ext: ['.csv'],
     spec: { name: 'YSI KorEXO export', url: 'https://www.ysi.com/exo' },
-    about: 'Multi-parameter sondes: temperature, conductivity, oxygen, pH, turbidity and algae sensors at once, every 15 minutes. A wide file with many parameters is a good test of small multiples.',
+    about: t('eoviz.auto.formats.multiParameterSondesTemperatureConductivity'),
     detect: (text) => (/KOR Export|ODO mg\/L|Date \(MM\/DD\/YYYY\)/.test(text.slice(0, 3000)) ? 12 : 0),
     parse(text) {
       const lines = text.split(/\r?\n/);
@@ -264,7 +265,7 @@ export const FORMATS = [
       const siteCol = col(head, 'Site Name');
       const params = head.map((h, i) => { const p = /^ODO mg\/L/.test(h) ? 'do' : /^SpCond/.test(h) ? 'cond' : /^Temp/.test(h) ? 'temp' : /^pH$/.test(h) ? 'ph' : /^Turbidity/.test(h) ? 'turb' : /^Chlorophyll ug\/L/.test(h) ? 'chla' : /^Sal/.test(h) ? 'sal' : null; return p && { i, param: p, unit: unitOf(h, p) }; }).filter(Boolean);
       const records = [];
-      for (const r of rows.slice(1)) { const t = timeOf(r[0], r[1]); if (t) for (const p of params) records.push({ site: siteCol >= 0 ? r[siteCol] : null, param: p.param, unit: p.unit, t, v: num(r[p.i]) }); }
+      for (const r of rows.slice(1)) { const tt = timeOf(r[0], r[1]); if (tt) for (const p of params) records.push({ site: siteCol >= 0 ? r[siteCol] : null, param: p.param, unit: p.unit, t: tt, v: num(r[p.i]) }); }
       return { records, meta: { sonde: lines.find((l) => /^Sonde/.test(l)) ?? '' } };
     },
     mock(seed = 17) {
@@ -273,15 +274,15 @@ export const FORMATS = [
       const start = Date.UTC(2025, 7, 10, 0);
       for (let i = 0; i < 96 * 4; i++) {
         const d = new Date(start + i * 900e3), k = doy(d), hr = d.getUTCHours() + d.getUTCMinutes() / 60;
-        const t = wave('temp', k, hr, r) + 2, o = wave('do', k, hr, r) - 1.5, chl = wave('chla', k, hr, r) * (1 + 0.6 * Math.sin((hr - 14) / 24 * 2 * Math.PI));
+        const tt = wave('temp', k, hr, r) + 2, o = wave('do', k, hr, r) - 1.5, chl = wave('chla', k, hr, r) * (1 + 0.6 * Math.sin((hr - 14) / 24 * 2 * Math.PI));
         const sp = wave('cond', k, hr, r) * 4;
-        lines.push([`${pad(d.getUTCMonth() + 1)}/${pad(d.getUTCDate())}/${d.getUTCFullYear()}`, clock(d), 0, 'Harbour buoy', round(chl / 4, 2), round(chl, 2), Math.round(sp * (1 + 0.02 * (t - 25))), round(0.6 + r() * 0.05, 3), round(o / 0.09, 1), round(o, 2), round(wave('ph', k, hr, r) + 0.4, 2), round(sp / 1700, 2), Math.round(sp), round(wave('turb', k, hr, r), 2), round(t, 3)].join(','));
+        lines.push([`${pad(d.getUTCMonth() + 1)}/${pad(d.getUTCDate())}/${d.getUTCFullYear()}`, clock(d), 0, 'Harbour buoy', round(chl / 4, 2), round(chl, 2), Math.round(sp * (1 + 0.02 * (tt - 25))), round(0.6 + r() * 0.05, 3), round(o / 0.09, 1), round(o, 2), round(wave('ph', k, hr, r) + 0.4, 2), round(sp / 1700, 2), Math.round(sp), round(wave('turb', k, hr, r), 2), round(tt, 3)].join(','));
       }
       return lines.join('\n');
     },
   },
   {
-    id: 'cnv', label: 'Sea-Bird CTD cast (.cnv)', family: 'Profiles', ext: ['.cnv'],
+    id: 'cnv', label: t('eoviz.formats.seaBirdCtdCastCnv'), family: t('eoviz.auto.formats.profiles'), ext: ['.cnv'],
     spec: { name: 'Sea-Bird SBE Data Processing CNV', url: 'https://www.seabird.com/software' },
     about: 'A CTD lowered through the water column: temperature, salinity, oxygen and chlorophyll by depth. The header lists each column (“# name 1 = t090C: Temperature”), then *END*.',
     detect: (text, name) => (/\.cnv$/i.test(name) || /^\* Sea-Bird/m.test(text.slice(0, 400)) ? 20 : 0),
@@ -291,7 +292,7 @@ export const FORMATS = [
       for (const l of lines.slice(0, end)) { const m = l.match(/^# name (\d+) = ([^:]+):\s*(.*)$/); if (m) names[+m[1]] = { code: m[2].trim(), label: m[3] }; }
       const station = lines.find((l) => /^\*\* Station/i.test(l))?.split(':')[1]?.trim() || 'CTD station';
       const when = lines.find((l) => /^# start_time/.test(l))?.match(/= (.*?)( \[|$)/)?.[1];
-      const t = when ? isoOf(new Date(Date.parse(`${when} UTC`))) : null;
+      const tt = when ? isoOf(new Date(Date.parse(`${when} UTC`))) : null;
       const map = { prdm: 'depth', depsm: 'depth', t090c: 'temp', sal00: 'sal', sbeox0mg_l: 'do', 'sbeox0mg/l': 'do', flecof: 'chla', 'fleco-afl': 'chla', c0us_cm: 'cond' };
       const cols = names.map((n, i) => ({ i, key: map[n.code.toLowerCase()] ?? paramOf(n.code), label: n.label }));
       const dIdx = cols.find((c) => c.key === 'depth')?.i ?? 0;
@@ -299,7 +300,7 @@ export const FORMATS = [
       for (const l of lines.slice(end + 1)) {
         const v = l.trim().split(/\s+/).map(Number);
         if (v.length < 2 || !Number.isFinite(v[dIdx])) continue;
-        for (const c of cols) if (c.key && c.key !== 'depth' && c.key !== 'pres') records.push({ site: station, param: c.key, unit: unitOf(c.label, c.key) || '', t, v: v[c.i], depth: round(v[dIdx], 1) });
+        for (const c of cols) if (c.key && c.key !== 'depth' && c.key !== 'pres') records.push({ site: station, param: c.key, unit: unitOf(c.label, c.key) || '', t: tt, v: v[c.i], depth: round(v[dIdx], 1) });
       }
       return { records, shape: 'profile', meta: { station, cast: when ?? '', columns: names.map((n) => n.code) } };
     },
@@ -315,16 +316,16 @@ export const FORMATS = [
     },
   },
   {
-    id: 'btl', label: 'Sea-Bird bottle file (.btl)', family: 'Profiles', ext: ['.btl'],
+    id: 'btl', label: t('eoviz.formats.seaBirdBottleFileBtl'), family: t('eoviz.auto.formats.profiles'), ext: ['.btl'],
     spec: { name: 'Sea-Bird SBE Data Processing, Bottle Summary', url: 'https://www.seabird.com/software' },
-    about: 'Written when the rosette fires its bottles on the way up: for each bottle, its number, the time it closed and the CTD’s average readings there (an “(avg)” line and a “(sdev)” line). It is how a lab sample finds its depth.',
+    about: t('eoviz.auto.formats.writtenWhenTheRosetteFires'),
     detect: (text, name) => (/\.btl$/i.test(name) || /^\s*Bottle\s+Date/m.test(text.slice(0, 3000)) ? 22 : 0),
     parse(text) {
       const lines = text.split(/\r?\n/);
       const station = lines.find((l) => /^\*\* Station/i.test(l))?.split(':')[1]?.trim() || 'CTD station';
       const cast = lines.find((l) => /^\*\* Cast/i.test(l))?.split(':')[1]?.trim() || '1';
       const hi = lines.findIndex((l) => /^\s*Bottle\s+Date/.test(l));
-      if (hi < 0) return { records: [], error: 'No “Bottle Date …” header line was found.' };
+      if (hi < 0) return { records: [], error: t('eoviz.auto.formats.noBottleDateHeaderLine') };
       const head = lines[hi].trim().split(/\s+/);
       const map = { depsm: 'depth', prdm: 'pres', t090c: 'temp', sal00: 'sal', 'sbeox0mg/l': 'do', 'fleco-afl': 'chla' };
       const keys = head.map((h) => map[h.toLowerCase()] ?? null);
@@ -336,11 +337,11 @@ export const FORMATS = [
         const parts = l.replace('(avg)', '').trim().split(/\s+/);
         const bottle = +parts[0], date = parts.slice(1, 4).join(' ');
         const timeStr = (lines[i + 1] ?? '').trim().split(/\s+/)[0];
-        const t = isoOf(new Date(Date.parse(`${date} ${timeStr} UTC`)));
+        const tt = isoOf(new Date(Date.parse(`${date} ${timeStr} UTC`)));
         const vals = parts.slice(4).map(Number);
         const row = {}; head.slice(2).forEach((h, k) => { row[keys[k + 2] ?? h] = vals[k]; });
-        bottles.push({ bottle, t, depth: round(row.depth, 1) });
-        for (const k of ['temp', 'sal', 'do', 'chla']) if (Number.isFinite(row[k])) records.push({ site: station, param: k, unit: { temp: '°C', sal: 'PSU', do: 'mg/L', chla: 'µg/L' }[k], t, v: row[k], depth: round(row.depth, 1) });
+        bottles.push({ bottle, t: tt, depth: round(row.depth, 1) });
+        for (const k of ['temp', 'sal', 'do', 'chla']) if (Number.isFinite(row[k])) records.push({ site: station, param: k, unit: { temp: '°C', sal: 'PSU', do: 'mg/L', chla: 'µg/L' }[k], t: tt, v: row[k], depth: round(row.depth, 1) });
       }
       return { records, shape: 'profile', meta: { station, cast, bottles } };
     },
@@ -359,14 +360,14 @@ export const FORMATS = [
     },
   },
   {
-    id: 'toc', label: 'TOC analyser export (NPOC and IC)', family: 'Lab results', ext: ['.txt', '.csv'],
+    id: 'toc', label: t('eoviz.formats.tocAnalyserExportNpocAnd'), family: t('eoviz.auto.formats.labResults'), ext: ['.txt', '.csv'],
     spec: { name: 'Shimadzu TOC-L sample report (tab-separated); method after EPA 415.3 / JGOFS DOC protocols', url: 'https://www.epa.gov/esam/method-4153-measurement-total-organic-carbon-dissolved-organic-carbon-and-specific-uv-absorbance' },
-    about: 'What a carbon analyser writes after a run: each sample’s NPOC (non-purgeable organic carbon, read as DOC) and IC (inorganic carbon, read as DIC) in mg/L, with check standards and blanks in between. Sample IDs carry the cast and bottle (KB25-07 C04 B07), which EoViz matches to the bottle file for depth.',
+    about: t('eoviz.auto.formats.whatACarbonAnalyserWrites'),
     detect: (text) => (/\bAnal\.\t/.test(text.slice(0, 800)) || /Sample Name\tSample ID/.test(text.slice(0, 800)) ? 24 : 0),
     parse(text) {
       const rows = text.split(/\r?\n/).filter((l) => l.trim()).map((l) => l.split('\t'));
       const hi = rows.findIndex((r) => r.includes('Sample ID'));
-      if (hi < 0) return { records: [], error: 'No header with “Sample ID” was found.' };
+      if (hi < 0) return { records: [], error: t('eoviz.auto.formats.noHeaderWithSampleId') };
       const head = rows[hi].map((s) => s.trim()), c = (n) => head.indexOf(n);
       const records = [];
       let skipped = 0;
@@ -378,7 +379,7 @@ export const FORMATS = [
         if (!param || !Number.isFinite(mg)) continue;
         records.push({ site: r[c('Sample Name')]?.split(' C')[0] || 'Samples', param, unit: 'µmol/L', t: timeOf(r[c('Date / Time')]), v: round(mg * C_UMOL, 1), flag: num(r[c('CV')]) > 2 ? 'q' : null, ...(m && { cast: String(+m[1]), bottle: +m[2] }) });
       }
-      return { records, meta: { instrument: 'TOC-L', skipped, note: 'NPOC read as DOC, IC as DIC; mg C/L converted to µmol/L.' } };
+      return { records, meta: { instrument: 'TOC-L', skipped, note: t('eoviz.formats.npocReadAsDocIc') } };
     },
     mock(seed = 31) {
       const r = rng(seed);
@@ -401,9 +402,9 @@ export const FORMATS = [
     },
   },
   {
-    id: 'waterml', label: 'WaterML 2.0 time series', family: 'Government open data', ext: ['.xml', '.wml'],
+    id: 'waterml', label: t('eoviz.formats.waterml20TimeSeries'), family: t('eoviz.auto.formats.governmentOpenData'), ext: ['.xml', '.wml'],
     spec: { name: 'OGC WaterML 2.0 (OGC 10-126r4)', url: 'https://www.ogc.org/standard/waterml/' },
-    about: 'The international XML standard for hydrological time series, served by many agencies’ water level and flow services.',
+    about: t('eoviz.auto.formats.theInternationalXmlStandardFor'),
     detect: (text) => (/wml2:MeasurementTimeseries|WaterML/i.test(text.slice(0, 4000)) ? 15 : 0),
     parse(text) {
       const prop = text.match(/observedProperty[^>]*xlink:title="([^"]+)"/)?.[1] ?? '';
@@ -412,7 +413,7 @@ export const FORMATS = [
       const param = paramOf(prop) ?? (/discharge|flow/i.test(prop) ? 'flow' : /level|stage/i.test(prop) ? 'level' : null);
       const records = [];
       for (const m of text.matchAll(/<wml2:MeasurementTVP>([\s\S]*?)<\/wml2:MeasurementTVP>/g)) records.push({ site, param, unit: unit.replace('m3/s', 'm³/s'), t: isoOf(new Date(tag(m[1], 'wml2:time'))), v: num(tag(m[1], 'wml2:value')) });
-      return { records: param ? records : [], meta: { property: prop }, error: param ? null : `The property “${prop}” isn’t one EoViz knows yet.` };
+      return { records: param ? records : [], meta: { property: prop }, error: param ? null : t('eoviz.auto.formats.thePropertyIsntOneEoviz', { prop }) };
     },
     mock(seed = 23) {
       const r = rng(seed), pts = [];
@@ -426,7 +427,7 @@ export const FORMATS = [
     },
   },
   {
-    id: 'cdl', label: 'NetCDF / CF (as CDL text)', family: 'Gridded science data', ext: ['.cdl', '.nc'],
+    id: 'cdl', label: t('eoviz.formats.netcdfCfAsCdlText'), family: t('eoviz.auto.formats.griddedScienceData'), ext: ['.cdl', '.nc'],
     spec: { name: 'NetCDF with CF Conventions 1.11', url: 'https://cfconventions.org/' },
     about: 'How oceanographers and climate scientists store arrays: dimensions, variables with units and standard names, then data. A binary .nc needs a NetCDF library (stage 3); the text form, CDL (what ncdump prints), is read now.',
     detect: (text, name) => (/\.nc$/i.test(name) ? 30 : /^netcdf\s+\S+\s*\{/m.test(text.slice(0, 200)) ? 20 : 0),
@@ -438,7 +439,7 @@ export const FORMATS = [
       const data = text.split(/^\s*data:\s*$/m)[1] ?? '';
       const values = (v) => (data.match(new RegExp(`\\b${v}\\s*=([^;]*);`))?.[1] ?? '').split(',').map((s) => Number(s.trim())).filter(Number.isFinite);
       const grid = vars.find((v) => v.dims.length === 2);
-      if (!grid) return { records: [], error: 'No two-dimensional variable was found.' };
+      if (!grid) return { records: [], error: t('eoviz.auto.formats.noTwoDimensionalVariableWas') };
       const [d0, d1] = grid.dims, xs = values(d0), ys = values(d1), zs = values(grid.name);
       const units0 = attr(d0, 'units'), base = units0.match(/since (\d{4}-\d\d-\d\d)/)?.[1];
       const param = paramOf(attr(grid.name, 'standard_name').replace('sea_water_', '')) ?? paramOf(grid.name) ?? 'temp';
@@ -450,12 +451,12 @@ export const FORMATS = [
     mock(seed = 29) {
       const r = rng(seed), T = 26, Z = 12, zs = [];
       const times = Array.from({ length: T }, (_, i) => i * 14), depths = Array.from({ length: Z }, (_, j) => j * 2 + 1);
-      for (const t of times) for (const z of depths) { const yr = Math.sin(((t - 110) / 365) * 2 * Math.PI); const mix = 4 + 10 * Math.max(0, yr); zs.push(round(4 + Math.max(0, 13 * yr) / (1 + Math.exp((z - mix) / 1.5)) + (r() - 0.5) * 0.2, 2)); }
+      for (const tt of times) for (const z of depths) { const yr = Math.sin(((tt - 110) / 365) * 2 * Math.PI); const mix = 4 + 10 * Math.max(0, yr); zs.push(round(4 + Math.max(0, 13 * yr) / (1 + Math.exp((z - mix) / 1.5)) + (r() - 0.5) * 0.2, 2)); }
       return `netcdf kestrel_harbour_temperature {\ndimensions:\n\ttime = ${T} ;\n\tdepth = ${Z} ;\nvariables:\n\tdouble time(time) ;\n\t\ttime:units = "days since 2025-01-01" ;\n\t\ttime:standard_name = "time" ;\n\tdouble depth(depth) ;\n\t\tdepth:units = "m" ;\n\t\tdepth:positive = "down" ;\n\tdouble temp(time, depth) ;\n\t\ttemp:units = "degC" ;\n\t\ttemp:standard_name = "sea_water_temperature" ;\n\n// global attributes:\n\t\t:Conventions = "CF-1.11" ;\n\t\t:title = "Harbour mooring, temperature by depth" ;\n\t\t:institution = "Kestrel Bay Watershed Monitoring (mock)" ;\ndata:\n\n time = ${times.join(', ')} ;\n\n depth = ${depths.join(', ')} ;\n\n temp =\n  ${zs.join(', ')} ;\n}`;
     },
   },
   {
-    id: 'jcamp', label: 'JCAMP-DX spectrum', family: 'Lab instruments', ext: ['.jdx', '.dx', '.jcamp'],
+    id: 'jcamp', label: t('eoviz.formats.jcampDxSpectrum'), family: t('eoviz.auto.formats.labInstruments'), ext: ['.jdx', '.dx', '.jcamp'],
     spec: { name: 'JCAMP-DX 4.24 (IUPAC)', url: 'https://iupac.org/what-we-do/digital-standards/jcamp-dx/' },
     about: 'The lab’s spectrum file: UV-Vis, infrared, fluorescence. Labelled records (##TITLE=, ##XUNITS=) then x,y pairs. A water lab uses UV-Vis for nitrate, phosphate and dissolved organic matter.',
     detect: (text, name) => (/\.(jdx|dx|jcamp)$/i.test(name) || /^##JCAMP-DX=/m.test(text.slice(0, 400)) ? 20 : 0),
@@ -476,12 +477,12 @@ export const FORMATS = [
     },
   },
   {
-    id: 'openaq', label: 'OpenAQ measurements (JSON)', family: 'Air', ext: ['.json'],
+    id: 'openaq', label: t('eoviz.formats.openaqMeasurementsJson'), family: t('eoviz.model.air'), ext: ['.json'],
     spec: { name: 'OpenAQ API v3', url: 'https://docs.openaq.org/' },
-    about: 'Open air quality data from government monitors and low-cost sensors around the world, as JSON: a value, its parameter and units, a period and coordinates.',
+    about: t('eoviz.auto.formats.openAirQualityDataFrom'),
     detect: (text) => (/"parameter"\s*:\s*\{[^}]*"units"/.test(text.slice(0, 3000)) && /"results"/.test(text.slice(0, 200)) ? 15 : 0),
     parse(text) {
-      let j; try { j = JSON.parse(text); } catch { return { records: [], error: 'The JSON didn’t parse.' }; }
+      let j; try { j = JSON.parse(text); } catch { return { records: [], error: t('eoviz.auto.formats.theJsonDidntParse') }; }
       const site = j.meta?.location ?? 'Air monitor', sites = {};
       const records = (j.results ?? []).map((m) => { if (m.coordinates && !sites[site]) sites[site] = { geo: { lat: m.coordinates.latitude, lng: m.coordinates.longitude, precision: 'exact' }, kind: 'air' }; const p = paramOf(m.parameter?.name); return p && { site, param: p, unit: (m.parameter?.units ?? '').replace('ug/m3', 'µg/m³'), t: isoOf(new Date(m.period?.datetimeFrom?.utc ?? m.date?.utc)), v: Number(m.value) }; }).filter(Boolean);
       return { records, sites, meta: { location: site } };
@@ -498,15 +499,15 @@ export const FORMATS = [
     },
   },
   {
-    id: 'purpleair', label: 'PurpleAir sensor (CSV)', family: 'Air', ext: ['.csv'],
+    id: 'purpleair', label: t('eoviz.formats.purpleairSensorCsv'), family: t('eoviz.model.air'), ext: ['.csv'],
     spec: { name: 'PurpleAir API history fields', url: 'https://api.purpleair.com/' },
-    about: 'Low-cost air sensors with two laser counters (A and B). Agreement between the two channels is a quick quality check, which EoViz shows.',
+    about: t('eoviz.auto.formats.lowCostAirSensorsWith'),
     detect: (text) => (/pm2\.5_atm_a|pm2\.5_atm/.test(text.slice(0, 400)) ? 12 : 0),
     parse(text) {
-      const rows = parseCsv(text), head = header(rows), t = col(head, 'time_stamp'), a = col(head, 'pm2.5_atm_a'), b = col(head, 'pm2.5_atm_b'), hum = col(head, 'humidity'), tmp = col(head, 'temperature');
+      const rows = parseCsv(text), head = header(rows), tt = col(head, 'time_stamp'), a = col(head, 'pm2.5_atm_a'), b = col(head, 'pm2.5_atm_b'), hum = col(head, 'humidity'), tmp = col(head, 'temperature');
       const records = [];
       for (const r of rows.slice(1)) {
-        const ts = /^\d+$/.test(r[t]) ? isoOf(new Date(+r[t] * 1000)) : timeOf(r[t]);
+        const ts = /^\d+$/.test(r[tt]) ? isoOf(new Date(+r[tt] * 1000)) : timeOf(r[tt]);
         const va = num(r[a]), vb = num(r[b]);
         records.push({ site: 'PurpleAir sensor', param: 'pm25', unit: 'µg/m³', t: ts, v: Number.isFinite(vb) ? (va + vb) / 2 : va, flag: Number.isFinite(vb) && Math.abs(va - vb) > Math.max(5, 0.7 * (va + vb) / 2) ? 'q' : null });
         if (hum >= 0) records.push({ site: 'PurpleAir sensor', param: 'rh', unit: '%', t: ts, v: num(r[hum]) });
@@ -526,9 +527,9 @@ export const FORMATS = [
     },
   },
   {
-    id: 'lab-edd', label: 'Lab results (EDD)', family: 'Lab instruments', ext: ['.csv'],
+    id: 'lab-edd', label: t('eoviz.formats.labResultsEdd'), family: t('eoviz.auto.formats.labInstruments'), ext: ['.csv'],
     spec: { name: 'Electronic data deliverable, EQuIS / ESdat style', url: 'https://www.earthsoft.com/products/equis/' },
-    about: 'What an accredited lab sends back: one row per analyte per sample, with the method detection limit (MDL) and a qualifier. Common for soil and for metals in water.',
+    about: t('eoviz.auto.formats.whatAnAccreditedLabSends'),
     detect: (text) => (/Analyte/i.test(text.slice(0, 400)) && /MDL|Qualifier/i.test(text.slice(0, 400)) ? 12 : 0),
     parse(text) {
       const rows = parseCsv(text), head = header(rows);
@@ -562,12 +563,12 @@ export const FORMATS = [
     },
   },
   {
-    id: 'geojson', label: 'Sites (GeoJSON)', family: 'Places', ext: ['.geojson', '.json'],
+    id: 'geojson', label: t('eoviz.formats.sitesGeojson'), family: t('eoviz.auto.formats.places'), ext: ['.geojson', '.json'],
     spec: { name: 'GeoJSON, RFC 7946', url: 'https://www.rfc-editor.org/rfc/rfc7946' },
     about: 'A list of monitoring sites as points, from a GIS. Adds sites only; readings come in their own files. The same file can be a data layer in Place.',
     detect: (text) => (/"FeatureCollection"/.test(text.slice(0, 400)) ? 14 : 0),
     parse(text) {
-      let j; try { j = JSON.parse(text); } catch { return { records: [], error: 'The JSON didn’t parse.' }; }
+      let j; try { j = JSON.parse(text); } catch { return { records: [], error: t('eoviz.auto.formats.theJsonDidntParse') }; }
       const sites = {};
       for (const f of j.features ?? []) if (f.geometry?.type === 'Point') { const nm = f.properties?.name ?? f.properties?.site ?? `Site ${Object.keys(sites).length + 1}`; sites[nm] = { geo: { lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0], precision: 'exact' }, kind: f.properties?.kind ?? 'water' }; }
       return { records: [], sites, meta: { count: Object.keys(sites).length } };
@@ -596,7 +597,7 @@ export function detectFormat(text, name = '') {
 export function readFile(text, name = '', formatId = null) {
   const format = formatId ? formatById(formatId) : detectFormat(text, name);
   let parsed;
-  try { parsed = format.parse(String(text ?? ''), name); } catch (err) { parsed = { records: [], error: `The file couldn’t be read as ${format.label}: ${err.message}` }; }
+  try { parsed = format.parse(String(text ?? ''), name); } catch (err) { parsed = { records: [], error: t('eoviz.auto.formats.theFileCouldntBeRead', { label: format.label, message: err.message }) }; }
   return { format, parsed: { records: [], sites: {}, meta: {}, ...parsed } };
 }
 
@@ -615,7 +616,7 @@ export function toDataStream(doc, seriesIds, datasetName = 'Dashi EoViz export')
   for (const id of seriesIds) {
     const s = doc.series[id], site = doc.sites[s?.siteId];
     if (!s || !site || !NAMES[s.param]) continue;
-    for (const [t, v, flag] of s.points) out.push([datasetName, site.id, site.name, site.geo?.lat ?? '', site.geo?.lng ?? '', 'Sample-Routine', String(t).slice(0, 10), String(t).slice(11, 16), NAMES[s.param], flag === '<' ? '' : v, s.unit, flag === '<' ? 'Not Detected' : ''].map(q).join(','));
+    for (const [tt, v, flag] of s.points) out.push([datasetName, site.id, site.name, site.geo?.lat ?? '', site.geo?.lng ?? '', 'Sample-Routine', String(tt).slice(0, 10), String(tt).slice(11, 16), NAMES[s.param], flag === '<' ? '' : v, s.unit, flag === '<' ? 'Not Detected' : ''].map(q).join(','));
   }
   return out.join('\n');
 }
