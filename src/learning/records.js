@@ -11,6 +11,7 @@
  * happened in plain words; the learner can see every one of them.
  */
 import { pathByWeek, dayOf, blockType, dateOf } from './cartridge.js';
+import { t } from '../i18n/index.js';
 
 export const blankLearn = () => ({ people: {}, version: 1 });
 const clone = (x) => (typeof structuredClone === 'function' ? structuredClone(x) : JSON.parse(JSON.stringify(x)));
@@ -66,10 +67,10 @@ export function progress(c, e) {
 
 /** Is a block open to this learner? Released by its start day, and its `after` blocks done. */
 export function isOpen(c, e, b, today) {
-  const t = todayDay(c, e, today);
-  if (b.start > t && !c.settings?.openEarly) return { open: false, why: `Opens ${dateOf(startFor(c, e), b.start)}` };
+  const now = todayDay(c, e, today);
+  if (b.start > now && !c.settings?.openEarly) return { open: false, why: t('learn.tpl.rec.opens', { date: dateOf(startFor(c, e), b.start) }) };
   const waiting = (b.after ?? []).filter((id) => c.blocks[id] && !e?.done?.[id]);
-  if (waiting.length) return { open: false, why: `After ${waiting.map((id) => c.blocks[id].title).join(', ')}` };
+  if (waiting.length) return { open: false, why: t('learn.tpl.rec.after', { list: waiting.map((id) => c.blocks[id].title).join(', ') }) };
   return { open: true, why: '' };
 }
 
@@ -81,13 +82,13 @@ export function nextBlock(c, e, today) {
 
 /** Things due in the next `days` days (blocks ending soon, not done) and live sessions coming up. */
 export function dueSoon(c, e, today, days = 7) {
-  const t = todayDay(c, e, today);
+  const now = todayDay(c, e, today);
   return pathByWeek(c).flatMap((w) => w.blocks)
     .filter((b) => !e?.done?.[b.id])
     .filter((b) => {
       const end = b.start + b.length;
       const live = ['live', 'office', 'whiteboard', 'meetup'].includes(b.type);
-      return live ? b.start >= t && b.start <= t + days : b.required && end > t && end <= t + days + 1;
+      return live ? b.start >= now && b.start <= now + days : b.required && end > now && end <= now + days + 1;
     })
     .map((b) => ({ block: b, day: ['live', 'office', 'whiteboard', 'meetup'].includes(b.type) ? b.start : b.start + b.length - 1, date: dateOf(startFor(c, e), ['live', 'office', 'whiteboard', 'meetup'].includes(b.type) ? b.start : b.start + b.length - 1) }))
     .sort((a, b) => a.day - b.day);
@@ -95,10 +96,10 @@ export function dueSoon(c, e, today, days = 7) {
 
 /** The learner's record in plain words, newest first: "You completed Lesson: Why grants?" */
 export function recordLines(c, e) {
-  const verbs = { registered: 'You joined', completed: 'You finished', reopened: 'You reopened', answered: 'You answered' };
+  const verbs = { registered: t('learn.tpl.rec.registered'), completed: t('learn.tpl.rec.completed'), reopened: t('learn.tpl.rec.reopened'), answered: t('learn.tpl.rec.answered') };
   return [...(e?.log ?? [])].reverse().map((l) => ({
     at: l.at, verb: l.verb,
-    text: `${verbs[l.verb] ?? l.verb} ${l.object === c.id ? c.title : c.blocks[l.object] ? `${blockType(c.blocks[l.object].type).label.toLowerCase()} “${c.blocks[l.object].title}”` : 'a block that has since been removed'}`,
+    text: `${verbs[l.verb] ?? l.verb} ${l.object === c.id ? c.title : c.blocks[l.object] ? t('learn.tpl.rec.block', { type: blockType(c.blocks[l.object].type).label.toLowerCase(), title: c.blocks[l.object].title }) : t('learn.tpl.rec.removed')}`,
   }));
 }
 

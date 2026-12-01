@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.js';
 /**
  * Teach and Learn's helper docs (eLearning stage 1). One source, two places,
  * like Rhizome's: the Help library carries this section (help.html#learning/<page>),
@@ -7,13 +8,13 @@ export const LEARNING_HELP_ID = 'learning';
 
 export const LEARNING_HELP = {
   id: LEARNING_HELP_ID,
-  title: 'Teach and Learn (experimental)',
+  title: t('learn.help.teachAndLearnExperimental'),
   icon: 'graduation',
-  blurb: 'Make courses, workshops and professional development as cartridges in Teach; take them in Learn.',
+  blurb: t('learn.help.makeCoursesWorkshopsAndProfessional'),
   pages: [
     {
       id: 'learning-cartridge',
-      title: 'What a cartridge is',
+      title: t('learn.help.whatACartridgeIs'),
       body: `A **cartridge** is one unit of learning: a course, a workshop, a professional development block or an open offering. Teach is where you make them; Learn is where people take them.
 
 # Tracks and blocks
@@ -32,7 +33,7 @@ Tracks run at the same time, blocks can overlap, and a block can wait **after** 
     },
     {
       id: 'learning-teach',
-      title: 'Making a cartridge in Teach',
+      title: t('learn.help.makingACartridgeInTeach'),
       body: `Open **Teach**, pick a cartridge or press **New cartridge**.
 
 # The timeline
@@ -50,7 +51,7 @@ Tracks run at the same time, blocks can overlap, and a block can wait **after** 
     },
     {
       id: 'learning-checks',
-      title: 'The checks: accessibility and UDL',
+      title: t('learn.help.theChecksAccessibilityAndUdl'),
       body: `Teach checks your cartridge as you work, like a spell checker. A dot on a block means it has something to look at.
 
 # Needs fixing before publishing
@@ -73,7 +74,7 @@ Each check says why it matters. None of them track learners: Teach checks the de
     },
     {
       id: 'learning-learn',
-      title: 'Taking a course in Learn',
+      title: t('learn.help.takingACourseInLearn'),
       body: `**Learn** opens on **My learning**: what's next, what's due this week, and each course you're in with a quiet progress line. There are no leaderboards.
 
 # The player

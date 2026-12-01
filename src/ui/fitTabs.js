@@ -9,12 +9,13 @@
  */
 import { h } from './dom.js';
 import { icon } from './icons.js';
+import { t } from '../i18n/index.js';
 
 export function fitTabs(nav) {
-  const label = h('span', {}, 'More');
+  const label = h('span', {}, t('shell.shell.more'));
   const count = h('span', { class: 'pt-more-count' });
   const more = h('details', { class: 'pt-more' },
-    h('summary', {}, icon('dots', 15), label, h('span', { class: 'sr-only' }, ' tabs'), count, icon('chevronDown', 12)),
+    h('summary', {}, icon('dots', 15), label, h('span', { class: 'sr-only' }, ` ${t('shell.tabs')}`), count, icon('chevronDown', 12)),
     h('div', { class: 'pt-more-menu', role: 'menu' }));
   const menu = more.lastChild;
   nav.append(more);

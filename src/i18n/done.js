@@ -17,4 +17,7 @@ export const I18N_DONE = [
   // Stage 4: Web and Listen.
   'src/sites/**/*.js', 'src/platform/siteDesign.js', 'src/platform/themes.js', 'src/platform/podcasts.js', 'src/platform/pages.js', 'src/platform/resources.js', 'src/ui/DevicePreview.js',
   'src/podcasts/featured.js', 'src/podcasts/main.js', 'src/podcasts/people.js', 'src/podcasts/show/face.js', 'src/podcasts/show/format.js', 'src/podcasts/show/player.js', 'src/podcasts/show/resolve.js', 'src/podcasts/studio/Files.js', 'src/podcasts/studio/Movie.js', 'src/podcasts/studio/Studio.js', 'src/podcasts/studio/audio.js', 'src/podcasts/studio/project.js', 'src/podcasts/studio/slides.js',
+  // Stage 5: learning.
+  'src/teach/**/*.js', 'src/learn/**/*.js', 'src/lyceum/**/*.js', 'src/convene/**/*.js', 'src/badge/**/*.js', 'src/lti/**/*.js', 'src/platform/convene.js',
+  'src/learning/About.js', 'src/learning/aiMark.js', 'src/learning/badges.js', 'src/learning/cartridge.js', 'src/learning/checks.js', 'src/learning/collab.js', 'src/learning/commonCartridge.js', 'src/learning/distribution.js', 'src/learning/help.js', 'src/learning/lti.js', 'src/learning/lyceum.js', 'src/learning/records.js', 'src/learning/show.js', 'src/learning/xapi.js',
 ];

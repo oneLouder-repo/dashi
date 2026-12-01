@@ -193,4 +193,13 @@ export default {
   'shell.saveFailed': 'Échec de l’enregistrement ({name}) : {why}',
   'shell.idle.minutes': { one: '{n} minute', other: '{n} minutes' },
   'shell.idle.seconds': { one: '{n} seconde', other: '{n} secondes' },
+  'shell.title.badge': 'Vérifier un badge · Dashi',
+  'shell.title.convene': 'Réunir · Dashi',
+  'shell.title.courseware': 'Didacticiel ouvert · Dashi Lycéum',
+  'shell.title.join': 'Rejoindre un événement',
+  'shell.title.learn': 'Apprendre · Dashi',
+  'shell.title.lti': 'Cours Dashi',
+  'shell.title.lyceum': 'Lycéum · Dashi',
+  'shell.title.teach': 'Enseigner · Dashi',
+  'shell.tabs': 'onglets',
 };
