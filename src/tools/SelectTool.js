@@ -1,6 +1,7 @@
 import { Sprite } from '../core/Sprite.js';
 import { regionAt, unproject } from '../lenses/index.js';
 import { startConnect, moveConnect, endConnect, cancelConnect } from './connectDrag.js';
+import { t } from '../i18n/index.js';
 
 /**
  * Select, move and re-dock.
@@ -21,7 +22,7 @@ let drag = null;
 
 export default {
   id: 'select',
-  label: 'Select',
+  label: t('mapper.selectTool.select'),
   icon: 'select',
   key: 'v',
 

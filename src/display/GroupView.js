@@ -1,4 +1,5 @@
 import { Sprite } from '../core/Sprite.js';
+import { t } from '../i18n/index.js';
 
 const PAD = 22;
 
@@ -28,7 +29,7 @@ export class GroupView extends Sprite {
     const x1 = Math.max(...members.map((a) => a.x + a.w / 2)) + PAD;
     const y1 = Math.max(...members.map((a) => a.y + a.h / 2)) + PAD;
     for (const [k, v] of Object.entries({ x: x0, y: y0, width: x1 - x0, height: y1 - y0, rx: 12 })) this.frame.setAttribute(k, v);
-    const name = group.label || 'Group';
+    const name = group.label || t('mapper.hoverCard.group');
     const tw = Math.max(60, name.length * 7.2 + 26);
     this.text.textContent = name;
     this.text.setAttribute('x', x0 + 9);

@@ -1,9 +1,10 @@
+import { t } from '../i18n/index.js';
 /** Drag to move around the board. (The select tool also pans on empty space.) */
 let last = null;
 
 export default {
   id: 'pan',
-  label: 'Pan',
+  label: t('mapper.panTool.pan'),
   icon: 'pan',
   key: 'h',
   cursor: 'grab',

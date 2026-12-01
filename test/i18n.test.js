@@ -63,7 +63,7 @@ test('in Node, pages’ helpers are English with Canadian formats', () => {
 // --- Guards: catalogues stay whole as plugins move over ---------------------------------
 
 const dir = (lang) => new URL(`../src/i18n/${lang}/`, import.meta.url);
-const areasOf = (lang) => readdirSync(dir(lang)).filter((f) => f.endsWith('.js') && f !== 'index.js').sort();
+const areasOf = (lang) => readdirSync(dir(lang)).filter((f) => f.endsWith('.js') && f !== 'index.js' && f !== 'data.js').sort();
 
 test('every language has the same area files as English, each listed in its index', () => {
   const enAreas = areasOf('en');
@@ -89,6 +89,18 @@ test('every language has English’s keys, slots and plural forms, and nothing e
       const missing = Object.keys(en).filter((k) => cat[k] == null);
       assert.deepEqual(missing, [], `${id} is switched on, so every string is translated`);
     }
+  }
+});
+
+test('lens and taxonomy text has French, and every French entry still matches a lens', async () => {
+  const { localiseText, LENS_FILES } = await import('../src/lenses/index.js');
+  const texts = new Set();
+  for (const f of ['taxonomy', ...LENS_FILES]) localiseText(JSON.parse(readFileSync(new URL(`../src/lenses/${f}.json`, import.meta.url), 'utf8')), (s) => { texts.add(s); return s; });
+  for (const { id } of LANGUAGES.filter((l) => l.id !== 'en')) {
+    let data;
+    try { data = (await import(`../src/i18n/${id}/data.js`)).default; } catch { continue; }
+    for (const k of Object.keys(data)) assert.ok(texts.has(k), `${id}/data.js: "${k.slice(0, 60)}" no longer appears in a lens file`);
+    if (LANGUAGES.find((l) => l.id === id).status === 'on') for (const s of texts) assert.ok(data[s], `${id}/data.js has no text for "${s.slice(0, 60)}"`);
   }
 });
 

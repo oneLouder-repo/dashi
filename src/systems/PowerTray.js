@@ -2,6 +2,7 @@ import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { Drawer } from '../ui/drawer.js';
 import { QUADRANTS, ROLE_BY_ID, placed, suggestFromRoles, toPlace } from './roles.js';
+import { t } from '../i18n/index.js';
 
 /**
  * Power and interest (alpha 0.9, stage 3): a tray beside the board with the
@@ -16,35 +17,35 @@ import { QUADRANTS, ROLE_BY_ID, placed, suggestFromRoles, toPlace } from './role
 export function PowerTray(ctx) {
   const { store, ops, mapView } = ctx;
   const body = h('div', { class: 'power-tray' });
-  const drawer = Drawer({ title: 'Power and interest', sub: 'Who can shape this work, and who cares about it. Drag a name to place it.', body, wide: /** @type {any} */ ('xl'), onClose: () => store.removeEventListener('change', render) });
+  const drawer = Drawer({ title: t('mapper.mapper.powerAndInterest'), sub: t('mapper.powerTray.whoCanShapeThisWork'), body, wide: /** @type {any} */ ('xl'), onClose: () => store.removeEventListener('change', render) });
 
   const pick = (id) => { drawer.close(); mapView.select([id]); ctx.panel?.reveal('inspector'); };
 
   function chipFor(a, extra = {}) {
     const role = (a.roles ?? []).map((r) => ROLE_BY_ID[r]).find(Boolean);
     return h('button', { type: 'button', class: 'chip pi-chip', style: role ? `--bar:${role.color}` : null, 'data-id': a.id,
-      title: `${a.label || 'Untitled'}${a.roles?.length ? ` · ${a.roles.map((r) => ROLE_BY_ID[r]?.label).filter(Boolean).join(', ')}` : ''}. Drag to place; click to choose it on the board.`,
-      onpointerdown: (e) => drag(e, a), onclick: (e) => { if (!e.currentTarget.dataset.moved) pick(a.id); }, ...extra }, a.label || 'Untitled');
+      title: t('mapper.power.dragTip', { name: `${a.label || t('mapper.untitled')}${a.roles?.length ? ` · ${a.roles.map((r) => ROLE_BY_ID[r]?.label).filter(Boolean).join(', ')}` : ''}` }),
+      onpointerdown: (e) => drag(e, a), onclick: (e) => { if (!e.currentTarget.dataset.moved) pick(a.id); }, ...extra }, a.label || t('mapper.powerTray.untitled'));
   }
 
   let grid = null;
   function render() {
     const actors = Object.values(store.map.actors);
     const on = actors.filter(placed), off = actors.filter((a) => !placed(a));
-    grid = h('div', { class: 'pi-grid', role: 'group', 'aria-label': 'Power going up, interest going right' },
+    grid = h('div', { class: 'pi-grid', role: 'group', 'aria-label': t('mapper.powerTray.powerGoingUpInterestGoing') },
       QUADRANTS.map((q) => h('div', { class: `pi-quad ${q.id}` }, h('b', {}, q.label), h('small', {}, q.hint))),
       on.map((a) => chipFor(a, { style: `left:${a.interest * 100}%;bottom:${a.power * 100}%;${(a.roles ?? []).map((r) => ROLE_BY_ID[r]).find(Boolean) ? `--bar:${ROLE_BY_ID[a.roles.find((r) => ROLE_BY_ID[r])].color}` : ''}`, class: 'chip pi-chip placed' })));
     const guessable = off.filter((a) => suggestFromRoles(a.roles));
     body.replaceChildren(
       h('div', { class: 'pi-frame' },
-        h('span', { class: 'pi-axis y' }, 'Power ↑'),
+        h('span', { class: 'pi-axis y' }, t('mapper.powerTray.power')),
         grid,
-        h('span', { class: 'pi-axis x' }, 'Interest →')),
+        h('span', { class: 'pi-axis x' }, t('mapper.powerTray.interest'))),
       h('section', { class: 'pi-waiting' },
-        h('header', {}, h('b', {}, off.length ? `${off.length} not placed yet` : 'Everyone is placed'),
-          guessable.length > 0 && h('button', { type: 'button', class: 'btn btn-sm btn-ghost', onclick: placeFromRoles }, icon('spark', 14), `Place ${guessable.length} from roles`)),
+        h('header', {}, h('b', {}, off.length ? `${off.length} not placed yet` : t('mapper.powerTray.everyoneIsPlaced')),
+          guessable.length > 0 && h('button', { type: 'button', class: 'btn btn-sm btn-ghost', onclick: placeFromRoles }, icon('spark', 14), t('mapper.powerTray.placeFromRoles', { n: guessable.length }))),
         off.length > 0 && h('div', { class: 'pi-row' }, off.map((a) => chipFor(a))),
-        on.length > 0 && h('button', { type: 'button', class: 'btn btn-xs btn-ghost pi-clear', onclick: () => store.apply(ops.batch(on.map((a) => ops.updateActor(a.id, { power: null, interest: null })))) }, 'Take everyone off the grid')),
+        on.length > 0 && h('button', { type: 'button', class: 'btn btn-xs btn-ghost pi-clear', onclick: () => store.apply(ops.batch(on.map((a) => ops.updateActor(a.id, { power: null, interest: null })))) }, t('mapper.powerTray.takeEveryoneOffTheGrid'))),
     );
   }
 

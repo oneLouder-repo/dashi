@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.js';
 /**
  * Roles an actor plays in the ecosystem (alpha 0.9, stage 3), shown as
  * Dashi chips hanging under its card, and power and interest, for the
@@ -5,19 +6,19 @@
  * `power` and `interest` (0 to 1, or missing until someone places it).
  */
 export const ROLES = [
-  { id: 'convener', label: 'Convener', color: '#7c3aed', hint: 'Brings people together and holds the space' },
-  { id: 'funder', label: 'Funder', color: '#0f8a5f', hint: 'Moves money or other resources' },
-  { id: 'connector', label: 'Connector', color: '#1f6fd6', hint: 'Links people and groups who wouldn’t otherwise meet' },
-  { id: 'gatekeeper', label: 'Gatekeeper', color: '#c2410c', hint: 'Controls access: to people, decisions, data or money' },
+  { id: 'convener', label: t('mapper.roles.convener'), color: '#7c3aed', hint: t('mapper.roles.bringsPeopleTogetherAndHolds') },
+  { id: 'funder', label: t('mapper.roles.funder'), color: '#0f8a5f', hint: t('mapper.roles.movesMoneyOrOtherResources') },
+  { id: 'connector', label: t('mapper.roles.connector'), color: '#1f6fd6', hint: t('mapper.roles.linksPeopleAndGroupsWho') },
+  { id: 'gatekeeper', label: t('mapper.roles.gatekeeper'), color: '#c2410c', hint: t('mapper.roles.controlsAccessToPeopleDecisions') },
 ];
 export const ROLE_BY_ID = Object.fromEntries(ROLES.map((r) => [r.id, r]));
 
 /** The four quadrants, power going up and interest going right. */
 export const QUADRANTS = [
-  { id: 'satisfy', label: 'Keep satisfied', hint: 'High power, less interest', power: 1, interest: 0 },
-  { id: 'manage', label: 'Manage closely', hint: 'High power, high interest', power: 1, interest: 1 },
-  { id: 'monitor', label: 'Monitor', hint: 'Less power, less interest', power: 0, interest: 0 },
-  { id: 'inform', label: 'Keep informed', hint: 'Less power, high interest', power: 0, interest: 1 },
+  { id: 'satisfy', label: t('mapper.roles.keepSatisfied'), hint: t('mapper.roles.highPowerLessInterest'), power: 1, interest: 0 },
+  { id: 'manage', label: t('mapper.roles.manageClosely'), hint: t('mapper.roles.highPowerHighInterest'), power: 1, interest: 1 },
+  { id: 'monitor', label: t('mapper.roles.monitor'), hint: t('mapper.roles.lessPowerLessInterest'), power: 0, interest: 0 },
+  { id: 'inform', label: t('mapper.roles.keepInformed'), hint: t('mapper.roles.lessPowerHighInterest'), power: 0, interest: 1 },
 ];
 export const quadrantOf = ({ power, interest }) => QUADRANTS.find((q) => q.power === (power >= 0.5 ? 1 : 0) && q.interest === (interest >= 0.5 ? 1 : 0));
 

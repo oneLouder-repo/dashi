@@ -5,7 +5,7 @@ import { uiPrompt } from '../ui/dialog.js';
 import { session, isHosted, onServerEvent, refetchDoc } from '../platform/storage.js';
 import { mapDocName } from '../platform/maps.js';
 import { saveSnapshot } from './ThenNowTray.js';
-import { locale } from '../i18n/index.js';
+import { locale, t } from '../i18n/index.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const post = (url, body) => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-toolbox': '1' }, body: JSON.stringify(body ?? {}) });
@@ -68,11 +68,11 @@ export function LiveClient(ctx) {
       const out = await res.json().catch(() => ({}));
       if (!res.ok) {
         drop(entry.cid);
-        toast(out.error ?? 'That change didn’t reach the session.', 'error');
+        toast(out.error ?? t('mapper.live.thatChangeDidntReachThe'), 'error');
         await rejoin();
       } else if (out.rejected?.length) {
         if (out.seq == null) drop(entry.cid);
-        toast('Someone else changed or removed that a moment ago, so the map is back in step.', 'info');
+        toast(t('mapper.live.someoneElseChangedOrRemoved'), 'info');
         await rejoin();
       }
     } catch {
@@ -159,7 +159,7 @@ export function LiveClient(ctx) {
   onServerEvent('live', (msg) => {
     if (msg.mapId !== mapId) return;
     if (msg.kind === 'state') {
-      if (!msg.session) { if (api.active) { leave(); if (!msg.ended) return; toast(api.isFacilitator ? 'Session ended' : 'The facilitator ended the session. The map is saved.'); } return; }
+      if (!msg.session) { if (api.active) { leave(); if (!msg.ended) return; toast(api.isFacilitator ? t('mapper.live.sessionEnded') : t('mapper.live.theFacilitatorEndedTheSession')); } return; }
       if (!api.active) { rejoin(); return; }
       api.info = msg.session;
       applyState();
@@ -211,7 +211,7 @@ export function LiveClient(ctx) {
         const g = document.createElementNS(SVG, 'g');
         g.innerHTML = `<rect x="${a.x - a.w / 2 - 11}" y="${a.y - a.h / 2 - 11}" width="${a.w + 22}" height="${a.h + 22}" rx="12"/>`;
         g.setAttribute('style', `--who:${p.colour ?? '#1f6fd6'}`);
-        if (p.name) { const t = document.createElementNS(SVG, 'text'); t.setAttribute('x', String(a.x - a.w / 2 - 8)); t.setAttribute('y', String(a.y - a.h / 2 - 17)); t.textContent = p.name; g.append(t); }
+        if (p.name) { const tt = document.createElementNS(SVG, 'text'); tt.setAttribute('x', String(a.x - a.w / 2 - 8)); tt.setAttribute('y', String(a.y - a.h / 2 - 17)); tt.textContent = p.name; g.append(tt); }
         presence.append(g);
       }
     }
@@ -250,21 +250,21 @@ export function LiveClient(ctx) {
     store.flush?.();
     const res = await post(`${base}/start`);
     const out = await res.json().catch(() => ({}));
-    if (!res.ok) { toast(out.error ?? 'Couldn’t start a session.', 'error'); return; }
+    if (!res.ok) { toast(out.error ?? t('mapper.live.couldntStartASession'), 'error'); return; }
     await rejoin();
   }
   async function control(action, extra = {}) {
     const res = await post(`${base}/control`, { action, ...extra });
     const out = await res.json().catch(() => ({}));
-    if (!res.ok) { toast(out.error ?? 'That didn’t work.', 'error'); return null; }
+    if (!res.ok) { toast(out.error ?? t('mapper.live.thatDidntWork'), 'error'); return null; }
     if (action !== 'end') { api.info = out.session; applyState(); changed(); }
     return out;
   }
   async function end() {
     if (!(await control('end'))) return;
     await leave();
-    const label = await uiPrompt('Name', `Live session, ${new Date().toLocaleDateString(locale(), { month: 'short', day: 'numeric' })}`, { title: 'Save a snapshot of how it ended?', ok: 'Save snapshot', help: 'You can compare it later in Views → Then and now. Cancel to skip.' });
-    if (label != null) { if (saveSnapshot(ctx, label)) toast('Snapshot saved'); }
+    const label = await uiPrompt(t('mapper.mapper.name'), t('mapper.live.liveSession', { date: new Date().toLocaleDateString(locale(), { month: 'short', day: 'numeric' }) }), { title: t('mapper.live.saveASnapshotOfHow'), ok: t('mapper.live.saveSnapshot'), help: t('mapper.live.youCanCompareItLater') });
+    if (label != null) { if (saveSnapshot(ctx, label)) toast(t('mapper.thenNowTray.snapshotSaved')); }
   }
 
   /* ---- The bar at the top of the board while live ---- */
@@ -290,15 +290,15 @@ function LiveBar(api) {
     const left = s.round ? Math.max(0, s.round.endsAt - Date.now()) : 0;
     const clock = (ms) => `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, '0')}`;
     el.replaceChildren(
-      h('span', { class: 'live-dot', 'aria-hidden': 'true' }), h('b', {}, 'Live'),
-      h('span', {}, `${here} here`),
-      s.round && left > 0 && h('span', { class: 'chip live-chip round' }, icon('timeline', 12), clock(left), s.round.addOnly && ' · add only', s.round.anonymous && ' · anonymous'),
-      s.frozen && h('span', { class: 'chip live-chip frozen' }, api.isFacilitator ? 'Paused for everyone else' : 'Paused by the facilitator'),
-      s.spotlight && h('span', { class: 'chip live-chip spot' }, 'Spotlight'),
+      h('span', { class: 'live-dot', 'aria-hidden': 'true' }), h('b', {}, t('mapper.live.live')),
+      h('span', {}, t('mapper.live.here', { here })),
+      s.round && left > 0 && h('span', { class: 'chip live-chip round' }, icon('timeline', 12), clock(left), s.round.addOnly && t('mapper.live.addOnly'), s.round.anonymous && t('mapper.live.anonymous')),
+      s.frozen && h('span', { class: 'chip live-chip frozen' }, api.isFacilitator ? t('mapper.live.pausedForEveryoneElse') : t('mapper.live.pausedByTheFacilitator')),
+      s.spotlight && h('span', { class: 'chip live-chip spot' }, t('mapper.live.spotlight')),
       s.follow && !api.isFacilitator && (api.following
-        ? h('button', { type: 'button', class: 'btn btn-xs btn-ghost', onclick: () => api.follow(false) }, 'Following the facilitator · Stop')
-        : h('button', { type: 'button', class: 'btn btn-xs', onclick: () => api.follow(true) }, 'Follow the facilitator')),
-      s.follow && api.isFacilitator && h('span', { class: 'chip live-chip spot' }, 'Others follow you'));
+        ? h('button', { type: 'button', class: 'btn btn-xs btn-ghost', onclick: () => api.follow(false) }, t('mapper.live.followingTheFacilitatorStop'))
+        : h('button', { type: 'button', class: 'btn btn-xs', onclick: () => api.follow(true) }, t('mapper.facilitatePanel.followTheFacilitator'))),
+      s.follow && api.isFacilitator && h('span', { class: 'chip live-chip spot' }, t('mapper.live.othersFollowYou')));
     if (s.round && left > 0) tick = setInterval(() => { if (Math.max(0, s.round.endsAt - Date.now()) <= 0) { clearInterval(tick); render(); } else el.querySelector('.round')?.replaceChildren(icon('timeline', 12), clock(Math.max(0, s.round.endsAt - Date.now())), s.round.addOnly ? ' · add only' : '', s.round.anonymous ? ' · anonymous' : ''); }, 1000);
   }
   return { render };

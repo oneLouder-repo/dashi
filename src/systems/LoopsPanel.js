@@ -1,9 +1,10 @@
 import { h } from '../ui/dom.js';
 import { mapLoops, numberLoops, loopName, SIGNS } from './loops.js';
+import { t } from '../i18n/index.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const ARROWS = new Set(['arrow', 'chevron']);
-const KIND = { R: 'Reinforcing', B: 'Balancing', unsigned: 'Not yet signed' };
+const KIND = { R: t('mapper.loopsPanel.reinforcing'), B: t('mapper.loopsPanel.balancing'), unsigned: t('mapper.loopsPanel.notYetSigned2') };
 
 /**
  * The Loops section of the mapper's side nav (alpha 0.9, stage 2): every
@@ -56,17 +57,17 @@ export function LoopsPanel(el, ctx) {
     const name = loopName(store.map, loop);
     const saved = store.map.loops?.[loop.key] ?? {};
     return h('li', { class: `loop-row${on ? ' on' : ''}` },
-      h('button', { type: 'button', class: 'loop-pick', 'aria-pressed': String(on), title: on ? 'Stop lighting it' : 'Light it on the board', onclick: () => light(on ? null : loop.key) },
+      h('button', { type: 'button', class: 'loop-pick', 'aria-pressed': String(on), title: on ? t('mapper.loopsPanel.stopLightingIt') : t('mapper.loopsPanel.lightItOnTheBoard'), onclick: () => light(on ? null : loop.key) },
         h('span', { class: `chip loop-chip ${loop.kind}` }, loop.tag),
-        h('span', { class: 'loop-text' }, h('span', { class: 'loop-name' }, name), h('small', {}, `${KIND[loop.kind]} · ${loop.actorIds.length} actors`))),
+        h('span', { class: 'loop-text' }, h('span', { class: 'loop-name' }, name), h('small', {}, t('mapper.loopsPanel.actors', { kind: KIND[loop.kind], n: loop.actorIds.length })))),
       on && h('div', { class: 'loop-edit' },
-        h('label', { class: 'ip-field' }, h('span', { class: 'ip-label' }, 'Name'),
-          h('input', { class: 'input input-sm w-full', value: saved.name ?? '', placeholder: loop.actorIds.map((id) => store.map.actors[id]?.label || 'Untitled').join(' → '),
+        h('label', { class: 'ip-field' }, h('span', { class: 'ip-label' }, t('mapper.mapper.name')),
+          h('input', { class: 'input input-sm w-full', value: saved.name ?? '', placeholder: loop.actorIds.map((id) => store.map.actors[id]?.label || t('mapper.untitled')).join(' → '),
             onchange: (e) => store.apply(ops.setLoop(loop.key, tidy({ ...saved, name: e.target.value.trim() }))) })),
-        h('label', { class: 'ip-field' }, h('span', { class: 'ip-label' }, 'Note'),
-          h('textarea', { class: 'textarea textarea-sm w-full', rows: 2, value: saved.note ?? '', placeholder: 'What drives it, and what might slow or speed it',
+        h('label', { class: 'ip-field' }, h('span', { class: 'ip-label' }, t('mapper.loopsPanel.note')),
+          h('textarea', { class: 'textarea textarea-sm w-full', rows: 2, value: saved.note ?? '', placeholder: t('mapper.loopsPanel.whatDrivesItAndWhat'),
             onchange: (e) => store.apply(ops.setLoop(loop.key, tidy({ ...saved, note: e.target.value.trim() }))) })),
-        loop.kind === 'unsigned' && h('small', { class: 'ip-hint' }, 'Give each link in it a sign (Inspector → Effect) to see whether it reinforces or balances.')),
+        loop.kind === 'unsigned' && h('small', { class: 'ip-hint' }, t('mapper.loopsPanel.giveEachLinkInIt'))),
     );
   }
   const tidy = (data) => (data.name || data.note ? Object.fromEntries(Object.entries(data).filter(([, v]) => v)) : null);
@@ -76,13 +77,13 @@ export function LoopsPanel(el, ctx) {
     const signed = loops.filter((l) => l.signed), open = loops.filter((l) => !l.signed);
     const r = signed.filter((l) => l.kind === 'R').length, b = signed.length - r;
     el.replaceChildren(
-      !loops.length && h('p', { class: 'ip-hint' }, 'No loops yet. Give links a sign in the Inspector (', h('b', {}, '+'), ' ', SIGNS['+'].toLowerCase(), ', ', h('b', {}, '−'), ' ', SIGNS['-'].toLowerCase(), '). When a chain of links comes back to where it started, it shows here.'),
-      signed.length > 0 && h('p', { class: 'ip-hint loop-sum' }, `${r} reinforcing · ${b} balancing`),
+      !loops.length && h('p', { class: 'ip-hint' }, t('mapper.loopsPanel.noLoopsYetGiveLinks'), h('b', {}, '+'), ' ', SIGNS['+'].toLowerCase(), ', ', h('b', {}, '−'), ' ', SIGNS['-'].toLowerCase(), t('mapper.loopsPanel.whenAChainOfLinks')),
+      signed.length > 0 && h('p', { class: 'ip-hint loop-sum' }, t('mapper.loopsPanel.reinforcingBalancing', { r, b })),
       signed.length > 0 && h('ul', { class: 'loop-list' }, signed.map(row)),
       open.length > 0 && h('details', { class: 'loop-open', open: !signed.length || open.some((l) => l.key === lit) },
-        h('summary', {}, `${open.length} not yet signed`),
+        h('summary', {}, t('mapper.loopsPanel.notYetSigned', { n: open.length })),
         h('ul', { class: 'loop-list' }, open.map(row))),
-      loops.length > 0 && h('p', { class: 'ip-hint' }, 'An even number of − links reinforces (it keeps growing or shrinking); an odd number balances (it pulls back toward a level).'),
+      loops.length > 0 && h('p', { class: 'ip-hint' }, t('mapper.loopsPanel.anEvenNumberOfLinks')),
     );
   }
 

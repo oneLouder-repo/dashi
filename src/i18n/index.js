@@ -29,6 +29,7 @@ const writeStored = (id) => { try { localStorage.setItem(STORE, id); } catch { /
 let session = null;
 let lang = SOURCE;
 let catalogue = null;
+let data = null;
 if (inBrowser) {
   session = await sessionReady;
   const org = session?.org ?? null;
@@ -40,6 +41,7 @@ if (inBrowser) {
     : resolveLanguage({ user: session?.user?.lang ?? null, org, stored: readStored(), browser: [...(navigator.languages ?? [navigator.language])], platform: session?.platformLanguages ?? null });
   if (lang !== SOURCE) {
     try { catalogue = (await import(`./${lang}/index.js`)).default; } catch { lang = SOURCE; }
+    if (catalogue) try { data = (await import(`./${lang}/data.js`)).default; } catch { /* no data text in this language yet */ }
   }
   document.documentElement.lang = lang;
   document.documentElement.dir = languageOf(lang)?.dir ?? 'ltr';
@@ -55,6 +57,12 @@ export const t = translator(lang, catalogue ? [catalogue, en] : [en], locale());
 
 // Text written into a page's HTML (its <title>, mostly) carries data-i18n="<key>".
 if (inBrowser && lang !== SOURCE) for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = t(/** @type {HTMLElement} */ (el).dataset.i18n ?? '');
+
+/**
+ * Text that comes from a data file (a lens's name, a region's hint) in the page's
+ * language. Keyed by the English text, which is also the fallback (<lang>/data.js).
+ */
+export const dataText = (s) => (data && typeof s === 'string' && data[s]) || s;
 
 /** The language this page is in. */
 export const currentLanguage = () => lang;

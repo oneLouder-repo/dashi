@@ -1,5 +1,6 @@
 import { h } from './dom.js';
 import { icon } from './icons.js';
+import { t } from '../i18n/index.js';
 
 /**
  * The mapper's tools, as a list in the panel's Tools section: one row per
@@ -16,7 +17,7 @@ import { icon } from './icons.js';
  * Alpha 0.3: the tools are rows of the platform side nav (ui/SideNav.js),
  * the same two-line rows every plugin has, so `el` is a ul.menu.side-menu.
  */
-const SUBS = { select: 'Pick, move and edit', actor: 'Add a sticky note', agent: 'A sticky for a key player', connect: 'Draw a link between notes', pan: 'Drag the board around', dataviz: 'Colour notes by data' };
+const SUBS = { select: t('mapper.toolbar.pickMoveAndEdit'), actor: t('mapper.toolbar.addAStickyNote'), agent: t('mapper.toolbar.aStickyForAKey'), connect: t('mapper.toolbar.drawALinkBetweenNotes'), pan: t('mapper.toolbar.dragTheBoardAround'), dataviz: t('mapper.toolbar.colourNotesByData') };
 export function Toolbar(el, ctx) {
   const { tools } = ctx;
   el.classList.add('menu', 'side-menu', 'tool-menu');
@@ -38,8 +39,8 @@ export function Toolbar(el, ctx) {
     const t = (id) => tools.tools.get(id);
     el.replaceChildren(...[
       toolButton(t('select')),
-      AddButton(ctx, 'actor', 'Actor', 'A', label),
-      AddButton(ctx, 'agent', 'Agent', '⇧A', label),
+      AddButton(ctx, 'actor', t('mapper.inspector.actor'), 'A', label),
+      AddButton(ctx, 'agent', t('mapper.inspector.agent'), '⇧A', label),
       toolButton(t('connect')),
       toolButton(t('pan')),
       toolButton(t('dataviz')),
@@ -59,7 +60,7 @@ function AddButton(ctx, kind, text, key, label) {
   const button = h('button', {
     type: 'button',
     class: `tool tool-add ${kind}`,
-    title: `Add ${kind === 'agent' ? 'an agent' : 'an actor'} sticky note (${key === '⇧A' ? 'Shift+A' : key}). Or drag it onto the board.`,
+    title: t(kind === 'agent' ? 'mapper.toolbar.addAgent' : 'mapper.toolbar.addActor', { key: key === '⇧A' ? t('mapper.toolbar.shiftA') : key }),
     onclick: () => {
       if (suppressClick) { suppressClick = false; return; }
       ctx.actions.addActorInView(kind);
@@ -72,7 +73,7 @@ function AddButton(ctx, kind, text, key, label) {
     onpointermove: (e) => {
       if (!drag) return;
       if (!drag.ghost && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6) {
-        drag.ghost = h('div', { class: `drag-actor${kind === 'agent' ? ' agent' : ''}`, 'aria-hidden': 'true' }, `New ${kind}`);
+        drag.ghost = h('div', { class: `drag-actor${kind === 'agent' ? ' agent' : ''}`, 'aria-hidden': 'true' }, t(kind === 'agent' ? 'mapper.toolbar.newAgent' : 'mapper.toolbar.newActor'));
         document.body.append(drag.ghost);
       }
       if (!drag.ghost) return;

@@ -1,4 +1,5 @@
 import { startConnect, moveConnect, endConnect, cancelConnect } from './connectDrag.js';
+import { t } from '../i18n/index.js';
 
 /**
  * Draw one connector: drag from an actor to another actor. Then it's back
@@ -8,7 +9,7 @@ let pending = null;
 
 export default {
   id: 'connect',
-  label: 'Connect',
+  label: t('mapper.connectTool.connect'),
   icon: 'connect',
   key: 'c',
   cursor: 'connect',

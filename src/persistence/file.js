@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.js';
 /**
  * Dashi ecosystem map files: one JSON file per map, for keeping maps
  * offline, archiving them, or moving them between organisations.
@@ -22,7 +23,7 @@ export function mapFile(map, { entry = {}, org } = {}) {
     version: MAP_FORMAT_VERSION,
     savedAt: new Date().toISOString(),
     source: { org: org?.name ?? null, app: 'Dashi Ecosystem Mapper' },
-    entry: { title: entry.title ?? map.name ?? 'Untitled map', description: entry.description ?? '' },
+    entry: { title: entry.title ?? map.name ?? t('mapper.mapper.untitledMap'), description: entry.description ?? '' },
     map,
   };
 }
@@ -44,12 +45,12 @@ export function exportMap(map, opts = {}) {
 /** Read a map file (or an older bare map). Returns { map, entry }. */
 export function parseMapFile(text) {
   let data;
-  try { data = JSON.parse(text); } catch { throw new Error('it isn’t a JSON file'); }
+  try { data = JSON.parse(text); } catch { throw new Error(t('mapper.file.itIsntAJsonFile')); }
   if (data?.format && data.format !== MAP_FORMAT) throw new Error(`it is a ${data.format} file, not an ecosystem map`);
-  if (data?.format && data.version > MAP_FORMAT_VERSION) throw new Error('it was saved by a newer version of Dashi');
+  if (data?.format && data.version > MAP_FORMAT_VERSION) throw new Error(t('mapper.file.itWasSavedByA'));
   const map = data?.format ? data.map : data;
   if (!map || typeof map.actors !== 'object' || typeof map.connectors !== 'object' || !Array.isArray(map.layers)) {
-    throw new Error('it is not an ecosystem map');
+    throw new Error(t('mapper.file.itIsNotAnEcosystem'));
   }
   const entry = data?.format ? { title: data.entry?.title || map.name, description: data.entry?.description ?? '' } : { title: map.name, description: '' };
   return { map, entry };
