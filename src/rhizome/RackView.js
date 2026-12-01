@@ -35,6 +35,7 @@ import { AskClaude, aiOn } from '../ai/askUi.js';
 import { loadOrg } from '../platform/docs.js';
 import { loadDoc } from '../platform/storage.js';
 import { usable, isSigned } from '../ai/weaveGate.js';
+import { locale } from '../i18n/index.js';
 
 const svgNS = 'http://www.w3.org/2000/svg';
 const svg = (tag, attrs = {}, parent = null) => {
@@ -43,7 +44,7 @@ const svg = (tag, attrs = {}, parent = null) => {
   if (parent) parent.append(el);
   return el;
 };
-const n = (count, word, plural = `${word}s`) => `${count.toLocaleString()} ${count === 1 ? word : plural}`;
+const n = (count, word, plural = `${word}s`) => `${count.toLocaleString(locale())} ${count === 1 ? word : plural}`;
 const CAT_TONE = { Routing: '#56657f', Sources: '#3e8fa6', Shapers: '#ee7d2b', Logic: '#8a4fd8', 'Sets & graphs': '#2e9d8f', Voice: '#d23c2c', Displays: '#22252b', Engines: '#2f6fd6', 'Neuro-symbolic': '#6c4ee6' };
 const PCTS = ['p25', 'p50', 'p75', 'p90'];
 const PCT_LABEL = { p25: '25%', p50: 'median', p75: '75%', p90: '90%' };

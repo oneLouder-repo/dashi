@@ -1,0 +1,15 @@
+/**
+ * The French (Canada) catalogue: the same areas and keys as English (the key
+ * test checks). A key missing here shows its English text.
+ */
+import { merge } from '../core.js';
+import core from './core.js';
+import shell from './shell.js';
+import home from './home.js';
+import me from './me.js';
+import auth from './auth.js';
+import org from './org.js';
+import plugins from './plugins.js';
+import site from './site.js';
+
+export default merge(core, shell, home, me, auth, org, plugins, site);

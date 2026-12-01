@@ -7,6 +7,7 @@ import { loadMapContent } from './maps.js';
 import { childrenOf, rootOf, measureIndex } from './strategy.js';
 import { measureFacts, seriesOf } from './data.js';
 import { drawPostcard, themeColours } from '../palette/PostcardTool.js';
+import { locale } from '../i18n/index.js';
 
 /**
  * Dashi objects: pictures of high-level Dashi data, made in the browser,
@@ -124,7 +125,7 @@ export function wrapText(text, chars) {
   return lines;
 }
 
-const fmt = (v, unit) => (v == null ? '' : unit === '%' ? `${Math.round(v)}%` : `${Number(v).toLocaleString('en-CA', { maximumFractionDigits: 1 })}${unit ? ` ${unit}` : ''}`);
+const fmt = (v, unit) => (v == null ? '' : unit === '%' ? `${Math.round(v)}%` : `${Number(v).toLocaleString(locale(), { maximumFractionDigits: 1 })}${unit ? ` ${unit}` : ''}`);
 
 /**
  * The plan as one dense infographic: mission and vision across the top,

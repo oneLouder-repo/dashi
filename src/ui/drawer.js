@@ -1,5 +1,6 @@
 import { h } from './dom.js';
 import { icon } from './icons.js';
+import { t } from '../i18n/index.js';
 
 /**
  * A side drawer: a panel that slides in from the right over the page, for
@@ -27,11 +28,11 @@ export function Drawer({ title, sub = null, lead = null, body, actions = [], onC
   const titleEl = h('h2', { class: 'drawer-title' }, title);
   const subEl = h('p', { class: 'drawer-sub' }, sub ?? '');
   subEl.hidden = !sub;
-  const dlg = h('dialog', { class: `drawer-panel${wide === 'xl' ? ' wide xl' : wide ? ' wide' : ''}`, 'aria-label': typeof title === 'string' ? title : 'Details' },
+  const dlg = h('dialog', { class: `drawer-panel${wide === 'xl' ? ' wide xl' : wide ? ' wide' : ''}`, 'aria-label': typeof title === 'string' ? title : t('shell.drawer.details') },
     h('header', { class: 'drawer-head' },
       lead && h('span', { class: 'drawer-lead' }, lead),
       h('div', { class: 'drawer-titles' }, titleEl, subEl),
-      h('button', { type: 'button', class: 'btn btn-ghost btn-sm btn-square', 'aria-label': 'Close', onclick: close }, icon('close', 16))),
+      h('button', { type: 'button', class: 'btn btn-ghost btn-sm btn-square', 'aria-label': t('shell.dialog.close'), onclick: close }, icon('close', 16))),
     content,
     foot);
   foot.hidden = !actions.length;
@@ -44,7 +45,7 @@ export function Drawer({ title, sub = null, lead = null, body, actions = [], onC
     el: dlg,
     close,
     setBody(el) { const top = content.scrollTop; content.replaceChildren(el); content.scrollTop = top; },
-    setTitle(t, s = null) { titleEl.textContent = t; subEl.textContent = s ?? ''; subEl.hidden = !s; },
+    setTitle(tt, s = null) { titleEl.textContent = tt; subEl.textContent = s ?? ''; subEl.hidden = !s; },
     setActions(list) { foot.replaceChildren(...list); foot.hidden = !list.length; },
   };
 }

@@ -5,6 +5,7 @@ import { uiPrompt } from '../ui/dialog.js';
 import { session, isHosted, onServerEvent, refetchDoc } from '../platform/storage.js';
 import { mapDocName } from '../platform/maps.js';
 import { saveSnapshot } from './ThenNowTray.js';
+import { locale } from '../i18n/index.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const post = (url, body) => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-toolbox': '1' }, body: JSON.stringify(body ?? {}) });
@@ -262,7 +263,7 @@ export function LiveClient(ctx) {
   async function end() {
     if (!(await control('end'))) return;
     await leave();
-    const label = await uiPrompt('Name', `Live session, ${new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`, { title: 'Save a snapshot of how it ended?', ok: 'Save snapshot', help: 'You can compare it later in Views → Then and now. Cancel to skip.' });
+    const label = await uiPrompt('Name', `Live session, ${new Date().toLocaleDateString(locale(), { month: 'short', day: 'numeric' })}`, { title: 'Save a snapshot of how it ended?', ok: 'Save snapshot', help: 'You can compare it later in Views → Then and now. Cancel to skip.' });
     if (label != null) { if (saveSnapshot(ctx, label)) toast('Snapshot saved'); }
   }
 

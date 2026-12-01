@@ -20,6 +20,7 @@ import { About } from '../learning/About.js';
 import { uiConfirm } from '../ui/dialog.js';
 import { teachGate, LEARNER_NOTICE } from '../ai/weaveGate.js';
 import { shelfFor, suggestedFor, setShelf, sortShelf, SHELF_FILTERS, SHELF_SORTS, STATUS_LABEL } from '../learning/distribution.js';
+import { locale } from '../i18n/index.js';
 
 /**
  * Learn (eLearning stage 2, experimental): the learner's own space. It
@@ -485,7 +486,7 @@ function Content(c, e, b, { preview, mark }) {
       const soon = mins <= 10 && mins > -(b.minutes || 60);
       return h('div', { class: 'lx-stack' }, text,
         h('div', { class: 'ln-live' },
-          h('b', {}, icon('clock', 14), ` ${startAt.toLocaleString([], { weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })} (your time)`),
+          h('b', {}, icon('clock', 14), ` ${startAt.toLocaleString(locale(), { weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })} (your time)`),
           b.type === 'office' && b.settings?.repeat === 'weekly' && h('span', { class: 'lx-note' }, 'Every week at this time, while the course runs.'),
           b.settings?.url ? h('a', { class: `btn btn-sm${soon ? ' btn-primary' : ''}`, href: b.settings.url, target: '_blank', rel: 'noopener' }, icon('video', 14), soon ? 'Join now' : 'Join link (lights up 10 minutes before)') : h('span', { class: 'lx-note' }, 'The link will be here before it starts.'),
           h('span', { class: 'lx-note' }, 'Can’t make it? A recording and notes will follow.')));

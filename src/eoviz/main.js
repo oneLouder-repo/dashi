@@ -17,6 +17,7 @@ import { FORMATS, FAMILIES, formatById, readFile, mockFile, toDataStream } from 
 import { datasetFromParsed, datasetFromDoc, shapeOf, suggest, VIZ, vizById, GREEN } from './viz.js';
 import { EOVIZ_HELP, EOVIZ_HELP_ID } from './help.js';
 import { OceanData, Windows, Studio, takeOceanFile, loadNetworkEco, leaveStudio } from './oceanViews.js';
+import { locale } from '../i18n/index.js';
 
 /**
  * EoViz (stage 1, experimental): the eco data lens.
@@ -53,9 +54,9 @@ function save(note) {
 }
 
 const hex = (id) => WHEEL.find((w) => w.id === id)?.hex ?? GREEN;
-const n = (count, word, plural = `${word}s`) => `${Number(count).toLocaleString()} ${count === 1 ? word : plural}`;
-const fmt = (v) => (!Number.isFinite(v) ? '–' : Math.abs(v) >= 100 ? Math.round(v).toLocaleString() : Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(2));
-const when = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '');
+const n = (count, word, plural = `${word}s`) => `${Number(count).toLocaleString(locale())} ${count === 1 ? word : plural}`;
+const fmt = (v) => (!Number.isFinite(v) ? '–' : Math.abs(v) >= 100 ? Math.round(v).toLocaleString(locale()) : Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(2));
+const when = (iso) => (iso ? new Date(iso).toLocaleDateString(locale(), { year: 'numeric', month: 'short', day: 'numeric' }) : '');
 const kindOf = (id) => KINDS.find((k) => k.id === id) ?? KINDS[0];
 const partners = () => Object.values(doc.partners ?? {});
 const partnerOf = (thing) => doc.partners?.[thing?.partnerId] ?? null;
@@ -255,7 +256,7 @@ function Site(id) {
         h('thead', {}, h('tr', {}, ['Parameter', 'Latest', 'Min', 'Mean', 'Max', 'Readings', 'Past a guide', 'Guide'].map((t) => h('th', {}, t)))),
         h('tbody', {}, flat.map((s) => {
           const st = stats(s), g = paramById(s.param)?.guide, v = toDisplay(latest(s)?.[1], s.unit, s.param), j = judge(s.param, v);
-          return h('tr', {}, h('td', {}, paramLabel(s.param)), h('td', { class: j ? `eo-${j}` : '' }, `${fmt(v)} ${s.unit}`), h('td', {}, fmt(st.min)), h('td', {}, fmt(st.mean)), h('td', {}, fmt(st.max)), h('td', {}, st.n?.toLocaleString() ?? 0), h('td', {}, st.exceed ? h('b', { class: 'eo-warn' }, st.exceed) : '0'),
+          return h('tr', {}, h('td', {}, paramLabel(s.param)), h('td', { class: j ? `eo-${j}` : '' }, `${fmt(v)} ${s.unit}`), h('td', {}, fmt(st.min)), h('td', {}, fmt(st.mean)), h('td', {}, fmt(st.max)), h('td', {}, st.n?.toLocaleString(locale()) ?? 0), h('td', {}, st.exceed ? h('b', { class: 'eo-warn' }, st.exceed) : '0'),
             h('td', { class: 'eo-note' }, g ? `${g.min != null ? `≥ ${g.min}` : ''}${g.min != null && g.max != null ? ', ' : ''}${g.max != null ? `≤ ${g.max}` : ''} (${g.note})` : '–'));
         })))),
     picks.map((p) => h('section', { class: 'eo-panel' },
@@ -293,7 +294,7 @@ function Files() {
           h('td', {}, h('strong', {}, f.name)),
           h('td', {}, formatById(f.format)?.label ?? f.format),
           h('td', {}, partnerOf(f)?.name ?? '–'),
-          h('td', {}, (f.rows ?? 0).toLocaleString()),
+          h('td', {}, (f.rows ?? 0).toLocaleString(locale())),
           h('td', {}, f.seriesIds.length),
           h('td', { class: 'eo-note' }, `${when(f.at)}${f.by ? ` · ${f.by}` : ''}`),
           h('td', {}, canEdit && h('button', { class: 'btn btn-ghost btn-xs', title: 'Remove this file and its readings', onclick: async () => {

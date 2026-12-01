@@ -11,6 +11,7 @@ import { loadOrg, loadConvene, loadHub } from '../platform/docs.js';
 import { enabledPlugins, linkTo } from '../plugins.js';
 import { isHubDoc } from '../platform/federation.js';
 import { AUDIENCES, ROLES, newEvent, checkEvent, byWhen, endOf, guestSeatsFor } from '../platform/convene.js';
+import { locale } from '../i18n/index.js';
 
 /**
  * Convene (alpha 0.6, first slice, experimental): gatherings for many orgs.
@@ -48,12 +49,12 @@ const api = async (method, url, body) => {
   if (!res.ok) throw new Error(out.error ?? `The server said ${res.status}`);
   return out;
 };
-const n = (count, word, plural = `${word}s`) => `${Number(count).toLocaleString()} ${count === 1 ? word : plural}`;
+const n = (count, word, plural = `${word}s`) => `${Number(count).toLocaleString(locale())} ${count === 1 ? word : plural}`;
 const at = (s) => new Date(`${s}:00`);
-const day = (s) => at(s).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
-const time = (s) => at(s).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-const monthOf = (s) => at(s).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
-const ago = (iso) => new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ', ' + new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+const day = (s) => at(s).toLocaleDateString(locale(), { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+const time = (s) => at(s).toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit' });
+const monthOf = (s) => at(s).toLocaleDateString(locale(), { month: 'long', year: 'numeric' });
+const ago = (iso) => new Date(iso).toLocaleDateString(locale(), { month: 'short', day: 'numeric' }) + ', ' + new Date(iso).toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit' });
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const chip = (text, cls = '') => h('span', { class: `cv-chip ${cls}` }, text);
 const REL = { self: 'Ours', federation: 'Federation', network: 'Network' };
@@ -129,7 +130,7 @@ function Card(e) {
   const full = e.seatsLeft === 0 && !e.going;
   const state = e.status === 'draft' ? chip('Draft', 'cv-muted') : e.status === 'closed' ? chip('Sign-up closed', 'cv-muted') : e.going ? chip('You’re signed up', 'cv-going') : full ? chip('Full', 'cv-warn') : null;
   return h('a', { class: `cv-card${e.going ? ' is-going' : ''}`, href: `#event/${e.host?.id ?? org.id}/${e.id}` },
-    h('span', { class: 'cv-date', 'aria-hidden': 'true' }, when ? [h('b', {}, String(when.getDate())), h('small', {}, when.toLocaleDateString(undefined, { month: 'short' }))] : h('small', {}, 'TBC')),
+    h('span', { class: 'cv-date', 'aria-hidden': 'true' }, when ? [h('b', {}, String(when.getDate())), h('small', {}, when.toLocaleDateString(locale(), { month: 'short' }))] : h('small', {}, 'TBC')),
     h('span', { class: 'cv-card-text' },
       h('strong', {}, e.title || 'Untitled event'),
       h('small', {}, [e.start && `${day(e.start)}, ${time(e.start)}`, e.online ? 'Online' : null, e.place || null].filter(Boolean).join(' · ')),

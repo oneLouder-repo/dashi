@@ -2,6 +2,7 @@ import { h, options } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { initials } from '../platform/org.js';
 import { COST_SHARE_MODES, parseOffices, buildFederation, checkLevels } from '../platform/federation.js';
+import { locale } from '../i18n/index.js';
 
 /**
  * Federations (platform admin, alpha 0.6): every federation at a glance, and
@@ -23,7 +24,7 @@ const LEVEL_SETS = {
   4: [['National office', 'National office'], ['Region', 'Regions'], ['District', 'Districts'], ['Branch', 'Branches']],
 };
 const EXAMPLE = 'Atlantic Region\n  Halifax\n  Moncton\nPrairies (grouping)\n  Regina\n  Saskatoon';
-const n = (count, word, plural = `${word}s`) => `${Number(count).toLocaleString()} ${count === 1 ? word : plural}`;
+const n = (count, word, plural = `${word}s`) => `${Number(count).toLocaleString(locale())} ${count === 1 ? word : plural}`;
 const slugOf = (s) => s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30);
 const KIND = { brand: 'Brand kit', 'plan-framework': 'Plan framework', campaign: 'Campaign', course: 'Course' };
 

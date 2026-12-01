@@ -7,6 +7,7 @@ import { BUILT_IN_PLUGINS } from '../plugins.js';
 import {
   STATUSES, CATEGORIES, FIELD_TYPES, TIERS, manifestProblems, packageOf, manifestFromPackage, compareVersions, bumpVersion,
 } from '../platform/pluginRegistry.js';
+import { locale } from '../i18n/index.js';
 
 /**
  * Platform admin → Plugins: every plugin on the platform, and a designer
@@ -364,7 +365,7 @@ function Versions({ m, call, data, id, rerender }) {
     kept.length > 0 && h('div', {},
       h('h4', { class: 'pa-sub' }, 'Earlier versions'),
       h('ul', { class: 'pa-kept' }, kept.map((k) => h('li', {},
-        h('span', { class: 'pa-ver' }, `v${k.version}`), h('span', { class: 'muted small' }, `kept ${new Date(k.savedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}`),
+        h('span', { class: 'pa-ver' }, `v${k.version}`), h('span', { class: 'muted small' }, `kept ${new Date(k.savedAt).toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' })}`),
         h('span', { class: 'spacer' }),
         h('button', { class: 'btn btn-xs', onclick: async () => {
           if (!(await uiConfirm(`Go back to ${m.name} ${k.version}? The current version (${m.version}) is kept, so you can come back to it.`, { ok: 'Roll back' }))) return;

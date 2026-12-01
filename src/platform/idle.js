@@ -10,12 +10,13 @@
  * tab keeps the others signed in.
  */
 import { h } from '../ui/dom.js';
+import { t } from '../i18n/index.js';
 
 const KEY = 'dashi.active';
 const WARN_MS = 2 * 60_000;
 const PING_MS = 4 * 60_000;
 const read = () => { try { return Number(localStorage.getItem(KEY)) || 0; } catch { return 0; } };
-const write = (t) => { try { localStorage.setItem(KEY, String(t)); } catch { /* private window: this tab only */ } };
+const write = (tt) => { try { localStorage.setItem(KEY, String(tt)); } catch { /* private window: this tab only */ } };
 
 /** Where the page is in its idle time: 'ok', 'warn' (with ms left) or 'out'. Pure, so it can be tested. */
 export function idleState(now, lastActive, minutes) {
@@ -41,9 +42,9 @@ export function watchIdle(minutes) {
   addEventListener('scroll', mark, { passive: true, capture: true });
 
   const left = h('span', {});
-  const stay = h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: () => { mark(); write(mine); ping(true); bar.hidden = true; } }, 'Stay signed in');
-  const bar = h('div', { class: 'idle-warn', role: 'alertdialog', 'aria-live': 'assertive', 'aria-label': 'About to sign out', hidden: true },
-    h('span', {}, 'You’ll be signed out in ', left, ' because nobody is using Dashi here.'), stay);
+  const stay = h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: () => { mark(); write(mine); ping(true); bar.hidden = true; } }, t('shell.idle.staySignedIn'));
+  const bar = h('div', { class: 'idle-warn', role: 'alertdialog', 'aria-live': 'assertive', 'aria-label': t('shell.idle.aboutToSignOut'), hidden: true },
+    h('span', {}, t('shell.idle.youllBeSignedOutIn'), left, t('shell.idle.becauseNobodyIsUsingDashi')), stay);
   document.body.append(bar);
 
   const out = async () => {

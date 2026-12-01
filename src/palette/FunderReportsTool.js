@@ -13,6 +13,7 @@ import { uiConfirm, uiAlert } from '../ui/dialog.js';
 import { toast } from '../ui/toast.js';
 import { short, today } from '../strategy/dates.js';
 import { ReportTrack } from './ReportTrack.js';
+import { locale } from '../i18n/index.js';
 
 /**
  * Funder reports mini-tool: pick a funder, a period and what the money
@@ -217,7 +218,7 @@ function Report(ctx, r) {
     h('div', { class: 'frd' }, canvas, panel));
 }
 
-const longDay = (d) => new Date(`${d.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-CA', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const longDay = (d) => new Date(`${d.slice(0, 10)}T12:00:00Z`).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 /** The report as the funder gets it: a cover page, then the report, in its template, colours and type. */
 export function ReportPages(ctx, r) {

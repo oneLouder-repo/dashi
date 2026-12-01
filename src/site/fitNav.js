@@ -12,6 +12,7 @@
  */
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
+import { t } from '../i18n/index.js';
 
 const PHONE = 640;
 const watched = new WeakMap();
@@ -20,9 +21,9 @@ export function fitNav(nav) {
   if (!nav) return;
   let more = nav.querySelector(':scope > .site-more');
   if (!more) {
-    const label = h('span', { class: 'site-more-label' }, 'More');
+    const label = h('span', { class: 'site-more-label' }, t('site.nav.more'));
     more = h('details', { class: 'site-more' },
-      h('summary', { 'aria-label': 'More pages' }, icon('menu', 16), label, icon('chevronDown', 12)),
+      h('summary', { 'aria-label': t('site.nav.morePages') }, icon('menu', 16), label, icon('chevronDown', 12)),
       h('div', { class: 'site-more-menu', role: 'menu' }));
     nav.append(more);
     // A tap on a link, or anywhere outside, closes the menu.
@@ -41,7 +42,7 @@ export function fitNav(nav) {
     more.hidden = false;
     const phone = window.innerWidth < PHONE;
     nav.classList.toggle('site-nav-phone', phone);
-    label.textContent = phone ? 'Menu' : 'More';
+    label.textContent = phone ? t('site.nav.menu') : t('site.nav.more');
     const over = () => nav.scrollWidth > nav.clientWidth + 1;
     const onBar = () => [...nav.querySelectorAll(':scope > a')];
     if (phone) {

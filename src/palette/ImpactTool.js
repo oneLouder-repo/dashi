@@ -6,6 +6,7 @@ import { measureIndex } from '../platform/strategy.js';
 import { blankCalculator, calculatorRates } from '../platform/dashboards.js';
 import { CalculatorView } from '../charts/CalculatorView.js';
 import { uiConfirm } from '../ui/dialog.js';
+import { locale } from '../i18n/index.js';
 
 /**
  * Impact calculator mini-tool: "a gift of $50 means 3 more youth in a
@@ -14,7 +15,7 @@ import { uiConfirm } from '../ui/dialog.js';
  * stays current. Public ones show on their site's home page.
  */
 const VISIBILITY = [{ id: 'private', label: 'Private' }, { id: 'public', label: 'Public' }];
-const money = (v) => `$${Math.round(v).toLocaleString('en-CA')}`;
+const money = (v) => `$${Math.round(v).toLocaleString(locale())}`;
 
 export function ImpactTool(ctx) {
   const { dashboards: store, org } = ctx;
@@ -60,7 +61,7 @@ export function ImpactTool(ctx) {
                 h('label', {}, h('span', {}, 'A year'), h('input', { class: 'input input-xs', type: 'number', min: 0, name: `o-${o.id}-per`, value: num(o.perYear), placeholder: r?.fromData ? Math.round(r.fromData) : '', onchange: (e) => setOutcome(o.id, { perYear: Math.max(0, +e.target.value || 0) || undefined }) })),
                 h('label', {}, h('span', {}, 'Its own cost ($)'), h('input', { class: 'input input-xs', type: 'number', min: 0, name: `o-${o.id}-budget`, value: num(o.budget), placeholder: c.budget || '', onchange: (e) => setOutcome(o.id, { budget: Math.max(0, +e.target.value || 0) || undefined }) })),
                 h('button', { class: 'icon-button', title: 'Remove', 'aria-label': `Remove ${o.label || 'outcome'}`, onclick: () => save({ outcomes: c.outcomes.filter((x) => x.id !== o.id) }) }, '×')),
-              h('small', { class: 'muted' }, r?.costOfOne ? `About ${money(r.costOfOne)} each${o.perYear ? '' : `, from ${Math.round(r.fromData).toLocaleString('en-CA')} a year in your data`}.` : 'Needs a cost and some program data.'));
+              h('small', { class: 'muted' }, r?.costOfOne ? `About ${money(r.costOfOne)} each${o.perYear ? '' : `, from ${Math.round(r.fromData).toLocaleString(locale())} a year in your data`}.` : 'Needs a cost and some program data.'));
           }),
           h('button', { class: 'btn btn-sm', disabled: !measures.length, onclick: () => {
             const m = measures.find((x) => !c.outcomes.some((o) => o.measureId === x.id)) ?? measures[0];

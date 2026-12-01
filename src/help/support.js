@@ -2,6 +2,7 @@ import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { session } from '../platform/storage.js';
 import { openFeedback } from '../ui/Support.js';
+import { locale } from '../i18n/index.js';
 
 /**
  * Help → Support: the tickets you've opened, and one ticket's conversation,
@@ -11,7 +12,7 @@ import { openFeedback } from '../ui/Support.js';
 export const STATUS_LABEL = { new: 'New', open: 'Open', waiting: 'Waiting for you', resolved: 'Resolved', closed: 'Closed' };
 export const KIND_LABEL = { problem: 'Problem', question: 'Question', idea: 'Idea', other: 'Note' };
 export const statusBadge = (st, { admin = false } = {}) => h('span', { class: `badge badge-sm ticket-status ${st}` }, admin && st === 'waiting' ? 'Waiting on them' : STATUS_LABEL[st] ?? st);
-export const when = (iso) => new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+export const when = (iso) => new Date(iso).toLocaleString(locale(), { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 const call = async (method, url, body) => {
   const res = await fetch(url, { method, headers: { 'content-type': 'application/json', 'x-toolbox': '1' }, body: body && JSON.stringify(body) });
   const out = await res.json().catch(() => ({}));

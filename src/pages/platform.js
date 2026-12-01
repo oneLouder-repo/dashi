@@ -18,6 +18,7 @@ import { Federations } from './federationsAdmin.js';
 import { ClientDrawer, BillingLog } from './clientDrawer.js';
 import { PlatformAi } from './aiAdmin.js';
 import { CommonsAdmin } from './commonsAdmin.js';
+import { locale } from '../i18n/index.js';
 
 /**
  * The platform's own site (the root domain): the organisations you can
@@ -152,7 +153,7 @@ async function render() {
       { label: 'Billing log', sub: 'Every plan and payment change', icon: 'history', href: '#billing', on: route === 'billing' },
       { label: 'AI and keys', sub: 'The platform key, each client’s key', icon: 'sparkle', href: '#ai', on: route === 'ai' },
       { label: 'Security', sub: 'Two-step, sessions, audit', icon: 'shield', href: '#security', on: route === 'security' },
-      { label: 'Server settings', sub: 'Idle sign-out, dashi.toml', icon: 'sliders', href: '#settings', on: route === 'settings' },
+      { label: 'Server settings', sub: 'Idle sign-out, languages, dashi.toml', icon: 'sliders', href: '#settings', on: route === 'settings' },
       { label: 'Activity', sub: 'Who changed what', icon: 'history', href: '#activity', on: route === 'activity' },
       { label: 'Legal', sub: 'Terms, privacy, versions', icon: 'scales', href: '#legal', on: route === 'legal' },
     ] },
@@ -349,7 +350,7 @@ function Security() {
   const body = h('div', { class: 'audit' }, h('p', { class: 'muted' }, 'Running the checks…'));
   const backups = h('div', {});
   const size = (n) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.ceil(n / 1024)} KB`);
-  const when = (iso) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  const when = (iso) => new Date(iso).toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' });
 
   async function run() {
     const { checks, summary, at } = await call('GET', '/api/admin/audit');
@@ -503,7 +504,7 @@ function Requests(requests, act) {
     h('div', { class: 'request-head' },
       h('span', { class: 'badge badge-sm badge-soft' }, KIND[r.kind] ?? r.kind),
       h('strong', {}, r.org_name ?? r.data.org ?? r.name ?? r.email),
-      h('span', { class: 'muted small' }, new Date(r.created_at).toLocaleString()),
+      h('span', { class: 'muted small' }, new Date(r.created_at).toLocaleString(locale())),
       h('span', { class: 'spacer' }),
       r.status === 'open'
         ? [r.org_id && r.data.plan && r.data.plan !== r.org_plan && h('button', { class: 'btn btn-xs btn-primary', onclick: () => act(async () => { await call('PATCH', `/api/admin/orgs/${r.org_id}`, { plan: r.data.plan }); await call('PATCH', `/api/admin/requests/${r.id}`, { status: 'done' }); }) }, `Move to ${PLAN_LABEL(r.data.plan)}`),

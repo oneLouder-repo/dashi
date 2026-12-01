@@ -3,6 +3,7 @@ import { svg } from '../core/svg.js';
 import { icon } from '../ui/icons.js';
 import { AskClaude } from './askUi.js';
 import { CATALOGUE, SECTOR_PROFILES, indexPack, parseOntology, tagAll, sectorGuard, scopeCheck, drift, groundedPrompt, ontologyPicture } from './ontology.js';
+import { locale } from '../i18n/index.js';
 
 /**
  * The ontology bench (NS AI sandbox, testing and dev): plug ontologies in,
@@ -59,7 +60,7 @@ export function OntologyBench({ question, setQuestion, profile = '' }) {
       cache.delete(pack.id);
       on.add(pack.id);
       const kept = write(OWN, own);
-      fileNote.textContent = `${pack.name}: ${pack.concepts.length.toLocaleString()} concepts loaded${kept ? ', kept in this browser' : ' for now (too big to keep in this browser)'}.`;
+      fileNote.textContent = `${pack.name}: ${pack.concepts.length.toLocaleString(locale())} concepts loaded${kept ? ', kept in this browser' : ' for now (too big to keep in this browser)'}.`;
       save(); draw();
     } catch (err) { fileNote.textContent = err.message; }
     e.target.value = '';

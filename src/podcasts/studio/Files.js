@@ -13,6 +13,7 @@ import { Drawer } from '../../ui/drawer.js';
 import { TagSuggest } from '../../ui/TagSuggest.js';
 import { tagVocab } from '../../platform/tagSuggest.js';
 import { showsInOrder } from '../../platform/podcasts.js';
+import { locale } from '../../i18n/index.js';
 
 /**
  * The studio's audio files (alpha 0.3): every recording, import, jingle and
@@ -178,7 +179,7 @@ function FileTray(ctx, id, redraw) {
     const uses = usesOf(doc, f);
     const eps = episodesOf(doc, f);
     return h('div', { class: 'af-tray lx-form' },
-      h('div', { class: 'af-tray-play' }, PlayButton(f), h('span', {}, clock(f.duration ?? 0, { tenths: false })), h('span', { class: 'muted small' }, [prettySize(f.size), ORIGINS[f.origin] ?? 'Imported', f.createdAt && new Date(f.createdAt).toLocaleDateString()].filter(Boolean).join(' · '))),
+      h('div', { class: 'af-tray-play' }, PlayButton(f), h('span', {}, clock(f.duration ?? 0, { tenths: false })), h('span', { class: 'muted small' }, [prettySize(f.size), ORIGINS[f.origin] ?? 'Imported', f.createdAt && new Date(f.createdAt).toLocaleDateString(locale())].filter(Boolean).join(' · '))),
       fieldOf('Name', h('input', { class: 'input input-sm w-full', value: f.name, onchange: (e) => { if (e.target.value.trim()) { put({ name: e.target.value.trim() }); d.setTitle(e.target.value.trim(), 'Audio file'); } } })),
       fieldOf('Description', h('textarea', { class: 'textarea textarea-sm w-full', rows: 3, placeholder: 'What it is, who is speaking, where it was recorded', onchange: (e) => { put({ description: e.target.value.trim() }); drawTags(); } }, f.description ?? '')),
       h('div', { class: 'af-tray-two' },

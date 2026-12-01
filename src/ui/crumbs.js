@@ -1,6 +1,7 @@
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { PLUGINS, linkTo } from '../plugins.js';
+import { t } from '../i18n/index.js';
 
 /**
  * The breadcrumb trail at the top of every plugin's page:
@@ -48,7 +49,7 @@ let queued = false;
 // Made on first use, so the module also loads where there is no DOM (tests, the server).
 let nav = null;
 let ribbon = null;
-const trail = () => (nav ??= h('nav', { class: 'page-crumbs', 'aria-label': 'Breadcrumb' }));
+const trail = () => (nav ??= h('nav', { class: 'page-crumbs', 'aria-label': t('shell.crumbs.breadcrumb') }));
 const bar = () => (ribbon ??= h('div', { class: 'page-ribbon' }));
 
 export function setPlugin(id) { plugin = id; queue(); }
@@ -66,7 +67,7 @@ function draw() {
   const el = trail();
   const box = bar();
   // Home (alpha 0.3 PR 9) has the ribbon too, so it sits like every plugin.
-  const p = plugin === 'home' ? { id: 'home', name: 'Home', href: 'index.html' } : PLUGINS.find((x) => x.id === plugin);
+  const p = plugin === 'home' ? { id: 'home', name: t('shell.home'), href: 'index.html' } : PLUGINS.find((x) => x.id === plugin);
   if (!p) { box.remove(); return; }
   // A sub-plugin's trail starts at its parent: Web / Data Workbench / Dashboards.
   const parent = p.parent && PLUGINS.find((x) => x.id === p.parent);
@@ -95,105 +96,105 @@ export const RIBBON_SIZE = 3;
 const own = (pid, hash) => linkTo(pid, hash);
 const ACTIONS = {
   home: () => [
-    { label: 'My work', icon: 'checklist', href: 'me.html' },
-    { label: 'People', icon: 'people', href: 'org.html#people' },
-    { label: 'Search', icon: 'search', href: 'search.html' },
+    { label: t('shell.crumbs.myWork'), icon: 'checklist', href: 'me.html' },
+    { label: t('shell.crumbs.people'), icon: 'people', href: 'org.html#people' },
+    { label: t('shell.crumbs.search'), icon: 'search', href: 'search.html' },
   ],
   strategy: () => [
-    { label: 'Roadmap', icon: 'mapTrifold', href: own('strategy', '#roadmap'), here: '#roadmap' },
-    { label: 'Framework', icon: 'strategy', href: own('strategy', '#framework'), here: '#framework' },
-    { label: 'Plan designer', icon: 'brush', href: linkTo('plandoc'), title: 'Design the plan as pages, then print, save as PDF or publish' },
+    { label: t('shell.crumbs.roadmap'), icon: 'mapTrifold', href: own('strategy', '#roadmap'), here: '#roadmap' },
+    { label: t('shell.crumbs.framework'), icon: 'strategy', href: own('strategy', '#framework'), here: '#framework' },
+    { label: t('shell.crumbs.planDesigner'), icon: 'brush', href: linkTo('plandoc'), title: t('shell.crumbs.designThePlanAsPages') },
   ],
   studio: () => [
-    { label: 'Framework and plans', icon: 'strategy', href: own('studio', '#framework'), here: '#framework' },
-    { label: 'Roadmap', icon: 'mapTrifold', href: linkTo('strategy', '#roadmap') },
-    { label: 'Plan designer', icon: 'brush', href: linkTo('plandoc') },
+    { label: t('shell.crumbs.frameworkAndPlans'), icon: 'strategy', href: own('studio', '#framework'), here: '#framework' },
+    { label: t('shell.crumbs.roadmap'), icon: 'mapTrifold', href: linkTo('strategy', '#roadmap') },
+    { label: t('shell.crumbs.planDesigner'), icon: 'brush', href: linkTo('plandoc') },
   ],
   assets: () => [
-    { label: 'Asset map', icon: 'mapTrifold', href: own('assets', '#view=map'), here: '#view=map' },
-    { label: 'Graph', icon: 'sec-graph', href: linkTo('graph') },
-    { label: 'Ecosystem map', icon: 'mapper', href: linkTo('mapper') },
+    { label: t('shell.crumbs.assetMap'), icon: 'mapTrifold', href: own('assets', '#view=map'), here: '#view=map' },
+    { label: t('shell.crumbs.graph'), icon: 'sec-graph', href: linkTo('graph') },
+    { label: t('shell.crumbs.ecosystemMap'), icon: 'mapper', href: linkTo('mapper') },
   ],
   graph: () => [
-    { label: 'Explore', icon: 'spark', href: own('graph', '#explore'), here: '#explore' },
-    { label: 'Loops', icon: 'refresh', href: own('graph', '#loops'), here: '#loops' },
-    { label: 'Export', icon: 'download', href: own('graph', '#export'), here: '#export' },
+    { label: t('shell.crumbs.explore'), icon: 'spark', href: own('graph', '#explore'), here: '#explore' },
+    { label: t('shell.crumbs.loops'), icon: 'refresh', href: own('graph', '#loops'), here: '#loops' },
+    { label: t('shell.crumbs.export'), icon: 'download', href: own('graph', '#export'), here: '#export' },
   ],
   rhizome: () => [
-    { label: 'Analyses', icon: 'spark', href: own('rhizome', '#analyses'), here: '#analyses' },
-    { label: 'Rack', icon: 'connect', href: own('rhizome', '#rack'), here: '#rack' },
-    { label: 'About', icon: 'help', href: own('rhizome', '#about'), here: '#about' },
+    { label: t('shell.crumbs.analyses'), icon: 'spark', href: own('rhizome', '#analyses'), here: '#analyses' },
+    { label: t('shell.crumbs.rack'), icon: 'connect', href: own('rhizome', '#rack'), here: '#rack' },
+    { label: t('shell.crumbs.about'), icon: 'help', href: own('rhizome', '#about'), here: '#about' },
   ],
   teach: () => [
-    { label: 'Cartridges', icon: 'tiles', href: own('teach', '#home'), here: '#home' },
-    { label: 'New cartridge', icon: 'plus', href: own('teach', '#new'), here: '#new' },
-    { label: 'About', icon: 'help', href: own('teach', '#about'), here: '#about' },
+    { label: t('shell.crumbs.cartridges'), icon: 'tiles', href: own('teach', '#home'), here: '#home' },
+    { label: t('shell.crumbs.newCartridge'), icon: 'plus', href: own('teach', '#new'), here: '#new' },
+    { label: t('shell.crumbs.about'), icon: 'help', href: own('teach', '#about'), here: '#about' },
   ],
   learn: () => [
-    { label: 'My learning', icon: 'graduation', href: own('learn', '#home'), here: '#home' },
-    { label: 'Catalogue', icon: 'books', href: own('learn', '#catalogue'), here: '#catalogue' },
-    { label: 'About', icon: 'help', href: own('learn', '#about'), here: '#about' },
+    { label: t('shell.crumbs.myLearning'), icon: 'graduation', href: own('learn', '#home'), here: '#home' },
+    { label: t('shell.crumbs.catalogue'), icon: 'books', href: own('learn', '#catalogue'), here: '#catalogue' },
+    { label: t('shell.crumbs.about'), icon: 'help', href: own('learn', '#about'), here: '#about' },
   ],
   lyceum: () => [
-    { label: 'Shelf', icon: 'books', href: own('lyceum', '#shelf'), here: '#shelf' },
-    { label: 'Graph', icon: 'connect', href: own('lyceum', '#graph'), here: '#graph' },
-    { label: 'About', icon: 'help', href: own('lyceum', '#about'), here: '#about' },
+    { label: t('shell.crumbs.shelf'), icon: 'books', href: own('lyceum', '#shelf'), here: '#shelf' },
+    { label: t('shell.crumbs.graph'), icon: 'connect', href: own('lyceum', '#graph'), here: '#graph' },
+    { label: t('shell.crumbs.about'), icon: 'help', href: own('lyceum', '#about'), here: '#about' },
   ],
   eoviz: () => [
-    { label: 'Overview', icon: 'gauge', href: own('eoviz', '#overview'), here: '#overview' },
-    { label: 'Files', icon: 'file', href: own('eoviz', '#files'), here: '#files' },
-    { label: 'Finder', icon: 'chart', href: own('eoviz', '#finder'), here: '#finder' },
-    { label: 'Formats', icon: 'fileText', href: own('eoviz', '#formats'), here: '#formats' },
+    { label: t('shell.crumbs.overview'), icon: 'gauge', href: own('eoviz', '#overview'), here: '#overview' },
+    { label: t('shell.crumbs.files'), icon: 'file', href: own('eoviz', '#files'), here: '#files' },
+    { label: t('shell.crumbs.finder'), icon: 'chart', href: own('eoviz', '#finder'), here: '#finder' },
+    { label: t('shell.crumbs.formats'), icon: 'fileText', href: own('eoviz', '#formats'), here: '#formats' },
   ],
   convene: () => [
-    { label: 'Upcoming', icon: 'calendar', href: own('convene', '#upcoming'), here: '#upcoming' },
-    { label: 'Hosting', icon: 'users', href: own('convene', '#hosting'), here: '#hosting' },
-    { label: 'About', icon: 'help', href: own('convene', '#about'), here: '#about' },
+    { label: t('shell.crumbs.upcoming'), icon: 'calendar', href: own('convene', '#upcoming'), here: '#upcoming' },
+    { label: t('shell.crumbs.hosting'), icon: 'users', href: own('convene', '#hosting'), here: '#hosting' },
+    { label: t('shell.crumbs.about'), icon: 'help', href: own('convene', '#about'), here: '#about' },
   ],
   hub: () => [
-    { label: 'Overview', icon: 'gauge', href: own('hub', '#overview'), here: '#overview' },
-    { label: 'Offices', icon: 'users', href: own('hub', '#offices'), here: '#offices' },
-    { label: 'About', icon: 'help', href: own('hub', '#about'), here: '#about' },
+    { label: t('shell.crumbs.overview'), icon: 'gauge', href: own('hub', '#overview'), here: '#overview' },
+    { label: t('shell.crumbs.offices'), icon: 'users', href: own('hub', '#offices'), here: '#offices' },
+    { label: t('shell.crumbs.about'), icon: 'help', href: own('hub', '#about'), here: '#about' },
   ],
   mobilize: () => [
-    { label: 'Objects', icon: 'lightbulb', href: own('mobilize', '#objects'), here: '#objects' },
-    { label: 'Loop', icon: 'refresh', href: own('mobilize', '#loop'), here: '#loop' },
-    { label: 'About', icon: 'help', href: own('mobilize', '#about'), here: '#about' },
+    { label: t('shell.crumbs.objects'), icon: 'lightbulb', href: own('mobilize', '#objects'), here: '#objects' },
+    { label: t('shell.crumbs.loop'), icon: 'refresh', href: own('mobilize', '#loop'), here: '#loop' },
+    { label: t('shell.crumbs.about'), icon: 'help', href: own('mobilize', '#about'), here: '#about' },
   ],
   place: () => [
-    { label: 'Map', icon: 'mapTrifold', href: own('place', '#map'), here: '#map' },
-    { label: 'Places', icon: 'pin', href: own('place', '#places'), here: '#places' },
-    { label: 'About', icon: 'help', href: own('place', '#about'), here: '#about' },
+    { label: t('shell.crumbs.map'), icon: 'mapTrifold', href: own('place', '#map'), here: '#map' },
+    { label: t('shell.crumbs.places'), icon: 'pin', href: own('place', '#places'), here: '#places' },
+    { label: t('shell.crumbs.about'), icon: 'help', href: own('place', '#about'), here: '#about' },
   ],
   library: () => [
-    { label: 'Documents', icon: 'doc', href: own('library', '#files/all'), here: '#files' },
-    { label: 'Bibliographies', icon: 'book', href: own('library', '#bibs'), here: '#bibs' },
-    { label: 'Tags', icon: 'tag', href: own('library', '#tags'), here: '#tags' },
+    { label: t('shell.crumbs.documents'), icon: 'doc', href: own('library', '#files/all'), here: '#files' },
+    { label: t('shell.crumbs.bibliographies'), icon: 'book', href: own('library', '#bibs'), here: '#bibs' },
+    { label: t('shell.crumbs.tags'), icon: 'tag', href: own('library', '#tags'), here: '#tags' },
   ],
   podcasts: () => [
-    { label: 'New episode', icon: 'plus', href: own('podcasts', '#episodes/new'), here: '#episodes/new' },
-    { label: 'Studio', icon: 'mic', href: own('podcasts', '#studio'), here: '#studio' },
-    { label: 'Station', icon: 'radio', href: own('podcasts', '#station'), here: '#station' },
+    { label: t('shell.crumbs.newEpisode'), icon: 'plus', href: own('podcasts', '#episodes/new'), here: '#episodes/new' },
+    { label: t('shell.crumbs.studio'), icon: 'mic', href: own('podcasts', '#studio'), here: '#studio' },
+    { label: t('shell.crumbs.station'), icon: 'radio', href: own('podcasts', '#station'), here: '#station' },
   ],
   pages: () => [
-    { label: 'Pages', icon: 'doc', href: own('pages', '#cms/pages'), here: '#cms/pages' },
-    { label: 'Look and feel', icon: 'palette', href: own('pages', '#look'), here: '#look' },
-    { label: 'Social media', icon: 'share', href: linkTo('social') },
+    { label: t('shell.crumbs.pages'), icon: 'doc', href: own('pages', '#cms/pages'), here: '#cms/pages' },
+    { label: t('shell.crumbs.lookAndFeel'), icon: 'palette', href: own('pages', '#look'), here: '#look' },
+    { label: t('shell.crumbs.socialMedia'), icon: 'share', href: linkTo('social') },
   ],
   social: () => [
-    { label: 'Create a post', icon: 'plus', href: own('social', '#compose'), here: '#compose' },
-    { label: 'Calendar', icon: 'calendar', href: own('social', '#calendar'), here: '#calendar' },
-    { label: 'Web', icon: 'globe', href: linkTo('pages') },
+    { label: t('shell.crumbs.createAPost'), icon: 'plus', href: own('social', '#compose'), here: '#compose' },
+    { label: t('shell.crumbs.calendar'), icon: 'calendar', href: own('social', '#calendar'), here: '#calendar' },
+    { label: t('shell.crumbs.web'), icon: 'globe', href: linkTo('pages') },
   ],
   palette: () => [
-    { label: 'Dashboards', icon: 'chart', href: own('palette', '#dashboards'), here: '#dashboards' },
-    { label: 'Program data', icon: 'timeline', href: own('palette', '#data'), here: '#data' },
-    { label: 'Feedback forms', icon: 'chats', href: own('palette', '#feedback'), here: '#feedback' },
+    { label: t('shell.crumbs.dashboards'), icon: 'chart', href: own('palette', '#dashboards'), here: '#dashboards' },
+    { label: t('shell.crumbs.programData'), icon: 'timeline', href: own('palette', '#data'), here: '#data' },
+    { label: t('shell.crumbs.feedbackForms'), icon: 'chats', href: own('palette', '#feedback'), here: '#feedback' },
   ],
   org: () => [
-    { label: 'People', icon: 'person', href: own('org', '#people'), here: '#people' },
-    { label: 'Teams', icon: 'people', href: own('org', '#teams'), here: '#teams' },
-    { label: 'Plugins', icon: 'settings', href: own('org', '#plugins'), here: '#plugins' },
+    { label: t('shell.crumbs.people'), icon: 'person', href: own('org', '#people'), here: '#people' },
+    { label: t('shell.crumbs.teams'), icon: 'people', href: own('org', '#teams'), here: '#teams' },
+    { label: t('shell.shell.plugins'), icon: 'settings', href: own('org', '#plugins'), here: '#plugins' },
   ],
 };
 export function contextActions(id) {
@@ -205,7 +206,7 @@ export function contextActions(id) {
     const page = String(a.href).split(/[?#]/)[0].split('/').pop();
     return !!page && location.pathname.endsWith('/' + page) && !a.href.includes('#');
   };
-  return list.length ? h('span', { class: 'ribbon-group ribbon-actions', role: 'group', 'aria-label': 'Quick actions' },
+  return list.length ? h('span', { class: 'ribbon-group ribbon-actions', role: 'group', 'aria-label': t('shell.crumbs.quickActions') },
     list.map((a) => h('a', { class: `ribbon-link${at(a) ? ' on' : ''}`, href: a.href, style: `--tone:${tone}`, title: a.title ?? a.label, 'aria-current': at(a) ? 'page' : null }, icon(a.icon, 15), h('span', {}, a.label)))) : null;
 }
 export const ribbonActions = (id) => (ACTIONS[id]?.() ?? []);
@@ -217,9 +218,9 @@ export function worksWith(id) {
   const related = (RELATED[id] ?? []).map((rid) => {
     const q = PLUGINS.find((x) => x.id === rid);
     const href = q && linkTo(rid);
-    return href && h('a', { class: 'ribbon-link', href, style: `--tone:${q.tone ?? 'var(--color-primary)'}`, title: `Open ${q.name}` }, icon(q.icon, 15), h('span', {}, q.name));
+    return href && h('a', { class: 'ribbon-link', href, style: `--tone:${q.tone ?? 'var(--color-primary)'}`, title: t('shell.crumbs.open', { name: q.name }) }, icon(q.icon, 15), h('span', {}, q.name));
   }).filter(Boolean);
-  return related.length ? h('span', { class: 'ribbon-group', role: 'group', 'aria-label': 'Works with' }, h('span', { class: 'ribbon-label' }, 'Works with'), related) : null;
+  return related.length ? h('span', { class: 'ribbon-group', role: 'group', 'aria-label': t('shell.crumbs.worksWith') }, h('span', { class: 'ribbon-label' }, t('shell.crumbs.worksWith')), related) : null;
 }
 
 /** The page's main column: the first thing beside the sidebar. */

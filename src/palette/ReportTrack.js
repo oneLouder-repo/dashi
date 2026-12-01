@@ -10,6 +10,7 @@ import { CADENCES, RAMP, RAMP_DAYS, blankGrant, withDues, stepDate, dueState, up
 import { loadPodcasts, loadTeach, loadLearn } from '../platform/docs.js';
 import { enabledPlugins } from '../plugins.js';
 import { short, today } from '../strategy/dates.js';
+import { locale } from '../i18n/index.js';
 
 /**
  * The report track above the funder reports: what's due over the next
@@ -40,7 +41,7 @@ export function ReportTrack(ctx) {
   const strip = h('ol', { class: 'rt-strip', 'aria-label': 'Reports due over the next twelve months' }, months.map((m) => {
     const here = soon.filter((x) => x.due.due.slice(0, 7) === m);
     return h('li', { class: here.length ? 'has' : '' },
-      h('span', { class: 'rt-month' }, new Date(`${m}-15T12:00:00Z`).toLocaleDateString('en-CA', { month: 'short', timeZone: 'UTC' })),
+      h('span', { class: 'rt-month' }, new Date(`${m}-15T12:00:00Z`).toLocaleDateString(locale(), { month: 'short', timeZone: 'UTC' })),
       h('span', { class: 'rt-dots' }, here.map((x) => h('button', { type: 'button', class: `rt-dot ${PHASE[x.state.phase].cls}`, title: `${x.grant.funder}: ${kindLabel(x.due)}, due ${short(x.due.due)}`, 'aria-label': `${x.grant.funder}, ${kindLabel(x.due)}, due ${short(x.due.due)}`, onclick: () => openDue(ctx, x.grant.id, x.due.id) }))));
   }));
 

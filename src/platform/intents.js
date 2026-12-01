@@ -24,12 +24,13 @@ import { search } from './search.js';
 import { linkTo, PLUGINS } from '../plugins.js';
 import { measureIndex } from './strategy.js';
 import { measureFacts, seriesOf } from './data.js';
+import { locale } from '../i18n/index.js';
 
 const fold = (s) => String(s ?? '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, ' ').trim();
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 /** @type {Intl.DateTimeFormatOptions} */
 const SHORT = { month: 'short', day: 'numeric' };
-const short = (d) => (d ? new Date(`${d}T12:00:00`).toLocaleDateString('en-CA', SHORT) : '');
+const short = (d) => (d ? new Date(`${d}T12:00:00`).toLocaleDateString(locale(), SHORT) : '');
 /** Words that carry no meaning for matching names: "the", "our", "a". */
 const STOP = new Set(['the', 'a', 'an', 'our', 'my', 'we', 'us', 'on', 'of', 'for', 'to', 'in', 'is', 'are', 'with', 'about', 'do', 'does', 'it', 'and', 'what', 'how', 'who']);
 export const keywords = (s) => fold(s).replace(/[^\p{L}\p{N}' -]/gu, ' ').split(' ').filter((w) => w && !STOP.has(w));

@@ -15,6 +15,7 @@ import { isHosted } from '../platform/storage.js';
 import { COLLECTION_KINDS, oceanParam, OCEAN_PARAMS, WOCE, detectOcean, spanOf } from './ocean.js';
 import { FORMS, SEASONS, DEPTH_BANDS, bandOf, setsOf, yearsOf, titleOf, formsFor, blankWindow, vary, linkSlice, ordered, moveWindow, starters, draw, varsFor } from './windows.js';
 import { layersOf, mount } from './studio.js';
+import { locale } from '../i18n/index.js';
 
 /* ---------------------------------------------------------------- data in reach */
 
@@ -37,7 +38,7 @@ export function inReach(doc) {
   return out;
 }
 
-const n = (count, word, plural = `${word}s`) => `${Number(count).toLocaleString()} ${count === 1 ? word : plural}`;
+const n = (count, word, plural = `${word}s`) => `${Number(count).toLocaleString(locale())} ${count === 1 ? word : plural}`;
 const kindLabel = (id) => COLLECTION_KINDS.find((k) => k.id === id)?.label ?? id;
 
 /* ---------------------------------------------------------------- ocean data */
@@ -73,7 +74,7 @@ export function OceanData(ctx) {
       h('td', {}, kindLabel(c.kind)),
       h('td', {}, c.org ?? 'Ours'),
       h('td', {}, c.cols.map((k) => oceanParam(k)?.short ?? k).join(', ')),
-      h('td', {}, Number(c.rows.length).toLocaleString()),
+      h('td', {}, Number(c.rows.length).toLocaleString(locale())),
       h('td', {}, s.from === s.to ? s.from : `${s.from} → ${s.to}`),
       h('td', { title: `${f[3]} questionable, ${f[4]} bad: kept, and left out by windows that keep good data only` }, `${f[3] + f[4]} flagged`),
       h('td', { class: 'eo-cite' }, c.cite?.text ? h('span', { title: c.cite.text }, c.cite.license || 'Cite') : '–'));

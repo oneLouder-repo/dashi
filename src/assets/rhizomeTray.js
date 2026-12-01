@@ -21,6 +21,7 @@ import { linkTo } from '../plugins.js';
 import { ABCD } from '../platform/assetHub.js';
 import { buildGraph, defaultGraphSettings } from '../platform/graph.js';
 import { adjacency, pageRank, findLoops } from '../platform/graphAlgo.js';
+import { locale } from '../i18n/index.js';
 
 /** The numbers the tray shows, worked out from the documents. Pure, for tests. */
 export function trayFacts(docs, hub, plugins) {
@@ -53,7 +54,7 @@ export function openRhizomeTray({ docs, hub, plugins, onFilter }) {
       icon('search', 15), input, h('button', { class: 'btn btn-sm', type: 'submit' }, 'Search'));
     sections.push(h('section', { class: 'rt-sec' },
       h('h3', {}, icon('sec-graph', 15), 'Graph'),
-      h('p', { class: 'rt-note' }, `${f.things.toLocaleString()} things and ${f.links.toLocaleString()} links: your assets, people, maps and plan as one web.`),
+      h('p', { class: 'rt-note' }, `${f.things.toLocaleString(locale())} things and ${f.links.toLocaleString(locale())} links: your assets, people, maps and plan as one web.`),
       form,
       h('div', { class: 'rt-chips' },
         [['Most connected', 'most connected', 'chart'], ['Who bridges groups', 'bridges', 'share'], ['Islands', 'islands', 'circlesThree']].map(([label, q, ic]) =>

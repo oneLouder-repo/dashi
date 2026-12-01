@@ -10,6 +10,7 @@ import { icon } from '../ui/icons.js';
 import { BackMark } from '../ui/Shell.js';
 import { buildReport, reportToMarkdown, REPORT_SECTIONS, defaultReportOptions } from './report.js';
 import { analysisById } from './rules.js';
+import { locale } from '../i18n/index.js';
 
 const THEME_TONE = { network: '#3e8fa6', leverage: '#7b2fe8', water: '#2c4fa3', abcd: '#ef7f2d', soar: '#4da65c', toc: '#c77deb', impact: '#e35a2c', hygiene: '#56657f', equity: '#c8432f', ai: '#2c4fa3', curriculum: '#4da65c', evaluation: '#f4a93b', place: '#3f8f6b' };
 const toneOf = (label) => THEME_TONE[label] ?? '#5f8f3e';
@@ -60,7 +61,7 @@ function Section(s) {
   const head = h('h2', {}, s.title);
   if (s.id === 'summary') {
     return h('section', { class: 'rp-sec' }, head,
-      h('div', { class: 'rp-stats' }, s.stats.map((x) => h('div', {}, h('b', {}, x.value.toLocaleString()), h('span', {}, x.label), x.delta ? h('em', {}, `${x.delta > 0 ? '+' : ''}${x.delta} since baseline`) : null))),
+      h('div', { class: 'rp-stats' }, s.stats.map((x) => h('div', {}, h('b', {}, x.value.toLocaleString(locale())), h('span', {}, x.label), x.delta ? h('em', {}, `${x.delta > 0 ? '+' : ''}${x.delta} since baseline`) : null))),
       s.themes.length ? h('div', { class: 'rp-themes' }, h('h3', {}, 'Findings by theme'), h('ul', {}, s.themes.map((t) => h('li', {}, h('span', {}, t.label), h('i', { style: `--w:${Math.round((100 * t.count) / s.themes[0].count)}%;--t:${toneOf(t.id)}` }), h('b', {}, t.count))))) : null,
       s.top.length ? h('div', { class: 'rp-top' }, h('h3', {}, 'Start here'), h('ol', {}, s.top.map((t) => h('li', {}, h('b', {}, t.title), h('p', {}, t.text))))) : null);
   }

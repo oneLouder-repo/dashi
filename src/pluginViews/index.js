@@ -4,6 +4,7 @@ import { toast } from '../ui/Shell.js';
 import { readability, applySwaps } from '../platform/plainWords.js';
 import { AskClaude } from '../ai/askUi.js';
 import { LESSONS, STOP_THINK_CHECK, SIX_QUESTIONS, TRACE, CREDIT, lessonsOf, lessonText, migrateCritical, suggestFor } from '../platform/criticalMedia.js';
+import { locale } from '../i18n/index.js';
 
 /**
  * Tool views for the plugins released in alpha.5. Each draws the plugin's
@@ -152,7 +153,7 @@ function AiRegister(ctx) {
   const kinds = ['Public', 'Internal', 'Personal', 'Restricted'];
   const cell = (k, r) => uses.filter((u) => u.data === k && u.risk === r).length;
   const worry = uses.filter((u) => u.risk === 'High' || u.data === 'Personal' || u.data === 'Restricted');
-  const summary = `${tools.length} AI tool${tools.length === 1 ? '' : 's'} (${tools.filter((t) => t.status === 'Approved').length} approved), about $${cost.toLocaleString('en-CA')} a month. ${uses.length} uses logged; ${worry.length} need a closer look.`;
+  const summary = `${tools.length} AI tool${tools.length === 1 ? '' : 's'} (${tools.filter((t) => t.status === 'Approved').length} approved), about $${cost.toLocaleString(locale())} a month. ${uses.length} uses logged; ${worry.length} need a closer look.`;
   return h('div', { class: 'pv' },
     h('section', { class: 'panel ar-top' },
       h('div', {}, h('h2', {}, 'At a glance'), h('p', { class: 'ar-summary' }, summary)),

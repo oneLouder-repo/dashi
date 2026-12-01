@@ -5,6 +5,7 @@ import { valueAt, pointsUntil, seriesOf, calcMeasure, dataMonths } from '../plat
 import { monthLabel, addDays, short, today } from '../strategy/dates.js';
 import { RoadSvg, lightFor, LIGHT_COLOR } from '../strategy/Road.js';
 import { taskSummary } from '../platform/strategy.js';
+import { locale } from '../i18n/index.js';
 
 /**
  * Dashboard widgets. Each renders for one moment in time (`ctx.asOf`), so
@@ -27,7 +28,7 @@ const fmt = (v, unit = '') => {
   if (v == null) return '—';
   if (unit.startsWith('%')) return `${(+v).toFixed(v % 1 ? 1 : 0)}%`;
   if (Math.abs(v) >= 10000) return `${(v / 1000).toFixed(v >= 100000 ? 0 : 1)}K`;
-  return Number(v).toLocaleString('en-CA');
+  return Number(v).toLocaleString(locale());
 };
 const unitText = (unit = '') => (unit.startsWith('%') ? '' : unit);
 const monthShort = (d) => monthLabel(d).replace(/ (\d\d)(\d\d)$/, ' ’$2');

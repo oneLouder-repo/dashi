@@ -14,6 +14,8 @@ import { short, today, addDays } from '../strategy/dates.js';
 import { uiAlert, uiForm, uiPanel } from '../ui/dialog.js';
 import { linkTo } from '../plugins.js';
 import { duesFor, RAMP_DAYS } from '../platform/reportTrack.js';
+import { LanguagePicker } from '../ui/LanguageSwitch.js';
+import { t } from '../i18n/index.js';
 
 /**
  * My profile: the signed-in person's picture and details, the strategic
@@ -30,13 +32,13 @@ function render() {
   const org = store.doc;
   Shell(document.querySelector('#shell'), { current: 'me', org });
   const me = currentUser(org);
-  if (!me) return app.replaceChildren(h('div', { class: 'page' }, h('p', { class: 'empty' }, 'This org has no staff yet.')));
+  if (!me) return app.replaceChildren(h('div', { class: 'page' }, h('p', { class: 'empty' }, t('me.me.thisOrgHasNoStaff'))));
   const update = (patch) => store.apply(col.update('staff', me.id, patch));
   const role = ROLES.find((r) => r.id === me.roleId);
   const hostedNotAdmin = !!session() && !session().canAdmin;
   const nodes = Object.values(docs.strategy.nodes);
   const myTasks = nodes.filter((n) => n.type === 'task' && (n.assigneeIds ?? []).includes(me.id)).sort((a, b) => (a.end ?? '9999').localeCompare(b.end ?? '9999'));
-  const myWorkplans = nodes.filter((n) => n.type === 'workplan' && ((n.staffIds ?? []).includes(me.id) || (n.teamIds ?? []).some((t) => (me.teamIds ?? []).includes(t))));
+  const myWorkplans = nodes.filter((n) => n.type === 'workplan' && ((n.staffIds ?? []).includes(me.id) || (n.teamIds ?? []).some((tt) => (me.teamIds ?? []).includes(tt))));
   const areas = nodes.filter((n) => n.type === 'objective' || n.type === 'goal');
   const followed = areas.filter((n) => (me.interests ?? []).includes(n.id));
   const myDashboards = Object.values(docs.dashboards.dashboards).filter((d) => d.createdBy === me.id);
@@ -46,13 +48,13 @@ function render() {
   const mineDues = duesFor(docs.dashboards, me.id, now, { reports: docs.dashboards.reports ?? {} });
   const leadsAll = !mineDues.length && ['admin', 'lead'].includes(me.roleId);
   const myDues = (leadsAll ? duesFor(docs.dashboards, me.id, now, { all: true, reports: docs.dashboards.reports ?? {} }) : mineDues).filter((x) => x.state.phase !== 'later' || x.state.daysLeft <= RAMP_DAYS + 30).slice(0, 5);
-  const open = myTasks.filter((t) => t.status !== 'done');
+  const open = myTasks.filter((tt) => tt.status !== 'done');
   const soon = addDays(now, 14);
   const groups = [
-    { id: 'overdue', label: 'Overdue', tasks: open.filter((t) => t.end && t.end < now) },
-    { id: 'soon', label: 'Next two weeks', tasks: open.filter((t) => t.end && t.end >= now && t.end <= soon) },
-    { id: 'later', label: 'Later', tasks: open.filter((t) => !t.end || t.end > soon) },
-    { id: 'done', label: 'Done', tasks: myTasks.filter((t) => t.status === 'done') },
+    { id: 'overdue', label: t('me.me.overdue'), tasks: open.filter((tt) => tt.end && tt.end < now) },
+    { id: 'soon', label: t('me.me.nextTwoWeeks'), tasks: open.filter((tt) => tt.end && tt.end >= now && tt.end <= soon) },
+    { id: 'later', label: t('me.me.later'), tasks: open.filter((tt) => !tt.end || tt.end > soon) },
+    { id: 'done', label: t('me.me.done'), tasks: myTasks.filter((tt) => tt.status === 'done') },
   ];
 
   const card = (title, count, body, extra = {}) => h('section', { class: `me-card ${extra.cls ?? ''}` },
@@ -68,69 +70,70 @@ function render() {
   app.replaceChildren(h('div', { class: 'page me-page' },
     h('section', { class: 'me-hero' },
       h('div', { class: 'me-hero-main' },
-        h('label', { class: 'me-avatar', title: 'Change your picture' },
+        h('label', { class: 'me-avatar', title: t('me.me.changeYourPicture') },
           Avatar(me, 104),
-          h('span', { class: 'me-avatar-edit' }, icon('upload', 16), 'Change'),
+          h('span', { class: 'me-avatar-edit' }, icon('upload', 16), t('me.me.change')),
           h('input', { type: 'file', accept: 'image/*', class: 'sr-only', onchange: async (e) => {
-            try { update({ avatar: await readImage(e.target.files[0], 192) }); } catch (err) { uiAlert(err.message, { title: 'That picture didn’t work', kind: 'error' }); }
+            try { update({ avatar: await readImage(e.target.files[0], 192) }); } catch (err) { uiAlert(err.message, { title: t('me.me.thatPictureDidntWork'), kind: 'error' }); }
           } })),
         h('div', { class: 'me-id' },
           h('p', { class: 'me-greet' }, greeting()),
           h('h1', {}, me.name, me.pronouns && h('span', { class: 'me-pronouns' }, me.pronouns)),
-          h('p', { class: 'me-title' }, [me.title || 'Add your title', role?.label].filter(Boolean).join(' · ')),
+          h('p', { class: 'me-title' }, [me.title || t('me.addTitle'), role?.label].filter(Boolean).join(' · ')),
           contact.length > 0 && h('div', { class: 'me-contact' }, contact),
           h('div', { class: 'me-chips' },
             (me.teamIds ?? []).map((tid) => org.teams[tid] && h('span', { class: 'me-team', style: `--team:${org.teams[tid].color}` }, org.teams[tid].name)))),
         h('div', { class: 'me-hero-actions' },
-          h('button', { class: 'btn btn-sm btn-primary', onclick: () => editProfile(me, update, hostedNotAdmin) }, icon('pencil', 14), 'Edit profile'),
-          me.avatar && h('button', { class: 'btn btn-sm btn-ghost', onclick: () => update({ avatar: null }) }, 'Remove picture'))),
+          h('button', { class: 'btn btn-sm btn-primary', onclick: () => editProfile(me, update, hostedNotAdmin) }, icon('pencil', 14), t('me.me.editProfile')),
+          me.avatar && h('button', { class: 'btn btn-sm btn-ghost', onclick: () => update({ avatar: null }) }, t('me.me.removePicture')),
+          LanguagePicker())),
       h('div', { class: 'me-stats' },
-        stat(open.length, 'open tasks', 'features'),
-        stat(groups[0].tasks.length, 'overdue', 'warn', groups[0].tasks.length ? 'alert' : ''),
-        stat(groups[1].tasks.length, 'due in 2 weeks', 'calendar'),
-        stat(myWorkplans.length, 'workplans', 'sec-strategy'),
-        stat(myMaps.length, 'maps', 'sec-mapper'),
-        stat(myDashboards.length, 'dashboards', 'sec-data'))),
+        stat(open.length, t('me.me.openTasks'), 'features'),
+        stat(groups[0].tasks.length, t('me.stat.overdue'), 'warn', groups[0].tasks.length ? 'alert' : ''),
+        stat(groups[1].tasks.length, t('me.me.dueIn2Weeks'), 'calendar'),
+        stat(myWorkplans.length, t('me.stat.workplans'), 'sec-strategy'),
+        stat(myMaps.length, t('me.stat.maps'), 'sec-mapper'),
+        stat(myDashboards.length, t('me.stat.dashboards'), 'sec-data'))),
 
     h('div', { class: 'me-layout' },
       h('div', { class: 'me-main' },
-        card('My tasks', open.length, myTasks.length
+        card(t('me.me.myTasks'), open.length, myTasks.length
           ? h('div', { class: 'me-taskgroups' }, groups.filter((g) => g.tasks.length).map((g) =>
               h('details', { class: `me-taskgroup ${g.id}`, open: g.id !== 'done' },
                 h('summary', {}, h('span', {}, g.label), h('span', { class: 'me-count' }, String(g.tasks.length))),
-                h('ul', { class: 'me-tasks' }, g.tasks.map((t) => h('li', { class: t.status === 'done' ? 'done' : '' },
-                  h('span', { class: 'me-dot', style: `background:${statusById[t.status].color}`, title: statusById[t.status].label }),
+                h('ul', { class: 'me-tasks' }, g.tasks.map((tt) => h('li', { class: tt.status === 'done' ? 'done' : '' },
+                  h('span', { class: 'me-dot', style: `background:${statusById[tt.status].color}`, title: statusById[tt.status].label }),
                   h('div', { class: 'me-task-text' },
-                    h('a', { href: linkTo('strategy', `#${t.id}`) }, t.title),
-                    h('small', {}, docs.strategy.nodes[t.parentId]?.title ?? '')),
-                  h('span', { class: `me-when ${g.id}` }, t.end ? short(t.end) : 'No date')))))))
-          : empty('No tasks assigned to you. When someone assigns you one in Plan, it shows here.'),
+                    h('a', { href: linkTo('strategy', `#${tt.id}`) }, tt.title),
+                    h('small', {}, docs.strategy.nodes[tt.parentId]?.title ?? '')),
+                  h('span', { class: `me-when ${g.id}` }, tt.end ? short(tt.end) : t('me.me.noDate'))))))))
+          : empty(t('me.me.noTasksAssignedToYou')),
           { icon: 'features', cls: 'tasks' }),
-        myDues.length > 0 && card(leadsAll ? 'Reports to funders' : 'My reports to funders', myDues.length,
+        myDues.length > 0 && card(leadsAll ? t('me.me.reportsToFunders') : t('me.me.myReportsToFunders'), myDues.length,
           h('ul', { class: 'me-tasks me-reports' }, myDues.map(({ grant, due, state }) => h('li', { class: `rt-${state.phase}` },
             h('span', { class: 'me-diamond', 'aria-hidden': 'true' }),
             h('div', { class: 'me-task-text' },
-              h('a', { href: linkTo('palette', '#reports') }, `${grant.funder}: ${due.kind === 'final' ? 'final' : 'interim'} report`),
-              h('small', {}, state.phase === 'later' ? `On-ramp starts ${short(addDays(due.due, -RAMP_DAYS))}` : state.current ? `${state.late.length ? 'Late' : 'Now'}: ${state.current.label}` : 'Ready to send')),
+              h('a', { href: linkTo('palette', '#reports') }, t(due.kind === 'final' ? 'me.report.final' : 'me.report.interim', { funder: grant.funder })),
+              h('small', {}, state.phase === 'later' ? t('me.report.rampStarts', { date: short(addDays(due.due, -RAMP_DAYS)) }) : state.current ? t(state.late.length ? 'me.report.late' : 'me.report.now', { step: state.current.label }) : t('me.report.ready'))),
             h('span', { class: `me-when ${state.phase === 'overdue' || state.late.length ? 'overdue' : 'soon'}` }, short(due.due))))),
           { icon: 'handshake', cls: 'reports' }),
-        card('My workplans', myWorkplans.length, myWorkplans.length
+        card(t('me.me.myWorkplans'), myWorkplans.length, myWorkplans.length
           ? h('ul', { class: 'me-workplans' }, myWorkplans.map((w) => {
               const s = taskSummary(docs.strategy, w.id);
               const pct = s.total ? Math.round((s.done / s.total) * 100) : 0;
               return h('li', {},
                 h('a', { href: linkTo('strategy', `#${w.id}`), class: 'me-wp-title' }, w.title),
                 h('small', { class: 'muted' }, ancestors(docs.strategy, w.id).filter((a) => a.type === 'goal' || a.type === 'objective').map((a) => a.title).join(' › ')),
-                h('div', { class: 'me-wp-bar' }, h('progress', { class: 'progress progress-primary', value: s.done, max: s.total || 1, 'aria-label': `${s.done} of ${s.total} tasks done` }), h('span', {}, `${s.done}/${s.total} · ${pct}%`)));
+                h('div', { class: 'me-wp-bar' }, h('progress', { class: 'progress progress-primary', value: s.done, max: s.total || 1, 'aria-label': t('me.tasksDone', { done: s.done, n: s.total }) }), h('span', {}, `${s.done}/${s.total} · ${pct}%`)));
             }))
-          : empty('You aren’t on any workplans yet.'), { icon: 'sec-strategy' })),
+          : empty(t('me.me.youArentOnAnyWorkplans')), { icon: 'sec-strategy' })),
 
       h('aside', { class: 'me-side' },
-        card('About me', null, h('div', { class: 'me-about' },
-          me.bio ? h('p', {}, me.bio) : h('p', { class: 'muted' }, 'A line or two about you and your work helps colleagues and partners know who to ask.'),
-          h('button', { class: 'btn btn-xs btn-ghost', onclick: () => editProfile(me, update, hostedNotAdmin) }, me.bio ? 'Edit' : 'Write a short bio')),
+        card(t('me.me.aboutMe'), null, h('div', { class: 'me-about' },
+          me.bio ? h('p', {}, me.bio) : h('p', { class: 'muted' }, t('me.me.aLineOrTwoAbout')),
+          h('button', { class: 'btn btn-xs btn-ghost', onclick: () => editProfile(me, update, hostedNotAdmin) }, me.bio ? t('me.me.edit') : t('me.me.writeAShortBio'))),
           { icon: 'userCircle' }),
-        card('Areas I follow', followed.length, h('div', {},
+        card(t('me.me.areasIFollow'), followed.length, h('div', {},
           followed.length
             ? h('ul', { class: 'me-areas' }, followed.map((n) => {
                 const s = taskSummary(docs.strategy, n.id);
@@ -139,39 +142,39 @@ function render() {
                   h('div', { class: 'me-area-text' }, h('a', { href: linkTo('strategy', `#${n.id}`) }, n.title),
                     h('div', { class: 'me-wp-bar' }, h('progress', { class: 'progress progress-primary', value: s.done, max: s.total || 1 }), h('span', {}, `${s.done}/${s.total}`))));
               }))
-            : empty('Follow the objectives and goals you care about to see their progress here.')),
-          { icon: 'target', action: h('button', { class: 'btn btn-xs', onclick: () => chooseAreas(me, areas, update) }, followed.length ? 'Change' : 'Choose') }),
-        card('My ecosystem maps', myMaps.length, myMaps.length
+            : empty(t('me.me.followTheObjectivesAndGoals'))),
+          { icon: 'target', action: h('button', { class: 'btn btn-xs', onclick: () => chooseAreas(me, areas, update) }, followed.length ? t('me.me.change') : t('me.me.choose')) }),
+        card(t('me.me.myEcosystemMaps'), myMaps.length, myMaps.length
           ? h('ul', { class: 'me-links' }, myMaps.map((m) => h('li', {}, h('a', { href: linkTo('mapper', `#${m.id}`) }, m.title),
-              h('small', {}, `${Object.keys(docs.mapContents[m.id]?.actors ?? {}).length} actors · ${m.ownerId === me.id ? 'owner' : 'member'}`))))
-          : empty('You don’t own or belong to any maps yet.'), { icon: 'sec-mapper' }),
-        card('Dashboards I made', myDashboards.length, myDashboards.length
-          ? h('ul', { class: 'me-links' }, myDashboards.map((d) => h('li', {}, h('a', { href: linkTo('palette', `#${d.id}`) }, d.title), h('small', {}, `${d.widgets.length} widgets · ${d.visibility}`))))
-          : empty('Make one from an objective in Plan, or in the Data Workbench.'), { icon: 'sec-data' }),
-        myShows.length > 0 && card('Shows I host', myShows.length,
+              h('small', {}, [t('me.count.actors', { n: Object.keys(docs.mapContents[m.id]?.actors ?? {}).length }), m.ownerId === me.id ? t('me.owner') : t('me.member')].join(' · ')))))
+          : empty(t('me.me.youDontOwnOrBelong')), { icon: 'sec-mapper' }),
+        card(t('me.me.dashboardsIMade'), myDashboards.length, myDashboards.length
+          ? h('ul', { class: 'me-links' }, myDashboards.map((d) => h('li', {}, h('a', { href: linkTo('palette', `#${d.id}`) }, d.title), h('small', {}, [t('me.count.widgets', { n: d.widgets.length }), ({ public: t('me.public'), private: t('me.private') })[d.visibility] ?? d.visibility].join(' · ')))))
+          : empty(t('me.me.makeOneFromAnObjective')), { icon: 'sec-data' }),
+        myShows.length > 0 && card(t('me.me.showsIHost'), myShows.length,
           h('ul', { class: 'me-links' }, myShows.map((p) => h('li', {}, h('a', { href: linkTo('podcasts', `#series/${p.id}`) }, p.title), h('small', {}, p.category)))), { icon: 'sec-podcasts' }))),
-    h('p', { class: 'note' }, session() ? 'Your name, title, picture, contact details, bio and the areas you follow are yours to change. Your role and teams are set by your organisation’s admin.' : 'Accounts are mocked for now: use the menu under your picture (top right) to see the platform as anyone in the org.'),
+    h('p', { class: 'note' }, session() ? t('me.me.yourNameTitlePictureContact') : t('me.me.accountsAreMockedForNow')),
   ));
 }
 
 function greeting() {
   const hr = new Date().getHours();
-  return hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
+  return hr < 12 ? t('me.hello.morning') : hr < 18 ? t('me.hello.afternoon') : t('me.hello.evening');
 }
 
 async function editProfile(me, update, emailLocked) {
   const v = await uiForm({
-    title: 'Edit your profile', ok: 'Save profile', wide: true,
+    title: t('me.me.editYourProfile'), ok: t('me.me.saveProfile'), wide: true,
     fields: [
-      { half: true, name: 'name', label: 'Name', value: me.name, required: true, autocomplete: 'name' },
-      { half: true, name: 'pronouns', label: 'Pronouns', value: me.pronouns ?? '', placeholder: 'e.g. she/her, they/them', help: 'Optional. Shown beside your name.' },
-      { half: true, name: 'title', label: 'Job title', value: me.title ?? '', placeholder: 'e.g. Program Manager', autocomplete: 'organization-title' },
-      { half: true, name: 'email', label: 'Email', type: 'email', value: me.email ?? '', readonly: emailLocked, help: emailLocked ? 'Your sign-in email. Your organisation’s admin can change it.' : 'Also your sign-in email.', autocomplete: 'email' },
-      { half: true, name: 'phone', label: 'Phone', type: 'tel', value: me.phone ?? '', placeholder: 'Optional', autocomplete: 'tel' },
-      { half: true, name: 'location', label: 'Where you work', value: me.location ?? '', placeholder: 'e.g. Halifax, or Remote' },
-      { name: 'bio', label: 'About you', type: 'textarea', value: me.bio ?? '', placeholder: 'A line or two about you and your work.' },
+      { half: true, name: 'name', label: t('me.me.name'), value: me.name, required: true, autocomplete: 'name' },
+      { half: true, name: 'pronouns', label: t('me.me.pronouns'), value: me.pronouns ?? '', placeholder: t('me.me.eGSheHerThey'), help: t('me.me.optionalShownBesideYourName') },
+      { half: true, name: 'title', label: t('me.me.jobTitle'), value: me.title ?? '', placeholder: t('me.me.eGProgramManager'), autocomplete: 'organization-title' },
+      { half: true, name: 'email', label: t('me.me.email'), type: 'email', value: me.email ?? '', readonly: emailLocked, help: emailLocked ? t('me.me.yourSignInEmailYour') : t('me.me.alsoYourSignInEmail'), autocomplete: 'email' },
+      { half: true, name: 'phone', label: t('me.me.phone'), type: 'tel', value: me.phone ?? '', placeholder: t('me.me.optional'), autocomplete: 'tel' },
+      { half: true, name: 'location', label: t('me.me.whereYouWork'), value: me.location ?? '', placeholder: t('me.me.eGHalifaxOrRemote') },
+      { name: 'bio', label: t('me.me.aboutYou'), type: 'textarea', value: me.bio ?? '', placeholder: t('me.me.aLineOrTwoAbout2') },
     ],
-    validate: (x) => { if (!x.name.trim()) throw new Error('Your name can’t be empty.'); },
+    validate: (x) => { if (!x.name.trim()) throw new Error(t('me.me.yourNameCantBeEmpty')); },
   });
   if (!v) return;
   const patch = { name: v.name.trim(), pronouns: v.pronouns.trim(), title: v.title.trim(), phone: v.phone.trim(), location: v.location.trim(), bio: v.bio.trim() };
@@ -182,7 +185,7 @@ async function editProfile(me, update, emailLocked) {
 async function chooseAreas(me, areas, update) {
   const picked = new Set(me.interests ?? []);
   const out = await uiPanel({
-    title: 'Areas you follow', message: 'Objectives and goals from Plan. Followed ones show on your profile with their progress.', ok: 'Save', cancel: 'Cancel',
+    title: t('me.me.areasYouFollow'), message: t('me.followHelp'), ok: t('me.me.save'), cancel: t('me.me.cancel'),
     build: (set) => {
       set([...picked]);
       return h('ul', { class: 'me-pick' }, areas.map((n) => h('li', {}, h('label', {},

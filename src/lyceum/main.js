@@ -15,6 +15,7 @@ import { AiMark } from '../learning/aiMark.js';
 import { SUBJECTS, subjectById, LEVELS, levelLabel, licenceById, search, learningGraph, familyOf, outline, factsOf, attribution } from '../learning/lyceum.js';
 import { AddToToolbox } from '../ui/addToToolbox.js';
 import { toolboxesWithCart } from '../platform/commons.js';
+import { locale } from '../i18n/index.js';
 
 /**
  * The Lyceum (alpha 0.5, experimental): the open commons of learning across Dashi.
@@ -64,7 +65,7 @@ function loadCart(id) {
 /** Subjects take wheel colours in list order, so a subject looks the same everywhere. */
 const subjectTone = (id) => wheel(Math.max(0, SUBJECTS.findIndex((s) => s.id === id)) * 5);
 const chip = (text, tone = '#8a8f98', cls = '') => h('span', { class: `ly-chip ${cls}`, style: `--bar:${tone}` }, text);
-const n = (count, word, plural = `${word}s`) => `${Number(count).toLocaleString()} ${count === 1 ? word : plural}`;
+const n = (count, word, plural = `${word}s`) => `${Number(count).toLocaleString(locale())} ${count === 1 ? word : plural}`;
 const coursewareUrl = (id) => `${location.origin}/courseware.html?id=${encodeURIComponent(id)}`;
 const route = () => location.hash.slice(1).split('/');
 
