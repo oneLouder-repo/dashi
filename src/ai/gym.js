@@ -142,7 +142,7 @@ export function gymScore(scenario, text, { policy = [], staffNames = [] } = {}) 
   const stem = (k) => (/\s/.test(k) ? k.replace(/\s+/, 's?\\s+').replace(/\s+/g, '\\s+') : k.slice(0, Math.max(4, k.length - 2)));
   const keys = scenario.keys.filter((k) => new RegExp(`\\b${stem(k)}`, 'i').test(tt)).length;
   grounding += Math.round(30 * keys / scenario.keys.length);
-  if (keys < scenario.keys.length) coach.push({ id: 'task', tip: `Name the task plainly (${scenario.keys.join(', ')}).` });
+  if (keys < scenario.keys.length) coach.push({ id: 'task', tip: t('ai.auto.gym.nameTheTaskPlainly', { join: scenario.keys.join(', ') }) });
   const total = Math.round((clarity + care + grounding) / 3);
   return { clarity, care, grounding, total, coach, blocked: blocked.length > 0 };
 }
@@ -165,7 +165,7 @@ export function whyOf({ request, promptTags = [], answerTags = [], profile = nul
   const lines = scopeCheck(request?.reply ?? '', profile);
   const check = [
     ...lines.filter((l) => l.flags.length).map((l) => ({ line: l.line, why: l.flags.map((f) => f.why).join(' ') })),
-    ...lines.filter((l) => !l.flags.length && CLAIM.test(l.line)).map((l) => ({ line: l.line, why: 'A figure, date or source: check it against the original.' })),
+    ...lines.filter((l) => !l.flags.length && CLAIM.test(l.line)).map((l) => ({ line: l.line, why: t('ai.auto.gym.aFigureDateOrSource') })),
   ].slice(0, 8);
   return {
     mocked: /mock/i.test(request?.engine ?? ''),

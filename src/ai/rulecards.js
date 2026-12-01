@@ -47,7 +47,7 @@ const quote = (words) => words.slice(0, 4).map((w) => `“${w}”`).join(', ');
 
 /** A policy rule in one plain sentence. */
 export function sentenceOf(rule) {
-  const use = String(rule?.useCase ?? 'this use').trim();
+  const use = String(rule?.useCase ?? t('ai.auto.rulecards.thisUse')).trim();
   const words = (Array.isArray(rule?.words) ? rule.words : String(rule?.words ?? '').split(',')).map((w) => String(w).trim()).filter(Boolean);
   const looks = words.length ? ` ${t('ai.rulecards.dashiSpotsItByWords', { quote: quote(words) })}` : ` ${t('ai.rulecards.noFlagWordsYetSo')}`;
   const lv = levelOfLight(rule?.light);

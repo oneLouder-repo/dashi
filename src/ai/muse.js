@@ -164,7 +164,7 @@ export function checkRole(role, level, text) {
   const l = rung(level), ls = linesOf(text), out = [];
   if (l.n === 1) for (const line of ls) if (!line.endsWith('?')) out.push({ line, why: t('ai.muse.level1AsksQuestionsOnly') });
   if (l.n === 2) for (const line of ls) if (words(line).length > 40) out.push({ line, why: t('ai.muse.readsLikeADraftNot') });
-  if (l.n === 3 && words(text).length > 160) out.push({ why: `${words(text).length} words: more than a part` });
+  if (l.n === 3 && words(text).length > 160) out.push({ why: t('ai.auto.muse.wordsMoreThanAPart', { length: words(text).length }) });
   if (role === 'devil' && !/\b(?:other side|argu|devil|for the sake|counter)/i.test(text)) out.push({ why: t('ai.muse.doesntSayItIsArguing') });
   return out;
 }

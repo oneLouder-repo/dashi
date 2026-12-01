@@ -92,7 +92,7 @@ export const usable = (weaves, use) => Object.values(weaves ?? {}).filter((w) =>
 export function weaveIntents(weavesNow, hrefFor) {
   return [{ id: 'weave', label: t('ai.weaveGate.weave'), icon: 'flow',
     test: (_f, q) => matchHelper(q, usable(weavesNow(), 'helper')),
-    run: (_c, { weave, text }) => [{ type: 'list', title: `Weave: ${weave.name}`, action: true,
+    run: (_c, { weave, text }) => [{ type: 'list', title: t('ai.auto.weaveGate.weave', { name: weave.name }), action: true,
       items: [{ label: t('ai.weaveGate.openWithYourWords', { name: weave.name }), sub: `${weave.purpose ? `${weave.purpose} ` : ''}Opens on the Pipes canvas; nothing goes to Claude until you press Play.`, icon: 'flow', href: hrefFor(text, weave) }],
       note: t('ai.tpl.yourWords', { text: text.length > 90 ? `${text.slice(0, 90)}…` : text }) }] }];
 }

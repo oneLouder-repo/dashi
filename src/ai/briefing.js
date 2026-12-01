@@ -38,7 +38,7 @@ export function briefingOf({ org = t('ai.briefing.ourOrganisation'), register = 
   const sections = [];
   sections.push({ id: 'tools', title: t('ai.briefing.aiToolsInUse'), empty: !tools.length, lines: tools.length ? [
     t('ai.briefing.approvedOnTrialNotApproved', { s: s(status('Approved').length, 'tool'), n: status('Trial').length, n2: status('Not approved').length }),
-    ...tools.filter((tt) => tt.status !== 'Not approved').slice(0, 8).map((tt) => `${tt.name}${tt.vendor ? ` (${tt.vendor})` : ''}: ${tt.status || t('ai.briefing.trial')}; data goes to ${tt.dataHome || 'somewhere not yet recorded'}.`),
+    ...tools.filter((tt) => tt.status !== 'Not approved').slice(0, 8).map((tt) => `${tt.name}${tt.vendor ? ` (${tt.vendor})` : ''}: ${tt.status || t('ai.briefing.trial')}; data goes to ${tt.dataHome || t('ai.auto.briefing.somewhereNotYetRecorded')}.`),
     ...(tools.some((tt) => !tt.dataHome || tt.dataHome === 'Not sure') ? [t('ai.briefing.forSomeToolsWeDont')] : []),
   ] : [t('ai.briefing.noToolsAreInThe')] });
 
@@ -59,7 +59,7 @@ export function briefingOf({ org = t('ai.briefing.ourOrganisation'), register = 
   const real = misses.filter((x) => x.harm === 'real').length;
   const nobody = misses.filter((x) => x.caught === 'nobody').length;
   sections.push({ id: 'misses', title: t('ai.briefing.nearMisses2'), empty: !misses.length, lines: misses.length ? [
-    `${s(misses.length, 'near miss', 'near misses')} reported: ${misses.filter((x) => x.caught === 'checks').length} caught by Dashi’s checks, ${misses.filter((x) => x.caught === 'person').length} by a person${nobody ? `, and ${nobody} that nobody caught in time` : ', and none slipped through'}.`,
+    t('ai.auto.briefing.reportedCaughtByDashisChecks', { x: s(misses.length, 'near miss', 'near misses'), length: misses.filter((x) => x.caught === 'checks').length, length2: misses.filter((x) => x.caught === 'person').length, x2: nobody ? t('ai.auto.briefing.andThatNobodyCaughtIn', { nobody }) : t('ai.auto.briefing.andNoneSlippedThrough') }),
     real ? t('ai.briefing.didRealHarmTheBoard', { s: s(real, 'one', 'ones') }) : t('ai.briefing.noneDidRealHarm'),
     t('ai.briefing.ofLookedAtAndAnswered', { n: misses.filter((x) => x.status === 'done').length, n2: misses.length }),
   ] : [t('ai.briefing.noNearMissesWereReported')] });

@@ -88,7 +88,7 @@ export function OntologyBench({ question, setQuestion, profile = '' }) {
     if (!meta) packOf(id, own).then((ix) => { if (ix) { label.textContent = ix.short; label.title = `${ix.name} · ${ix.licence}`; } });
     return h('label', { class: `nsx-pack${on.has(id) ? ' on' : ''}`, 'data-sector': sector },
       h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', checked: on.has(id), onchange: (e) => { if (e.target.checked) on.add(id); else on.delete(id); save(); draw(); } }),
-      label, h('small', {}, sector === 'own' ? 'yours' : sector === 'any' ? 'all sectors' : sector));
+      label, h('small', {}, sector === 'own' ? 'yours' : sector === 'any' ? t('ai.auto.bench.allSectors') : sector));
   }
 
   async function activePacks() { return (await Promise.all([...on].map((id) => packOf(id, own)))).filter(Boolean); }
@@ -113,7 +113,7 @@ export function OntologyBench({ question, setQuestion, profile = '' }) {
     if (!prof && !g.hits.length) return h('p', { class: 'nsx-note' }, t('ai.bench.pickASectorProfileTo'));
     const tone = g.stopped ? 'flag' : g.hits.length ? 'mask' : 'ok';
     return h('section', { class: `nsx-out nsx-guard ${tone}` },
-      h('h4', {}, prof ? `${prof.label} guard` : t('ai.bench.guard')),
+      h('h4', {}, prof ? t('ai.auto.bench.guard', { label: prof.label }) : t('ai.bench.guard')),
       g.hits.length ? h('ul', {}, g.hits.map((x) => h('li', { class: x.level }, h('b', {}, x.level === 'mask' ? t('ai.bench.takenOut') : x.level === 'stop' ? t('ai.bench.stopsHere') : t('ai.pipes.note')), ` ${x.why}`, typeof x.found === 'string' ? h('small', {}, ` (${x.found})`) : null))) : h('p', { class: 'nsx-note' }, t('ai.bench.nothingToTakeOutOr')),
       g.safer !== last.text ? h('details', {}, h('summary', {}, t('ai.bench.theSaferCopy')), h('pre', { class: 'nsx-prompt' }, g.safer)) : null);
   }

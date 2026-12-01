@@ -85,7 +85,7 @@ export function contradictions(rules) {
       const shared = a.words.find((w) => b.words.some((v) => stem(v) === stem(w)));
       if (!shared) continue;
       const [lo, hi] = LEVELS[a.level].rank < LEVELS[b.level].rank ? [a, b] : [b, a];
-      if (lo.level === 'go') out.push({ kind: 'clash', a: lo, b: hi, word: shared, why: `A prompt that mentions “${shared}” is fine under “${lo.title}” but ${hi.level === 'block' ? 'must not be sent' : 'must wait for a person'} under “${hi.title}”. Both can’t hold: decide which one is meant, or give them different words.` });
+      if (lo.level === 'go') out.push({ kind: 'clash', a: lo, b: hi, word: shared, why: t('ai.auto.rulecheck.aPromptThatMentionsIs', { shared, title: lo.title, x: hi.level === 'block' ? t('ai.auto.rulecheck.mustNotBeSent') : t('ai.auto.rulecheck.mustWaitForAPerson'), title2: hi.title }) });
       else out.push({ kind: 'overlap', a: lo, b: hi, word: shared, why: t('ai.rulecheck.isAFlagWordFor', { shared, title: lo.title, title2: hi.title, title3: lo.title }) });
     }
   }

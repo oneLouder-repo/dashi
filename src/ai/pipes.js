@@ -212,14 +212,14 @@ const DOES = {
 export function wireInfo(patch, from, to, packet = null) {
   const a = patch.blocks.find((b) => b.id === from), z = patch.blocks.find((b) => b.id === to);
   const kind = carries(patch, from);
-  const za = z ? BLOCKS[z.type].label : 'that block';
+  const za = z ? BLOCKS[z.type].label : t('ai.auto.pipes.thatBlock');
   const warn = z && readsOf(z.type) === 'answer' && kind === 'prompt'
     ? t('ai.pipes.readsClaudesAnswerAndNo', { za })
     : '';
   const p = packet ?? emptyPacket();
   const words = (p.text ?? '').trim() ? p.text.trim().split(/\s+/).length : 0;
   const lines = p.answer != null ? String(p.answer).split(/\n+/).filter((l) => l.trim()).length : 0;
-  const counts = [[words, 'word'], [p.concepts?.length ?? 0, 'concept'], [p.context?.length ?? 0, 'fact'], [p.frames?.length ?? 0, 'instruction'], [p.notes?.length ?? 0, 'note'], [lines, 'answer line'], [p.flags?.length ?? 0, 'flag']].filter(([n]) => n > 0);
+  const counts = [[words, 'word'], [p.concepts?.length ?? 0, 'concept'], [p.context?.length ?? 0, 'fact'], [p.frames?.length ?? 0, 'instruction'], [p.notes?.length ?? 0, 'note'], [lines, t('ai.auto.pipes.answerLine')], [p.flags?.length ?? 0, 'flag']].filter(([n]) => n > 0);
   return { from: a ? BLOCKS[a.type].label : '', to: za, kind, stopped: !!p.stopped, warn, does: (z && DOES[z.type]) || '', counts };
 }
 
@@ -573,7 +573,8 @@ export function composePrompt(p) {
   ].filter(Boolean).join('\n\n');
 }
 
-const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const COUNT_WORDS = new Set(['card', 'claim', 'concept', 'finding', 'flag', 'line', 'mask', 'masked', 'question', 'rule', 'term', 'thing', 'tie', 'triple', 'word']);
+const plural = (n, one, many = `${one}s`) => (COUNT_WORDS.has(one) ? t(`ai.count.${one}`, { n }) : `${n} ${n === 1 ? one : many}`);
 
 /**
  * Run the patch. `env` lends what the run can't do alone:
@@ -627,7 +628,7 @@ export async function runPipes(patch, env = {}) {
           for (const hit of g.hits) note(hit.level, `${hit.why}${hit.level === 'mask' ? ` (${plural(Number(hit.found) || 1, 'masked')})` : ''}`);
           if (g.stopped) p.stopped = true;
           const masked = g.hits.filter((x) => x.level === 'mask').length;
-          say(g.stopped ? t('ai.pipes.stoppedAPersonDecidesFirst') : masked ? `${plural(masked, 'mask')} applied` : g.hits.length ? t('ai.pipes.aNoteToRead') : t('ai.pipes.nothingToHoldBack'), g.stopped ? 'stop' : masked ? 'mask' : g.hits.length ? 'note' : 'ok');
+          say(g.stopped ? t('ai.pipes.stoppedAPersonDecidesFirst') : masked ? t('ai.auto.pipes.applied', { plural: plural(masked, 'mask') }) : g.hits.length ? t('ai.pipes.aNoteToRead') : t('ai.pipes.nothingToHoldBack'), g.stopped ? 'stop' : masked ? 'mask' : g.hits.length ? 'note' : 'ok');
           break;
         }
         case 'rules': {
@@ -635,19 +636,19 @@ export async function runPipes(patch, env = {}) {
           if (!rules.length) { say(t('ai.pipes.noAiPolicyRulesYet'), 'note'); break; }
           const onAnswer = p.answer != null;
           const r = checkText(rules, onAnswer ? p.answer : p.text, { concepts: onAnswer ? (p.answerConcepts ?? p.concepts) : p.concepts });
-          if (!r.fired.length) { say(`${plural(rules.length, 'rule')} checked, none fired`); break; }
-          const why = (f) => `“${f.title}” (${f.via === 'concept' ? `by meaning: ${f.concept}` : `“${f.word}”`})`;
+          if (!r.fired.length) { say(t('ai.auto.pipes.checkedNoneFired', { plural: plural(rules.length, 'rule') })); break; }
+          const why = (f) => `“${f.title}” (${f.via === 'concept' ? t('ai.auto.pipes.byMeaning', { concept: f.concept }) : `“${f.word}”`})`;
           const by = (lv) => r.fired.filter((f) => f.level === lv);
           if (onAnswer) {
             for (const f of r.fired.filter((x) => x.level !== 'go')) p.flags.push({ line: '', why: `${RULE_LEVELS[f.level].word}: ${why(f)}`, by: t('ai.pipes.ruleCheck') });
             const n = r.fired.filter((x) => x.level !== 'go').length;
-            say(n ? `${plural(n, 'rule')} the answer runs into` : t('ai.pipes.onlyGreenRulesFired'), n ? 'note' : 'ok');
+            say(n ? t('ai.auto.pipes.theAnswerRunsInto', { plural: plural(n, 'rule') }) : t('ai.pipes.onlyGreenRulesFired'), n ? 'note' : 'ok');
             break;
           }
           if (by('block').length) { p.stopped = true; note('stop', t('ai.pipes.yourAiPolicySaysDont', { list: by('block').map(why).join('; ') })); }
           if (by('stop').length) note('note', t('ai.pipes.dashisProxyWillHoldThis', { list: by('stop').map(why).join('; ') }));
           for (const f of by('go')) { const rule = rules.find((x) => x.id === f.id); note('note', `${t('ai.tpl.fineWithCare', { why: why(f) })}${rule?.safeguards ? `. ${rule.safeguards}` : ''}.`); }
-          say(r.level === 'block' ? t('ai.pipes.stoppedByYourRules') : r.level === 'stop' ? t('ai.pipes.aPersonWillReviewIt') : `${plural(by('go').length, t('ai.pipes.greenRule'))} fired`, r.level === 'block' ? 'stop' : r.level === 'stop' ? 'note' : 'ok');
+          say(r.level === 'block' ? t('ai.pipes.stoppedByYourRules') : r.level === 'stop' ? t('ai.pipes.aPersonWillReviewIt') : t('ai.auto.pipes.fired', { plural: plural(by('go').length, t('ai.pipes.greenRule')) }), r.level === 'block' ? 'stop' : r.level === 'stop' ? 'note' : 'ok');
           break;
         }
         case 'words': {
@@ -659,7 +660,7 @@ export async function runPipes(patch, env = {}) {
           if (prm.mode === 'stop') { p.stopped = true; note('stop', t('ai.pipes.stoppedOn', { list: found.join(', ') })); say(t('ai.pipes.stoppedOn2', { plural: plural(found.length, 'word') }), 'stop'); break; }
           for (const w of found) p[key] = p[key].replace(new RegExp(`(?<![\\w])${escapeRe(w)}(?![\\w])`, 'gi'), '[removed]');
           note('mask', t('ai.pipes.masked', { list: found.join(', ') }));
-          say(`${plural(found.length, 'word')} masked`, 'mask');
+          say(t('ai.auto.pipes.masked', { plural: plural(found.length, 'word') }), 'mask');
           break;
         }
         case 'frame': {
@@ -682,7 +683,7 @@ export async function runPipes(patch, env = {}) {
           const up = Math.max(1, Number(prm.up) || 2);
           const lines = p.concepts.slice(0, 16).map((c) => {
             const broader = (c.path ?? []).slice(0, -1).slice(-up).reverse();
-            const parts = [broader.length ? `a kind of ${broader.join(' › ')}` : '', prm.alt && c.alt?.length ? `also called ${c.alt.join(', ')}` : ''].filter(Boolean);
+            const parts = [broader.length ? t('ai.auto.pipes.aKindOf', { join: broader.join(' › ') }) : '', prm.alt && c.alt?.length ? t('ai.auto.pipes.alsoCalled', { join: c.alt.join(', ') }) : ''].filter(Boolean);
             return parts.length ? `- ${c.label} (${c.short}): ${parts.join('; ')}` : null;
           }).filter(Boolean);
           if (!lines.length) { say(t('ai.pipes.nothingBroaderOrOtherNames'), 'note'); break; }
@@ -695,10 +696,10 @@ export async function runPipes(patch, env = {}) {
           const max = Math.max(4, Number(prm.max) || 24);
           const rows = [];
           for (const c of p.concepts) {
-            rows.push(`prompt | mentions | ${c.label}`);
+            rows.push(t('ai.auto.pipes.promptMentions', { label: c.label }));
             const path = c.path ?? [];
             if (path.length > 1) rows.push(`${c.label} | is a kind of | ${path[path.length - 2]}`);
-            if (c.via) rows.push(`${c.label} | is the standard term for | ${c.hits?.[0] ?? c.label} (via ${c.via})`);
+            if (c.via) rows.push(t('ai.auto.pipes.isTheStandardTermFor', { label: c.label, x: c.hits?.[0] ?? c.label, via: c.via }));
           }
           const uniq = [...new Set(rows)].slice(0, max);
           p.frames.push(`A small knowledge graph of the prompt (subject | relation | object):\n${uniq.join('\n')}\nKeep to these relations; say so if the answer needs one that isn't here.`);
@@ -712,7 +713,7 @@ export async function runPipes(patch, env = {}) {
           if (r.hidden) note('note', t('ai.pipes.keptOutHeldKnowledgeOr', { plural: plural(r.hidden, 'thing') }));
           if (!r.seeds.length) { say(t('ai.pipes.thePromptNamesNothingIn'), 'note'); break; }
           p.context.push(...r.lines);
-          say(`${r.nodes.length} of ${r.total} things, ${plural(r.ties.length, 'tie')}`);
+          say(t('ai.auto.pipes.ofThings', { length: r.nodes.length, total: r.total, plural: plural(r.ties.length, 'tie') }));
           break;
         }
         case 'facts': {
@@ -746,9 +747,9 @@ export async function runPipes(patch, env = {}) {
           }
           const asks = deckAsks(prm);
           if (!asks.length) { say(t('ai.pipes.pickACardOrTwo'), 'note'); break; }
-          p.frames.push(`Constraints to keep to:\n${asks.map((a) => `- ${a}`).join('\n')}`);
+          p.frames.push(t('ai.auto.pipes.constraintsToKeepTo', { join: asks.map((a) => `- ${a}`).join('\n') }));
           p.keep.push({ type: 'deck', params: structuredClone(prm) });
-          say(`${plural(asks.length, 'card')} for Claude to keep`);
+          say(t('ai.auto.pipes.forClaudeToKeep', { plural: plural(asks.length, 'card') }));
           break;
         }
         case 'box': {
@@ -756,10 +757,10 @@ export async function runPipes(patch, env = {}) {
           const cov = coverage(dims, prm.explored ?? []);
           if (!dims.length) { say(t('ai.pipes.addADimensionNameOption'), 'note'); break; }
           const key = cellKey(dims, prm.pick);
-          if (p.answer != null) { say(`${cov.explored} of ${cov.total} cells explored`); break; }
+          if (p.answer != null) { say(t('ai.auto.pipes.ofCellsExplored', { explored: cov.explored, total: cov.total })); break; }
           if (!key) { say(t('ai.pipes.pickOneOptionOnEach', { total: cov.total }), 'note'); break; }
           p.frames.push(cellAsk(dims, prm.pick));
-          say(`${key} · ${cov.explored} of ${cov.total} explored`);
+          say(t('ai.auto.pipes.ofExplored', { key, explored: cov.explored, total: cov.total }));
           break;
         }
         case 'role': {
@@ -768,12 +769,12 @@ export async function runPipes(patch, env = {}) {
           if (p.answer != null) {
             const fs = museChecks({ type: 'role', params: prm }, p.answer);
             p.flags.push(...fs);
-            say(fs.length ? `${plural(fs.length, 'line')} off level ${l.n}` : `${r.label} stayed on level ${l.n}`, fs.length ? 'mask' : 'ok');
+            say(fs.length ? t('ai.auto.pipes.offLevel', { plural: plural(fs.length, 'line'), x: l.n }) : t('ai.auto.pipes.stayedOnLevel', { label: r.label, x: l.n }), fs.length ? 'mask' : 'ok');
             break;
           }
           p.frames.push(roleAsk(prm.role, prm.level));
           p.keep.push({ type: 'role', params: structuredClone(prm) });
-          say(`${r.label} · level ${l.n}, ${l.label.toLowerCase()}`);
+          say(t('ai.auto.pipes.level', { label: r.label, x: l.n, toLowerCase: l.label.toLowerCase() }));
           break;
         }
         case 'agree': {
@@ -793,7 +794,7 @@ export async function runPipes(patch, env = {}) {
           if (a.low) p.flags.push({ line: '', why: t('ai.pipes.lowAgreementTheAnswersDiffer'), by: t('ai.pipes.agreement') });
           for (const l of a.lines) if (l.of && !l.backed) p.flags.push({ line: l.line, why: t('ai.pipes.onlyOneOfAnswersSays', { num: String(l.of + 1) }), by: t('ai.pipes.agreement') });
           const changed = last.prompt !== p.prompt;
-          say(`${Math.round(a.score * 100)}% agree${a.low ? ': a person should look' : ''}${changed ? ', but the prompt has changed since' : ''}`, a.low ? 'mask' : changed ? 'note' : 'ok');
+          say(t('ai.auto.pipes.agree', { round: Math.round(a.score * 100), x: a.low ? t('ai.auto.pipes.aPersonShouldLook') : '', x2: changed ? t('ai.auto.pipes.butThePromptHasChanged') : '' }), a.low ? 'mask' : changed ? 'note' : 'ok');
           break;
         }
         case 'scope': {
@@ -802,7 +803,7 @@ export async function runPipes(patch, env = {}) {
           if (p.answer == null) { say(t('ai.pipes.waitsForAnAnswer'), 'note'); break; }
           const flagged = scopeCheck(p.answer, profile).filter((l) => l.flags.length);
           for (const l of flagged) for (const f of l.flags) p.flags.push({ line: l.line, why: f.why, by: t('ai.pipes.scopeCheck') });
-          say(flagged.length ? `${plural(flagged.length, 'line')} to look at` : t('ai.pipes.nothingOutOfScope'), flagged.length ? 'mask' : 'ok');
+          say(flagged.length ? t('ai.auto.pipes.toLookAt', { plural: plural(flagged.length, 'line') }) : t('ai.pipes.nothingOutOfScope'), flagged.length ? 'mask' : 'ok');
           break;
         }
         case 'cover': {
@@ -813,7 +814,7 @@ export async function runPipes(patch, env = {}) {
           const seen = new Set();
           const missing = want.filter((tt) => { const k = tt.label.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return ![tt.label, ...(tt.alt ?? [])].some((w) => low.includes(String(w).toLowerCase())); });
           for (const m of missing) p.flags.push({ line: '', why: t('ai.pipes.doesntCover', { label: m.label }), by: t('ai.pipes.mustCover') });
-          say(missing.length ? `${plural(missing.length, 'term')} missing of ${seen.size}` : t('ai.pipes.coversAll', { size: seen.size }), missing.length ? 'mask' : 'ok');
+          say(missing.length ? t('ai.auto.pipes.missingOf', { plural: plural(missing.length, 'term'), size: seen.size }) : t('ai.pipes.coversAll', { size: seen.size }), missing.length ? 'mask' : 'ok');
           break;
         }
         case 'cove': {
@@ -824,13 +825,13 @@ export async function runPipes(patch, env = {}) {
             .slice(0, Math.max(1, Number(prm.max) || 6));
           if (!claims.length) { say(t('ai.pipes.noCheckableClaimsFound'), 'note'); break; }
           p.checking = p.answer;
-          p.text = `Check each statement on its own, without relying on the others. For each, answer true, false or not sure, with one line on why. Say "not sure" rather than guess.\n${claims.map((c, i) => `${i + 1}. ${c}`).join('\n')}`;
+          p.text = t('ai.auto.pipes.checkEachStatementOnIts', { join: claims.map((c, i) => `${i + 1}. ${c}`).join('\n') });
           p.frames = [];
           p.context = [];
           p.answer = null;
           p.flags = [];
           note('note', t('ai.pipes.turnedIntoQuestionsForA', { plural: plural(claims.length, 'claim') }));
-          say(`${plural(claims.length, 'question')}: pipe into a Claude`);
+          say(t('ai.auto.pipes.pipeIntoAClaude', { plural: plural(claims.length, 'question') }));
           break;
         }
         case 'plain': {
@@ -854,14 +855,14 @@ export async function runPipes(patch, env = {}) {
           if (!res) { say(t('ai.pipes.noFactsToCheckAgainst'), 'note'); break; }
           let n = 0;
           res.forEach((r, i) => { if (!r.ok) { n++; p.flags.push({ line: lines[i], why: r.problems.join('; ') || t('ai.pipes.notInYourFacts'), by: t('ai.pipes.verifier') }); } });
-          say(n ? `${plural(n, 'line')} not in your facts` : t('ai.pipes.everyNameChecksOut'), n ? 'mask' : 'ok');
+          say(n ? t('ai.auto.pipes.notInYourFacts', { plural: plural(n, 'line') }) : t('ai.pipes.everyNameChecksOut'), n ? 'mask' : 'ok');
           break;
         }
         case 'monitor': {
           const show = prm.show ?? 'auto';
           const what = show === 'prompt' ? composePrompt(p) : show === 'answer' || (show === 'auto' && p.answer != null) ? p.answer ?? '' : p.text;
           p.scoped = what;
-          say(what ? `${plural(what.trim().split(/\s+/).filter(Boolean).length, 'word')}${p.stopped ? ' · stopped' : ''}` : t('ai.pipes.nothingFlowingYet'), what ? (p.stopped ? 'stop' : 'ok') : 'note');
+          say(what ? `${plural(what.trim().split(/\s+/).filter(Boolean).length, 'word')}${p.stopped ? ` ${t('ai.auto.pipes.stopped')}` : ''}` : t('ai.pipes.nothingFlowingYet'), what ? (p.stopped ? 'stop' : 'ok') : 'note');
           break;
         }
         case 'answer':

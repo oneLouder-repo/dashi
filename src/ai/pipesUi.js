@@ -228,9 +228,9 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
         const count = (lv) => rules.filter((r) => r.level === lv).length;
         return h('p', { class: 'np-hint' }, rules.length ? `${t('ai.pipesUi.yourAiPolicyRedAmber', { count: count('block'), count2: count('stop'), count3: count('go') })} ` : t('ai.pipesUi.yourAiPolicyHasNo'), h('a', { href: '#rules' }, t('ai.main.ruleCards')));
       }
-      case 'ground': return Num(t('ai.pipesUi.upTo'), 'max', 1, 40, 'per ontology');
+      case 'ground': return Num(t('ai.pipesUi.upTo'), 'max', 1, 40, t('ai.auto.pipesUi.perOntology'));
       case 'slice': return Num(t('ai.pipesUi.upTo'), 'max', 5, 80, 'things');
-      case 'expand': return h('div', { class: 'np-col' }, Num('Up', 'up', 1, 5, 'broader steps'),
+      case 'expand': return h('div', { class: 'np-col' }, Num(t('ai.auto.pipesUi.up'), 'up', 1, 5, t('ai.auto.pipesUi.broaderSteps')),
         h('label', { class: 'np-inline' }, h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', checked: !!p.alt, onchange: (e) => set({ alt: e.target.checked }) }), t('ai.pipesUi.otherNamesToo')));
       case 'triples': return Num(t('ai.pipesUi.upTo'), 'max', 4, 60, 'triples');
       case 'cover': return h('div', { class: 'np-col' },
@@ -466,7 +466,7 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
       const all = st.patch.pipes.map((p) => ({ p, info: wireInfo(st.patch, p.from, p.to, result.out[p.from]) }));
       const warn = all.filter((x) => x.info.warn);
       connBox.replaceChildren(
-        h('p', { class: 'np-lede' }, all.length ? `${plural(all.length, 'pipe')}${warn.length ? `, ${warn.length} to look at` : ''}. Pick one to see what flows along it.` : t('ai.pipesUi.noPipesYetDragFrom')),
+        h('p', { class: 'np-lede' }, all.length ? `${plural(all.length, 'pipe')}${warn.length ? t('ai.auto.pipesUi.toLookAt', { length: warn.length }) : ''}. Pick one to see what flows along it.` : t('ai.pipesUi.noPipesYetDragFrom')),
         h('ul', { class: 'np-conn-list' }, [...warn, ...all.filter((x) => !x.info.warn)].slice(0, 14).map(({ p, info }) => h('li', {},
           h('button', { type: 'button', class: `np-conn-row k-${info.kind}${info.warn ? ' warn' : ''}${info.stopped ? ' stopped' : ''}`, onclick: () => select({ pipe: [p.from, p.to] }) },
             h('i', { 'aria-hidden': 'true' }), `${info.from} → ${info.to}`, info.warn ? h('small', {}, t('ai.pipesUi.cantUseItYet')) : info.stopped ? h('small', {}, t('ai.tpl.stopped')) : null)))),
