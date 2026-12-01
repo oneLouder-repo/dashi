@@ -3,7 +3,7 @@ import { svg } from '../core/svg.js';
 import { icon } from '../ui/icons.js';
 import { AskClaude } from './askUi.js';
 import { CATALOGUE, SECTOR_PROFILES, indexPack, parseOntology, tagAll, sectorGuard, scopeCheck, drift, groundedPrompt, ontologyPicture } from './ontology.js';
-import { locale, t } from '../i18n/index.js';
+import { t } from '../i18n/index.js';
 
 /**
  * The ontology bench (NS AI sandbox, testing and dev): plug ontologies in,
@@ -60,7 +60,7 @@ export function OntologyBench({ question, setQuestion, profile = '' }) {
       cache.delete(pack.id);
       on.add(pack.id);
       const kept = write(OWN, own);
-      fileNote.textContent = `${pack.name}: ${pack.concepts.length.toLocaleString(locale())} concepts loaded${kept ? ', kept in this browser' : ' for now (too big to keep in this browser)'}.`;
+      fileNote.textContent = t(kept ? 'ai.tpl.conceptsKept' : 'ai.tpl.conceptsForNow', { name: pack.name, n: pack.concepts.length });
       save(); draw();
     } catch (err) { fileNote.textContent = err.message; }
     e.target.value = '';
@@ -114,7 +114,7 @@ export function OntologyBench({ question, setQuestion, profile = '' }) {
     const tone = g.stopped ? 'flag' : g.hits.length ? 'mask' : 'ok';
     return h('section', { class: `nsx-out nsx-guard ${tone}` },
       h('h4', {}, prof ? `${prof.label} guard` : t('ai.bench.guard')),
-      g.hits.length ? h('ul', {}, g.hits.map((x) => h('li', { class: x.level }, h('b', {}, x.level === 'mask' ? t('ai.bench.takenOut') : x.level === 'stop' ? 'Stops here' : 'Note'), ` ${x.why}`, typeof x.found === 'string' ? h('small', {}, ` (${x.found})`) : null))) : h('p', { class: 'nsx-note' }, t('ai.bench.nothingToTakeOutOr')),
+      g.hits.length ? h('ul', {}, g.hits.map((x) => h('li', { class: x.level }, h('b', {}, x.level === 'mask' ? t('ai.bench.takenOut') : x.level === 'stop' ? t('ai.bench.stopsHere') : t('ai.pipes.note')), ` ${x.why}`, typeof x.found === 'string' ? h('small', {}, ` (${x.found})`) : null))) : h('p', { class: 'nsx-note' }, t('ai.bench.nothingToTakeOutOr')),
       g.safer !== last.text ? h('details', {}, h('summary', {}, t('ai.bench.theSaferCopy')), h('pre', { class: 'nsx-prompt' }, g.safer)) : null);
   }
 
@@ -123,7 +123,7 @@ export function OntologyBench({ question, setQuestion, profile = '' }) {
     if (!any) return h('p', { class: 'nsx-note' }, t('ai.bench.noConceptsFromTheseOntologies'));
     return h('div', {}, tags.filter((tt) => tt.tags.length).map(({ pack, tags: ts }) => h('div', { class: 'nsx-tagrow' },
       h('small', { class: 'nsx-tagpack' }, pack.short),
-      ts.map((tt) => h('span', { class: `nsx-tag ${from}`, title: `${tt.path.join(' › ')}${tt.via ? ` (via ${tt.via})` : ''}\nmatched: ${tt.hits.join(', ')}` }, tt.label, tt.via ? h('i', {}, ' ⇢') : null)))));
+      ts.map((tt) => h('span', { class: `nsx-tag ${from}`, title: `${tt.path.join(' › ')}${tt.via ? ` ${t('ai.pipesUi.via', { via: tt.via })}` : ''}\n${t('ai.tpl.matched', { list: tt.hits.join(', ') })}` }, tt.label, tt.via ? h('i', {}, ' ⇢') : null)))));
   }
 
   function Pictures(packs, promptTags, answerTags) {
@@ -180,9 +180,9 @@ export function OntologyBench({ question, setQuestion, profile = '' }) {
     const added = moved.flatMap((m) => m.added.map((tt) => ({ ...tt, pack: m.pack.short })));
     answerOut.replaceChildren(
       h('section', { class: 'nsx-out' }, h('h4', {}, t('ai.bench.conceptsInTheAnswer')), Concepts(atags, 'answer'),
-        added.length ? h('p', { class: 'nsx-note' }, `New in the answer, not in the prompt: ${added.slice(0, 12).map((tt) => tt.label).join('; ')}. Check these were meant.`) : h('p', { class: 'nsx-note' }, t('ai.bench.theAnswerStayedWithThe'))),
+        added.length ? h('p', { class: 'nsx-note' }, t('ai.bench.newInTheAnswerNot', { list: added.slice(0, 12).map((tt) => tt.label).join('; ') })) : h('p', { class: 'nsx-note' }, t('ai.bench.theAnswerStayedWithThe'))),
       Pictures(packs, tags, atags),
-      prof ? h('section', { class: `nsx-out nsx-guard ${flagged.length ? 'flag' : 'ok'}` }, h('h4', {}, `${prof.label} scope check`),
+      prof ? h('section', { class: `nsx-out nsx-guard ${flagged.length ? 'flag' : 'ok'}` }, h('h4', {}, t('ai.bench.scopeCheck', { label: prof.label })),
         flagged.length ? h('ol', { class: 'nsx-checked' }, flagged.map((l) => h('li', { class: 'flag' }, l.line, h('small', {}, ` · ${l.flags.map((f) => f.why).join(' ')}`)))) : h('p', { class: 'nsx-note' }, t('ai.bench.nothingInTheAnswerReads'))) : null);
   }
 

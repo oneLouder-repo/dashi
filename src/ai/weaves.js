@@ -34,9 +34,9 @@ export { weaveHash, isSigned, RUN_CAP_DEFAULT, LEARNER_NOTICE, isOpenCourse, cou
 
 const ASKERS = new Set(['claude', 'agree']);
 /** A pipe as a new weave (a copy: later changes to the canvas don't touch it). */
-export function makeWeave(patch, { id = `wv-${Date.now().toString(36)}`, name = 'Untitled weave', purpose = '', by = null, at = new Date().toISOString() } = {}) {
+export function makeWeave(patch, { id = `wv-${Date.now().toString(36)}`, name = t('ai.weaves.untitledWeave'), purpose = '', by = null, at = new Date().toISOString() } = {}) {
   const clean = { blocks: structuredClone(patch?.blocks ?? []), pipes: structuredClone(patch?.pipes ?? []) };
-  return { id, name: String(name).trim() || 'Untitled weave', purpose: String(purpose).trim(), patch: clean, hash: weaveHash(clean), by, at, signedBy: null, signedAt: null, signedHash: null, helper: false, rack: false };
+  return { id, name: String(name).trim() || t('ai.weaves.untitledWeave'), purpose: String(purpose).trim(), patch: clean, hash: weaveHash(clean), by, at, signedBy: null, signedAt: null, signedHash: null, helper: false, rack: false };
 }
 
 /** Put a new version of the pipe in a weave. Its sign-off stops counting until someone signs again. */
@@ -86,9 +86,9 @@ export async function runWeave(w, text, { ask, env = {}, mask = true, purpose = 
     const n = b.type === 'agree' ? Math.min(5, Math.max(2, Number(b.params?.n) || 3)) : 1;
     const texts = [];
     for (let i = 0; i < n; i++) {
-      const { request } = await ask({ prompt: p.prompt, purpose: purpose || `Weave “${w.name}”`, plugin, task });
+      const { request } = await ask({ prompt: p.prompt, purpose: purpose || t('ai.weaves.weave', { name: w.name }), plugin, task });
       asked++;
-      if (request.status !== 'answered') return { status: request.status ?? 'failed', answer: null, flags: [], notes: p.notes, asked, note: request.status === 'held' ? t('ai.weaves.aPersonWillLookAt') : request.status === 'blocked' ? 'Dashi’s checks stopped this.' : (request.note ?? 'Claude couldn’t answer. Try again in a minute.') };
+      if (request.status !== 'answered') return { status: request.status ?? 'failed', answer: null, flags: [], notes: p.notes, asked, note: request.status === 'held' ? t('ai.weaves.aPersonWillLookAt') : request.status === 'blocked' ? t('ai.weaves.dashisChecksStoppedThis') : (request.note ?? t('ai.pipesUi.claudeCouldntAnswerTryAgain')) };
       texts.push(request.reply ?? '');
     }
     answers[next] = { prompt: p.prompt, text: texts[0], texts, status: 'answered' };

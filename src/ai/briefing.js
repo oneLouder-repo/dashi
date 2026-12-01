@@ -10,14 +10,14 @@ import { t } from '../i18n/index.js';
  *     → { title, month, headline: [{ value, label }], sections: [{ id, title, lines: [string], empty }] }
  */
 
-const s = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const s = (n, one, _many = null) => t(`ai.count.${one.replace(/ (\w)/g, (_, c) => c.toUpperCase())}`, { n });
+const MONTHS = [t('ai.briefing.january'), t('ai.briefing.february'), t('ai.briefing.march'), t('ai.briefing.april'), t('ai.briefing.may'), t('ai.briefing.june'), t('ai.briefing.july'), t('ai.briefing.august'), t('ai.briefing.september'), t('ai.briefing.october'), t('ai.briefing.november'), t('ai.briefing.december')];
 export const monthName = (ym) => `${MONTHS[Number(String(ym).slice(5, 7)) - 1] ?? ''} ${String(ym).slice(0, 4)}`.trim();
 
 /**
  * @param {{ org?: string, register?: any, cards?: any[], digest?: any, nearMisses?: any[], literacy?: any, health?: any, month: string }} p
  */
-export function briefingOf({ org = 'Our organisation', register = null, cards = [], digest = null, nearMisses = [], literacy = null, health = null, month }) {
+export function briefingOf({ org = t('ai.briefing.ourOrganisation'), register = null, cards = [], digest = null, nearMisses = [], literacy = null, health = null, month }) {
   const tools = Object.values(register?.collections?.tools ?? {}).filter((tt) => tt && tt.name);
   const status = (st) => tools.filter((tt) => (tt.status || 'Trial') === st);
   const policy = cards.filter((c) => c.kind === 'policy');
@@ -27,7 +27,7 @@ export function briefingOf({ org = 'Our organisation', register = null, cards = 
   const earnedPct = people ? Math.round((100 * (literacy?.earnedAny ?? 0)) / people) : 0;
 
   const headline = [
-    { value: String(status('Approved').length), label: t('ai.briefing.aiToolsApproved') },
+    { value: String(status(t('ai.briefing.approved')).length), label: t('ai.briefing.aiToolsApproved') },
     { value: String(policy.length), label: t('ai.briefing.aiRules') },
     { value: String(digest?.prompts ?? 0), label: t('ai.briefing.promptsThisMonth') },
     { value: String(misses.length), label: t('ai.briefing.nearMisses') },
@@ -37,43 +37,43 @@ export function briefingOf({ org = 'Our organisation', register = null, cards = 
 
   const sections = [];
   sections.push({ id: 'tools', title: t('ai.briefing.aiToolsInUse'), empty: !tools.length, lines: tools.length ? [
-    `${s(status('Approved').length, 'tool')} approved, ${status('Trial').length} on trial, ${status('Not approved').length} not approved.`,
-    ...tools.filter((tt) => tt.status !== 'Not approved').slice(0, 8).map((tt) => `${tt.name}${tt.vendor ? ` (${tt.vendor})` : ''}: ${tt.status || 'Trial'}; data goes to ${tt.dataHome || 'somewhere not yet recorded'}.`),
-    ...(tools.some((tt) => !tt.dataHome || tt.dataHome === 'Not sure') ? ['For some tools we don’t yet know where the data goes. That is the first thing to find out.'] : []),
-  ] : ['No tools are in the AI Use Register yet.'] });
+    t('ai.briefing.approvedOnTrialNotApproved', { s: s(status('Approved').length, 'tool'), n: status('Trial').length, n2: status('Not approved').length }),
+    ...tools.filter((tt) => tt.status !== 'Not approved').slice(0, 8).map((tt) => `${tt.name}${tt.vendor ? ` (${tt.vendor})` : ''}: ${tt.status || t('ai.briefing.trial')}; data goes to ${tt.dataHome || 'somewhere not yet recorded'}.`),
+    ...(tools.some((tt) => !tt.dataHome || tt.dataHome === 'Not sure') ? [t('ai.briefing.forSomeToolsWeDont')] : []),
+  ] : [t('ai.briefing.noToolsAreInThe')] });
 
   sections.push({ id: 'rules', title: t('ai.briefing.ourAiRules'), empty: !policy.length, lines: policy.length ? [
-    `${s(byLevel('block').length, 'thing')} we don’t do, ${s(byLevel('stop').length, 'use')} that wait${byLevel('stop').length === 1 ? 's' : ''} for a person, ${s(byLevel('go').length, 'use')} that can go ahead with care.`,
+    t('ai.tpl.brief.levels', { block: byLevel('block').length, stop: byLevel('stop').length, go: byLevel('go').length }),
     ...[...byLevel('block'), ...byLevel('stop')].slice(0, 6).map((c) => String(c.sentence).replace(/\s+(Dashi spots it|No flag words yet).*$/, '')),
-    ...(policy.filter((c) => c.level !== 'go' && !c.owner).length ? [`${s(policy.filter((c) => c.level !== 'go' && !c.owner).length, 'rule')} that can stop a prompt ${policy.filter((c) => c.level !== 'go' && !c.owner).length === 1 ? 'has' : 'have'} nobody looking after ${policy.filter((c) => c.level !== 'go' && !c.owner).length === 1 ? 'it' : 'them'}.`] : []),
-    ...(cards.filter((c) => c.due).length ? [`${s(cards.filter((c) => c.due).length, 'rule')} ${cards.filter((c) => c.due).length === 1 ? 'is' : 'are'} due for review.`] : []),
-  ] : ['No AI rules yet. A sector profile or AI Policy Studio is the place to start.'] });
+    ...(policy.filter((c) => c.level !== 'go' && !c.owner).length ? [t('ai.tpl.brief.unowned', { n: policy.filter((c) => c.level !== 'go' && !c.owner).length })] : []),
+    ...(cards.filter((c) => c.due).length ? [t('ai.tpl.brief.due', { n: cards.filter((c) => c.due).length })] : []),
+  ] : [t('ai.briefing.noAiRulesYetA')] });
 
   const fired = digest?.fired ?? [];
-  sections.push({ id: 'month', title: `What happened in ${monthName(month)}`, empty: !digest?.prompts && !digest?.flagged, lines: [
-    digest?.prompts ? `${s(digest.prompts, 'prompt')} went through Dashi’s checks.` : 'No prompts went through Dashi this month.',
-    ...(fired.length ? [`The rules that stopped or held prompts most: ${fired.slice(0, 4).map((f) => `${f.title} (${f.n})`).join(', ')}.`] : []),
-    ...(digest?.flagged ? [`People said a rule got it wrong ${s(digest.flagged, 'time')}; ${digest.open} still open.`] : []),
+  sections.push({ id: 'month', title: t('ai.briefing.whatHappenedIn', { monthName: monthName(month) }), empty: !digest?.prompts && !digest?.flagged, lines: [
+    digest?.prompts ? t('ai.briefing.wentThroughDashisChecks', { s: s(digest.prompts, 'prompt') }) : t('ai.briefing.noPromptsWentThroughDashi'),
+    ...(fired.length ? [t('ai.tpl.brief.fired', { list: fired.slice(0, 4).map((f) => `${f.title} (${f.n})`).join(', ') })] : []),
+    ...(digest?.flagged ? [t('ai.tpl.brief.flagged', { times: s(digest.flagged, 'time'), open: digest.open })] : []),
   ] });
 
   const real = misses.filter((x) => x.harm === 'real').length;
   const nobody = misses.filter((x) => x.caught === 'nobody').length;
   sections.push({ id: 'misses', title: t('ai.briefing.nearMisses2'), empty: !misses.length, lines: misses.length ? [
     `${s(misses.length, 'near miss', 'near misses')} reported: ${misses.filter((x) => x.caught === 'checks').length} caught by Dashi’s checks, ${misses.filter((x) => x.caught === 'person').length} by a person${nobody ? `, and ${nobody} that nobody caught in time` : ', and none slipped through'}.`,
-    real ? `${s(real, 'one', 'ones')} did real harm. The board may want to hear what changed.` : 'None did real harm.',
-    `${misses.filter((x) => x.status === 'done').length} of ${misses.length} looked at and answered.`,
-  ] : ['No near misses were reported this month. A quiet month is good, but so is a team that feels safe to report.'] });
+    real ? t('ai.briefing.didRealHarmTheBoard', { s: s(real, 'one', 'ones') }) : t('ai.briefing.noneDidRealHarm'),
+    t('ai.briefing.ofLookedAtAndAnswered', { n: misses.filter((x) => x.status === 'done').length, n2: misses.length }),
+  ] : [t('ai.briefing.noNearMissesWereReported')] });
 
   const cs = literacy?.courses ?? [];
   sections.push({ id: 'literacy', title: t('ai.briefing.aiLiteracy'), empty: !literacy?.there, lines: literacy?.there ? [
-    `${literacy.earnedAny} of ${s(people, 'person', 'people')} on staff (${earnedPct}%) have earned at least one AI literacy badge.`,
-    ...cs.filter((c) => c.there).map((c) => `${c.title}: ${c.joined} joined, ${c.earned} earned the badge.`),
-  ] : ['The AI literacy courses aren’t in Teach yet.'] });
+    t('ai.briefing.ofOnStaffHaveEarned', { earnedAny: literacy.earnedAny, s: s(people, 'person', 'people'), earnedPct }),
+    ...cs.filter((c) => c.there).map((c) => t('ai.briefing.joinedEarnedTheBadge', { title: c.title, joined: c.joined, earned: c.earned })),
+  ] : [t('ai.briefing.theAiLiteracyCoursesArent')] });
 
   sections.push({ id: 'health', title: t('ai.briefing.theFactsAiIsGrounded'), empty: !health, lines: health ? [
-    `Graph health is ${health.score} out of 100 (${health.grade === 'good' ? 'in good shape' : health.grade === 'fair' ? 'some weeding to do' : 'needs attention'}), across ${s(health.entities, 'fact')}.`,
-    ...((health.checks ?? []).find((c) => c.id === 'leak')?.findings.length ? [`${s(health.checks.find((c) => c.id === 'leak').findings.length, 'possible leak')} of held or restricted knowledge to look at first.`] : []),
-  ] : ['Graph health needs Rhizome switched on.'] });
+    t('ai.tpl.brief.health', { score: health.score, grade: health.grade === 'good' ? t('ai.main.inGoodShape') : health.grade === 'fair' ? t('ai.main.someWeedingToDo') : t('ai.main.needsAttention'), facts: s(health.entities, 'fact') }),
+    ...((health.checks ?? []).find((c) => c.id === 'leak')?.findings.length ? [t('ai.briefing.ofHeldOrRestrictedKnowledge', { s: s(health.checks.find((c) => c.id === 'leak').findings.length, 'possible leak') })] : []),
+  ] : [t('ai.briefing.graphHealthNeedsRhizomeSwitched')] });
 
-  return { title: `AI at ${org}: board briefing`, month, headline, sections };
+  return { title: t('ai.briefing.aiAtBoardBriefing', { org }), month, headline, sections };
 }

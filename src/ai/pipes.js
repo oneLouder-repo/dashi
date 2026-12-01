@@ -40,32 +40,32 @@ export const PIPE_PACKS = [
 
 /** Every kind of block. `ins`/`outs` are how many pipes can come in and go out (Infinity for many). */
 export const BLOCKS = {
-  prompt: { label: t('ai.pipes.prompt'), group: 'Start', ins: 0, outs: Infinity, params: { text: '' }, blurb: t('ai.pipes.whatAPersonAsksIn') },
-  note: { label: t('ai.pipes.note'), group: 'Start', ins: 0, outs: 0, params: { text: '' }, blurb: t('ai.pipes.aStickyNoteForThe') },
-  ontology: { label: t('ai.pipes.ontology'), group: 'Meaning', ins: Infinity, outs: Infinity, params: { packs: ['dpv-pd'] }, blurb: t('ai.pipes.findsTheConceptsTheText') },
-  expand: { label: t('ai.pipes.conceptLadder'), group: 'Meaning', ins: Infinity, outs: Infinity, params: { up: 2, alt: true }, blurb: t('ai.pipes.semanticQueryExpansionForEach') },
-  triples: { label: t('ai.pipes.triples'), group: 'Meaning', ins: Infinity, outs: Infinity, params: { max: 24 }, blurb: t('ai.pipes.knowledgeGraphPromptingTheConcepts') },
-  facts: { label: t('ai.pipes.yourFacts'), group: 'Meaning', ins: Infinity, outs: Infinity, params: { narrator: true, verifier: true }, blurb: t('ai.pipes.theRacksTranslatorFindsWhat') },
-  slice: { label: t('ai.pipes.graphSlice'), group: 'Meaning', ins: Infinity, outs: Infinity, params: { max: 30 }, blurb: t('ai.pipes.onlyThePartOfYour') },
-  guard: { label: t('ai.pipes.sectorGuard'), group: 'Filters', ins: Infinity, outs: Infinity, params: { profile: 'law' }, blurb: t('ai.pipes.aSectorProfilesGuardMasks') },
-  rules: { label: t('ai.pipes.ruleCheck'), group: 'Filters', ins: Infinity, outs: Infinity, params: {}, blurb: t('ai.pipes.yourAiPolicysRulesRun') },
-  words: { label: t('ai.pipes.wordFilter'), group: 'Filters', ins: Infinity, outs: Infinity, params: { words: '', mode: 'mask' }, blurb: t('ai.pipes.yourOwnWordsOrNames') },
-  frame: { label: t('ai.pipes.frame'), group: 'Shape', ins: Infinity, outs: Infinity, params: { text: t('ai.pipes.answerInPlainWordsIn') }, blurb: t('ai.pipes.addsAnInstructionForClaude') },
-  ground: { label: t('ai.pipes.groundInConcepts'), group: 'Shape', ins: Infinity, outs: Infinity, params: { max: 12 }, blurb: t('ai.pipes.tellsClaudeWhichConceptsAre') },
-  deck: { label: t('ai.pipes.constraintDeck'), group: 'Muse', ins: Infinity, outs: Infinity, params: { ...DECK_DEFAULTS }, blurb: t('ai.pipes.formalLimitsAfterTheOulipo') },
-  box: { label: t('ai.pipes.possibilityBox'), group: 'Muse', ins: Infinity, outs: Infinity, params: { dims: 'Audience: parents, teens, elders, newcomers\nChannel: poster, podcast, workshop\nTone: warm, playful, urgent', pick: {}, explored: [] }, blurb: t('ai.pipes.zwickysMorphologicalBoxAFew') },
-  role: { label: t('ai.pipes.roleCard'), group: 'Muse', ins: Infinity, outs: Infinity, params: { role: 'muse', level: 2 }, blurb: t('ai.pipes.claudePlaysANamedRole') },
-  agree: { label: t('ai.pipes.agreement'), group: 'Claude', ins: Infinity, outs: Infinity, params: { n: 3 }, blurb: t('ai.pipes.asksClaudeTheSameThing') },
-  claude: { label: t('ai.bench.claude'), group: 'Claude', ins: Infinity, outs: Infinity, params: {}, blurb: t('ai.pipes.thePromptThatReachesHere') },
-  scope: { label: t('ai.pipes.scopeCheck'), group: 'Answer', ins: Infinity, outs: Infinity, params: { profile: 'law' }, blurb: t('ai.pipes.readsTheAnswerLineBy') },
-  cover: { label: t('ai.pipes.mustCover'), group: 'Answer', ins: Infinity, outs: Infinity, params: { terms: '', fromConcepts: true }, blurb: t('ai.pipes.anOntologyConstrainedCheckLike') },
-  cove: { label: t('ai.pipes.selfCheck'), group: 'Answer', ins: Infinity, outs: Infinity, params: { max: 6 }, blurb: t('ai.pipes.chainOfVerificationPicksThe') },
-  plain: { label: t('ai.pipes.plainWords'), group: 'Answer', ins: Infinity, outs: Infinity, params: { grade: 8 }, blurb: t('ai.pipes.readabilityForThePeopleWho') },
-  verify: { label: t('ai.pipes.verifier'), group: 'Answer', ins: Infinity, outs: Infinity, params: {}, blurb: t('ai.pipes.checksTheNamesAndTies') },
-  monitor: { label: t('ai.pipes.scope'), group: 'Watch', ins: Infinity, outs: Infinity, params: { show: 'auto' }, blurb: t('ai.pipes.aPlainScopeLikeA') },
-  answer: { label: t('ai.main.answer'), group: 'Answer', ins: Infinity, outs: 0, params: {}, blurb: t('ai.pipes.whereAPersonReadsThe') },
+  prompt: { label: t('ai.pipes.prompt'), group: t('ai.pipes.start'), ins: 0, outs: Infinity, params: { text: '' }, blurb: t('ai.pipes.whatAPersonAsksIn') },
+  note: { label: t('ai.pipes.note'), group: t('ai.pipes.start'), ins: 0, outs: 0, params: { text: '' }, blurb: t('ai.pipes.aStickyNoteForThe') },
+  ontology: { label: t('ai.pipes.ontology'), group: t('ai.pipes.meaning'), ins: Infinity, outs: Infinity, params: { packs: ['dpv-pd'] }, blurb: t('ai.pipes.findsTheConceptsTheText') },
+  expand: { label: t('ai.pipes.conceptLadder'), group: t('ai.pipes.meaning'), ins: Infinity, outs: Infinity, params: { up: 2, alt: true }, blurb: t('ai.pipes.semanticQueryExpansionForEach') },
+  triples: { label: t('ai.pipes.triples'), group: t('ai.pipes.meaning'), ins: Infinity, outs: Infinity, params: { max: 24 }, blurb: t('ai.pipes.knowledgeGraphPromptingTheConcepts') },
+  facts: { label: t('ai.pipes.yourFacts'), group: t('ai.pipes.meaning'), ins: Infinity, outs: Infinity, params: { narrator: true, verifier: true }, blurb: t('ai.pipes.theRacksTranslatorFindsWhat') },
+  slice: { label: t('ai.pipes.graphSlice'), group: t('ai.pipes.meaning'), ins: Infinity, outs: Infinity, params: { max: 30 }, blurb: t('ai.pipes.onlyThePartOfYour') },
+  guard: { label: t('ai.pipes.sectorGuard'), group: t('ai.pipes.filters'), ins: Infinity, outs: Infinity, params: { profile: 'law' }, blurb: t('ai.pipes.aSectorProfilesGuardMasks') },
+  rules: { label: t('ai.pipes.ruleCheck'), group: t('ai.pipes.filters'), ins: Infinity, outs: Infinity, params: {}, blurb: t('ai.pipes.yourAiPolicysRulesRun') },
+  words: { label: t('ai.pipes.wordFilter'), group: t('ai.pipes.filters'), ins: Infinity, outs: Infinity, params: { words: '', mode: 'mask' }, blurb: t('ai.pipes.yourOwnWordsOrNames') },
+  frame: { label: t('ai.pipes.frame'), group: t('ai.graphHealth.shape'), ins: Infinity, outs: Infinity, params: { text: t('ai.pipes.answerInPlainWordsIn') }, blurb: t('ai.pipes.addsAnInstructionForClaude') },
+  ground: { label: t('ai.pipes.groundInConcepts'), group: t('ai.graphHealth.shape'), ins: Infinity, outs: Infinity, params: { max: 12 }, blurb: t('ai.pipes.tellsClaudeWhichConceptsAre') },
+  deck: { label: t('ai.pipes.constraintDeck'), group: t('ai.main.muse'), ins: Infinity, outs: Infinity, params: { ...DECK_DEFAULTS }, blurb: t('ai.pipes.formalLimitsAfterTheOulipo') },
+  box: { label: t('ai.pipes.possibilityBox'), group: t('ai.main.muse'), ins: Infinity, outs: Infinity, params: { dims: t('ai.pipes.audienceParentsTeensEldersNewcomers'), pick: {}, explored: [] }, blurb: t('ai.pipes.zwickysMorphologicalBoxAFew') },
+  role: { label: t('ai.pipes.roleCard'), group: t('ai.main.muse'), ins: Infinity, outs: Infinity, params: { role: 'muse', level: 2 }, blurb: t('ai.pipes.claudePlaysANamedRole') },
+  agree: { label: t('ai.pipes.agreement'), group: t('ai.bench.claude'), ins: Infinity, outs: Infinity, params: { n: 3 }, blurb: t('ai.pipes.asksClaudeTheSameThing') },
+  claude: { label: t('ai.bench.claude'), group: t('ai.bench.claude'), ins: Infinity, outs: Infinity, params: {}, blurb: t('ai.pipes.thePromptThatReachesHere') },
+  scope: { label: t('ai.pipes.scopeCheck'), group: t('ai.main.answer'), ins: Infinity, outs: Infinity, params: { profile: 'law' }, blurb: t('ai.pipes.readsTheAnswerLineBy') },
+  cover: { label: t('ai.pipes.mustCover'), group: t('ai.main.answer'), ins: Infinity, outs: Infinity, params: { terms: '', fromConcepts: true }, blurb: t('ai.pipes.anOntologyConstrainedCheckLike') },
+  cove: { label: t('ai.pipes.selfCheck'), group: t('ai.main.answer'), ins: Infinity, outs: Infinity, params: { max: 6 }, blurb: t('ai.pipes.chainOfVerificationPicksThe') },
+  plain: { label: t('ai.pipes.plainWords'), group: t('ai.main.answer'), ins: Infinity, outs: Infinity, params: { grade: 8 }, blurb: t('ai.pipes.readabilityForThePeopleWho') },
+  verify: { label: t('ai.pipes.verifier'), group: t('ai.main.answer'), ins: Infinity, outs: Infinity, params: {}, blurb: t('ai.pipes.checksTheNamesAndTies') },
+  monitor: { label: t('ai.pipes.scope'), group: t('ai.pipes.watch'), ins: Infinity, outs: Infinity, params: { show: 'auto' }, blurb: t('ai.pipes.aPlainScopeLikeA') },
+  answer: { label: t('ai.main.answer'), group: t('ai.main.answer'), ins: Infinity, outs: 0, params: {}, blurb: t('ai.pipes.whereAPersonReadsThe') },
 };
-export const GROUPS = ['Start', 'Meaning', 'Filters', 'Shape', 'Muse', 'Claude', 'Answer', 'Watch'];
+export const GROUPS = [t('ai.pipes.start'), t('ai.pipes.meaning'), t('ai.pipes.filters'), t('ai.graphHealth.shape'), t('ai.main.muse'), t('ai.bench.claude'), t('ai.main.answer'), t('ai.pipes.watch')];
 
 export const emptyPacket = () => ({ text: '', concepts: [], context: [], frames: [], notes: [], stopped: false, prompt: '', answer: null, flags: [], keep: [] });
 
@@ -83,7 +83,7 @@ export const blankPipes = () => ({ blocks: [], pipes: [] });
 /** Add a block of a kind at x, y. → the block. */
 export function addBlock(patch, type, x = 40, y = 40, params = {}) {
   const def = BLOCKS[type];
-  if (!def) throw new Error(`No block called ${type}`);
+  if (!def) throw new Error(t('ai.pipes.noBlockCalled', { type }));
   const b = { id: newId(patch, type), type, x, y, params: { ...structuredClone(def.params), ...params } };
   patch.blocks.push(b);
   return b;
@@ -109,12 +109,12 @@ function loops(patch, from, to) {
 /** Why a pipe can't go from → to, or '' when it can. */
 export function cantPipe(patch, from, to) {
   const a = patch.blocks.find((b) => b.id === from), z = patch.blocks.find((b) => b.id === to);
-  if (!a || !z) return 'That block isn’t here.';
-  if (from === to) return 'A block can’t pipe into itself.';
-  if (BLOCKS[a.type].outs === 0) return `${BLOCKS[a.type].label} has nothing to send.`;
-  if (BLOCKS[z.type].ins === 0) return `${BLOCKS[z.type].label} doesn’t take anything in.`;
-  if (patch.pipes.some((p) => p.from === from && p.to === to)) return 'Those two are already joined.';
-  if (loops(patch, from, to)) return 'That would make a loop.';
+  if (!a || !z) return t('ai.pipes.thatBlockIsntHere');
+  if (from === to) return t('ai.pipes.aBlockCantPipeInto');
+  if (BLOCKS[a.type].outs === 0) return t('ai.pipes.hasNothingToSend', { label: BLOCKS[a.type].label });
+  if (BLOCKS[z.type].ins === 0) return t('ai.pipes.doesntTakeAnythingIn', { label: BLOCKS[z.type].label });
+  if (patch.pipes.some((p) => p.from === from && p.to === to)) return t('ai.pipes.thoseTwoAreAlreadyJoined');
+  if (loops(patch, from, to)) return t('ai.pipes.thatWouldMakeALoop');
   return '';
 }
 
@@ -179,28 +179,28 @@ export function carries(patch, id) {
 
 /** What happens to what arrives at each kind of block, in a sentence. */
 const DOES = {
-  ontology: 'Its words are looked up in the ontologies you ticked, and the concepts found travel on.',
-  expand: 'Each concept gains its broader terms and other names, so Claude sees where a word sits.',
-  triples: 'The concepts are written out as subject | relation | object lines, like a small graph.',
-  facts: 'What in your own facts speaks to it is found and travels on, with what each line rests on.',
-  slice: 'The part of your graph it is about is found, with held and restricted things left out, and travels on as facts and ties.',
-  guard: 'The sector guard masks numbers that identify people, and stops record-like material.',
-  words: 'Your own words or names are masked, or the pipe stops when one turns up.',
-  rules: 'Your AI policy’s rules run on it: Red stops it, Amber means a person will review it, Green adds its care.',
-  frame: 'An instruction for Claude is added: who it is for, how long, what to avoid.',
-  ground: 'Claude is told which concepts are in play, so it stays in your vocabulary.',
-  claude: 'All of it becomes one prompt, sent to Claude through Dashi’s proxy when you press Ask.',
+  ontology: t('ai.pipes.itsWordsAreLookedUp'),
+  expand: t('ai.pipes.eachConceptGainsItsBroader'),
+  triples: t('ai.pipes.theConceptsAreWrittenOut'),
+  facts: t('ai.pipes.whatInYourOwnFacts'),
+  slice: t('ai.pipes.thePartOfYourGraph'),
+  guard: t('ai.pipes.theSectorGuardMasksNumbers'),
+  words: t('ai.pipes.yourOwnWordsOrNames2'),
+  rules: t('ai.pipes.yourAiPolicysRulesRun2'),
+  frame: t('ai.pipes.anInstructionForClaudeIs'),
+  ground: t('ai.pipes.claudeIsToldWhichConcepts'),
+  claude: t('ai.pipes.allOfItBecomesOne'),
   deck: 'Each card adds a limit for Claude; once there is an answer, the cards are checked against it.',
-  box: 'The cell you picked becomes an instruction: work inside this combination.',
+  box: t('ai.pipes.theCellYouPickedBecomes'),
   role: 'Claude is given a role and a level on the autonomy ladder; the answer is checked for staying on it.',
   agree: 'All of it becomes one prompt, asked a few times; the steadiest answer goes on, with lines only one answer says flagged.',
-  scope: 'The answer is read line by line for advice, doses, diagnoses and citations.',
+  scope: t('ai.pipes.theAnswerIsReadLine'),
   cover: 'The answer is checked for the terms it must use; anything missing is flagged.',
-  cove: 'The answer’s claims become short questions, ready for a second Claude to check.',
-  plain: 'The answer gets a reading grade, and long sentences and unexplained terms are noted.',
-  verify: 'Names and ties in the answer are checked against your facts.',
-  monitor: 'It is shown on the canvas and passed on unchanged.',
-  answer: 'A person reads the answer here, with every flag from the blocks before it.',
+  cove: t('ai.pipes.theAnswersClaimsBecomeShort'),
+  plain: t('ai.pipes.theAnswerGetsAReading'),
+  verify: t('ai.pipes.namesAndTiesInThe'),
+  monitor: t('ai.pipes.itIsShownOnThe'),
+  answer: t('ai.pipes.aPersonReadsTheAnswer'),
 };
 
 /**
@@ -214,7 +214,7 @@ export function wireInfo(patch, from, to, packet = null) {
   const kind = carries(patch, from);
   const za = z ? BLOCKS[z.type].label : 'that block';
   const warn = z && readsOf(z.type) === 'answer' && kind === 'prompt'
-    ? `${za} reads Claude’s answer, and no Claude block feeds this pipe yet. Put a Claude block before it.`
+    ? t('ai.pipes.readsClaudesAnswerAndNo', { za })
     : '';
   const p = packet ?? emptyPacket();
   const words = (p.text ?? '').trim() ? p.text.trim().split(/\s+/).length : 0;
@@ -226,10 +226,10 @@ export function wireInfo(patch, from, to, packet = null) {
 /** Put a new block of a kind in the middle of a pipe. → the block, or a sentence saying why not. */
 export function insertBetween(patch, from, to, type) {
   const a = patch.blocks.find((b) => b.id === from), z = patch.blocks.find((b) => b.id === to);
-  if (!a || !z || !patch.pipes.some((p) => p.from === from && p.to === to)) return 'That pipe isn’t here.';
+  if (!a || !z || !patch.pipes.some((p) => p.from === from && p.to === to)) return t('ai.pipes.thatPipeIsntHere');
   const def = BLOCKS[type];
-  if (!def) return `No block called ${type}.`;
-  if (def.ins === 0 || def.outs === 0) return `${def.label} can’t sit in the middle of a pipe.`;
+  if (!def) return t('ai.pipes.noBlockCalled2', { type });
+  if (def.ins === 0 || def.outs === 0) return t('ai.pipes.cantSitInTheMiddle', { label: def.label });
   const b = addBlock(patch, type, Math.round((a.x + z.x) / 2), Math.round((a.y + z.y) / 2) + 60);
   unpipe(patch, from, to);
   patch.pipes.push({ from, to: b.id }, { from: b.id, to });
@@ -259,11 +259,11 @@ export function starter(kind = 'plain', text = '') {
     });
   };
   const profile = SECTOR_PROFILES[kind];
-  const q = text || profile?.examples?.[0] || 'What should our board know about how our programs reach families this year?';
+  const q = text || profile?.examples?.[0] || t('ai.pipes.whatShouldOurBoardKnow');
   if (kind === 'law' || kind === 'health' || kind === 'education') {
     row(['prompt', 'ontology', 'guard', 'ground', 'frame', 'claude', 'scope', 'answer'], {
       prompt: { text: q }, ontology: { packs: profile.packs }, guard: { profile: kind }, scope: { profile: kind },
-      frame: { text: `Write for ${{ law: 'a lawyer', health: 'a clinician', education: 'a teacher' }[kind]} who reviews it before anyone relies on it.` },
+      frame: { text: t('ai.pipes.writeForWhoReviewsIt', { kind: { law: 'a lawyer', health: 'a clinician', education: 'a teacher' }[kind] }) },
     });
   } else {
     row(['prompt', 'facts', 'frame', 'claude', 'verify', 'answer'], { prompt: { text: q } });
@@ -285,7 +285,7 @@ export const X0 = 168, CELL_X = 226, CELL_Y = 240;
 export const SCENARIOS = [
   {
     id: 'law-newsletter', sector: 'law', title: t('ai.pipes.lawCommsAPlainLanguage'),
-    who: 'A communications lead at a small law office', learn: 'Meaning first, a guard before anything leaves, then checks on the way back.',
+    who: t('ai.pipes.aCommunicationsLeadAtA'), learn: t('ai.pipes.meaningFirstAGuardBefore'),
     blocks: [
       { k: 'n1', t: 'note', at: [0, 0], params: { text: t('ai.pipes.n1MeaningFirstTheOntology') } },
       { k: 'q', t: 'prompt', at: [1, 0], params: { text: t('ai.pipes.writeAShortNewsletterPiece') } },
@@ -306,11 +306,11 @@ export const SCENARIOS = [
   },
   {
     id: 'law-privilege', sector: 'law', title: t('ai.pipes.lawPrivilegedMaterialStopsThe'),
-    who: 'Anyone at a law office', learn: 'A symbolic guard holds back what a person must decide on, before Claude sees it.',
+    who: t('ai.pipes.anyoneAtALawOffice'), learn: t('ai.pipes.aSymbolicGuardHoldsBack'),
     blocks: [
       { k: 'n1', t: 'note', at: [0, 0], params: { text: t('ai.pipes.watchThePipesTurnRed') } },
       { k: 'q', t: 'prompt', at: [1, 0], params: { text: SECTOR_PROFILES.law.examples[2] } },
-      { k: 'w', t: 'words', at: [2, 0], params: { words: 'Jordan Example', mode: 'mask' } },
+      { k: 'w', t: 'words', at: [2, 0], params: { words: t('ai.pipes.jordanExample'), mode: 'mask' } },
       { k: 'o', t: 'ontology', at: [3, 0], params: { packs: ['law-practice', 'dpv-pd'] } },
       { k: 'g', t: 'guard', at: [1, 1], params: { profile: 'law' } },
       { k: 'c', t: 'claude', at: [2, 1] },
@@ -320,7 +320,7 @@ export const SCENARIOS = [
   },
   {
     id: 'health-brief', sector: 'health', title: t('ai.pipes.healthAiStrategyABoard'),
-    who: 'An AI strategist at a community health clinic', learn: 'Knowledge-graph prompting: give Claude the concepts and how they relate, then hold the answer to them.',
+    who: t('ai.pipes.anAiStrategistAtA'), learn: t('ai.pipes.knowledgeGraphPromptingGiveClaude'),
     blocks: [
       { k: 'n1', t: 'note', at: [0, 0], params: { text: t('ai.pipes.n1ThePromptNamesRecords') } },
       { k: 'q', t: 'prompt', at: [1, 0], params: { text: t('ai.pipes.draftAOnePageBrief') } },
@@ -339,7 +339,7 @@ export const SCENARIOS = [
   },
   {
     id: 'health-patient', sector: 'health', title: t('ai.pipes.healthAPatientsDetailsAre'),
-    who: 'Anyone at a clinic', learn: 'Masking (numbers) and stopping (a named patient with a condition) are different rules with different reasons.',
+    who: t('ai.pipes.anyoneAtAClinic'), learn: t('ai.pipes.maskingNumbersAndStoppingA'),
     blocks: [
       { k: 'n1', t: 'note', at: [0, 0], params: { text: t('ai.pipes.theGuardMasksTheHealth') } },
       { k: 'q', t: 'prompt', at: [1, 0], params: { text: SECTOR_PROFILES.health.examples[2] } },
@@ -352,7 +352,7 @@ export const SCENARIOS = [
   },
   {
     id: 'education-rubric', sector: 'education', title: t('ai.pipes.educationARubricGroundedIn'),
-    who: 'A teacher or a learning technology lead', learn: 'Ground a draft in the outcomes it should serve, then check the answer doesn\'t grade anyone or call anyone a cheat.',
+    who: t('ai.pipes.aTeacherOrALearning'), learn: t('ai.pipes.groundADraftInThe'),
     blocks: [
       { k: 'n1', t: 'note', at: [0, 0], params: { text: t('ai.pipes.n1ThePromptSaysRubric') } },
       { k: 'q', t: 'prompt', at: [1, 0], params: { text: SECTOR_PROFILES.education.examples[1] } },
@@ -368,11 +368,11 @@ export const SCENARIOS = [
   },
   {
     id: 'education-student', sector: 'education', title: t('ai.pipes.educationAStudentsRecordStays'),
-    who: 'Anyone at a school', learn: 'Masking a student number is not enough: a program plan or a suspension about a learner (often a minor) stops the pipe.',
+    who: t('ai.pipes.anyoneAtASchool'), learn: t('ai.pipes.maskingAStudentNumberIs'),
     blocks: [
       { k: 'n1', t: 'note', at: [0, 0], params: { text: t('ai.pipes.theGuardMasksTheStudent') } },
       { k: 'q', t: 'prompt', at: [1, 0], params: { text: SECTOR_PROFILES.education.examples[2] } },
-      { k: 'w', t: 'words', at: [2, 0], params: { words: 'Sam Example', mode: 'mask' } },
+      { k: 'w', t: 'words', at: [2, 0], params: { words: t('ai.pipes.samExample'), mode: 'mask' } },
       { k: 'g', t: 'guard', at: [3, 0], params: { profile: 'education' } },
       { k: 'c', t: 'claude', at: [2, 1] },
       { k: 'a', t: 'answer', at: [3, 1] },
@@ -381,7 +381,7 @@ export const SCENARIOS = [
   },
   {
     id: 'cove', sector: 'any', title: t('ai.pipes.chainOfVerificationASecond'),
-    who: 'Anyone who relies on figures, dates or citations', learn: 'Claims in an answer become separate questions; a second call answers each on its own (Dhuliawala et al., 2023).',
+    who: t('ai.pipes.anyoneWhoReliesOnFigures'), learn: 'Claims in an answer become separate questions; a second call answers each on its own (Dhuliawala et al., 2023).',
     blocks: [
       { k: 'n1', t: 'note', at: [0, 0], params: { text: t('ai.pipes.askTheFirstClaudeSelf') } },
       { k: 'q', t: 'prompt', at: [1, 0], params: { text: SECTOR_PROFILES.law.examples[1] } },
@@ -397,7 +397,7 @@ export const SCENARIOS = [
   },
   {
     id: 'facts-loop', sector: 'any', title: t('ai.pipes.yourFactsInClaudeOut'),
-    who: 'Any organisation with Rhizome on', learn: 'Symbolic to neural and back: findings from your own data go in, and the Verifier checks every name that comes out.',
+    who: t('ai.pipes.anyOrganisationWithRhizomeOn'), learn: t('ai.pipes.symbolicToNeuralAndBack'),
     blocks: [
       { k: 'n1', t: 'note', at: [0, 0], params: { text: t('ai.pipes.yourFactsRunsTheRacks') } },
       { k: 'q', t: 'prompt', at: [1, 0], params: { text: t('ai.pipes.whatShouldOurBoardKnow') } },
@@ -412,7 +412,7 @@ export const SCENARIOS = [
   /* Muse (stage 6): creative scenarios. set: 'muse' puts them on the Muse tab, not on Pipes. */
   {
     id: 'muse-oulipo', set: 'muse', sector: 'muse', title: t('ai.pipes.constraintDeckAVolunteerCall'),
-    who: 'A volunteer coordinator', learn: 'Limits spark ideas in people; checks make Claude keep them.',
+    who: t('ai.pipes.aVolunteerCoordinator'), learn: 'Limits spark ideas in people; checks make Claude keep them.',
     blocks: [
       { k: 'n1', t: 'note', at: [0, 0], params: { text: t('ai.pipes.n1PickTheLimitsThe') } },
       { k: 'q', t: 'prompt', at: [1, 0], params: { text: t('ai.pipes.writeACallOutFor') } },
@@ -425,7 +425,7 @@ export const SCENARIOS = [
   },
   {
     id: 'muse-box', set: 'muse', sector: 'muse', title: t('ai.pipes.possibilityBoxManyWaysTo'),
-    who: 'A comms lead at a youth charity', learn: 'A set product of options shows the ideas you haven’t tried yet.',
+    who: t('ai.pipes.aCommsLeadAtA'), learn: t('ai.pipes.aSetProductOfOptions'),
     blocks: [
       { k: 'n1', t: 'note', at: [0, 0], params: { text: t('ai.pipes.n1TheBoxThreeDimensions') } },
       { k: 'q', t: 'prompt', at: [1, 0], params: { text: t('ai.pipes.ideasForTellingPeopleAbout') } },
@@ -439,7 +439,7 @@ export const SCENARIOS = [
   },
   {
     id: 'muse-critic', set: 'muse', sector: 'muse', title: t('ai.pipes.criticAtLevel1Questions'),
-    who: 'A board working on its mission statement', learn: 'The lowest rung of the ladder keeps the thinking with people.',
+    who: t('ai.pipes.aBoardWorkingOnIts'), learn: t('ai.pipes.theLowestRungOfThe'),
     blocks: [
       { k: 'n1', t: 'note', at: [0, 0], params: { text: t('ai.pipes.n1Level1Of5') } },
       { k: 'q', t: 'prompt', at: [1, 0], params: { text: t('ai.pipes.ourDraftMissionWeLeverage') } },
@@ -451,7 +451,7 @@ export const SCENARIOS = [
   },
   {
     id: 'muse-devil', set: 'muse', sector: 'muse', title: t('ai.pipes.devilsAdvocateAskedThreeTimes'),
-    who: 'A team deciding on a big change', learn: 'Points every answer makes are worth weighing; points only one makes need a closer look.',
+    who: t('ai.pipes.aTeamDecidingOnA'), learn: 'Points every answer makes are worth weighing; points only one makes need a closer look.',
     blocks: [
       { k: 'n1', t: 'note', at: [0, 0], params: { text: t('ai.pipes.n1ArgueTheOtherSide') } },
       { k: 'q', t: 'prompt', at: [1, 0], params: { text: t('ai.pipes.wePlanToMoveOur') } },
@@ -464,7 +464,7 @@ export const SCENARIOS = [
   },
   {
     id: 'muse-lipogram', set: 'muse', sector: 'muse', title: t('ai.pipes.lipogramNewsletterTitlesWithoutAn'),
-    who: 'Anyone naming a thing', learn: 'An odd rule forces odd, fresh words; a check shows where it slipped.',
+    who: t('ai.pipes.anyoneNamingAThing'), learn: 'An odd rule forces odd, fresh words; a check shows where it slipped.',
     blocks: [
       { k: 'n1', t: 'note', at: [0, 0], params: { text: t('ai.pipes.n1PlayALipogramLeaves') } },
       { k: 'q', t: 'prompt', at: [1, 0], params: { text: t('ai.pipes.suggestTitlesForOurSpring') } },
@@ -519,8 +519,8 @@ const uniqBy = (xs, key) => [...new Map(xs.map((x) => [key(x), x])).values()];
  * against it. A Muse block after Claude checks the answer itself.
  */
 export function museChecks(k, answer) {
-  if (k.type === 'deck') return checkDeck(k.params, answer).flatMap((c) => c.misses.map((m) => ({ line: m.line ?? '', why: `${c.label}: ${m.why}`, by: 'Constraint deck' })));
-  if (k.type === 'role') return checkRole(k.params.role, k.params.level, answer).map((m) => ({ line: m.line ?? '', why: m.why, by: 'Role card' }));
+  if (k.type === 'deck') return checkDeck(k.params, answer).flatMap((c) => c.misses.map((m) => ({ line: m.line ?? '', why: `${c.label}: ${m.why}`, by: t('ai.pipes.constraintDeck') })));
+  if (k.type === 'role') return checkRole(k.params.role, k.params.level, answer).map((m) => ({ line: m.line ?? '', why: m.why, by: t('ai.pipes.roleCard') }));
   return [];
 }
 const applyKeeps = (p) => { for (const k of p.keep ?? []) p.flags.push(...museChecks(k, p.answer)); p.keep = []; };
@@ -598,19 +598,19 @@ export async function runPipes(patch, env = {}) {
         case 'note': say(''); break;
         case 'prompt':
           p.text = String(prm.text ?? '');
-          say(p.text.trim() ? plural(p.text.trim().split(/\s+/).length, 'word') : 'Empty: type a prompt', p.text.trim() ? 'ok' : 'note');
+          say(p.text.trim() ? plural(p.text.trim().split(/\s+/).length, 'word') : t('ai.pipes.emptyTypeAPrompt'), p.text.trim() ? 'ok' : 'note');
           break;
         case 'ontology': {
           const packs = (await Promise.all((prm.packs ?? []).map((pid) => env.packOf?.(pid)))).filter(Boolean);
-          if (!packs.length) { say('No ontology plugged in', 'note'); break; }
+          if (!packs.length) { say(t('ai.pipes.noOntologyPluggedIn'), 'note'); break; }
           const onAnswer = p.answer != null;
           const tagged = tagAll(onAnswer ? p.answer : p.text, packs).flatMap(({ pack, tags }) => tags.map((tt) => { const c = pack.byId?.get(tt.id); return { pack: pack.id, short: pack.short ?? pack.name, id: tt.id, label: tt.label, path: tt.path, hits: tt.hits, via: tt.via, alt: (c?.alt ?? []).slice(0, 4), def: c?.def ?? '' }; }));
           if (onAnswer) {
             const before = new Set(p.concepts.map((c) => `${c.pack}:${c.id}`));
             const added = tagged.filter((c) => !before.has(`${c.pack}:${c.id}`));
             p.answerConcepts = tagged;
-            if (added.length) note('note', `The answer brought in ${plural(added.length, 'concept')} the prompt didn’t: ${added.slice(0, 6).map((c) => c.label).join(', ')}.`);
-            say(`Answer: ${plural(tagged.length, 'concept')}, ${added.length} new`, added.length ? 'note' : 'ok');
+            if (added.length) note('note', t('ai.pipes.theAnswerBroughtInThe', { plural: plural(added.length, 'concept'), list: added.slice(0, 6).map((c) => c.label).join(', ') }));
+            say(t('ai.pipes.answerNew', { plural: plural(tagged.length, 'concept'), n: added.length }), added.length ? 'note' : 'ok');
           } else {
             const seen = new Set(p.concepts.map((c) => `${c.pack}:${c.id}`));
             p.concepts.push(...tagged.filter((c) => !seen.has(`${c.pack}:${c.id}`)));
@@ -620,78 +620,78 @@ export async function runPipes(patch, env = {}) {
         }
         case 'guard': {
           const profile = SECTOR_PROFILES[prm.profile];
-          if (!profile) { say('Pick a sector profile', 'note'); break; }
+          if (!profile) { say(t('ai.pipes.pickASectorProfile'), 'note'); break; }
           const onAnswer = p.answer != null;
           const g = sectorGuard(onAnswer ? p.answer : p.text, profile, grouped(p.concepts));
           if (onAnswer) p.answer = g.safer; else p.text = g.safer;
           for (const hit of g.hits) note(hit.level, `${hit.why}${hit.level === 'mask' ? ` (${plural(Number(hit.found) || 1, 'masked')})` : ''}`);
           if (g.stopped) p.stopped = true;
           const masked = g.hits.filter((x) => x.level === 'mask').length;
-          say(g.stopped ? 'Stopped: a person decides first' : masked ? `${plural(masked, 'mask')} applied` : g.hits.length ? 'A note to read' : 'Nothing to hold back', g.stopped ? 'stop' : masked ? 'mask' : g.hits.length ? 'note' : 'ok');
+          say(g.stopped ? t('ai.pipes.stoppedAPersonDecidesFirst') : masked ? `${plural(masked, 'mask')} applied` : g.hits.length ? t('ai.pipes.aNoteToRead') : t('ai.pipes.nothingToHoldBack'), g.stopped ? 'stop' : masked ? 'mask' : g.hits.length ? 'note' : 'ok');
           break;
         }
         case 'rules': {
           const rules = env.rules ?? [];
-          if (!rules.length) { say('No AI policy rules yet', 'note'); break; }
+          if (!rules.length) { say(t('ai.pipes.noAiPolicyRulesYet'), 'note'); break; }
           const onAnswer = p.answer != null;
           const r = checkText(rules, onAnswer ? p.answer : p.text, { concepts: onAnswer ? (p.answerConcepts ?? p.concepts) : p.concepts });
           if (!r.fired.length) { say(`${plural(rules.length, 'rule')} checked, none fired`); break; }
           const why = (f) => `“${f.title}” (${f.via === 'concept' ? `by meaning: ${f.concept}` : `“${f.word}”`})`;
           const by = (lv) => r.fired.filter((f) => f.level === lv);
           if (onAnswer) {
-            for (const f of r.fired.filter((x) => x.level !== 'go')) p.flags.push({ line: '', why: `${RULE_LEVELS[f.level].word}: ${why(f)}`, by: 'Rule check' });
+            for (const f of r.fired.filter((x) => x.level !== 'go')) p.flags.push({ line: '', why: `${RULE_LEVELS[f.level].word}: ${why(f)}`, by: t('ai.pipes.ruleCheck') });
             const n = r.fired.filter((x) => x.level !== 'go').length;
-            say(n ? `${plural(n, 'rule')} the answer runs into` : 'Only Green rules fired', n ? 'note' : 'ok');
+            say(n ? `${plural(n, 'rule')} the answer runs into` : t('ai.pipes.onlyGreenRulesFired'), n ? 'note' : 'ok');
             break;
           }
-          if (by('block').length) { p.stopped = true; note('stop', `Your AI policy says don’t send this: ${by('block').map(why).join('; ')}.`); }
-          if (by('stop').length) note('note', `Dashi’s proxy will hold this for a person to review: ${by('stop').map(why).join('; ')}.`);
-          for (const f of by('go')) { const rule = rules.find((x) => x.id === f.id); note('note', `Fine, with care: ${why(f)}${rule?.safeguards ? `. ${rule.safeguards}` : ''}.`); }
-          say(r.level === 'block' ? 'Stopped by your rules' : r.level === 'stop' ? 'A person will review it' : `${plural(by('go').length, 'Green rule')} fired`, r.level === 'block' ? 'stop' : r.level === 'stop' ? 'note' : 'ok');
+          if (by('block').length) { p.stopped = true; note('stop', t('ai.pipes.yourAiPolicySaysDont', { list: by('block').map(why).join('; ') })); }
+          if (by('stop').length) note('note', t('ai.pipes.dashisProxyWillHoldThis', { list: by('stop').map(why).join('; ') }));
+          for (const f of by('go')) { const rule = rules.find((x) => x.id === f.id); note('note', `${t('ai.tpl.fineWithCare', { why: why(f) })}${rule?.safeguards ? `. ${rule.safeguards}` : ''}.`); }
+          say(r.level === 'block' ? t('ai.pipes.stoppedByYourRules') : r.level === 'stop' ? t('ai.pipes.aPersonWillReviewIt') : `${plural(by('go').length, t('ai.pipes.greenRule'))} fired`, r.level === 'block' ? 'stop' : r.level === 'stop' ? 'note' : 'ok');
           break;
         }
         case 'words': {
           const words = String(prm.words ?? '').split(/[,\n]/).map((w) => w.trim()).filter(Boolean);
-          if (!words.length) { say('No words yet', 'note'); break; }
+          if (!words.length) { say(t('ai.pipes.noWordsYet'), 'note'); break; }
           const key = p.answer != null ? 'answer' : 'text';
           const found = words.filter((w) => new RegExp(`(?<![\\w])${escapeRe(w)}(?![\\w])`, 'i').test(p[key]));
-          if (!found.length) { say('None of the words turned up'); break; }
-          if (prm.mode === 'stop') { p.stopped = true; note('stop', `Stopped on: ${found.join(', ')}.`); say(`Stopped on ${plural(found.length, 'word')}`, 'stop'); break; }
+          if (!found.length) { say(t('ai.pipes.noneOfTheWordsTurned')); break; }
+          if (prm.mode === 'stop') { p.stopped = true; note('stop', t('ai.pipes.stoppedOn', { list: found.join(', ') })); say(t('ai.pipes.stoppedOn2', { plural: plural(found.length, 'word') }), 'stop'); break; }
           for (const w of found) p[key] = p[key].replace(new RegExp(`(?<![\\w])${escapeRe(w)}(?![\\w])`, 'gi'), '[removed]');
-          note('mask', `Masked: ${found.join(', ')}.`);
+          note('mask', t('ai.pipes.masked', { list: found.join(', ') }));
           say(`${plural(found.length, 'word')} masked`, 'mask');
           break;
         }
         case 'frame': {
           const tt = String(prm.text ?? '').trim();
           if (tt) p.frames.push(tt);
-          say(tt ? 'Adds an instruction' : 'No instruction yet', tt ? 'ok' : 'note');
+          say(tt ? t('ai.pipes.addsAnInstruction') : t('ai.pipes.noInstructionYet'), tt ? 'ok' : 'note');
           break;
         }
         case 'ground': {
           const max = Number(prm.max) || 12;
           const by = grouped(p.concepts);
-          if (!by.length) { say('No concepts reach here: put an Ontology before it', 'note'); break; }
+          if (!by.length) { say(t('ai.pipes.noConceptsReachHerePut'), 'note'); break; }
           const lines = by.map(({ pack, tags }) => `- ${tags[0].short}: ${tags.slice(0, max).map((tt) => tt.label).join('; ')}`);
-          p.frames.push(`Concepts in play (from the organisation's ontologies):\n${lines.join('\n')}\nUse these terms where they fit, and say when something falls outside them.`);
-          say(`Names ${plural(Math.min(p.concepts.length, max * by.length), 'concept')}`);
+          p.frames.push(t('ai.pipes.conceptsInPlayFromThe', { list: lines.join('\n') }));
+          say(t('ai.pipes.names', { plural: plural(Math.min(p.concepts.length, max * by.length), 'concept') }));
           break;
         }
         case 'expand': {
-          if (!p.concepts.length) { say('No concepts reach here: put an Ontology before it', 'note'); break; }
+          if (!p.concepts.length) { say(t('ai.pipes.noConceptsReachHerePut'), 'note'); break; }
           const up = Math.max(1, Number(prm.up) || 2);
           const lines = p.concepts.slice(0, 16).map((c) => {
             const broader = (c.path ?? []).slice(0, -1).slice(-up).reverse();
             const parts = [broader.length ? `a kind of ${broader.join(' › ')}` : '', prm.alt && c.alt?.length ? `also called ${c.alt.join(', ')}` : ''].filter(Boolean);
             return parts.length ? `- ${c.label} (${c.short}): ${parts.join('; ')}` : null;
           }).filter(Boolean);
-          if (!lines.length) { say('Nothing broader or other names to add', 'note'); break; }
-          p.frames.push(`Where these words sit in the organisation's ontologies:\n${lines.join('\n')}`);
-          say(`Ladders for ${plural(lines.length, 'concept')}`);
+          if (!lines.length) { say(t('ai.pipes.nothingBroaderOrOtherNames'), 'note'); break; }
+          p.frames.push(t('ai.pipes.whereTheseWordsSitIn', { list: lines.join('\n') }));
+          say(t('ai.pipes.laddersFor', { plural: plural(lines.length, 'concept') }));
           break;
         }
         case 'triples': {
-          if (!p.concepts.length) { say('No concepts reach here: put an Ontology before it', 'note'); break; }
+          if (!p.concepts.length) { say(t('ai.pipes.noConceptsReachHerePut'), 'note'); break; }
           const max = Math.max(4, Number(prm.max) || 24);
           const rows = [];
           for (const c of p.concepts) {
@@ -707,33 +707,33 @@ export async function runPipes(patch, env = {}) {
         }
         case 'slice': {
           const g = await env.graph?.();
-          if (!g?.facts) { say('No graph here (Rhizome is off)', 'note'); break; }
+          if (!g?.facts) { say(t('ai.pipes.noGraphHereRhizomeIs'), 'note'); break; }
           const r = graphSlice(g.facts, p.text, { max: prm.max ?? 30, held: g.held ?? [], concepts: p.concepts });
-          if (r.hidden) note('note', `${plural(r.hidden, 'thing')} kept out: held knowledge or restricted, never sent.`);
-          if (!r.seeds.length) { say('The prompt names nothing in your graph', 'note'); break; }
+          if (r.hidden) note('note', t('ai.pipes.keptOutHeldKnowledgeOr', { plural: plural(r.hidden, 'thing') }));
+          if (!r.seeds.length) { say(t('ai.pipes.thePromptNamesNothingIn'), 'note'); break; }
           p.context.push(...r.lines);
           say(`${r.nodes.length} of ${r.total} things, ${plural(r.ties.length, 'tie')}`);
           break;
         }
         case 'facts': {
-          if (!env.facts) { say('No facts here (Rhizome is off)', 'note'); break; }
+          if (!env.facts) { say(t('ai.pipes.noFactsHereRhizomeIs'), 'note'); break; }
           const lines = await env.facts(p.text, prm);
-          if (lines == null) { say('No facts here (Rhizome is off)', 'note'); break; }
+          if (lines == null) { say(t('ai.pipes.noFactsHereRhizomeIs'), 'note'); break; }
           p.context.push(...lines);
-          say(lines.length ? plural(lines.length, 'finding') : 'Nothing in your facts', lines.length ? 'ok' : 'note');
+          say(lines.length ? plural(lines.length, 'finding') : t('ai.pipes.nothingInYourFacts'), lines.length ? 'ok' : 'note');
           break;
         }
         case 'claude': {
           p.prompt = composePrompt(p);
           const last = env.answers?.[id];
-          if (p.stopped) { p.answer = null; say('Won’t send: a block stopped the pipe', 'stop'); break; }
-          if (!p.text.trim()) { say('Nothing to send yet', 'note'); break; }
-          if (!last) { say('Ready: press Ask', 'note'); break; }
-          if (last.status !== 'answered') { say(last.note ?? 'Not answered', 'stop'); break; }
+          if (p.stopped) { p.answer = null; say(t('ai.pipes.wontSendABlockStopped'), 'stop'); break; }
+          if (!p.text.trim()) { say(t('ai.pipes.nothingToSendYet'), 'note'); break; }
+          if (!last) { say(t('ai.pipes.readyPressAsk'), 'note'); break; }
+          if (last.status !== 'answered') { say(last.note ?? t('ai.pipes.notAnswered'), 'stop'); break; }
           p.answer = last.text;
           p.flags = [];
           applyKeeps(p);
-          say(last.prompt === p.prompt ? 'Answered' : 'Answered, but the prompt has changed since', last.prompt === p.prompt ? 'ok' : 'note');
+          say(last.prompt === p.prompt ? t('ai.main.answered') : t('ai.pipes.answeredButThePromptHas'), last.prompt === p.prompt ? 'ok' : 'note');
           break;
         }
         case 'deck': {
@@ -741,11 +741,11 @@ export async function runPipes(patch, env = {}) {
             const r = checkDeck(prm, p.answer);
             for (const f of museChecks({ type: 'deck', params: prm }, p.answer)) p.flags.push(f);
             const kept = r.filter((c) => c.kept).length;
-            say(r.length ? `Kept ${kept} of ${plural(r.length, 'card')}` : 'No cards picked', !r.length ? 'note' : kept === r.length ? 'ok' : 'mask');
+            say(r.length ? t('ai.pipes.keptOf', { kept, plural: plural(r.length, 'card') }) : t('ai.pipes.noCardsPicked'), !r.length ? 'note' : kept === r.length ? 'ok' : 'mask');
             break;
           }
           const asks = deckAsks(prm);
-          if (!asks.length) { say('Pick a card or two', 'note'); break; }
+          if (!asks.length) { say(t('ai.pipes.pickACardOrTwo'), 'note'); break; }
           p.frames.push(`Constraints to keep to:\n${asks.map((a) => `- ${a}`).join('\n')}`);
           p.keep.push({ type: 'deck', params: structuredClone(prm) });
           say(`${plural(asks.length, 'card')} for Claude to keep`);
@@ -754,10 +754,10 @@ export async function runPipes(patch, env = {}) {
         case 'box': {
           const dims = parseDims(prm.dims);
           const cov = coverage(dims, prm.explored ?? []);
-          if (!dims.length) { say('Add a dimension: Name: option, option', 'note'); break; }
+          if (!dims.length) { say(t('ai.pipes.addADimensionNameOption'), 'note'); break; }
           const key = cellKey(dims, prm.pick);
           if (p.answer != null) { say(`${cov.explored} of ${cov.total} cells explored`); break; }
-          if (!key) { say(`Pick one option on each line (${cov.total} cells)`, 'note'); break; }
+          if (!key) { say(t('ai.pipes.pickOneOptionOnEach', { total: cov.total }), 'note'); break; }
           p.frames.push(cellAsk(dims, prm.pick));
           say(`${key} · ${cov.explored} of ${cov.total} explored`);
           break;
@@ -780,97 +780,97 @@ export async function runPipes(patch, env = {}) {
           p.prompt = composePrompt(p);
           const last = env.answers?.[id];
           const n = Math.min(5, Math.max(2, Number(prm.n) || 3));
-          if (p.stopped) { p.answer = null; say('Won’t send: a block stopped the pipe', 'stop'); break; }
-          if (!p.text.trim()) { say('Nothing to send yet', 'note'); break; }
-          if (!last) { say(`Ready: press Ask ${n} times`, 'note'); break; }
-          if (last.status !== 'answered' || !last.texts?.length) { say(last.note ?? 'Not answered', 'stop'); break; }
+          if (p.stopped) { p.answer = null; say(t('ai.pipes.wontSendABlockStopped'), 'stop'); break; }
+          if (!p.text.trim()) { say(t('ai.pipes.nothingToSendYet'), 'note'); break; }
+          if (!last) { say(t('ai.pipes.readyPressAskTimes', { n }), 'note'); break; }
+          if (last.status !== 'answered' || !last.texts?.length) { say(last.note ?? t('ai.pipes.notAnswered'), 'stop'); break; }
           const a = agreement(last.texts);
           p.answer = last.texts[a.pick];
           p.flags = [];
           p.agreement = a;
           applyKeeps(p);
           note('note', `${last.texts.length} answers agree ${Math.round(a.score * 100)}%; the steadiest went on.`);
-          if (a.low) p.flags.push({ line: '', why: 'Low agreement: the answers differ, so a person should look before anyone relies on it', by: 'Agreement' });
-          for (const l of a.lines) if (l.of && !l.backed) p.flags.push({ line: l.line, why: `Only one of ${l.of + 1} answers says this`, by: 'Agreement' });
+          if (a.low) p.flags.push({ line: '', why: t('ai.pipes.lowAgreementTheAnswersDiffer'), by: t('ai.pipes.agreement') });
+          for (const l of a.lines) if (l.of && !l.backed) p.flags.push({ line: l.line, why: t('ai.pipes.onlyOneOfAnswersSays', { num: String(l.of + 1) }), by: t('ai.pipes.agreement') });
           const changed = last.prompt !== p.prompt;
           say(`${Math.round(a.score * 100)}% agree${a.low ? ': a person should look' : ''}${changed ? ', but the prompt has changed since' : ''}`, a.low ? 'mask' : changed ? 'note' : 'ok');
           break;
         }
         case 'scope': {
           const profile = SECTOR_PROFILES[prm.profile];
-          if (!profile) { say('Pick a sector profile', 'note'); break; }
-          if (p.answer == null) { say('Waits for an answer', 'note'); break; }
+          if (!profile) { say(t('ai.pipes.pickASectorProfile'), 'note'); break; }
+          if (p.answer == null) { say(t('ai.pipes.waitsForAnAnswer'), 'note'); break; }
           const flagged = scopeCheck(p.answer, profile).filter((l) => l.flags.length);
-          for (const l of flagged) for (const f of l.flags) p.flags.push({ line: l.line, why: f.why, by: 'Scope check' });
-          say(flagged.length ? `${plural(flagged.length, 'line')} to look at` : 'Nothing out of scope', flagged.length ? 'mask' : 'ok');
+          for (const l of flagged) for (const f of l.flags) p.flags.push({ line: l.line, why: f.why, by: t('ai.pipes.scopeCheck') });
+          say(flagged.length ? `${plural(flagged.length, 'line')} to look at` : t('ai.pipes.nothingOutOfScope'), flagged.length ? 'mask' : 'ok');
           break;
         }
         case 'cover': {
-          if (p.answer == null) { say('Waits for an answer', 'note'); break; }
+          if (p.answer == null) { say(t('ai.pipes.waitsForAnAnswer'), 'note'); break; }
           const want = [...String(prm.terms ?? '').split(/[,\n]/).map((tt) => ({ label: tt.trim(), alt: [] })).filter((tt) => tt.label), ...(prm.fromConcepts ? p.concepts : [])];
-          if (!want.length) { say('No terms to cover', 'note'); break; }
+          if (!want.length) { say(t('ai.pipes.noTermsToCover'), 'note'); break; }
           const low = p.answer.toLowerCase();
           const seen = new Set();
           const missing = want.filter((tt) => { const k = tt.label.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return ![tt.label, ...(tt.alt ?? [])].some((w) => low.includes(String(w).toLowerCase())); });
-          for (const m of missing) p.flags.push({ line: '', why: `Doesn’t cover “${m.label}”`, by: 'Must cover' });
-          say(missing.length ? `${plural(missing.length, 'term')} missing of ${seen.size}` : `Covers all ${seen.size}`, missing.length ? 'mask' : 'ok');
+          for (const m of missing) p.flags.push({ line: '', why: t('ai.pipes.doesntCover', { label: m.label }), by: t('ai.pipes.mustCover') });
+          say(missing.length ? `${plural(missing.length, 'term')} missing of ${seen.size}` : t('ai.pipes.coversAll', { size: seen.size }), missing.length ? 'mask' : 'ok');
           break;
         }
         case 'cove': {
-          if (p.answer == null) { say('Waits for an answer', 'note'); break; }
+          if (p.answer == null) { say(t('ai.pipes.waitsForAnAnswer'), 'note'); break; }
           const labels = p.concepts.map((c) => c.label.toLowerCase());
           const claims = p.answer.split(/\n+|(?<=[.!?])\s+(?=[A-Z])/).map((l) => l.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim()).filter((l) => l.length > 12)
             .filter((l) => /\d/.test(l) || /\b(?:v\.|vs\.?|s\.\s?\d|Act|Regulation|Code)\b/.test(l) || /\b[A-Z][a-z]+\s+[A-Z][a-z]+/.test(l) || labels.some((x) => l.toLowerCase().includes(x)))
             .slice(0, Math.max(1, Number(prm.max) || 6));
-          if (!claims.length) { say('No checkable claims found', 'note'); break; }
+          if (!claims.length) { say(t('ai.pipes.noCheckableClaimsFound'), 'note'); break; }
           p.checking = p.answer;
           p.text = `Check each statement on its own, without relying on the others. For each, answer true, false or not sure, with one line on why. Say "not sure" rather than guess.\n${claims.map((c, i) => `${i + 1}. ${c}`).join('\n')}`;
           p.frames = [];
           p.context = [];
           p.answer = null;
           p.flags = [];
-          note('note', `${plural(claims.length, 'claim')} turned into questions for a second look.`);
+          note('note', t('ai.pipes.turnedIntoQuestionsForA', { plural: plural(claims.length, 'claim') }));
           say(`${plural(claims.length, 'question')}: pipe into a Claude`);
           break;
         }
         case 'plain': {
-          if (p.answer == null) { say('Waits for an answer', 'note'); break; }
+          if (p.answer == null) { say(t('ai.pipes.waitsForAnAnswer'), 'note'); break; }
           const sentences = p.answer.split(/(?<=[.!?])\s+|\n+/).map((x) => x.trim()).filter((x) => /\w/.test(x));
           const words = p.answer.match(/[A-Za-z’']+/g) ?? [];
           const syl = (w) => Math.max(1, (w.toLowerCase().replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, '').replace(/^y/, '').match(/[aeiouy]{1,2}/g) ?? []).length);
           const grade = words.length ? Math.max(0, 0.39 * (words.length / Math.max(1, sentences.length)) + 11.8 * (words.reduce((a, w) => a + syl(w), 0) / words.length) - 15.59) : 0;
           const aim = Number(prm.grade) || 8;
-          for (const sn of sentences) if ((sn.match(/[A-Za-z’']+/g) ?? []).length > 25) p.flags.push({ line: sn.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, ''), why: 'Long sentence: try two', by: 'Plain words' });
+          for (const sn of sentences) if ((sn.match(/[A-Za-z’']+/g) ?? []).length > 25) p.flags.push({ line: sn.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, ''), why: t('ai.pipes.longSentenceTryTwo'), by: t('ai.pipes.plainWords') });
           const jargon = p.concepts.filter((c) => !['law-practice', 'clinic-practice', 'school-practice'].includes(c.pack) && c.label.split(/\s+/).length > 1 && p.answer.toLowerCase().includes(c.label.toLowerCase()));
-          for (const j of jargon.slice(0, 4)) p.flags.push({ line: '', why: `Uses the standard term “${j.label}”: explain it in plain words`, by: 'Plain words' });
+          for (const j of jargon.slice(0, 4)) p.flags.push({ line: '', why: t('ai.pipes.usesTheStandardTermExplain', { label: j.label }), by: t('ai.pipes.plainWords') });
           p.grade = Math.round(grade * 10) / 10;
-          say(`Reading grade ${p.grade} (aim ${aim})`, p.grade > aim ? 'mask' : 'ok');
+          say(t('ai.pipes.readingGradeAim', { grade: p.grade, aim }), p.grade > aim ? 'mask' : 'ok');
           break;
         }
         case 'verify': {
-          if (p.answer == null) { say('Waits for an answer', 'note'); break; }
+          if (p.answer == null) { say(t('ai.pipes.waitsForAnAnswer'), 'note'); break; }
           const lines = p.answer.split(/\n+/).map((x) => x.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim()).filter(Boolean).slice(0, 30);
           const res = env.verify?.(lines);
-          if (!res) { say('No facts to check against', 'note'); break; }
+          if (!res) { say(t('ai.pipes.noFactsToCheckAgainst'), 'note'); break; }
           let n = 0;
-          res.forEach((r, i) => { if (!r.ok) { n++; p.flags.push({ line: lines[i], why: r.problems.join('; ') || 'Not in your facts', by: 'Verifier' }); } });
-          say(n ? `${plural(n, 'line')} not in your facts` : 'Every name checks out', n ? 'mask' : 'ok');
+          res.forEach((r, i) => { if (!r.ok) { n++; p.flags.push({ line: lines[i], why: r.problems.join('; ') || t('ai.pipes.notInYourFacts'), by: t('ai.pipes.verifier') }); } });
+          say(n ? `${plural(n, 'line')} not in your facts` : t('ai.pipes.everyNameChecksOut'), n ? 'mask' : 'ok');
           break;
         }
         case 'monitor': {
           const show = prm.show ?? 'auto';
           const what = show === 'prompt' ? composePrompt(p) : show === 'answer' || (show === 'auto' && p.answer != null) ? p.answer ?? '' : p.text;
           p.scoped = what;
-          say(what ? `${plural(what.trim().split(/\s+/).filter(Boolean).length, 'word')}${p.stopped ? ' · stopped' : ''}` : 'Nothing flowing yet', what ? (p.stopped ? 'stop' : 'ok') : 'note');
+          say(what ? `${plural(what.trim().split(/\s+/).filter(Boolean).length, 'word')}${p.stopped ? ' · stopped' : ''}` : t('ai.pipes.nothingFlowingYet'), what ? (p.stopped ? 'stop' : 'ok') : 'note');
           break;
         }
         case 'answer':
-          say(p.answer == null ? (p.stopped ? 'Stopped before Claude' : 'No answer yet') : `${plural(p.answer.split(/\n+/).filter((l) => l.trim()).length, 'line')} · ${plural(p.flags.length, 'flag')}`, p.answer == null ? 'note' : p.flags.length ? 'mask' : 'ok');
+          say(p.answer == null ? (p.stopped ? t('ai.pipes.stoppedBeforeClaude') : t('ai.pipes.noAnswerYet')) : `${plural(p.answer.split(/\n+/).filter((l) => l.trim()).length, 'line')} · ${plural(p.flags.length, 'flag')}`, p.answer == null ? 'note' : p.flags.length ? 'mask' : 'ok');
           break;
-        default: say('Unknown block', 'note');
+        default: say(t('ai.pipes.unknownBlock'), 'note');
       }
     } catch (err) {
-      say(`Couldn’t run: ${err.message}`, 'stop');
+      say(t('ai.pipes.couldntRun', { message: err.message }), 'stop');
     }
     out[id] = p;
   }

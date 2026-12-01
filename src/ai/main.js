@@ -63,7 +63,7 @@ const doc = { ...blank(), ...(loadDoc('ai') ?? {}) };
 doc.settings = { ...blank().settings, ...doc.settings };
 const save = (note) => { saveDoc('ai', doc); if (note) toast(note); };
 const staffNames = Object.values(org.staff ?? {}).map((s) => s.name).filter(Boolean);
-const nameOf = (id) => org.staff?.[id]?.name ?? 'Someone';
+const nameOf = (id) => org.staff?.[id]?.name ?? t('ai.main.someone');
 
 /*
  * Two sub-tools under one AI plugin (d, 2026-11-30): weaveAI, where people make
@@ -109,7 +109,7 @@ async function loadProxy() {
 }
 const proxyHeld = () => (proxy.list ?? []).filter((r) => r.status === 'held');
 const route = () => (location.hash.slice(1) || 'home').split('/')[0];
-const n = (count, word, plural = `${word}s`) => `${count} ${count === 1 ? word : plural}`;
+const n = (count, word, _plural = null) => t(`ai.count.${word.replace(/ (\w)/g, (_, c) => c.toUpperCase())}`, { n: count });
 const when = (iso) => new Date(iso).toLocaleString(locale(), { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
 function render() {
@@ -124,12 +124,12 @@ function render() {
   const tabs = g ? [TABS[0], ...TABS.filter((tt) => tt.group === group)]
     : [TABS[0], { id: 'weave', label: 'weaveAI', icon: 'flow', href: '#pipes' }, { id: 'temper', label: 'temperAI', icon: 'shield', href: '#check' }];
   main.classList.toggle('ai-on-lab', view in LAB_TAB);
-  main.replaceChildren(h('div', { class: 'ai-page' }, PluginHeader('ai', { title: g ? `AI · ${g.label}` : undefined, tabs, current: view }), (Object.hasOwn(pages, view) ? pages[view] : Home)(view)));
+  main.replaceChildren(h('div', { class: 'ai-page' }, PluginHeader('ai', { title: g ? t('ai.main.ai2', { label: g.label }) : undefined, tabs, current: view }), (Object.hasOwn(pages, view) ? pages[view] : Home)(view)));
   if (view in LAB_TAB) lab?.setTab(LAB_TAB[view]);
 }
 
 function drawSide(view) {
-  const subs = { home: 'AI as a collaborator, people in charge', check: 'Look it over before it goes anywhere', log: n(Object.keys(doc.log).length + (proxy.list?.length ?? 0), 'prompt'), review: waiting().length + proxyHeld().length ? `${n(waiting().length + proxyHeld().length, 'prompt')} waiting` : 'Nothing waiting', tools: n(tools().length, 'tool'), profiles: Object.keys(doc.profiles ?? {}).length ? `${PACKS.filter((p) => doc.profiles?.[p.id]).map((p) => p.name).join(', ') || 'A pack'} installed` : 'Packs for your sector', rules: openFlags() ? `${n(openFlags(), 'flag')} to look at` : 'Who looks after each rule', practice: 'Your learning path, Prompt Gym, Spot the Slip', pipes: 'Blocks and pipes that carry a prompt through', muse: 'Constraints, possibilities and roles for creative work', weaves: Object.keys(doc.weaves ?? {}).length ? `${n(Object.values(doc.weaves).filter(isSigned).length, 'weave')} signed off` : 'Saved pipes that travel', ns: 'The neuro-symbolic tools on your facts', bench: 'Ontologies, sector guards, scope checks', briefing: 'One page for the board', keys: keyState ? keyState.label : 'Platform, turnkey or your own', proxy: 'Mocked until a key is added' };
+  const subs = { home: t('ai.main.aiAsACollaboratorPeople'), check: t('ai.main.lookItOverBeforeIt'), log: n(Object.keys(doc.log).length + (proxy.list?.length ?? 0), 'prompt'), review: waiting().length + proxyHeld().length ? `${n(waiting().length + proxyHeld().length, 'prompt')} waiting` : t('ai.main.nothingWaiting'), tools: n(tools().length, 'tool'), profiles: Object.keys(doc.profiles ?? {}).length ? `${PACKS.filter((p) => doc.profiles?.[p.id]).map((p) => p.name).join(', ') || t('ai.main.aPack')} installed` : t('ai.main.packsForYourSector'), rules: openFlags() ? `${n(openFlags(), 'flag')} to look at` : t('ai.main.whoLooksAfterEachRule'), practice: t('ai.main.yourLearningPathPromptGym'), pipes: t('ai.main.blocksAndPipesThatCarry'), muse: t('ai.main.constraintsPossibilitiesAndRolesFor'), weaves: Object.keys(doc.weaves ?? {}).length ? `${n(Object.values(doc.weaves).filter(isSigned).length, 'weave')} signed off` : t('ai.main.savedPipesThatTravel'), ns: t('ai.main.theNeuroSymbolicToolsOn'), bench: t('ai.main.ontologiesSectorGuardsScopeChecks'), briefing: t('ai.main.onePageForTheBoard2'), keys: keyState ? keyState.label : t('ai.main.platformTurnkeyOrYourOwn'), proxy: t('ai.main.mockedUntilAKeyIs') };
   const item = (tt) => ({ label: tt.label, sub: subs[tt.id], icon: tt.icon, href: `#${tt.id}`, on: view === tt.id, badge: tt.id === 'review' && waiting().length + proxyHeld().length ? String(waiting().length + proxyHeld().length) : tt.id === 'rules' && openFlags() && leading() ? String(openFlags()) : null });
   side = swapSide(side, SideNav({ label: t('ai.main.ai'), sections: [
     { title: t('ai.main.aiExperimental'), items: [item(TABS[0])] },
@@ -174,14 +174,14 @@ const weaveHooks = {
   async save(patch) {
     if (!canEdit) { toast(t('ai.main.youCanLookButNot')); return; }
     if (!patch.blocks.some((b) => b.type === 'prompt')) { toast(t('ai.main.aWeaveStartsFromA')); return; }
-    const v = await uiForm({ title: t('ai.main.saveAsAWeave'), message: 'A weave is a copy of this pipe that can travel: into a Teach block, the command box or the rack. An AI lead signs it off before it is used anywhere.',
+    const v = await uiForm({ title: t('ai.main.saveAsAWeave'), message: t('ai.main.aWeaveIsACopy'),
       fields: [{ name: 'name', label: t('ai.main.name'), required: true, placeholder: t('ai.main.plainWordsCheck') }, { name: 'purpose', label: t('ai.main.whatItIsFor'), type: 'textarea', placeholder: t('ai.main.turnsADraftIntoPlain') }], ok: t('ai.main.saveWeave') });
     if (!v) return;
     doc.weaves ??= {};
     const same = Object.values(doc.weaves).find((w) => w.name.toLowerCase() === String(v.name).trim().toLowerCase());
     const w = same ? { ...updateWeave(same, patch), purpose: String(v.purpose ?? '').trim() || same.purpose } : makeWeave(patch, { id: uid('wv'), name: v.name, purpose: v.purpose, by: me?.id ?? null });
     doc.weaves[w.id] = w;
-    save(same ? `Saved a new version of “${w.name}”. ${isSigned(w) ? '' : 'It needs signing off again.'}` : `Saved “${w.name}”. An AI lead signs it off in AI › Weaves.`);
+    save(same ? `${t('ai.tpl.savedNewVersion', { name: w.name })} ${isSigned(w) ? '' : t('ai.main.itNeedsSigningOffAgain')}` : t('ai.main.savedAnAiLeadSigns', { name: w.name }));
     labSide(lab?.side());
   },
   list: () => Object.values(doc.weaves ?? {}).map((w) => ({ ...w, signed: isSigned(w) })),
@@ -195,22 +195,22 @@ function Weaves() {
     const f = weaveFacts(w), ok = isSigned(w);
     return h('article', { class: `card ai-weave${ok ? ' signed' : ''}` },
       h('header', { class: 'ai-weave-head' }, icon('flow', 16), h('h3', {}, w.name),
-        h('span', { class: `ai-weave-state ${ok ? 'ok' : 'wait'}` }, ok ? `Signed off by ${who(w.signedBy)}` : w.signedBy ? 'Changed since sign-off' : 'Waiting for sign-off')),
+        h('span', { class: `ai-weave-state ${ok ? 'ok' : 'wait'}` }, ok ? t('ai.main.signedOffBy', { who: who(w.signedBy) }) : w.signedBy ? t('ai.main.changedSinceSignOff') : t('ai.pipesUi.waitingForSignOff'))),
       w.purpose && h('p', {}, w.purpose),
-      h('p', { class: 'muted small' }, `${f.blocks.join(' → ')}. Each run asks Claude ${f.asks === 1 ? 'once' : `${f.asks} times`}, through Dashi’s proxy.`),
+      h('p', { class: 'muted small' }, t('ai.tpl.weaveRuns', { blocks: f.blocks.join(' → '), n: f.asks })),
       h('div', { class: 'ai-weave-uses' },
         h('label', {}, h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', checked: !!w.helper, disabled: !canEdit, onchange: (e) => set(w, { helper: e.target.checked }, e.target.checked ? 'Offered in the command box (once signed off).' : 'Not in the command box.') }), t('ai.main.inTheCommandBoxType'), w.name, t('ai.main.yourWords')),
         h('label', {}, h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', checked: !!w.rack, disabled: !canEdit, onchange: (e) => set(w, { rack: e.target.checked }, e.target.checked ? 'Offered as a rack module in Rhizome (once signed off).' : 'Not in the rack.') }), t('ai.main.asAModuleInRhizomes')),
         h('p', { class: 'muted small' }, icon('sec-learn', 12), t('ai.main.inTeachPickItIn'))),
       h('footer', { class: 'ai-weave-foot' },
-        h('button', { type: 'button', class: 'btn btn-xs', onclick: () => { location.hash = '#pipes'; const open = () => (lab ? lab.openPatch('pipes', w.patch, `Opened “${w.name}”.`) : setTimeout(open, 150)); setTimeout(open, 0); } }, icon('flow', 12), t('ai.main.openOnTheCanvas')),
+        h('button', { type: 'button', class: 'btn btn-xs', onclick: () => { location.hash = '#pipes'; const open = () => (lab ? lab.openPatch('pipes', w.patch, t('ai.main.opened', { name: w.name })) : setTimeout(open, 150)); setTimeout(open, 0); } }, icon('flow', 12), t('ai.main.openOnTheCanvas')),
         leading() && canEdit && !ok && h('button', { type: 'button', class: 'btn btn-xs btn-primary', onclick: async () => {
-          if (!(await uiConfirm(`Sign off “${w.name}”? It can then be used in Teach, the command box and the rack. Each run sends text to Claude through Dashi’s proxy, and ${f.asks === 1 ? 'asks once' : `asks ${f.asks} times`}.`, { title: t('ai.main.signOffAWeave'), ok: t('ai.main.signOff') }))) return;
+          if (!(await uiConfirm(t('ai.tpl.signOffWeave', { name: w.name, n: f.asks }), { title: t('ai.main.signOffAWeave'), ok: t('ai.main.signOff') }))) return;
           set(signOff(w, me?.id ?? 'admin'), {}, `Signed off “${w.name}”.`);
         } }, icon('seal', 12), t('ai.main.signOff')),
         leading() && canEdit && ok && h('button', { type: 'button', class: 'btn btn-xs btn-ghost', onclick: () => set(w, { signedBy: null, signedAt: null, signedHash: null }, `Sign-off taken back from “${w.name}”. Teach blocks with a copy stop running it.`) }, t('ai.main.takeBackSignOff')),
         !leading() && !ok && h('span', { class: 'muted small' }, t('ai.main.anAiLeadOrThe')),
-        canEdit && h('button', { type: 'button', class: 'btn btn-xs btn-ghost', onclick: async () => { if (await uiConfirm(`Delete the weave “${w.name}”? Teach blocks keep their own copy.`, { danger: 'Delete' })) { delete doc.weaves[w.id]; save('Weave deleted.'); render(); } } }, icon('trash', 12), t('ai.main.delete'))));
+        canEdit && h('button', { type: 'button', class: 'btn btn-xs btn-ghost', onclick: async () => { if (await uiConfirm(t('ai.main.deleteTheWeaveTeachBlocks', { name: w.name }), { danger: t('ai.main.delete') })) { delete doc.weaves[w.id]; save(t('ai.main.weaveDeleted')); render(); } } }, icon('trash', 12), t('ai.main.delete'))));
   };
   return h('div', {},
     h('p', { class: 'muted ai-lead' }, t('ai.main.aWeaveIsASaved')),
@@ -227,7 +227,7 @@ function Lab(view) {
       const q = params.get('q');
       const w = doc.weaves?.[params.get('weave') ?? ''];
       // From the command box: the weave opens with what was typed as its prompt, ready to Play.
-      if (w) lab.openPatch('pipes', withInput(w, q ?? ''), `Opened the weave “${w.name}” with your words. Press Play to send them through.`);
+      if (w) lab.openPatch('pipes', withInput(w, q ?? ''), t('ai.main.openedTheWeaveWithYour', { name: w.name }));
       else if (q) lab.setQuestion(q);
       if (route() in LAB_TAB) lab.setTab(LAB_TAB[route()]);
     });
@@ -246,12 +246,12 @@ function Home() {
       h('p', {}, t('ai.main.aiCanBeACollaborator')),
       h('p', { class: 'ai-soon' }, icon('info', 14), t('ai.main.experimentalPromptsGoThroughDashis'))),
     h('div', { class: 'ai-stats' },
-      Stat(log.length, 'prompts logged'), Stat(waiting().length, 'waiting for review'), Stat(log.filter((x) => x.level === 'stop').length, 'stopped by the checks'), Stat(tools().length, 'AI tools here')),
+      Stat(log.length, 'prompts logged'), Stat(waiting().length, 'waiting for review'), Stat(log.filter((x) => x.level === 'stop').length, 'stopped by the checks'), Stat(tools().length, t('ai.main.aiToolsHere'))),
     h('div', { class: 'ai-cards' },
-      Card('checklist', 'Check a prompt', 'AI literacy, as you type: personal data, risky uses and weak prompts, with a safe copy to use.', '#check'),
-      Card('handshake', 'Human in the loop', 'Prompts the checks flag wait here for a person to read, note and clear.', '#review'),
-      Card('history', 'Prompt log', 'What the org asks AI, without names, emails or numbers in it.', '#log'),
-      Card('flow', 'Claude through Dashi', 'The plan: prompts recorded, checked and scanned on Dashi’s server before they go to Claude, and answers shown back here.', '#proxy')),
+      Card('checklist', t('ai.main.checkAPrompt'), t('ai.main.aiLiteracyAsYouType'), '#check'),
+      Card('handshake', t('ai.main.humanInTheLoop'), t('ai.main.promptsTheChecksFlagWait'), '#review'),
+      Card('history', t('ai.main.promptLog'), t('ai.main.whatTheOrgAsksAi'), '#log'),
+      Card('flow', t('ai.main.claudeThroughDashi'), t('ai.main.thePlanPromptsRecordedChecked'), '#proxy')),
     GraphHealth(),
     tools().length > 0 && h('section', {}, h('h2', { class: 'ai-h2' }, t('ai.main.aiTools')), ToolList()));
 }
@@ -272,7 +272,7 @@ async function loadHealth() {
   }, { plugins: on });
   return graphHealth(facts, { held: heldOf(on.has('mobilize') ? loadDoc('mobilize') : null) });
 }
-const GRADE_WORD = { good: 'In good shape', fair: 'Some weeding to do', poor: 'Needs attention' };
+const GRADE_WORD = { good: t('ai.main.inGoodShape'), fair: t('ai.main.someWeedingToDo'), poor: t('ai.main.needsAttention') };
 function GraphHealth() {
   const box = h('section', { class: 'ai-health', 'aria-live': 'polite' }, h('h2', { class: 'ai-h2' }, t('ai.main.graphHealth')),
     h('p', { class: 'muted small' }, t('ai.main.theNsAiToolsGround')));
@@ -285,7 +285,7 @@ function GraphHealth() {
     h('p', { class: 'muted small' }, t('ai.main.theNsAiToolsGround2')),
     h('div', { class: `ai-health-top is-${hh.grade}` },
       h('div', { class: 'ai-health-score' }, h('strong', {}, String(hh.score)), h('span', {}, t('ai.main.outOf100'))),
-      h('div', {}, h('b', {}, GRADE_WORD[hh.grade]), h('p', { class: 'small muted' }, `${n(hh.entities, 'fact')} checked. ${hh.fixes.length ? 'Start with the first few fixes; leaks come first.' : 'Nothing to fix right now.'}`))),
+      h('div', {}, h('b', {}, GRADE_WORD[hh.grade]), h('p', { class: 'small muted' }, `${t('ai.tpl.factsChecked', { facts: n(hh.entities, 'fact') })} ${hh.fixes.length ? t('ai.tpl.startWithFixes') : t('ai.main.nothingToFixRightNow')}`))),
     h('div', { class: 'ai-health-checks' }, hh.checks.map((c) => h('button', { type: 'button', class: 'ai-health-check', onclick: () => openHealth(c), disabled: !c.findings.length },
       h('span', { class: 'ai-health-label' }, h('b', {}, c.label), h('small', { class: 'muted' }, c.about)),
       h('span', { class: 'ai-health-bar', 'aria-hidden': 'true' }, h('i', { style: `width:${c.score}%` })),
@@ -302,7 +302,7 @@ function openHealth(c) {
       h('ul', { class: 'ai-health-list' }, c.findings.slice(0, 200).map((f) => h('li', {},
         h('b', {}, f.name || t('ai.main.something')), f.type && h('span', { class: 'ai-chip' }, f.type),
         h('p', { class: 'small' }, f.why), h('p', { class: 'small muted' }, f.fix)))),
-      c.findings.length > 200 && h('p', { class: 'muted small' }, `And ${c.findings.length - 200} more.`)),
+      c.findings.length > 200 && h('p', { class: 'muted small' }, t('ai.main.andMore', { num: String(c.findings.length - 200) }))),
   });
 }
 const Stat = (v, label) => h('div', { class: 'ai-stat' }, h('strong', {}, String(v)), h('span', {}, label));
@@ -355,7 +355,7 @@ function Check() {
     const needs = doc.settings.review === 'all' || (doc.settings.review === 'care' && r.level !== 'ok') || (doc.settings.review === 'stop' && r.level === 'stop');
     const id = uid('pr');
     doc.log[id] = { id, at: new Date().toISOString(), by: me?.id ?? null, text: r.redacted, level: r.level, findings: r.findings.map((f) => f.id), purpose: draft.purpose.trim(), status: needs ? 'review' : 'logged' };
-    save(needs ? 'Logged, and waiting for a person to look' : 'Logged');
+    save(needs ? t('ai.main.loggedAndWaitingForA') : t('ai.main.logged'));
     draft.text = ''; draft.purpose = '';
     render();
   }
@@ -394,7 +394,7 @@ function flagIt(f, prompt) {
       const id = uid('fl');
       doc.flags ??= {};
       doc.flags[id] = newFlag({ id, by: me?.id ?? null, findingId: f.id, title: f.title, note: note.value, prompt: share.checked ? prompt : null });
-      save('Sent to the rule’s owner'); d.close(); render();
+      save(t('ai.main.sentToTheRulesOwner')); d.close(); render();
     } }, icon('flag', 14), t('ai.main.send'))],
   });
 }
@@ -402,23 +402,23 @@ function flagIt(f, prompt) {
 /** What the proxy did with a prompt. */
 function Answer(r) {
   const head = {
-    answered: [r.engine ?? 'Answered', 'A person reads this, checks every figure and name, and decides what to use.'],
-    held: ['Waiting for review', 'The checks flagged this, so it waits for someone who looks after AI here. Nothing has been sent.'],
-    blocked: ['Not sent', r.findings?.find((f) => f.level === 'block')?.note ?? 'The checks stopped this.'],
-    declined: ['Declined', r.note ?? 'A reviewer decided not to send it.'],
+    answered: [r.engine ?? t('ai.main.answered'), t('ai.main.aPersonReadsThisChecks')],
+    held: [t('ai.askUi.waitingForReview'), t('ai.main.theChecksFlaggedThisSo')],
+    blocked: [t('ai.askUi.notSent'), r.findings?.find((f) => f.level === 'block')?.note ?? t('ai.askUi.theChecksStoppedThis')],
+    declined: [t('ai.main.declined'), r.note ?? t('ai.main.aReviewerDecidedNotTo')],
   }[r.status] ?? [r.status, ''];
   return h('div', { class: `ai-answer st-${r.status}` },
     h('div', { class: 'ai-answer-head' }, h('b', {}, head[0]), r.engine?.includes('mocked') && h('span', { class: 'ai-chip' }, t('ai.askUi.mocked')), h('span', { class: 'muted small' }, head[1])),
     r.reply && h('pre', { class: 'ai-reply' }, r.reply),
     r.status === 'answered' && r.reply && h('button', { type: 'button', class: 'btn btn-xs btn-ghost ai-whylink', onclick: () => openWhy(r) }, icon('help', 13), t('ai.main.whyDidItSayThat')),
     ['blocked', 'held'].includes(r.status) && FlagRow(r.findings ?? [], r.text),
-    r.usage?.inTok > 0 && h('p', { class: 'muted small' }, `About ${r.usage.inTok + r.usage.outTok} tokens (${r.usage.inTok} in, ${r.usage.outTok} out), roughly US$${costOf(r.usage.inTok, r.usage.outTok).toFixed(4)} on Claude.`));
+    r.usage?.inTok > 0 && h('p', { class: 'muted small' }, t('ai.main.aboutTokensInOutRoughly', { num: String(r.usage.inTok + r.usage.outTok), inTok: r.usage.inTok, outTok: r.usage.outTok, toFixed: costOf(r.usage.inTok, r.usage.outTok).toFixed(4) })));
 }
 function ProxyRow(r) {
   return h('li', { class: `ai-row lv-${r.level}` },
     h('button', { type: 'button', onclick: () => openRequest(r) },
       h('span', { class: 'ai-dot', 'aria-hidden': 'true' }),
-      h('span', { class: 'ai-row-text' }, h('b', {}, r.purpose || r.text.slice(0, 80)), h('small', {}, `${r.by ?? 'Someone'} · ${when(r.at)} · ${r.plugin}`)),
+      h('span', { class: 'ai-row-text' }, h('b', {}, r.purpose || r.text.slice(0, 80)), h('small', {}, `${r.by ?? t('ai.main.someone')} · ${when(r.at)} · ${r.plugin}`)),
       h('span', { class: `badge badge-sm ${r.status === 'held' ? 'badge-warning' : r.status === 'answered' ? 'badge-success' : 'badge-ghost'} badge-soft` }, STATUS_LABELS[r.status] ?? r.status)));
 }
 /** One proxy request in a drawer: the safer copy, the findings, the answer, and the review. */
@@ -433,12 +433,12 @@ function openRequest(r) {
     } catch (e) { toast(e.message); }
   };
   const d = Drawer({
-    title: r.purpose || 'A prompt sent through the proxy', sub: `${r.by ?? 'Someone'} · ${when(r.at)} · ${STATUS_LABELS[r.status] ?? r.status}`,
+    title: r.purpose || t('ai.main.aPromptSentThroughThe'), sub: `${r.by ?? t('ai.main.someone')} · ${when(r.at)} · ${STATUS_LABELS[r.status] ?? r.status}`,
     body: h('div', { class: 'ai-entry' },
       h('pre', {}, r.text),
       r.findings?.length > 0 && h('ul', { class: 'ai-findings' }, r.findings.map((f) => h('li', { class: `lv-${f.level === 'block' ? 'stop' : f.level}` }, h('span', { class: 'ai-dot', 'aria-hidden': 'true' }), h('div', {}, h('b', {}, f.title), h('p', {}, f.note))))),
       Answer(r),
-      r.reviewer && h('p', { class: 'small' }, `${r.status === 'declined' ? 'Declined' : 'Sent'} by ${r.reviewer}`, r.note ? `: ${r.note}` : ''),
+      r.reviewer && h('p', { class: 'small' }, t('ai.tpl.byWho', { what: r.status === 'declined' ? t('ai.main.declined') : t('ai.main.sent'), who: r.reviewer }), r.note ? `: ${r.note}` : ''),
       proxy.canReview && r.status === 'held' && h('label', { class: 'ai-field' }, h('span', {}, t('ai.main.reviewNote')), note)),
     actions: [
       r.mine && h('button', { class: 'btn btn-sm btn-ghost', onclick: async () => {
@@ -463,7 +463,7 @@ function Log() {
   if (!rows.length) return h('div', {}, through, h('h2', { class: 'ai-h2' }, t('ai.main.checkedAndLogged')), h('div', { class: 'card empty-card' }, h('p', {}, t('ai.main.nothingLoggedYetPromptsYou')), h('a', { class: 'btn btn-sm', href: '#check' }, t('ai.main.checkAPrompt'))));
   return h('div', {}, through,
     h('h2', { class: 'ai-h2' }, t('ai.main.checkedAndLogged')),
-    h('p', { class: 'muted ai-lead' }, `${n(rows.length, 'prompt')} logged. Only safer copies are kept.`),
+    h('p', { class: 'muted ai-lead' }, t('ai.main.loggedOnlySaferCopiesAre', { n: n(rows.length, 'prompt') })),
     h('ul', { class: 'ai-log' }, rows.map(Row)));
 }
 function Row(x) {
@@ -471,18 +471,18 @@ function Row(x) {
     h('button', { type: 'button', onclick: () => openEntry(x) },
       h('span', { class: 'ai-dot', 'aria-hidden': 'true' }),
       h('span', { class: 'ai-row-text' }, h('b', {}, x.purpose || x.text.slice(0, 80)), h('small', {}, `${nameOf(x.by)} · ${when(x.at)}`)),
-      h('span', { class: `badge badge-sm ${x.status === 'review' ? 'badge-warning' : x.status === 'cleared' ? 'badge-success' : 'badge-ghost'} badge-soft` }, { review: 'Waiting for review', cleared: 'Cleared', logged: 'Logged', held: 'Held back' }[x.status] ?? x.status)));
+      h('span', { class: `badge badge-sm ${x.status === 'review' ? 'badge-warning' : x.status === 'cleared' ? 'badge-success' : 'badge-ghost'} badge-soft` }, { review: t('ai.askUi.waitingForReview'), cleared: t('ai.main.cleared'), logged: t('ai.main.logged'), held: t('ai.main.heldBack') }[x.status] ?? x.status)));
 }
 /** One prompt in a drawer: its text, what the checks found, and the review. */
 function openEntry(x) {
   const note = h('textarea', { class: 'textarea', rows: 3, name: 'ai-note', placeholder: t('ai.main.aNoteForTheLog2') }, x.note ?? '');
-  const decide = (status) => { x.status = status; x.reviewer = me?.id ?? null; x.note = note.value.trim(); x.reviewedAt = new Date().toISOString(); save(status === 'cleared' ? 'Cleared' : 'Held back'); d.close(); render(); };
+  const decide = (status) => { x.status = status; x.reviewer = me?.id ?? null; x.note = note.value.trim(); x.reviewedAt = new Date().toISOString(); save(status === 'cleared' ? t('ai.main.cleared') : t('ai.main.heldBack')); d.close(); render(); };
   const d = Drawer({
-    title: x.purpose || 'A logged prompt', sub: `${nameOf(x.by)} · ${when(x.at)} · ${LEVELS[x.level]?.label ?? ''}`,
+    title: x.purpose || t('ai.main.aLoggedPrompt'), sub: `${nameOf(x.by)} · ${when(x.at)} · ${LEVELS[x.level]?.label ?? ''}`,
     body: h('div', { class: 'ai-entry' },
       h('pre', {}, x.text),
       x.findings?.length > 0 && h('p', { class: 'muted small' }, t('ai.main.theChecksFound'), x.findings.join(', ')),
-      x.reviewer && h('p', { class: 'small' }, `${x.status === 'cleared' ? 'Cleared' : 'Held back'} by ${nameOf(x.reviewer)}`, x.note ? `: ${x.note}` : ''),
+      x.reviewer && h('p', { class: 'small' }, t('ai.tpl.byWho', { what: x.status === 'cleared' ? t('ai.main.cleared') : t('ai.main.heldBack'), who: nameOf(x.reviewer) }), x.note ? `: ${x.note}` : ''),
       canEdit && x.status === 'review' && h('label', { class: 'ai-field' }, h('span', {}, t('ai.main.reviewNote')), note)),
     actions: canEdit && x.status === 'review' ? [
       h('button', { class: 'btn btn-sm', onclick: () => decide('held') }, t('ai.main.holdItBack')),
@@ -494,13 +494,13 @@ function openEntry(x) {
 /* ---------------------------------------------------------------- review */
 function Review() {
   const list = waiting();
-  const opts = [['stop', 'Only prompts the checks stop'], ['care', 'Prompts that need care or are stopped'], ['all', 'Every prompt']];
+  const opts = [['stop', t('ai.main.onlyPromptsTheChecksStop')], ['care', t('ai.main.promptsThatNeedCareOr')], ['all', t('ai.main.everyPrompt')]];
   return h('div', {},
     h('div', { class: 'ai-intro' }, h('h2', {}, t('ai.main.humanInTheLoop')),
       h('p', {}, t('ai.main.aiHelpsPeopleDecidePrompts'))),
     h('section', { class: 'panel ai-setting' }, h('h3', {}, t('ai.main.whatWaitsForAPerson')),
       h('div', { role: 'radiogroup', class: 'ai-radios' }, opts.map(([v, label]) => h('label', {},
-        h('input', { type: 'radio', name: 'ai-review', value: v, checked: doc.settings.review === v, disabled: !canEdit, onchange: () => { doc.settings.review = v; save('Saved'); render(); } }), label)))),
+        h('input', { type: 'radio', name: 'ai-review', value: v, checked: doc.settings.review === v, disabled: !canEdit, onchange: () => { doc.settings.review = v; save(t('ai.main.saved')); render(); } }), label)))),
     proxyHeld().length > 0 && h('section', {}, h('h2', { class: 'ai-h2' }, t('ai.main.heldByTheClaudeProxy')),
       h('p', { class: 'muted small' }, proxy.canReview ? t('ai.main.nothingHereHasBeenSent') : t('ai.main.yourPromptsWaitingForSomeone')),
       h('ul', { class: 'ai-log' }, proxyHeld().map(ProxyRow))),
@@ -518,7 +518,7 @@ function Tools() {
   return h('div', {},
     h('p', { class: 'muted ai-lead' }, t('ai.main.theAiToolsLiveInside')),
     tools().length ? ToolList() : h('div', { class: 'card empty-card' }, h('p', {}, t('ai.main.noAiToolsAreSwitched'))),
-    off.length > 0 && h('p', { class: 'muted small ai-off' }, `Not switched on here: ${off.map((p) => p.name).join(', ')}. An admin can switch them on in `, linkTo('org', '#plugins') ? h('a', { href: linkTo('org', '#plugins') }, t('ai.main.organisationPlugins')) : t('ai.main.organisationPlugins'), '.'));
+    off.length > 0 && h('p', { class: 'muted small ai-off' }, `${t('ai.main.notSwitchedOnHereAn', { list: off.map((p) => p.name).join(', ') })} `, linkTo('org', '#plugins') ? h('a', { href: linkTo('org', '#plugins') }, t('ai.main.organisationPlugins')) : t('ai.main.organisationPlugins'), '.'));
 }
 
 /* -------------------------------------------------------------- profiles */
@@ -539,7 +539,7 @@ function Profiles() {
   const install = async (pack) => {
     const installed = doc.profiles[pack.id] ?? null;
     const scoped = { ...pack, items: (pack.items ?? []).filter((i) => writable.includes(i.doc)) };
-    const ok = await uiConfirm(`${installed ? 'Update to' : 'Install'} ${pack.name} ${pack.version}? It adds ${n(scoped.items.length, 'record')} to your AI tools, and you sign it off as ${me?.name ?? 'the admin'}. Anything you’ve changed from the pack stays as you left it.`, { title: installed ? t('ai.main.updateTheProfile') : t('ai.main.installTheProfile'), ok: installed ? t('ai.main.update') : t('ai.main.installAndSignOff') });
+    const ok = await uiConfirm(t('ai.tpl.installPack', { action: installed ? t('ai.main.updateTo') : t('ai.main.install'), name: pack.name, version: pack.version, records: n(scoped.items.length, 'record'), who: me?.name ?? t('ai.tpl.theAdmin') }), { title: installed ? t('ai.main.updateTheProfile') : t('ai.main.installTheProfile'), ok: installed ? t('ai.main.update') : t('ai.main.installAndSignOff') });
     if (!ok) return;
     const plan = installPlan(docs, scoped, { by: me?.id ?? null, signedBy: me?.id ?? null, installed });
     apply(plan);
@@ -548,7 +548,7 @@ function Profiles() {
     render();
   };
   const remove = async (pack) => {
-    if (!(await uiConfirm(`Take ${pack.name} out? Its records leave your AI tools, except the ones you changed: those stay, as your own.`, { title: t('ai.main.takeTheProfileOut'), ok: t('ai.main.takeItOut'), danger: true }))) return;
+    if (!(await uiConfirm(t('ai.main.takeOutItsRecordsLeave', { name: pack.name }), { title: t('ai.main.takeTheProfileOut'), ok: t('ai.main.takeItOut'), danger: true }))) return;
     const plan = uninstallPlan(docs, doc.profiles[pack.id]);
     apply(plan);
     delete doc.profiles[pack.id];
@@ -567,14 +567,14 @@ function Profiles() {
     const newer = inst && pack.version && inst.version !== pack.version;
     return h('article', { class: `ai-pack${inst ? ' is-on' : ''}${pack.soon ? ' is-soon' : ''}` },
       h('div', { class: 'ai-pack-head' }, icon(pack.soon ? 'package' : 'seal', 18), h('b', {}, pack.name),
-        h('span', { class: 'ai-chip' }, pack.soon ? (pack.placeholder ? 'Placeholder' : 'Coming') : inst ? `Installed ${inst.version}` : `Version ${pack.version}`),
+        h('span', { class: 'ai-chip' }, pack.soon ? (pack.placeholder ? t('ai.main.placeholder') : t('ai.main.coming')) : inst ? t('ai.main.installed', { version: inst.version }) : t('ai.main.version', { version: pack.version })),
         pack.example && h('span', { class: 'ai-chip' }, t('ai.main.example')),
-        fits(pack) && h('span', { class: 'ai-chip is-fit' }, `Fits ${org.name}`)),
+        fits(pack) && h('span', { class: 'ai-chip is-fit' }, t('ai.main.fits', { name: org.name }))),
       h('p', { class: 'small' }, pack.summary),
-      !pack.soon && h('p', { class: 'muted small' }, `Adds ${whatsIn(pack)}.`),
+      !pack.soon && h('p', { class: 'muted small' }, t('ai.main.adds', { whatsIn: whatsIn(pack) })),
       pack.vocabularies?.length > 0 && !pack.soon && h('div', { class: 'ai-pack-vocab' }, h('span', { class: 'muted small' }, t('ai.main.speaks')),
         pack.vocabularies.map((v) => h('span', { class: 'ai-chip' }, VOCAB_NAMES[v] ?? v))),
-      inst && h('p', { class: 'muted small' }, `Signed off by ${nameOf(inst.signedBy)} on ${when(inst.at)}. `,
+      inst && h('p', { class: 'muted small' }, `${t('ai.main.signedOffByOn', { nameOf: nameOf(inst.signedBy), date: when(inst.at) })} `,
         Object.entries(st.per).map(([d, c]) => `${PACK_TARGETS[d]}: ${c}`).join(' · '),
         st.changed ? ` · ${n(st.changed, 'record')} changed by you` : ''),
       pack.sources?.length > 0 && h('p', { class: 'muted small' }, t('ai.main.builtOn'), pack.sources.map((s, i) => [i ? ', ' : '', h('a', { href: s.url, target: '_blank', rel: 'noopener' }, s.label)]), '. ', pack.licence, '.'),
@@ -582,7 +582,7 @@ function Profiles() {
         !allowed ? h('span', { class: 'muted small' }, t('ai.main.sectorPacksComeWithThe'))
           : !leading() || !canEdit ? h('span', { class: 'muted small' }, t('ai.main.yourOrganisationsAdminOrAn'))
             : [
-              (!inst || newer) && h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: () => install(pack) }, icon('download', 14), inst ? `Update to ${pack.version}` : t('ai.main.install')),
+              (!inst || newer) && h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: () => install(pack) }, icon('download', 14), inst ? t('ai.main.updateTo2', { version: pack.version }) : t('ai.main.install')),
               inst && h('button', { type: 'button', class: 'btn btn-sm btn-ghost', onclick: () => remove(pack) }, t('ai.main.takeItOut')),
             ]));
   };
@@ -590,7 +590,7 @@ function Profiles() {
     h('div', { class: 'ai-intro' }, h('h2', {}, t('ai.main.sectorProfiles')),
       h('p', {}, t('ai.main.aProfileSetsUpAi')),
       h('p', { class: 'ai-soon' }, icon('info', 14), t('ai.main.profilesAreExamplePacksA'))),
-    missing.length > 0 && h('p', { class: 'muted small ai-off' }, `Not switched on for you, so a profile skips them: ${missing.join(', ')}.`),
+    missing.length > 0 && h('p', { class: 'muted small ai-off' }, t('ai.main.notSwitchedOnForYou', { list: missing.join(', ') })),
     h('div', { class: 'ai-packs' }, [...PACKS].sort((a, b) => Number(fits(b)) - Number(fits(a)) || Number(!!a.soon) - Number(!!b.soon)).map(card)));
 }
 
@@ -633,7 +633,7 @@ function PathBox() {
     const e = learn?.people?.[me?.id ?? '']?.enrolments?.[c.id];
     const href = crt && linkTo('learn', e ? `#play/${c.id}` : '#catalogue');
     return h('li', { class: 'ai-path-course' }, icon('graduation', 16),
-      h('span', {}, h('b', {}, c.title), h('small', { class: 'muted' }, `Fills: ${c.fills.join(', ')} · ends in a badge`)),
+      h('span', {}, h('b', {}, c.title), h('small', { class: 'muted' }, t('ai.main.fillsEndsInABadge', { list: c.fills.join(', ') }))),
       href ? h('a', { class: 'btn btn-xs', href }, e ? t('ai.main.carryOn') : t('ai.main.openInLearn')) : h('span', { class: 'ai-chip' }, t('ai.main.notInTeachYet')));
   };
   const addCourses = () => {
@@ -656,9 +656,9 @@ function PathBox() {
         onclick: () => { pathState.answers = { ...pathState.answers, [st.id]: a.id }; keep(); },
       }, a.label)))))),
     h('div', { class: 'ai-path-out', 'aria-live': 'polite' },
-      answered < statements.length && h('p', { class: 'small muted' }, `${answered} of ${statements.length} answered. Anything left blank counts as a gap.`),
+      answered < statements.length && h('p', { class: 'small muted' }, t('ai.main.ofAnsweredAnythingLeftBlank', { answered, n: statements.length })),
       p.ready ? h('p', {}, h('b', {}, t('ai.main.youreSetForYourRole')), t('ai.main.theCoursesAreStillThere'))
-        : h('div', {}, h('p', {}, h('b', {}, `${n(p.gaps.length, 'gap')} to fill: `), p.gaps.join(', '), '.'),
+        : h('div', {}, h('p', {}, h('b', {}, `${t('ai.main.toFill', { num: n(p.gaps.length, 'gap') })} `), p.gaps.join(', '), '.'),
           h('ul', { class: 'ai-path-courses' }, p.courses.map(courseRow))),
       teachOn() && isAdmin() && canWriteDoc('teach') && h('p', { class: 'ai-path-admin' },
         h('button', { type: 'button', class: 'btn btn-sm', onclick: addCourses }, icon(there ? 'refresh' : 'plus', 14), there ? t('ai.main.refreshOurAiRulesFrom') : t('ai.main.addTheAiLiteracyCourses')),
@@ -674,8 +674,8 @@ function GymBox(scenarios) {
   const draw = () => {
     const r = gymScore(sc, gym.text, { policy, staffNames });
     const bar = (label, v) => h('div', { class: 'ai-gym-score' }, h('span', {}, label), h('span', { class: 'ai-health-bar', 'aria-hidden': 'true' }, h('i', { style: `width:${v}%` })), h('b', {}, String(v)));
-    scores.replaceChildren(h('div', { class: 'ai-gym-total' }, h('strong', {}, String(r.total)), h('span', {}, r.blocked ? t('ai.main.stoppedFixTheRedItem') : r.total >= 85 ? 'Strong prompt' : r.total >= 60 ? 'Getting there' : 'Keep going')),
-      bar('Clarity', r.clarity), bar('Care', r.care), bar('Grounding', r.grounding));
+    scores.replaceChildren(h('div', { class: 'ai-gym-total' }, h('strong', {}, String(r.total)), h('span', {}, r.blocked ? t('ai.main.stoppedFixTheRedItem') : r.total >= 85 ? t('ai.main.strongPrompt') : r.total >= 60 ? t('ai.main.gettingThere') : t('ai.main.keepGoing'))),
+      bar(t('ai.main.clarity'), r.clarity), bar(t('ai.main.care'), r.care), bar(t('ai.main.grounding'), r.grounding));
     coach.replaceChildren(...(r.coach.length ? r.coach.slice(0, 5).map((c) => h('li', {}, c.tip)) : [h('li', { class: 'is-done' }, t('ai.main.nothingToAddTryIt'))]));
   };
   const area = h('textarea', { class: 'textarea ai-text', rows: 7, name: 'ai-gym', 'aria-label': t('ai.main.yourPracticePrompt'), placeholder: t('ai.main.writeYourPromptHere'), oninput: (e) => { gym.text = e.target.value; draw(); } }, gym.text);
@@ -696,7 +696,7 @@ function SlipBox(rounds) {
     h('h2', { class: 'ai-h2' }, t('ai.main.spotTheSlip')),
     h('div', { class: 'ai-gym-pick', role: 'group', 'aria-label': t('ai.main.round') }, rounds.map((x) => h('button', { type: 'button', class: `ai-chip ai-chipbtn${x.id === round.id ? ' is-on' : ''}`, 'aria-pressed': String(x.id === round.id), onclick: () => choose(x.id) }, x.title))),
     h('p', { class: 'small' }, h('b', {}, t('ai.main.someoneAsked')), round.ask),
-    h('p', { class: 'muted small' }, `AI’s answer has ${n(round.answer.filter((x) => x.slip).length, 'slip')} in it. Pick the sentences you wouldn’t trust.`),
+    h('p', { class: 'muted small' }, t('ai.main.aisAnswerHasInIt', { n: n(round.answer.filter((x) => x.slip).length, 'slip') })),
     h('ol', { class: 'ai-slip-lines' }, round.answer.map((x, i) => {
       const state = !res ? (slip.picked.has(i) ? 'is-picked' : '') : x.slip ? (slip.picked.has(i) ? 'is-found' : 'is-missed') : slip.picked.has(i) ? 'is-doubted' : '';
       return h('li', {}, h('button', { type: 'button', class: `ai-slip-line ${state}`, 'aria-pressed': String(slip.picked.has(i)), onclick: () => pick(i) },
@@ -706,7 +706,7 @@ function SlipBox(rounds) {
     })),
     h('div', { class: 'ai-actions' },
       !res ? h('button', { type: 'button', class: 'btn btn-sm btn-primary', disabled: !slip.picked.size, onclick: () => { slip.checked = true; render(); } }, icon('check', 14), t('ai.main.checkMyPicks'))
-        : [h('b', { class: 'ai-slip-score' }, `${res.found.length} of ${res.total} found${res.doubted.length ? `, ${res.doubted.length} doubted that were fine` : ''}`),
+        : [h('b', { class: 'ai-slip-score' }, `${t('ai.tpl.found', { n: res.found.length, of: res.total })}${res.doubted.length ? `, ${t('ai.tpl.doubted', { n: res.doubted.length })}` : ''}`),
           h('button', { type: 'button', class: 'btn btn-sm', onclick: () => choose(rounds[(rounds.indexOf(round) + 1) % rounds.length].id) }, t('ai.main.nextRound'))]),
     res && h('ul', { class: 'ai-gym-coach' }, [...new Set([...res.found, ...res.missed].map((x) => x.slip.kind))].map((k) => h('li', {}, h('b', {}, `${SLIP_KINDS[k].label}: `), SLIP_KINDS[k].tip))));
 }
@@ -714,7 +714,7 @@ function SlipBox(rounds) {
 /* ------------------------------------------------------------ why did it say that? */
 async function openWhy(r) {
   const body = h('div', { class: 'ai-why' }, h('p', { class: 'muted small' }, t('ai.main.readingTheAnswer')));
-  Drawer({ title: t('ai.main.whyDidItSayThat'), sub: r.purpose || 'What shaped this answer', body });
+  Drawer({ title: t('ai.main.whyDidItSayThat'), sub: r.purpose || t('ai.main.whatShapedThisAnswer'), body });
   const { SECTOR_PROFILES, CATALOGUE, indexPack, tagAll } = await import('./ontology.js');
   const profile = SECTOR_PROFILES[org.aiProfile] ?? null;
   const ids = profile?.packs ?? ['dpv-pd'];
@@ -723,15 +723,15 @@ async function openWhy(r) {
   const sec = (title, kids) => h('section', {}, h('h3', {}, title), kids);
   body.replaceChildren(
     w.mocked && h('p', { class: 'ai-soon small' }, icon('info', 13), t('ai.main.thisAnswerCameFromThe')),
-    sec('What went in', [h('pre', { class: 'ai-reply' }, w.wentIn), h('p', { class: 'small' }, w.removed.length ? `Taken out first: ${w.removed.join(', ').toLowerCase()}.` : t('ai.main.nothingPersonalNeededTakingOut'))]),
-    sec('Rules that touched it', w.rules.length ? h('ul', {}, w.rules.map((x) => h('li', { class: `lv-${x.level}` }, x.title))) : h('p', { class: 'small' }, t('ai.main.noneTheChecksAndYour'))),
-    sec('Your words it landed on', w.landed.length ? h('div', { class: 'ai-pack-vocab' }, w.landed.map((x) => h('span', { class: 'ai-chip', title: x.path.join(' › ') }, x.label))) : h('p', { class: 'small muted' }, profile ? t('ai.main.noneOfYourVocabularysWords') : t('ai.main.installASectorProfileTo'))),
-    w.brought.length > 0 && sec('What the answer brought in', [h('p', { class: 'small' }, t('ai.main.wordsTheAnswerUsedThat')), h('div', { class: 'ai-pack-vocab' }, w.brought.map((x) => h('span', { class: 'ai-chip' }, x.label)))]),
-    sec('What to check before you use it', w.check.length ? h('ul', { class: 'ai-why-check' }, w.check.map((x) => h('li', {}, h('q', {}, x.line), h('small', { class: 'muted' }, ` ${x.why}`)))) : h('p', { class: 'small' }, t('ai.main.nothingStoodOutButA'))));
+    sec(t('ai.main.whatWentIn'), [h('pre', { class: 'ai-reply' }, w.wentIn), h('p', { class: 'small' }, w.removed.length ? t('ai.main.takenOutFirst', { what: w.removed.join(', ').toLowerCase() }) : t('ai.main.nothingPersonalNeededTakingOut'))]),
+    sec(t('ai.main.rulesThatTouchedIt'), w.rules.length ? h('ul', {}, w.rules.map((x) => h('li', { class: `lv-${x.level}` }, x.title))) : h('p', { class: 'small' }, t('ai.main.noneTheChecksAndYour'))),
+    sec(t('ai.main.yourWordsItLandedOn'), w.landed.length ? h('div', { class: 'ai-pack-vocab' }, w.landed.map((x) => h('span', { class: 'ai-chip', title: x.path.join(' › ') }, x.label))) : h('p', { class: 'small muted' }, profile ? t('ai.main.noneOfYourVocabularysWords') : t('ai.main.installASectorProfileTo'))),
+    w.brought.length > 0 && sec(t('ai.main.whatTheAnswerBroughtIn'), [h('p', { class: 'small' }, t('ai.main.wordsTheAnswerUsedThat')), h('div', { class: 'ai-pack-vocab' }, w.brought.map((x) => h('span', { class: 'ai-chip' }, x.label)))]),
+    sec(t('ai.main.whatToCheckBeforeYou'), w.check.length ? h('ul', { class: 'ai-why-check' }, w.check.map((x) => h('li', {}, h('q', {}, x.line), h('small', { class: 'muted' }, ` ${x.why}`)))) : h('p', { class: 'small' }, t('ai.main.nothingStoodOutButA'))));
 }
 
 /* ------------------------------------------------------------ rule cards */
-const LEVEL_WORD = { block: 'Not sent', stop: 'Stopped or held', care: 'Care', go: 'Go ahead' };
+const LEVEL_WORD = { block: t('ai.askUi.notSent'), stop: t('ai.main.stoppedOrHeld'), care: t('ai.main.care'), go: t('ai.main.goAhead') };
 const LEVEL_CLASS = { block: 'stop', stop: 'stop', care: 'care', go: 'ok' };
 /**
  * AI leads: chips for who is named, and (for the admin) a search to add
@@ -739,12 +739,12 @@ const LEVEL_CLASS = { block: 'stop', stop: 'stop', care: 'care', go: 'ok' };
  */
 function LeadsPicker(people, editable) {
   const leads = doc.settings.leads;
-  const setLeads = (ids) => { doc.settings.leads = ids; save('Saved'); render(); };
+  const setLeads = (ids) => { doc.settings.leads = ids; save(t('ai.main.saved')); render(); };
   const chip = (id) => {
     const s = org.staff?.[id];
     return h('span', { class: 'ai-leadchip' }, Avatar(s ?? { name: nameOf(id) }, 22),
       h('span', { class: 'ai-leadchip-text' }, h('b', {}, nameOf(id)), s?.title && h('small', { class: 'muted' }, s.title)),
-      editable && h('button', { type: 'button', class: 'ai-leadchip-x', 'aria-label': `Remove ${nameOf(id)} as an AI lead`, onclick: () => setLeads(leads.filter((x) => x !== id)) }, '×'));
+      editable && h('button', { type: 'button', class: 'ai-leadchip-x', 'aria-label': t('ai.main.removeAsAnAiLead', { nameOf: nameOf(id) }), onclick: () => setLeads(leads.filter((x) => x !== id)) }, '×'));
   };
   const chips = h('div', { class: 'ai-leadchips' }, leads.length ? leads.map(chip) : h('span', { class: 'muted small' }, t('ai.main.noneNamedYetTheAdmin')));
   if (!editable) return chips;
@@ -774,7 +774,7 @@ function LeadsPicker(people, editable) {
     else if (e.key === 'Escape') { input.value = ''; show(false); }
   });
   return h('div', {}, chips, h('div', { class: 'ai-leadpick' }, input, menu),
-    h('small', { class: 'muted' }, `${n(leads.length, 'lead')} of ${n(people.length, 'person', 'people')}`));
+    h('small', { class: 'muted' }, t('ai.main.of', { num: n(leads.length, 'lead'), num2: n(people.length, 'person', 'people') })));
 }
 
 function Rules() {
@@ -799,9 +799,9 @@ function Rules() {
     h('span', { class: 'ai-rule-main' },
       h('b', {}, c.title),
       h('span', { class: 'small' }, c.sentence),
-      h('small', { class: 'muted' }, `${LEVEL_WORD[c.level]} · ${c.owner ? `looked after by ${nameOf(c.owner)}` : 'nobody looks after this yet'} · review by ${c.reviewBy}`)),
+      h('small', { class: 'muted' }, `${LEVEL_WORD[c.level]} · ${c.owner ? t('ai.tpl.lookedAfterBy', { who: nameOf(c.owner) }) : t('ai.tpl.nobodyLooksAfter')} · ${t('ai.tpl.reviewBy', { date: c.reviewBy })}`)),
     h('span', { class: 'ai-rule-tags' },
-      c.pack && h('span', { class: 'ai-chip' }, `From ${c.pack}`),
+      c.pack && h('span', { class: 'ai-chip' }, t('ai.main.from', { pack: c.pack })),
       c.due && h('span', { class: 'ai-chip is-due' }, t('ai.main.reviewDue')),
       c.open > 0 && h('span', { class: 'ai-chip is-flag' }, `${n(c.open, 'flag')}`),
       c.missesOpen > 0 && h('span', { class: 'ai-chip is-flag' }, `${n(c.missesOpen, 'near miss', 'near misses')}`)));
@@ -829,13 +829,13 @@ function Rules() {
     !lead && h('p', { class: 'muted small' }, t('ai.main.onlyTheAdminAndAi')));
 }
 /* Rules that work against each other (final AI stage 3): two rules one word sends different ways, and rules that can never fire. */
-const CLASH_WORD = { clash: 'Can’t both hold', overlap: 'One hides the other', silent: 'Never fires' };
+const CLASH_WORD = { clash: t('ai.main.cantBothHold'), overlap: t('ai.main.oneHidesTheOther'), silent: t('ai.main.neverFires') };
 function Clashes(policy, cards) {
   const found = contradictions(compileRules(policy));
   if (!found.length) return null;
   const cardOf = (id) => cards.find((c) => c.ruleId === id);
   const open = (id) => { const c = cardOf(id); if (c) openCard(c, policy); };
-  return h('section', { class: 'ai-clashes' }, h('h2', { class: 'ai-h2' }, `Rules that work against each other (${found.length})`),
+  return h('section', { class: 'ai-clashes' }, h('h2', { class: 'ai-h2' }, t('ai.main.rulesThatWorkAgainstEach', { n: found.length })),
     h('p', { class: 'muted small' }, t('ai.main.dashiReadsYourPolicyRules')),
     h('ul', { class: 'ai-log' }, found.map((x) => h('li', { class: `ai-row ai-clash is-${x.kind}` },
       h('div', { class: 'ai-row-text' },
@@ -865,18 +865,18 @@ function openCard(c, policy) {
         h('p', { class: 'muted small' }, t('ai.main.howPipesRuleCheckReads')),
         h('pre', {}, ruleText(compileRules(policy).find((r) => r.id === c.ruleId) ?? { level: 'go', words: [] }))),
       rule && h('p', { class: 'muted small' }, t('ai.main.theRuleItselfItsLight'), linkTo('ai-policy') ? h('a', { href: linkTo('ai-policy') }, t('ai.main.aiPolicyStudio')) : t('ai.main.aiPolicyStudio'), '.'),
-      h('h3', { class: 'ai-h2' }, mine.length ? `Flags (${mine.length})` : t('ai.main.noFlagsYet')),
+      h('h3', { class: 'ai-h2' }, mine.length ? t('ai.main.flags', { n: mine.length }) : t('ai.main.noFlagsYet')),
       mine.length > 0 && h('ul', { class: 'ai-flags' }, mine.map((f) => h('li', {}, h('b', {}, `${nameOf(f.by)} · ${when(f.at)}`), f.status === 'done' && h('span', { class: 'ai-chip' }, t('ai.main.done')),
-        f.note && h('p', { class: 'small' }, f.note), f.prompt && h('pre', {}, f.prompt), f.reply && h('p', { class: 'small' }, h('i', {}, `Reply: ${f.reply}`)),
+        f.note && h('p', { class: 'small' }, f.note), f.prompt && h('pre', {}, f.prompt), f.reply && h('p', { class: 'small' }, h('i', {}, t('ai.main.reply', { reply: f.reply }))),
         lead && f.status !== 'done' && h('button', { type: 'button', class: 'btn btn-xs', onclick: () => { d.close(); openFlag(f); } }, t('ai.main.answer'))))),
-      misses.length > 0 && h('h3', { class: 'ai-h2' }, `Near misses (${misses.length})`),
+      misses.length > 0 && h('h3', { class: 'ai-h2' }, t('ai.main.nearMisses', { n: misses.length })),
       misses.length > 0 && h('ul', { class: 'ai-flags' }, misses.map((x) => h('li', {}, h('b', {}, `${nameOf(x.by)} · ${when(x.at)}`), x.status === 'done' && h('span', { class: 'ai-chip' }, t('ai.main.lookedAt')),
-        h('p', { class: 'small' }, x.what), x.reply && h('p', { class: 'small' }, h('i', {}, `Reply: ${x.reply}`)),
+        h('p', { class: 'small' }, x.what), x.reply && h('p', { class: 'small' }, h('i', {}, t('ai.main.reply', { reply: x.reply }))),
         lead && x.status !== 'done' && h('button', { type: 'button', class: 'btn btn-xs', onclick: () => { d.close(); openNearMiss(x); } }, t('ai.main.answer'))))),
       canEdit && h('p', {}, h('button', { type: 'button', class: 'btn btn-xs btn-ghost', onclick: () => { d.close(); reportNearMiss(c.ruleId); } }, icon('flag', 13), t('ai.main.reportANearMissOn')))),
     actions: lead ? [h('button', { class: 'btn btn-sm btn-primary', onclick: () => {
       doc.cards[c.ruleId] = { owner: owner.value || null, reviewBy: reviewBy.value || null, sentence: sentence.value.trim() && sentence.value.trim() !== c.sentence ? sentence.value.trim() : (doc.cards[c.ruleId]?.sentence ?? null) };
-      save('Saved'); d.close(); render();
+      save(t('ai.main.saved')); d.close(); render();
     } }, icon('check', 14), t('ai.main.saveTheCard'))] : [],
   });
 }
@@ -884,7 +884,7 @@ function openFlag(f) {
   const lead = leading() && canEdit;
   const reply = h('textarea', { class: 'textarea', rows: 3, name: 'ai-flag-reply', placeholder: t('ai.main.whatYouChangedOrWhy') }, f.reply ?? '');
   const d = Drawer({
-    title: f.title, sub: `Flagged by ${nameOf(f.by)} · ${when(f.at)}`,
+    title: f.title, sub: t('ai.main.flaggedBy', { nameOf: nameOf(f.by), date: when(f.at) }),
     body: h('div', { class: 'ai-entry' },
       f.note ? h('p', {}, f.note) : h('p', { class: 'muted' }, t('ai.main.noNote')),
       f.prompt ? h('pre', {}, f.prompt) : h('p', { class: 'muted small' }, t('ai.main.theyDidntShareThePrompt')),
@@ -893,7 +893,7 @@ function openFlag(f) {
       h('button', { class: 'btn btn-sm btn-ghost', onclick: () => { d.close(); openCard(cardsOf({ policy: loadDoc('plugin/ai-policy'), ai: doc }).find((c) => c.ruleId === f.ruleId) ?? { ruleId: f.ruleId, title: f.title, sentence: '', level: 'stop', kind: 'check', reviewBy: '' }, loadDoc('plugin/ai-policy')); } }, t('ai.main.openTheRule')),
       h('button', { class: 'btn btn-sm btn-primary', onclick: () => {
         Object.assign(doc.flags[f.id], { status: 'done', reply: reply.value.trim(), doneBy: me?.id ?? null, doneAt: new Date().toISOString() });
-        save('Done'); d.close(); render();
+        save(t('ai.main.done')); d.close(); render();
       } }, icon('check', 14), t('ai.main.markItDone')),
     ] : [],
   });
@@ -920,7 +920,7 @@ function reportNearMiss(ruleId = null) {
       if (!what.value.trim()) { what.focus(); return; }
       const id = uid('nm');
       doc.nearMisses[id] = newNearMiss({ id, by: me?.id ?? null, what: what.value, ruleId: rule.value || null, caught: caught.value, harm: harm.value });
-      save('Thank you. It’s with the person who looks after the rule.'); d.close(); render();
+      save(t('ai.main.thankYouItsWithThe')); d.close(); render();
     } }, icon('check', 14), t('ai.main.sendIt'))],
   });
 }
@@ -933,11 +933,11 @@ function openNearMiss(x) {
     body: h('div', { class: 'ai-entry' },
       h('p', {}, x.what || t('ai.main.noDetails')),
       h('p', { class: 'small muted' }, `${CAUGHT.find((c) => c.id === x.caught)?.label ?? ''} · ${HARM.find((c) => c.id === x.harm)?.label ?? ''}${rule ? ` · touches “${rule.title}”` : ''}`),
-      x.reply && !lead && h('p', { class: 'small' }, h('i', {}, `Reply: ${x.reply}`)),
+      x.reply && !lead && h('p', { class: 'small' }, h('i', {}, t('ai.main.reply', { reply: x.reply }))),
       lead && h('label', { class: 'ai-field' }, h('span', {}, t('ai.main.yourReply')), reply)),
     actions: lead && x.status !== 'done' ? [h('button', { class: 'btn btn-sm btn-primary', onclick: () => {
       Object.assign(doc.nearMisses[x.id], { status: 'done', reply: reply.value.trim(), doneBy: me?.id ?? null, doneAt: new Date().toISOString() });
-      save('Done'); d.close(); render();
+      save(t('ai.main.done')); d.close(); render();
     } }, icon('check', 14), t('ai.main.markItLookedAt'))] : [],
   });
 }
@@ -957,12 +957,12 @@ function Briefing() {
     const b = briefingOf({ ...inputs, health: hh });
     page.replaceChildren(
       h('header', { class: 'ai-brief-head' },
-        h('div', {}, h('h2', { id: 'ai-brief-h' }, b.title), h('p', { class: 'muted small' }, `${monthName(month)} so far · counts and plain sentences, no prompts and no names`)),
+        h('div', {}, h('h2', { id: 'ai-brief-h' }, b.title), h('p', { class: 'muted small' }, t('ai.main.soFarCountsAndPlain', { monthName: monthName(month) }))),
         h('button', { type: 'button', class: 'btn btn-sm no-print', onclick: () => window.print() }, icon('download', 14), t('ai.main.printOrSaveAsPdf'))),
       h('div', { class: 'ai-brief-stats' }, b.headline.map((x) => h('div', { class: 'ai-brief-stat' }, h('strong', {}, x.value), h('span', {}, x.label)))),
       h('div', { class: 'ai-brief-grid' }, b.sections.map((sec) => h('section', { class: `ai-brief-sec${sec.empty ? ' is-empty' : ''}` },
         h('h3', {}, sec.title), h('ul', {}, sec.lines.map((l) => h('li', {}, l)))))),
-      h('p', { class: 'muted small ai-brief-foot' }, `Made in Dashi on ${today}. The figures come from the AI Use Register, the rule cards, Dashi’s checks, near-miss reports, Teach and Learn, and graph health.`),
+      h('p', { class: 'muted small ai-brief-foot' }, t('ai.main.madeInDashiOnThe', { today })),
       BackMark(org));
   };
   draw(health);
@@ -988,7 +988,7 @@ function Keys() {
           h('div', {}, h('b', {}, st.label), h('small', {}, KEY_MODES.find((m) => m.id === st.mode)?.about ?? '')),
           h('span', { class: `badge ${st.key.ok ? 'badge-success' : 'badge-ghost'} badge-soft` }, !st.key.ok ? t('ai.main.noAiNow') : t('ai.main.mockAnswersForNow'))),
         (st.key.why || !st.key.ok) && h('p', { class: 'muted small' }, st.key.why),
-        st.hasKey && h('p', { class: 'muted small' }, `A key ending …${st.hint} is in place.`)),
+        st.hasKey && h('p', { class: 'muted small' }, t('ai.main.aKeyEndingIsIn', { hint: st.hint }))),
       Usage(st.usage),
       st.mayAddOwn && h('form', { class: 'panel', onsubmit: (e) => { e.preventDefault(); if (key.value.trim()) put('PUT', { key: key.value.trim() }); } },
         h('h3', {}, st.mode === 'own' ? t('ai.main.replaceYourOwnKey') : t('ai.main.useYourOwnClaudeKey')),
@@ -1015,7 +1015,7 @@ function Usage(u) {
 async function askApi(method, url, body) {
   const res = await fetch(url, { method, headers: { 'content-type': 'application/json', 'x-toolbox': '1' }, body: body && JSON.stringify(body) });
   const out = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(out.error ?? `The server said ${res.status}`);
+  if (!res.ok) throw new Error(out.error ?? t('ai.main.theServerSaid', { status: res.status }));
   return out;
 }
 
@@ -1026,13 +1026,13 @@ function Proxy() {
     h('div', { class: 'ai-intro' }, h('h2', {}, t('ai.main.claudeThroughDashi')),
       h('p', {}, t('ai.main.theAimYourOrganisationTalks'))),
     h('ol', { class: 'ai-flow' },
-      step('pencil', 'Someone writes a prompt', 'In AI, or from a plugin that offers help (Rhizome’s Claude engine, a draft in Web).', 'now'),
-      step('checklist', 'Checked in the browser', 'The AI literacy checks: personal data out, risky uses flagged, tips for a better prompt.', 'now'),
-      step('history', 'Recorded', 'The safer copy goes in the prompt log, with who asked and what for.', 'now'),
-      step('handshake', 'A person looks, if it needs one', 'Flagged prompts wait in Review until someone clears them.', 'now'),
-      step('shield', 'Checked again on the server', 'The same checks, plus held community knowledge (OCAP®), which is never sent. No page can skip them.', 'now'),
-      step('sparkle', 'Sent to Claude', 'Only the safer copy, inside the plan’s AI allowance. A labelled mock answers until a key is added.', 'planned'),
-      step('chats', 'The answer comes back', 'Shown here and logged with the prompt, marked as made with AI, for a person to read and own.', 'now')),
+      step('pencil', t('ai.main.someoneWritesAPrompt'), t('ai.main.inAiOrFromA'), 'now'),
+      step('checklist', t('ai.main.checkedInTheBrowser'), t('ai.main.theAiLiteracyChecksPersonal'), 'now'),
+      step('history', t('ai.main.recorded'), t('ai.main.theSaferCopyGoesIn'), 'now'),
+      step('handshake', t('ai.main.aPersonLooksIfIt'), t('ai.main.flaggedPromptsWaitInReview'), 'now'),
+      step('shield', t('ai.main.checkedAgainOnTheServer'), t('ai.main.theSameChecksPlusHeld'), 'now'),
+      step('sparkle', t('ai.main.sentToClaude'), t('ai.main.onlyTheSaferCopyInside'), 'planned'),
+      step('chats', t('ai.main.theAnswerComesBack'), t('ai.main.shownHereAndLoggedWith'), 'now')),
     h('section', { class: 'panel' }, h('h3', {}, t('ai.main.notYet')),
       h('p', { class: 'muted small' }, t('ai.main.noCallsLeaveDashiAnd'), String(doc.settings.keepDays ?? KEEP_DAYS_DEFAULT), t('ai.main.days'))));
 }

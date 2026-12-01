@@ -23,7 +23,7 @@ export const aiOn = (org) => !!session() && enabledPlugins(org).some((p) => p.id
  *
  * @param {{ prompt: string | (() => string), purpose?: string | (() => string), plugin: string, task?: string, label?: string, onAnswer?: ((text: string) => void) | null }} p
  */
-export function AskClaude({ prompt, purpose = '', plugin, task = 'ask', label = 'Ask Claude', onAnswer = null }) {
+export function AskClaude({ prompt, purpose = '', plugin, task = 'ask', label = t('ai.bench.askClaude'), onAnswer = null }) {
   const out = h('div', { class: 'ask-out', 'aria-live': 'polite' });
   const btn = h('button', { type: 'button', class: 'btn btn-xs ask-btn', onclick: go }, icon('sparkle', 12), label);
   async function go() {
@@ -46,7 +46,7 @@ export function AskClaude({ prompt, purpose = '', plugin, task = 'ask', label = 
     const mocked = String(r.engine ?? '').includes('mocked');
     return h('div', { class: 'ask-card st-answered' },
       h('div', { class: 'ask-head' }, h('b', {}, mocked ? t('ai.askUi.claudeMocked') : t('ai.askUi.madeWithAi')), mocked && h('span', { class: 'ai-chip' }, t('ai.askUi.mocked')),
-        r.usage?.inTok > 0 && h('small', {}, `≈ ${r.usage.inTok + r.usage.outTok} tokens · US$${costOf(r.usage.inTok, r.usage.outTok).toFixed(4)}`)),
+        r.usage?.inTok > 0 && h('small', {}, t('ai.askUi.tokensUs', { num: String(r.usage.inTok + r.usage.outTok), toFixed: costOf(r.usage.inTok, r.usage.outTok).toFixed(4) }))),
       h('pre', { class: 'ask-reply' }, r.reply ?? ''),
       onAnswer && h('button', { type: 'button', class: 'btn btn-xs', onclick: () => onAnswer(r.reply ?? '') }, icon('check', 12), t('ai.askUi.useThis')),
       usage?.level === 'warn' && h('p', { class: 'ask-note' }, usage.why),

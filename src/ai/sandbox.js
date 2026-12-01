@@ -50,7 +50,7 @@ const DEFAULT_ON = { translator: true, narrator: true, verifier: true };
 
 /** Build the patch the sandbox runs: the chain in order, Claude at the end, the side tools beside it. Pure, so it can be tested. */
 export function sandboxPatch(question, tools) {
-  const p = blankPatch('NS AI sandbox');
+  const p = blankPatch(t('ai.sandbox.nsAiSandbox'));
   const on = (id) => id === 'translator' || !!tools[id]?.on;
   const params = (id) => ({ ...(SANDBOX_TOOLS.find((tt2) => tt2.id === id)?.params ?? {}), ...(tools[id]?.params ?? {}) });
   const ids = {};
@@ -137,22 +137,22 @@ export function NsLab({ ctx, profile = '', orgId = 'org', onSide = () => {}, tab
     if (!hasFacts) { results.replaceChildren(h('p', { class: 'nsx-note' }, t('ai.sandbox.switchOnRhizomeForThis'))); return; }
     const tr = run.traces, sig = run.signals, id = built.ids;
     const block = (tid, title, body) => (id[tid] ? h('section', { class: 'nsx-out' }, h('h4', {}, title), body) : null);
-    const list = (xs, empty = 'Nothing comes out here.') => (xs.length ? h('ol', {}, xs.slice(0, 8).map((x) => h('li', {}, x))) : h('p', { class: 'nsx-note' }, empty));
+    const list = (xs, empty = t('ai.sandbox.nothingComesOutHere')) => (xs.length ? h('ol', {}, xs.slice(0, 8).map((x) => h('li', {}, x))) : h('p', { class: 'nsx-note' }, empty));
     const tt = tr[id.translator] ?? {};
     results.replaceChildren(
-      block('translator', `Translator · ${Math.round((tt.confidence ?? 0) * 100)}% sure`, h('div', {},
-        list(tt.steps ?? [], 'No steps.'),
-        tt.unknown?.length ? h('p', { class: 'nsx-note' }, `No word for: ${tt.unknown.join(', ')}`) : null,
+      block('translator', t('ai.tpl.translatorSure', { pct: Math.round((tt.confidence ?? 0) * 100) }), h('div', {},
+        list(tt.steps ?? [], t('ai.sandbox.noSteps')),
+        tt.unknown?.length ? h('p', { class: 'nsx-note' }, t('ai.sandbox.noWordFor', { list: tt.unknown.join(', ') })) : null,
         tt.clarify ? h('p', { class: 'nsx-note' }, `? ${tt.clarify}`) : null,
-        h('p', { class: 'nsx-note' }, `${linesOf(sig[id.translator]?.out).length} things came out.`))),
-      block('concept', 'Concept lens', list((tr[id.concept]?.ranked ?? []).map((x) => `${x.name} · ${x.sim.toFixed(2)}`))),
-      block('narrator', 'Narrator', list(linesOf(sig[id.narrator]?.out))),
-      block('verifier', 'Verifier', h('div', {}, h('p', { class: 'nsx-note' }, `${linesOf(sig[id.verifier]?.ok).length} checked out · ${linesOf(sig[id.verifier]?.flag).length} flagged`), list(linesOf(sig[id.verifier]?.flag), 'Nothing flagged.'))),
-      block('guardrail', 'Guardrail', h('div', {}, h('p', { class: 'nsx-note' }, `${linesOf(sig[id.guardrail]?.pass).length} pass · ${linesOf(sig[id.guardrail]?.hold).length} held`), list((sig[id.guardrail]?.hold?.findings ?? []).map((f) => `${f.text} (${(f.held ?? [])[0] ?? 'held'})`), 'Nothing held.'))),
-      block('roundtable', 'Round table', list(linesOf(sig[id.roundtable]?.out))),
-      block('critic', 'Critic', list(linesOf(sig[id.critic]?.out), 'Nothing to add.')),
-      block('tutor', 'Tutor', list(linesOf(sig[id.tutor]?.out))),
-      block('muse', 'Muse', list(linesOf(sig[id.muse]?.out))));
+        h('p', { class: 'nsx-note' }, t('ai.tpl.thingsCameOut', { n: linesOf(sig[id.translator]?.out).length })))),
+      block('concept', t('ai.sandbox.conceptLens'), list((tr[id.concept]?.ranked ?? []).map((x) => `${x.name} · ${x.sim.toFixed(2)}`))),
+      block('narrator', t('ai.sandbox.narrator'), list(linesOf(sig[id.narrator]?.out))),
+      block('verifier', t('ai.pipes.verifier'), h('div', {}, h('p', { class: 'nsx-note' }, t('ai.tpl.verifierCounts', { ok: linesOf(sig[id.verifier]?.ok).length, flag: linesOf(sig[id.verifier]?.flag).length })), list(linesOf(sig[id.verifier]?.flag), t('ai.sandbox.nothingFlagged')))),
+      block('guardrail', t('ai.sandbox.guardrail'), h('div', {}, h('p', { class: 'nsx-note' }, t('ai.tpl.guardCounts', { pass: linesOf(sig[id.guardrail]?.pass).length, hold: linesOf(sig[id.guardrail]?.hold).length })), list((sig[id.guardrail]?.hold?.findings ?? []).map((f) => `${f.text} (${(f.held ?? [])[0] ?? t('ai.tpl.held')})`), t('ai.sandbox.nothingHeld')))),
+      block('roundtable', t('ai.sandbox.roundTable'), list(linesOf(sig[id.roundtable]?.out))),
+      block('critic', t('ai.muse.critic'), list(linesOf(sig[id.critic]?.out), t('ai.sandbox.nothingToAdd'))),
+      block('tutor', t('ai.sandbox.tutor'), list(linesOf(sig[id.tutor]?.out))),
+      block('muse', t('ai.main.muse'), list(linesOf(sig[id.muse]?.out))));
   }
 
   function drawClaude(question) {
@@ -161,8 +161,8 @@ export function NsLab({ ctx, profile = '', orgId = 'org', onSide = () => {}, tab
     const checked = h('div', { class: 'nsx-checked' });
     claudeBox.replaceChildren(
       h('h4', {}, t('ai.sandbox.claudeThroughDashisProxy')),
-      h('details', {}, h('summary', {}, `The prompt (${linesOf(into).length} items from the chain)`), h('pre', { class: 'nsx-prompt' }, prompt)),
-      AskClaude({ prompt, purpose: `NS AI Lab: ${question.slice(0, 80)}`, plugin: 'sandbox', task: 'sandbox', label: t('ai.bench.askClaude'),
+      h('details', {}, h('summary', {}, t('ai.sandbox.thePromptItemsFromThe', { n: linesOf(into).length })), h('pre', { class: 'nsx-prompt' }, prompt)),
+      AskClaude({ prompt, purpose: t('ai.sandbox.nsAiLab2', { slice: question.slice(0, 80) }), plugin: 'sandbox', task: 'sandbox', label: t('ai.bench.askClaude'),
         onAnswer: (text) => {
           // Neural back to symbolic: Claude's answer goes through the Verifier against your facts.
           if (!rctx) { checked.replaceChildren(h('p', { class: 'nsx-note' }, t('ai.sandbox.noFactsToCheckThe'))); return; }
@@ -182,8 +182,8 @@ export function NsLab({ ctx, profile = '', orgId = 'org', onSide = () => {}, tab
         : tt2.id === 'concept' ? h('div', { class: 'nsx-ctl' },
           h('input', { class: 'input input-xs', value: s.params.seed, 'aria-label': t('ai.sandbox.concept'), onchange: (e) => set({ seed: e.target.value.trim() }) }),
           Range('cut', s.params.cut, (v) => set({ cut: v })))
-          : tt2.id === 'narrator' ? h('div', { class: 'nsx-ctl' }, Pick(['team', 'board', 'public'], s.params.audience, (v) => set({ audience: v }), 'Audience'), Range('imagination', s.params.imagination, (v) => set({ imagination: v })))
-            : tt2.id === 'guardrail' ? h('div', { class: 'nsx-ctl' }, Pick(['team', 'board', 'public'], s.params.audience, (v) => set({ audience: v }), 'Audience'))
+          : tt2.id === 'narrator' ? h('div', { class: 'nsx-ctl' }, Pick(['team', 'board', 'public'], s.params.audience, (v) => set({ audience: v }), t('ai.sandbox.audience')), Range('imagination', s.params.imagination, (v) => set({ imagination: v })))
+            : tt2.id === 'guardrail' ? h('div', { class: 'nsx-ctl' }, Pick(['team', 'board', 'public'], s.params.audience, (v) => set({ audience: v }), t('ai.sandbox.audience')))
               : tt2.id === 'roundtable' ? h('div', { class: 'nsx-ctl nsx-seats' }, Object.entries(SEATS).map(([k, seat]) => h('label', {},
                 h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', checked: s.params.seats.includes(k), onchange: (e) => set({ seats: e.target.checked ? [...s.params.seats, k] : s.params.seats.filter((x) => x !== k) }) }), seat.label)))
                 : null;
@@ -233,7 +233,7 @@ export function NsLab({ ctx, profile = '', orgId = 'org', onSide = () => {}, tab
     kit.context();
     if (set === 'muse') { muse = canvas; musePane.append(canvas.el); } else { pipes = canvas; pipesPane.append(canvas.el); }
   }
-  const tabs = [['tools', 'NS AI tools'], ['bench', 'Ontology bench'], ['pipes', 'Pipes'], ['muse', 'Muse']];
+  const tabs = [['tools', t('ai.sandbox.nsAiTools')], ['bench', t('ai.main.ontologyBench')], ['pipes', t('ai.main.pipes')], ['muse', t('ai.main.muse')]];
   const tabBar = h('div', { class: 'nsx-tabs', role: 'tablist', 'aria-label': t('ai.sandbox.nsAiLab') }, tabs.map(([id, label]) => h('button', { type: 'button', role: 'tab', 'data-tab': id, onclick: () => setTab(id) }, label)));
   function setTab(id) {
     st.tab = id; save();

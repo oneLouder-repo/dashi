@@ -42,7 +42,7 @@ const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } ca
 const SVGNS = 'http://www.w3.org/2000/svg';
 const svgEl = (tag, attrs = {}) => { const n = document.createElementNS(SVGNS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v)); return n; };
 const LEVEL_WORD = { ok: 'ok', note: 'note', mask: 'masked', stop: 'stopped' };
-const KIND_WORD = { prompt: 'Carries the prompt, on its way to Claude', answer: 'Carries Claude’s answer, on its way to a person' };
+const KIND_WORD = { prompt: t('ai.pipesUi.carriesThePromptOnIts'), answer: t('ai.pipesUi.carriesClaudesAnswerOnIts') };
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const firstScenario = (profile) => ({ law: 'law-newsletter', health: 'health-brief', education: 'education-rubric' }[profile] ?? 'facts-loop');
 
@@ -77,17 +77,17 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
     lastParam = { key: k, at: now };
   }
   function undo() {
-    if (!past.length) { flash('Nothing to undo.'); return; }
+    if (!past.length) { flash(t('ai.pipesUi.nothingToUndo')); return; }
     future.push(structuredClone(st.patch));
     st.patch = past.pop();
     lastParam = { key: '', at: 0 };
-    save(); drawAll(); flash('Undone.');
+    save(); drawAll(); flash(t('ai.pipesUi.undone'));
   }
   function redo() {
-    if (!future.length) { flash('Nothing to redo.'); return; }
+    if (!future.length) { flash(t('ai.pipesUi.nothingToRedo')); return; }
     past.push(structuredClone(st.patch));
     st.patch = future.pop();
-    save(); drawAll(); flash('Redone.');
+    save(); drawAll(); flash(t('ai.pipesUi.redone'));
   }
 
   const svg = svgEl('svg', { class: 'np-wires', 'aria-hidden': 'true' });
@@ -96,7 +96,7 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
   const canvas = h('div', { class: 'np-canvas', tabindex: '-1', 'aria-label': t('ai.pipesUi.pipesCanvas') }, sizer);
   const inspector = h('div', { class: 'np-inspector', 'aria-live': 'polite' });
   const connBox = h('div', { class: 'np-conn', 'aria-live': 'polite' });
-  const overview = svgEl('svg', { class: 'np-overview', role: 'img', 'aria-label': 'Overview of the canvas: click to go there' });
+  const overview = svgEl('svg', { class: 'np-overview', role: 'img', 'aria-label': t('ai.pipesUi.overviewOfTheCanvasClick') });
   const status = h('p', { class: 'np-status', role: 'status' });
   const banner = h('div', { class: 'np-banner' });
   const els = new Map();
@@ -110,7 +110,7 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
       h('h4', {}, g),
       h('div', { class: 'np-chips' }, Object.entries(BLOCKS).filter(([, d]) => d.group === g).map(([type, d]) => {
         const kind = readsOf(type);
-        const chip = h('button', { type: 'button', class: `np-chip t-${type}`, title: `${d.blurb}${kind === 'answer' ? '\n\nReads Claude’s answer.' : ''}\n\nDrag onto the canvas, or click to add.` }, d.label, kind === 'answer' && h('span', { class: 'np-chip-kind', 'aria-hidden': 'true' }, 'answer'));
+        const chip = h('button', { type: 'button', class: `np-chip t-${type}`, title: `${d.blurb}${kind === 'answer' ? `\n\n${t('ai.pipesUi.readsClaudesAnswer')}` : ''}\n\n${t('ai.tpl.dragOrClick')}` }, d.label, kind === 'answer' && h('span', { class: 'np-chip-kind', 'aria-hidden': 'true' }, t('ai.tpl.answerTag')));
         chip.addEventListener('pointerdown', (e) => dragNew(e, type, chip));
         chip.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); add(type); } });
         return chip;
@@ -156,7 +156,7 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
     const b = addBlock(st.patch, type, x, y);
     save(); drawAll(); select({ block: b.id });
     els.get(b.id)?.focus({ preventScroll: true });
-    flash(`Added ${BLOCKS[type].label}. Drag from its right-hand dot to pipe it on.`);
+    flash(t('ai.pipesUi.addedDragFromItsRight', { label: BLOCKS[type].label }));
   }
 
   /* ---------------------------------------------------------- blocks */
@@ -166,10 +166,10 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
     const reads = readsOf(b.type);
     const head = h('header', { class: 'np-head' },
       h('strong', {}, d.label),
-      h('button', { type: 'button', class: 'np-x', 'aria-label': `Remove ${d.label}`, title: t('ai.pipesUi.remove'), onclick: (e) => { e.stopPropagation(); drop(b.id); } }, icon('close', 11)));
+      h('button', { type: 'button', class: 'np-x', 'aria-label': t('ai.pipesUi.remove2', { label: d.label }), title: t('ai.pipesUi.remove'), onclick: (e) => { e.stopPropagation(); drop(b.id); } }, icon('close', 11)));
     const sum = h('p', { class: 'np-sum' });
-    const el = h('div', { class: `np-block t-${b.type}`, tabindex: '0', role: 'group', 'aria-label': `${d.label} block`, 'data-id': b.id, style: `left:${b.x}px;top:${b.y}px;width:${W}px` },
-      d.ins !== 0 && h('span', { class: `np-in r-${reads}`, 'data-id': b.id, title: reads === 'answer' ? t('ai.pipesUi.inletReadsClaudesAnswer') : reads === 'prompt' ? 'Inlet: whatever arrives becomes the prompt' : 'Inlet: takes the prompt or the answer' }),
+    const el = h('div', { class: `np-block t-${b.type}`, tabindex: '0', role: 'group', 'aria-label': t('ai.pipesUi.block', { label: d.label }), 'data-id': b.id, style: `left:${b.x}px;top:${b.y}px;width:${W}px` },
+      d.ins !== 0 && h('span', { class: `np-in r-${reads}`, 'data-id': b.id, title: reads === 'answer' ? t('ai.pipesUi.inletReadsClaudesAnswer') : reads === 'prompt' ? t('ai.pipesUi.inletWhateverArrivesBecomesThe') : t('ai.pipesUi.inletTakesThePromptOr') }),
       head, h('div', { class: 'np-body' }, Controls(b, set)), sum,
       d.outs !== 0 && h('span', { class: 'np-out', 'data-id': b.id, title: t('ai.pipesUi.outletDragFromHereTo') }));
     el.addEventListener('pointerdown', (e) => { if (!e.target.closest('.np-out,.np-x') && st.sel?.block !== b.id) select({ block: b.id }); });
@@ -207,18 +207,18 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
     const p = b.params;
     const area = (label, rows, extra = {}) => h('textarea', { class: 'textarea textarea-xs np-text', rows, 'aria-label': label, oninput: (e) => set({ text: e.target.value }), ...extra }, p.text);
     switch (b.type) {
-      case 'prompt': return h('div', { class: 'np-col' }, area('Prompt', 4, { placeholder: t('ai.pipesUi.askInYourOwnWords') }),
+      case 'prompt': return h('div', { class: 'np-col' }, area(t('ai.pipes.prompt'), 4, { placeholder: t('ai.pipesUi.askInYourOwnWords') }),
         h('button', { type: 'button', class: 'btn btn-xs np-play', title: t('ai.pipesUi.sendThisPromptDownIts'), onclick: () => play(b.id) }, icon('play', 11), t('ai.pipesUi.play')));
       case 'monitor': return h('div', { class: 'np-col' },
         h('select', { class: 'select select-xs', 'aria-label': t('ai.pipesUi.whatTheScopeShows'), onchange: (e) => set({ show: e.target.value }) },
-          [['auto', 'Auto: answer, else text'], ['text', 'The text'], ['prompt', 'The prompt so far'], ['answer', 'The answer']].map(([v, l]) => h('option', { value: v, selected: (p.show ?? 'auto') === v }, l))),
+          [['auto', t('ai.pipesUi.autoAnswerElseText')], ['text', t('ai.pipesUi.theText')], ['prompt', t('ai.pipesUi.thePromptSoFar')], ['answer', t('ai.pipesUi.theAnswer')]].map(([v, l]) => h('option', { value: v, selected: (p.show ?? 'auto') === v }, l))),
         h('pre', { class: 'np-scope', 'aria-live': 'polite' }));
-      case 'note': return area('Note', 8, { class: 'textarea textarea-xs np-text np-note-text', placeholder: t('ai.pipesUi.aNoteForWhoeverOpens') });
-      case 'frame': return area('Instruction for Claude', 3);
+      case 'note': return area(t('ai.pipes.note'), 8, { class: 'textarea textarea-xs np-text np-note-text', placeholder: t('ai.pipesUi.aNoteForWhoeverOpens') });
+      case 'frame': return area(t('ai.pipesUi.instructionForClaude'), 3);
       case 'ontology': return h('div', { class: 'np-checks' }, PIPE_PACKS.map((k) => h('label', {},
         h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', checked: p.packs.includes(k.id), onchange: (e) => set({ packs: e.target.checked ? [...p.packs, k.id] : p.packs.filter((x) => x !== k.id) }) }), k.label)));
       case 'guard': case 'scope': return h('select', { class: 'select select-xs', 'aria-label': t('ai.bench.sectorProfile'), onchange: (e) => set({ profile: e.target.value }) },
-        Object.values(SECTOR_PROFILES).map((s) => h('option', { value: s.id, selected: p.profile === s.id }, `${s.label} (Example)`)));
+        Object.values(SECTOR_PROFILES).map((s) => h('option', { value: s.id, selected: p.profile === s.id }, t('ai.pipesUi.example', { label: s.label }))));
       case 'words': return h('div', { class: 'np-col' },
         h('input', { class: 'input input-xs', value: p.words, placeholder: t('ai.pipesUi.namesOrWordsCommaBetween'), 'aria-label': t('ai.pipesUi.wordsToFilter'), oninput: (e) => set({ words: e.target.value }) }),
         h('select', { class: 'select select-xs', 'aria-label': t('ai.pipesUi.whatToDo'), onchange: (e) => set({ mode: e.target.value }) },
@@ -226,20 +226,20 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
       case 'rules': {
         const rules = env.rules ?? [];
         const count = (lv) => rules.filter((r) => r.level === lv).length;
-        return h('p', { class: 'np-hint' }, rules.length ? `Your AI policy: ${count('block')} Red, ${count('stop')} Amber, ${count('go')} Green. ` : t('ai.pipesUi.yourAiPolicyHasNo'), h('a', { href: '#rules' }, t('ai.main.ruleCards')));
+        return h('p', { class: 'np-hint' }, rules.length ? `${t('ai.pipesUi.yourAiPolicyRedAmber', { count: count('block'), count2: count('stop'), count3: count('go') })} ` : t('ai.pipesUi.yourAiPolicyHasNo'), h('a', { href: '#rules' }, t('ai.main.ruleCards')));
       }
-      case 'ground': return Num('Up to', 'max', 1, 40, 'per ontology');
-      case 'slice': return Num('Up to', 'max', 5, 80, 'things');
+      case 'ground': return Num(t('ai.pipesUi.upTo'), 'max', 1, 40, 'per ontology');
+      case 'slice': return Num(t('ai.pipesUi.upTo'), 'max', 5, 80, 'things');
       case 'expand': return h('div', { class: 'np-col' }, Num('Up', 'up', 1, 5, 'broader steps'),
         h('label', { class: 'np-inline' }, h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', checked: !!p.alt, onchange: (e) => set({ alt: e.target.checked }) }), t('ai.pipesUi.otherNamesToo')));
-      case 'triples': return Num('Up to', 'max', 4, 60, 'triples');
+      case 'triples': return Num(t('ai.pipesUi.upTo'), 'max', 4, 60, 'triples');
       case 'cover': return h('div', { class: 'np-col' },
         h('input', { class: 'input input-xs', value: p.terms, placeholder: t('ai.pipesUi.termsItMustUseComma'), 'aria-label': t('ai.pipesUi.termsTheAnswerMustUse'), oninput: (e) => set({ terms: e.target.value }) }),
         h('label', { class: 'np-inline' }, h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', checked: !!p.fromConcepts, onchange: (e) => set({ fromConcepts: e.target.checked }) }), t('ai.pipesUi.andThePromptsConcepts')));
-      case 'cove': return Num('Up to', 'max', 1, 12, 'claims');
-      case 'plain': return Num('Aim for grade', 'grade', 3, 16, '');
+      case 'cove': return Num(t('ai.pipesUi.upTo'), 'max', 1, 12, 'claims');
+      case 'plain': return Num(t('ai.pipesUi.aimForGrade'), 'grade', 3, 16, '');
       case 'facts': return h('div', { class: 'np-checks' },
-        [['narrator', 'Narrator: findings as cited sentences'], ['verifier', 'Verifier: keep what checks out']].map(([k, label]) => h('label', {},
+        [['narrator', t('ai.pipesUi.narratorFindingsAsCitedSentences')], ['verifier', t('ai.pipesUi.verifierKeepWhatChecksOut')]].map(([k, label]) => h('label', {},
           h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', checked: !!p[k], onchange: (e) => set({ [k]: e.target.checked }) }), label)));
       case 'claude': return h('div', { class: 'np-col' },
         h('button', { type: 'button', class: 'btn btn-xs btn-primary np-ask', onclick: () => askClaude(b.id) }, icon('sparkle', 12), t('ai.bench.askClaude')),
@@ -248,8 +248,8 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
         const wrap = h('div', { class: 'np-col' });
         const draw = () => {
           const on = (id) => p.cards.includes(id);
-          const extra = { short: () => Num('Under', 'words', 5, 400, 'words'), lines: () => Num('Exactly', 'lines', 1, 20, 'lines'),
-            metaphor: () => h('select', { class: 'select select-xs', 'aria-label': t('ai.pipesUi.whereTheMetaphorComesFrom'), onchange: (e) => set({ theme: e.target.value }) }, Object.keys(THEMES).map((tt) => h('option', { value: tt, selected: p.theme === tt }, `From the ${tt}`))),
+          const extra = { short: () => Num(t('ai.pipesUi.under'), 'words', 5, 400, 'words'), lines: () => Num(t('ai.pipesUi.exactly'), 'lines', 1, 20, 'lines'),
+            metaphor: () => h('select', { class: 'select select-xs', 'aria-label': t('ai.pipesUi.whereTheMetaphorComesFrom'), onchange: (e) => set({ theme: e.target.value }) }, Object.keys(THEMES).map((tt) => h('option', { value: tt, selected: p.theme === tt }, t('ai.pipesUi.fromThe', { tt })))),
             mention: () => h('input', { class: 'input input-xs', value: p.mention, placeholder: t('ai.pipesUi.whoOrWhatToMention'), 'aria-label': t('ai.pipesUi.mustMention'), oninput: (e) => set({ mention: e.target.value }) }),
             lipogram: () => h('label', { class: 'np-inline' }, t('ai.pipesUi.without'), h('input', { class: 'input input-xs np-letter', maxlength: 1, value: p.letter, 'aria-label': t('ai.pipesUi.letterToLeaveOut'), oninput: (e) => { if (e.target.value) set({ letter: e.target.value.toLowerCase() }); } })) };
           wrap.replaceChildren(h('div', { class: 'np-checks' }, Object.entries(CARDS).map(([id, c]) => h('label', {},
@@ -271,8 +271,8 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
                 h('option', { value: '' }, t('ai.pipesUi.pick')),
                 d.options.map((o, j) => h('option', { value: o, selected: p.pick?.[d.name] === o }, cov.byDim[i].options[j].n ? `${o} (${cov.byDim[i].options[j].n})` : o))))),
             dims.length > 0 && h('div', { class: 'np-inline' },
-              h('button', { type: 'button', class: 'btn btn-xs', title: t('ai.pipesUi.pickACellInA'), onclick: () => { const n = nextCell(dims, p.explored ?? []); if (!n) { flash('Every cell has been explored.'); return; } set({ pick: n }); draw(); } }, icon('spark', 11), t('ai.pipesUi.next')),
-              h('small', { class: 'np-hint' }, `${cov.explored} of ${cov.total} explored`)));
+              h('button', { type: 'button', class: 'btn btn-xs', title: t('ai.pipesUi.pickACellInA'), onclick: () => { const n = nextCell(dims, p.explored ?? []); if (!n) { flash(t('ai.pipesUi.everyCellHasBeenExplored')); return; } set({ pick: n }); draw(); } }, icon('spark', 11), t('ai.pipesUi.next')),
+              h('small', { class: 'np-hint' }, t('ai.pipesUi.ofExplored', { explored: cov.explored, total: cov.total }))));
         };
         draw();
         return wrap;
@@ -282,7 +282,7 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
         h('select', { class: 'select select-xs', 'aria-label': t('ai.pipesUi.autonomyLevel'), onchange: (e) => set({ level: Number(e.target.value) }) }, LADDER.map((l) => h('option', { value: l.n, selected: Number(p.level) === l.n }, `${l.n} · ${l.label}`))),
         h('small', { class: 'np-hint' }, t('ai.pipesUi.evenLevel5DoesntAct')));
       case 'agree': return h('div', { class: 'np-col' },
-        Num('Ask', 'n', 2, 5, 'times'),
+        Num(t('ai.pipesUi.ask'), 'n', 2, 5, 'times'),
         h('button', { type: 'button', class: 'btn btn-xs btn-primary np-ask', onclick: () => askClaude(b.id) }, icon('sparkle', 12), t('ai.bench.askClaude')),
         h('small', { class: 'np-hint' }));
       case 'answer': return h('div', { class: 'np-col' },
@@ -320,7 +320,7 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
       pipe(st.patch, b.id, to);
       save(); refresh(); select({ pipe: [b.id, to] });
       const info = wireInfo(st.patch, b.id, to);
-      flash(info.warn || `Piped ${info.from} into ${info.to}.`);
+      flash(info.warn || t('ai.pipesUi.pipedInto', { from: info.from, to: info.to }));
     };
     addEventListener('pointermove', move);
     addEventListener('pointerup', up);
@@ -469,7 +469,7 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
         h('p', { class: 'np-lede' }, all.length ? `${plural(all.length, 'pipe')}${warn.length ? `, ${warn.length} to look at` : ''}. Pick one to see what flows along it.` : t('ai.pipesUi.noPipesYetDragFrom')),
         h('ul', { class: 'np-conn-list' }, [...warn, ...all.filter((x) => !x.info.warn)].slice(0, 14).map(({ p, info }) => h('li', {},
           h('button', { type: 'button', class: `np-conn-row k-${info.kind}${info.warn ? ' warn' : ''}${info.stopped ? ' stopped' : ''}`, onclick: () => select({ pipe: [p.from, p.to] }) },
-            h('i', { 'aria-hidden': 'true' }), `${info.from} → ${info.to}`, info.warn ? h('small', {}, t('ai.pipesUi.cantUseItYet')) : info.stopped ? h('small', {}, 'stopped') : null)))),
+            h('i', { 'aria-hidden': 'true' }), `${info.from} → ${info.to}`, info.warn ? h('small', {}, t('ai.pipesUi.cantUseItYet')) : info.stopped ? h('small', {}, t('ai.tpl.stopped')) : null)))),
         h('div', { class: 'np-legend' },
           h('span', { class: 'k-prompt' }, h('i', { 'aria-hidden': 'true' }), t('ai.pipes.prompt')),
           h('span', { class: 'k-answer' }, h('i', { 'aria-hidden': 'true' }), t('ai.main.answer')),
@@ -500,7 +500,7 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
       h('div', { class: 'np-conn-counts' }, info.counts.length ? info.counts.map(([n, w]) => h('span', {}, plural(n, w))) : h('span', { class: 'muted' }, t('ai.pipesUi.nothingHasFlowedYet'))),
       h('div', { class: 'np-conn-actions' },
         pick,
-        h('button', { type: 'button', class: 'btn btn-xs', onclick: () => { commit(); unpipe(st.patch, f, tt); st.sel = null; save(); refresh(); flash('Pipe removed.', { label: t('ai.pipesUi.undo'), do: undo }); } }, icon('close', 11), t('ai.pipesUi.removePipe')),
+        h('button', { type: 'button', class: 'btn btn-xs', onclick: () => { commit(); unpipe(st.patch, f, tt); st.sel = null; save(); refresh(); flash(t('ai.pipesUi.pipeRemoved'), { label: t('ai.pipesUi.undo'), do: undo }); } }, icon('close', 11), t('ai.pipesUi.removePipe')),
         h('button', { type: 'button', class: 'btn btn-xs btn-ghost', onclick: () => select(null) }, t('ai.pipesUi.allPipes'))));
   }
 
@@ -519,7 +519,7 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
     delete st.answers[id];
     if (st.sel?.block === id) st.sel = null;
     save(); drawAll();
-    flash(`Removed ${BLOCKS[b?.type]?.label ?? 'the block'}.`, { label: t('ai.pipesUi.undo'), do: undo });
+    flash(t('ai.tpl.removed', { what: BLOCKS[b?.type]?.label ?? t('ai.tpl.theBlock') }), { label: t('ai.pipesUi.undo'), do: undo });
   }
 
   function drawInspector() {
@@ -545,7 +545,7 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
     }
     const d = BLOCKS[b.type];
     const others = st.patch.blocks.filter((x) => x.id !== b.id && BLOCKS[x.type].ins !== 0);
-    const sends = d.outs !== 0 && others.length > 0 && h('details', { class: 'np-sends' }, h('summary', {}, `Sends to (${st.patch.pipes.filter((p) => p.from === b.id).length})`),
+    const sends = d.outs !== 0 && others.length > 0 && h('details', { class: 'np-sends' }, h('summary', {}, t('ai.pipesUi.sendsTo', { n: st.patch.pipes.filter((p) => p.from === b.id).length })),
       others.map((x) => {
         const joined = st.patch.pipes.some((p) => p.from === b.id && p.to === x.id);
         const why = joined ? '' : cantPipe(st.patch, b.id, x.id);
@@ -571,15 +571,15 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
     for (const c of p.concepts) byPack.set(c.short, [...(byPack.get(c.short) ?? []), c]);
     return h('div', { class: 'np-packet' },
       p.stopped && h('p', { class: 'np-stopped' }, icon('lock', 12), t('ai.pipesUi.stoppedThisWontGoTo')),
-      sec('Text', p.text ? h('pre', { class: 'np-pre' }, p.text) : null),
-      sec('Concepts', byPack.size ? h('div', {}, [...byPack].map(([short, cs]) => h('div', { class: 'nsx-tagrow' }, h('span', { class: 'nsx-tagpack' }, short),
-        cs.slice(0, 18).map((c) => h('span', { class: 'nsx-tag prompt', title: [c.path?.join(' › '), c.def].filter(Boolean).join('\n') }, c.label, c.via ? ` (via ${c.via})` : ''))))) : null),
-      sec('From your facts', p.context.length ? h('ol', {}, p.context.slice(0, 12).map((l) => h('li', {}, l))) : null),
-      sec('Instructions for Claude', p.frames.length ? h('div', { class: 'np-col' }, p.frames.map((l) => h('pre', { class: 'np-pre' }, l))) : null),
-      sec('Notes', p.notes.length ? h('ul', { class: 'np-notes' }, p.notes.map((n) => h('li', { class: n.level }, h('b', {}, `${n.block} · ${LEVEL_WORD[n.level] ?? n.level}`), ' ', n.msg))) : null),
-      (b?.type === 'claude' || b?.type === 'agree') && sec('The prompt Claude gets', h('pre', { class: 'np-pre' }, p.prompt || t('ai.pipesUi.empty'))),
-      sec('Answer', p.answer != null ? AnswerText(p) : null),
-      p.grade != null && sec('Reading grade', h('p', {}, String(p.grade))));
+      sec(t('ai.pipesUi.text'), p.text ? h('pre', { class: 'np-pre' }, p.text) : null),
+      sec(t('ai.pipesUi.concepts'), byPack.size ? h('div', {}, [...byPack].map(([short, cs]) => h('div', { class: 'nsx-tagrow' }, h('span', { class: 'nsx-tagpack' }, short),
+        cs.slice(0, 18).map((c) => h('span', { class: 'nsx-tag prompt', title: [c.path?.join(' › '), c.def].filter(Boolean).join('\n') }, c.label, c.via ? ` ${t('ai.pipesUi.via', { via: c.via })}` : ''))))) : null),
+      sec(t('ai.pipesUi.fromYourFacts'), p.context.length ? h('ol', {}, p.context.slice(0, 12).map((l) => h('li', {}, l))) : null),
+      sec(t('ai.pipesUi.instructionsForClaude'), p.frames.length ? h('div', { class: 'np-col' }, p.frames.map((l) => h('pre', { class: 'np-pre' }, l))) : null),
+      sec(t('ai.pipesUi.notes'), p.notes.length ? h('ul', { class: 'np-notes' }, p.notes.map((n) => h('li', { class: n.level }, h('b', {}, `${n.block} · ${LEVEL_WORD[n.level] ?? n.level}`), ' ', n.msg))) : null),
+      (b?.type === 'claude' || b?.type === 'agree') && sec(t('ai.bench.thePromptClaudeGets'), h('pre', { class: 'np-pre' }, p.prompt || t('ai.pipesUi.empty'))),
+      sec(t('ai.main.answer'), p.answer != null ? AnswerText(p) : null),
+      p.grade != null && sec(t('ai.pipesUi.readingGrade'), h('p', {}, String(p.grade))));
   }
 
   function AnswerText(p) {
@@ -599,18 +599,18 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
   async function askClaude(id) {
     if (st.asking.has(id)) return;
     const p = result.out[id];
-    if (!p || p.stopped) { flash('A block stopped this pipe, so nothing is sent.'); return; }
-    if (!p.prompt.trim()) { flash('Nothing reaches Claude yet: pipe a Prompt into it.'); return; }
+    if (!p || p.stopped) { flash(t('ai.pipesUi.aBlockStoppedThisPipe')); return; }
+    if (!p.prompt.trim()) { flash(t('ai.pipesUi.nothingReachesClaudeYetPipe')); return; }
     st.asking.add(id); paint();
     const blk = st.patch.blocks.find((x) => x.id === id);
     if (blk?.type === 'agree') return askAgree(id, p, Math.min(5, Math.max(2, Number(blk.params?.n) || 3)));
-    flash('Asking Claude through Dashi’s server…');
+    flash(t('ai.pipesUi.askingClaudeThroughDashisServer'));
     try {
-      const { request: r } = await ask({ prompt: p.prompt, purpose: `NS AI Lab pipes: ${p.text.slice(0, 80)}`, plugin: 'sandbox', task: 'sandbox' });
-      const note = r.status === 'held' ? 'Waiting for review in AI › Review: nothing sent yet.' : r.status === 'blocked' ? (r.findings?.find((f) => f.level === 'block')?.note ?? 'The proxy’s checks stopped this.') : r.status === 'failed' ? (r.note ?? 'Claude couldn’t answer. Try again in a minute.') : '';
+      const { request: r } = await ask({ prompt: p.prompt, purpose: t('ai.pipesUi.nsAiLabPipes', { slice: p.text.slice(0, 80) }), plugin: 'sandbox', task: 'sandbox' });
+      const note = r.status === 'held' ? t('ai.pipesUi.waitingForReviewInAi') : r.status === 'blocked' ? (r.findings?.find((f) => f.level === 'block')?.note ?? t('ai.pipesUi.theProxysChecksStoppedThis')) : r.status === 'failed' ? (r.note ?? t('ai.pipesUi.claudeCouldntAnswerTryAgain')) : '';
       st.answers[id] = { prompt: p.prompt, text: r.reply ?? '', status: r.status, note, mocked: String(r.engine ?? '').includes('mocked'), at: new Date().toISOString() };
       if (r.status === 'answered') explored(id);
-      flash(r.status === 'answered' ? `Claude answered${st.answers[id].mocked ? ' (mocked: no key here)' : ''}.` : note);
+      flash(r.status === 'answered' ? `${t('ai.tpl.claudeAnswered')}${st.answers[id].mocked ? ` ${t('ai.pipesUi.mockedNoKeyHere')}` : ''}.` : note);
     } catch (e) {
       st.answers[id] = { prompt: p.prompt, text: '', status: 'failed', note: e.message };
       flash(e.message);
@@ -628,18 +628,18 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
     let last = null, mocked = false;
     try {
       for (let i = 0; i < n; i++) {
-        flash(`Asking Claude ${i + 1} of ${n}…`);
-        const { request: r } = await ask({ prompt: p.prompt, purpose: `NS AI Lab pipes, agreement ${i + 1}/${n}: ${p.text.slice(0, 70)}`, plugin: 'sandbox', task: 'sandbox' });
+        flash(t('ai.pipesUi.askingClaudeOf', { num: String(i + 1), n }));
+        const { request: r } = await ask({ prompt: p.prompt, purpose: t('ai.pipesUi.nsAiLabPipesAgreement', { num: String(i + 1), n, slice: p.text.slice(0, 70) }), plugin: 'sandbox', task: 'sandbox' });
         last = r;
         if (r.status !== 'answered') break;
         texts.push(r.reply ?? '');
         mocked ||= String(r.engine ?? '').includes('mocked');
       }
       const ok = texts.length === n;
-      const note = ok ? '' : last?.status === 'held' ? 'Waiting for review in AI › Review: nothing sent yet.' : last?.status === 'blocked' ? (last.findings?.find((f) => f.level === 'block')?.note ?? 'The proxy’s checks stopped this.') : (last?.note ?? 'Claude couldn’t answer every time. Try again in a minute.');
+      const note = ok ? '' : last?.status === 'held' ? t('ai.pipesUi.waitingForReviewInAi') : last?.status === 'blocked' ? (last.findings?.find((f) => f.level === 'block')?.note ?? t('ai.pipesUi.theProxysChecksStoppedThis')) : (last?.note ?? t('ai.pipesUi.claudeCouldntAnswerEveryTime'));
       st.answers[id] = { prompt: p.prompt, texts, text: texts[0] ?? '', status: ok ? 'answered' : last?.status ?? 'failed', note, mocked, at: new Date().toISOString() };
       if (ok) explored(id);
-      flash(ok ? `Claude answered ${n} times${mocked ? ' (mocked: no key here, so they agree)' : ''}.` : note);
+      flash(ok ? `${t('ai.tpl.claudeAnsweredN', { n })}${mocked ? ` ${t('ai.pipesUi.mockedNoKeyHereSo')}` : ''}.` : note);
     } catch (e) {
       st.answers[id] = { prompt: p.prompt, texts, text: '', status: 'failed', note: e.message };
       flash(e.message);
@@ -650,7 +650,7 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
   /** Ask Claude blocks in flow order, each after the one before has answered, so a second Claude sees the first's answer. */
   async function askAll(only = null) {
     const order = flowOrder(st.patch).map((id) => st.patch.blocks.find((b) => b.id === id)).filter((b) => (b?.type === 'claude' || b?.type === 'agree') && (!only || only.has(b.id)));
-    if (!order.length) { flash(only ? 'This prompt doesn’t reach a Claude block yet.' : 'There’s no Claude block on the canvas.'); return; }
+    if (!order.length) { flash(only ? t('ai.pipesUi.thisPromptDoesntReachA') : t('ai.pipesUi.theresNoClaudeBlockOn')); return; }
     for (const b of order) { await refresh(); if (!result.out[b.id]?.stopped && result.out[b.id]?.prompt.trim()) await askClaude(b.id); }
   }
   /** Play: forget the answers downstream of a prompt (or of every prompt), then ask again from the top. */
@@ -658,17 +658,17 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
     const below = promptId ? reach(st.patch, promptId) : new Set(st.patch.blocks.map((b) => b.id));
     for (const id of below) delete st.answers[id];
     save();
-    flash('Playing: sending the prompt down its pipes again…');
+    flash(t('ai.pipesUi.playingSendingThePromptDown'));
     await askAll(below);
   }
   /** Reset: forget every answer; the symbolic blocks run again at once. */
-  function reset() { st.answers = {}; save(); refresh(); flash('Reset: answers cleared, ready to play.'); }
+  function reset() { st.answers = {}; save(); refresh(); flash(t('ai.pipesUi.resetAnswersClearedReadyTo')); }
   /** Clear one Answer block's screen: forget the answers of the Claude blocks that feed it. */
   function clearScreen(id) {
     const above = [...reach(st.patch, id, { up: true })].filter((x) => ['claude', 'agree'].includes(st.patch.blocks.find((b) => b.id === x)?.type));
-    if (!above.some((x) => st.answers[x])) { flash('Nothing to clear here.'); return; }
+    if (!above.some((x) => st.answers[x])) { flash(t('ai.pipesUi.nothingToClearHere')); return; }
     for (const x of above) delete st.answers[x];
-    save(); refresh(); flash('Screen cleared.');
+    save(); refresh(); flash(t('ai.pipesUi.screenCleared'));
   }
 
   /* ---------------------------------------------------------- drawing */
@@ -689,7 +689,7 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
       const s = result.summary[b.id];
       const sum = el.querySelector('.np-sum');
       const asking = st.asking.has(b.id);
-      sum.textContent = asking ? 'Asking…' : s?.text ?? '';
+      sum.textContent = asking ? t('ai.pipesUi.asking') : s?.text ?? '';
       sum.className = `np-sum ${asking ? 'note' : s?.level ?? ''}`;
       el.classList.toggle('stopped', s?.level === 'stop');
       if (b.type === 'answer') {
@@ -709,13 +709,13 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
         if (btn) btn.disabled = asking || !!result.out[b.id]?.stopped;
         const n = b.params?.n ?? 3;
         const hintEl = el.querySelector('.np-hint');
-        if (hintEl) hintEl.textContent = `Asks ${n} times: about ${n}× the tokens of one ask, from your allowance.`;
+        if (hintEl) hintEl.textContent = t('ai.pipesUi.asksTimesAboutTheTokens', { n, n2: n });
       }
       if (b.type === 'claude') {
         const btn = el.querySelector('.np-ask');
         if (btn) btn.disabled = asking || !!result.out[b.id]?.stopped;
         const hintEl = el.querySelector('.np-hint');
-        if (hintEl) hintEl.textContent = st.answers[b.id]?.mocked ? 'Answered by the mock: no key here.' : 'Through Dashi’s proxy: checked and recorded.';
+        if (hintEl) hintEl.textContent = st.answers[b.id]?.mocked ? t('ai.pipesUi.answeredByTheMockNo') : t('ai.pipesUi.throughDashisProxyCheckedAnd');
       }
     }
   }
@@ -794,7 +794,7 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
         { label: t('ai.pipesUi.play'), sub: t('ai.pipesUi.sendThePromptsAgainAsk'), icon: 'play', onclick: () => play() },
         { label: t('ai.pipesUi.reset'), sub: t('ai.pipesUi.clearEveryAnswer'), icon: 'eraser', onclick: () => reset() },
         { label: t('ai.pipesUi.fitToTheBlocks'), sub: t('ai.pipesUi.everyBlockInViewF'), icon: 'fit', onclick: () => fit() },
-        { label: t('ai.pipesUi.tidyTheCanvas'), sub: t('ai.pipesUi.lineBlocksUpByHow'), icon: 'listBullets', onclick: () => { commit(); tidy(st.patch); save(); drawAll(); requestAnimationFrame(() => fit()); flash('Tidied.', { label: t('ai.pipesUi.undo'), do: undo }); } },
+        { label: t('ai.pipesUi.tidyTheCanvas'), sub: t('ai.pipesUi.lineBlocksUpByHow'), icon: 'listBullets', onclick: () => { commit(); tidy(st.patch); save(); drawAll(); requestAnimationFrame(() => fit()); flash(t('ai.pipesUi.tidied'), { label: t('ai.pipesUi.undo'), do: undo }); } },
         { label: t('ai.pipesUi.emptyCanvas'), sub: t('ai.pipesUi.startFromNothing'), icon: 'plus', onclick: () => replace(blankPipes(), 'Empty canvas.') },
         ...(env.saveWeave ? [{ label: t('ai.main.saveAsAWeave'), sub: t('ai.pipesUi.keepThisPipeForAn'), icon: 'seal', onclick: () => env.saveWeave(st.patch) }] : []),
       ] },

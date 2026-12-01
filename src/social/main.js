@@ -22,7 +22,7 @@ import {
   textFor, problemsFor, mockPush, statsFor, totalStats, duePosts,
 } from '../platform/social.js';
 import { KIT_FIELDS, kitPostsOf, fillLocal, missingLocal, kitWhen, addKit, kitState } from '../platform/campaignKit.js';
-import { locale, t } from '../i18n/index.js';
+import { fmt, locale, t } from '../i18n/index.js';
 
 /**
  * The Social Media Integrator (alpha 0.3, experimental), inside the Public
@@ -86,7 +86,7 @@ function audiogram(e) {
   const bg = hueFor(e.id); const ink = inkOn(bg);
   const bars = Array.from({ length: 46 }, (_, i) => { const v = 40 + Math.abs(Math.sin(i * 1.7 + e.title.length) * 150) + (i % 5) * 12; return `<rect x="${110 + i * 19}" y="${1330 - v / 2}" width="10" height="${v}" rx="5" fill="${ink}" opacity="${0.55 + (i % 3) * 0.15}"/>`; }).join('');
   const lines = wrapWords(e.title, 18).slice(0, 4).map((l, i) => `<text x="110" y="${640 + i * 104}" font-family="Inter,Arial,sans-serif" font-weight="800" font-size="92" fill="${ink}">${esc(l)}</text>`).join('');
-  return svgUrl(`<rect width="1080" height="1920" fill="${bg}"/><rect x="60" y="60" width="960" height="1800" rx="48" fill="none" stroke="${ink}" stroke-width="6"/><text x="110" y="300" font-family="Inter,Arial,sans-serif" font-weight="700" font-size="40" letter-spacing="6" fill="${ink}">${esc((show?.title ?? 'Podcast').toUpperCase())}</text><text x="110" y="370" font-family="Inter,Arial,sans-serif" font-size="40" fill="${ink}" opacity=".8">${e.season ? `Season ${e.season} · ` : ''}Episode ${e.number ?? ''}</text>${lines}${bars}<circle cx="540" cy="1620" r="78" fill="${ink}"/><path d="M515 1580 L585 1620 L515 1660 Z" fill="${bg}"/>`, 1080, 1920);
+  return svgUrl(`<rect width="1080" height="1920" fill="${bg}"/><rect x="60" y="60" width="960" height="1800" rx="48" fill="none" stroke="${ink}" stroke-width="6"/><text x="110" y="300" font-family="Inter,Arial,sans-serif" font-weight="700" font-size="40" letter-spacing="6" fill="${ink}">${esc((show?.title ?? t('critique.main.podcast')).toUpperCase())}</text><text x="110" y="370" font-family="Inter,Arial,sans-serif" font-size="40" fill="${ink}" opacity=".8">${e.season ? `${t('critique.main.season', { season: e.season })} ` : ''}Episode ${e.number ?? ''}</text>${lines}${bars}<circle cx="540" cy="1620" r="78" fill="${ink}"/><path d="M515 1580 L585 1620 L515 1660 Z" fill="${bg}"/>`, 1080, 1920);
 }
 /** A data card: one number, big, on a wheel colour, with a black rule. */
 function dataCard(m) {
@@ -122,26 +122,26 @@ function draftFrom(kind, id) {
     if (!e) return base;
     const show = src.podcasts.podcasts[e.podcastId];
     return { ...base, title: e.title, source: { type: 'episode', id: e.id }, media: { kind: 'audiogram', src: audiogram(e), alt: `${e.title}, ${show?.title}` },
-      text: `New on ${show?.title ?? 'the podcast'}: “${e.title}”. ${(e.description ?? '').split(/(?<=\.)\s/)[0] ?? ''}\n\nListen wherever you get your podcasts, or on our site.` };
+      text: t('critique.tpl.newEpisode', { show: show?.title ?? t('critique.tpl.thePodcast'), title: e.title, first: (e.description ?? '').split(/(?<=\.)\s/)[0] ?? '' }) };
   }
   if (kind === 'article') {
     const p = articles.find((x) => x.id === id) ?? articles[0];
     if (!p) return base;
     return { ...base, title: p.title, source: { type: 'page', id: p.id }, media: { kind: 'image', src: articleCard(p), alt: p.title },
-      text: `${p.title}\n\n${p.summary ?? ''}${siteUrl(p) ? `\n\nRead it: ${siteUrl(p)}` : ''}` };
+      text: `${p.title}\n\n${p.summary ?? ''}${siteUrl(p) ? `\n\n${t('critique.main.readIt', { siteUrl: siteUrl(p) })}` : ''}` };
   }
   if (kind === 'datacard') {
     const m = measures.find((x) => x.id === id) ?? measures[0];
     if (!m) return base;
     const v = valueAt(src.data.series?.[m.id], today)?.value ?? src.data.series?.[m.id]?.points?.at(-1)?.value;
     return { ...base, title: m.name, source: { type: 'measure', id: m.id }, media: { kind: 'image', src: dataCard(m), alt: `${m.name}: ${v ?? ''} ${m.unit ?? ''}` },
-      text: `${v != null ? Number(v).toLocaleString(locale()) : 'New numbers'} ${m.unit ?? ''}: ${m.name.toLowerCase()}.\n\nThis is what the community built together this year. Thank you to everyone who made it happen.` };
+      text: `${v != null ? Number(v).toLocaleString(locale()) : t('critique.main.newNumbers')} ${m.unit ?? ''}: ${m.name.toLowerCase()}.\n\n${t('critique.tpl.communityBuilt')}` };
   }
   if (kind === 'dashboard') {
     const d = dashboards.find((x) => x.id === id) ?? dashboards[0];
     if (!d) return base;
     return { ...base, title: d.title, source: { type: 'dashboard', id: d.id }, media: { kind: 'image', src: dashCard(d), alt: d.title },
-      text: `Our numbers, live: ${d.title}. ${d.description ?? ''}\n\nSee the whole dashboard on our site.` };
+      text: t('critique.tpl.ourNumbers', { title: d.title, about: d.description ?? '' }) };
   }
   return { ...base, title: t('critique.main.aNote'), text: '' };
 }
@@ -160,7 +160,7 @@ const live = { networks: [], accounts: {} };
 const api = async (method, path, body) => {
   const res = await fetch(path, { method, headers: { 'content-type': 'application/json', 'x-toolbox': '1' }, body: body ? JSON.stringify(body) : undefined });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || `It didn’t work (${res.status})`);
+  if (!res.ok) throw new Error(data.error || t('critique.main.itDidntWork', { status: res.status }));
   return data;
 };
 async function loadLive() {
@@ -283,7 +283,7 @@ async function confirmLive(post) {
     const vis = nw === 'mastodon' && live.accounts.mastodon?.visibility;
     return `${networkById[nw].label} as ${live.accounts[nw]?.handle ?? doc().channels[nw]?.handle}${vis && vis !== 'public' ? ` (${VIS_LABEL[vis]})` : ''}`;
   });
-  return uiConfirm(`This posts “${post.title || 'this post'}” for real to ${where.join(', ')}. Dashi can’t unsend it: you’d delete it on the network itself.`, { title: t('critique.main.postForRealNow'), ok: t('critique.main.postNow') });
+  return uiConfirm(t('critique.main.thisPostsForRealTo', { value: post.title || 'this post', list: where.join(', ') }), { title: t('critique.main.postForRealNow'), ok: t('critique.main.postNow') });
 }
 const VIS_LABEL = { public: 'public', unlisted: 'unlisted: public, kept off timelines', private: 'followers only' };
 
@@ -315,14 +315,14 @@ async function push(post, { quiet = false, ask = !quiet } = {}) {
   const practice = Object.keys(results).filter((k) => results[k].mock && !post.results?.[k]).map((k) => networkById[k].label);
   if (quiet) return ok;
   toast(ok
-    ? [sentLive.length && `Posted to ${sentLive.join(', ')}`, practice.length && `practice push to ${practice.join(', ')} (nothing left Dashi)`, failed.length && `not sent to ${failed.join(', ')}`].filter(Boolean).join('; ').replace(/^./, (c) => c.toUpperCase())
-    : `Not sent: ${failed.join(', ')}.`, ok && !failed.length ? 'ok' : 'error');
+    ? [sentLive.length && t('critique.main.postedTo', { list: sentLive.join(', ') }), practice.length && `practice push to ${practice.join(', ')} (nothing left Dashi)`, failed.length && `not sent to ${failed.join(', ')}`].filter(Boolean).join('; ').replace(/^./, (c) => c.toUpperCase())
+    : t('critique.main.notSent', { list: failed.join(', ') }), ok && !failed.length ? 'ok' : 'error');
   return ok;
 }
 
 /* ----------------------------------------------------------- create */
 function Compose(r) {
-  setCrumbs(r.a && r.a !== 'new' ? [{ label: doc().posts[r.a]?.title || 'A post' }] : []);
+  setCrumbs(r.a && r.a !== 'new' ? [{ label: doc().posts[r.a]?.title || t('critique.main.aPost') }] : []);
   let post;
   if (r.a === 'new') post = draftFrom(r.b || 'note', r.c);
   else if (r.a && doc().posts[r.a]) post = structuredClone(doc().posts[r.a]);
@@ -343,7 +343,7 @@ function Compose(r) {
   const draw = () => {
     const settings = doc().settings;
     const sourceList = post.kind === 'episode' ? episodes.map((e) => [e.id, `${src.podcasts.podcasts[e.podcastId]?.title} · ${e.title}`])
-      : post.kind === 'article' ? articles.map((p) => [p.id, `${p.kind === 'article' ? 'Blog' : 'Page'} · ${p.title}`])
+      : post.kind === 'article' ? articles.map((p) => [p.id, `${p.kind === 'article' ? t('critique.main.blog') : t('critique.main.page')} · ${p.title}`])
       : post.kind === 'datacard' ? measures.map((m) => [m.id, `${m.name} (${m.nodeTitle})`])
       : post.kind === 'dashboard' ? dashboards.map((d) => [d.id, d.title]) : [];
     const pick = sourceList.length ? h('select', { class: 'select select-sm w-full', 'aria-label': t('critique.main.madeFrom'), onchange: (e) => { const fresh = draftFrom(post.kind, e.target.value); Object.assign(post, { title: fresh.title, text: fresh.text, source: fresh.source, media: fresh.media }); draw(); } },
@@ -351,7 +351,7 @@ function Compose(r) {
     const text = tab === 'all' ? post.text : (post.perNetwork[tab]?.text ?? textFor(post, tab, settings));
     const limit = tab === 'all' ? Math.min(...post.networks.map((n) => networkById[n]?.limit ?? 5000), 5000) : networkById[tab].limit;
     const counter = h('span', { class: `so-count${text.length > limit ? ' over' : ''}` }, `${text.length} / ${limit}`);
-    const box = h('textarea', { class: 'textarea w-full so-text', rows: 7, 'aria-label': tab === 'all' ? 'Post text' : `Text for ${networkById[tab].label}`, value: text,
+    const box = h('textarea', { class: 'textarea w-full so-text', rows: 7, 'aria-label': tab === 'all' ? t('critique.main.postText') : t('critique.main.textFor', { label: networkById[tab].label }), value: text,
       oninput: (e) => { if (tab === 'all') post.text = e.target.value; else post.perNetwork[tab] = { text: e.target.value }; counter.textContent = `${e.target.value.length} / ${limit}`; counter.classList.toggle('over', e.target.value.length > limit); drawPreviews(); } });
     const channels = doc().channels;
     const previews = h('div', { class: 'so-previews' });
@@ -377,11 +377,11 @@ function Compose(r) {
           post.networks.map((nw) => h('button', { role: 'tab', class: `${tab === nw ? 'on' : ''}${post.perNetwork[nw] ? ' own' : ''}`, title: post.perNetwork[nw] ? t('critique.main.hasItsOwnWords') : t('critique.main.usesTheMainWords'), onclick: () => { tab = nw; draw(); } }, chip(nw, { small: true }), networkById[nw].label))),
         h('div', { class: 'so-field' }, box, h('div', { class: 'so-text-foot' }, counter,
           tab !== 'all' && post.perNetwork[tab] && h('button', { type: 'button', class: 'btn btn-ghost btn-xs', onclick: () => { delete post.perNetwork[tab]; draw(); } }, t('critique.main.useTheMainWordsAgain')),
-          tab === 'all' && settings.hashtags.length > 0 && h('small', { class: 'muted' }, `Adds ${settings.hashtags.map((tt) => `#${tt}`).join(' ')}${settings.signoff ? ' and your sign-off' : ''}`))),
+          tab === 'all' && settings.hashtags.length > 0 && h('small', { class: 'muted' }, t(settings.signoff ? 'critique.tpl.addsTagsSignoff' : 'critique.tpl.addsTags', { tags: settings.hashtags.map((tt) => `#${tt}`).join(' ') })))),
         problems.length > 0 && h('ul', { class: 'so-problems' }, problems.map(([nw, x]) => h('li', {}, chip(nw, { small: true }), x))),
         h('div', { class: 'so-actions' },
           h('button', { class: 'btn btn-sm', disabled: !canEdit, onclick: () => { save('draft'); toast(t('critique.main.savedAsADraft')); location.hash = '#queue'; } }, t('critique.main.saveDraft')),
-          h('span', { class: 'so-sched' }, at, h('button', { class: 'btn btn-sm btn-secondary', disabled: !canEdit || !post.networks.length, onclick: () => { save('scheduled', { scheduledAt: new Date(at.value).toISOString() }); toast(`Scheduled for ${when(new Date(at.value).toISOString())}`); location.hash = '#calendar'; } }, icon('clock', 14), t('critique.main.schedule'))),
+          h('span', { class: 'so-sched' }, at, h('button', { class: 'btn btn-sm btn-secondary', disabled: !canEdit || !post.networks.length, onclick: () => { save('scheduled', { scheduledAt: new Date(at.value).toISOString() }); toast(t('critique.main.scheduledFor', { date: when(new Date(at.value).toISOString()) })); location.hash = '#calendar'; } }, icon('clock', 14), t('critique.main.schedule'))),
           h('button', { class: 'btn btn-sm btn-primary', disabled: !canEdit || !post.networks.length, onclick: async () => { if (!await confirmLive(post)) return; const p = save('draft'); location.hash = '#posted'; push(doc().posts[p.id], { ask: false }); } }, icon('share', 14), t('critique.main.pushNow'))),
         liveNote(post)),
       h('div', { class: 'so-side' }, h('h3', {}, t('critique.main.howItLooks')), previews));
@@ -396,7 +396,7 @@ function liveNote(post) {
   const practice = post.networks.filter((nw) => !isLive(nw));
   if (!post.networks.length) return null;
   return h('p', { class: 'so-live-note muted small' },
-    real.length ? [h('span', { class: 'so-live-tag' }, t('critique.main.live')), ` ${real.map((nw) => networkById[nw].label).join(', ')} post for real.`] : null,
+    real.length ? [h('span', { class: 'so-live-tag' }, t('critique.main.live')), ` ${t('critique.main.postForReal2', { list: real.map((nw) => networkById[nw].label).join(', ') })}`] : null,
     practice.length ? ` ${practice.map((nw) => networkById[nw].label).join(', ')} ${practice.length === 1 ? 'is' : 'are'} practice: nothing leaves Dashi.` : null,
     real.length && post.media ? t('critique.main.scheduledPostsGoToLive') : null);
 }
@@ -408,9 +408,9 @@ function Start() {
   return h('div', { class: 'so-startpage' },
     h('div', { class: 'so-starts' }, POST_KINDS.map((k) => tile(k, `#compose/new/${k.id}`))),
     !Object.values(doc().channels).some((c) => c.connected) && h('p', { class: 'so-note' }, icon('plug', 16), t('critique.main.noNetworksAreConnectedYet'), h('a', { href: '#channels' }, t('critique.main.connectOne')), t('critique.main.toPushPostsBlueskyMastodon')),
-    recent(episodes.map((e) => [e.id, e.title, src.podcasts.podcasts[e.podcastId]?.title]), 'episode', 'New episodes to share'),
-    recent(articles.filter((p) => p.kind === 'article').map((p) => [p.id, p.title, p.publishedAt]), 'article', 'Latest blog posts'),
-    recent(measures.map((m) => [m.id, m.name, m.nodeTitle]), 'datacard', 'Numbers worth a card'));
+    recent(episodes.map((e) => [e.id, e.title, src.podcasts.podcasts[e.podcastId]?.title]), 'episode', t('critique.main.newEpisodesToShare')),
+    recent(articles.filter((p) => p.kind === 'article').map((p) => [p.id, p.title, p.publishedAt]), 'article', t('critique.main.latestBlogPosts')),
+    recent(measures.map((m) => [m.id, m.name, m.nodeTitle]), 'datacard', t('critique.main.numbersWorthACard')));
 }
 
 /** A network's preview: handle, text as that network gets it, the picture, and the counts it would show. */
@@ -449,9 +449,9 @@ function Row(p) {
     p.status === 'posted' ? RowStats(p, tt) : h('span'),
     h('span', { class: 'so-row-tools' },
       p.status !== 'posted' && canEdit && h('button', { class: 'btn btn-xs btn-primary', onclick: () => push(p) }, t('critique.main.pushNow')),
-      p.status === 'posted' && p.failed?.length > 0 && canEdit && h('button', { class: 'btn btn-xs', title: `Didn’t go to ${p.failed.join(', ')}`, onclick: () => push(p) }, t('critique.main.tryAgain')),
+      p.status === 'posted' && p.failed?.length > 0 && canEdit && h('button', { class: 'btn btn-xs', title: t('critique.main.didntGoTo', { list: p.failed.join(', ') }), onclick: () => push(p) }, t('critique.main.tryAgain')),
       canEdit && h('button', { class: 'btn btn-xs btn-ghost', title: t('critique.main.makeACopy'), onclick: () => { const id = uid('post'); store.apply(col.add('posts', { ...structuredClone(p), id, status: 'draft', results: {}, postedAt: null, scheduledAt: null, title: `${p.title} (copy)`, createdAt: new Date().toISOString() })); location.hash = `#compose/${id}`; } }, t('critique.main.copy')),
-      canEdit && h('button', { class: 'btn btn-xs btn-ghost btn-square', 'aria-label': `Delete ${p.title}`, onclick: async () => { if (await uiConfirm(`Delete “${p.title}”?${p.status === 'posted' ? ' Dashi forgets it, but anything posted for real stays up on the networks: delete it there too.' : ''}`)) store.apply(col.remove('posts', p.id)); } }, icon('trash', 13))));
+      canEdit && h('button', { class: 'btn btn-xs btn-ghost btn-square', 'aria-label': t('critique.main.delete', { title: p.title }), onclick: async () => { if (await uiConfirm(`${t('critique.tpl.deleteQ', { title: p.title })}${p.status === 'posted' ? ` ${t('critique.main.dashiForgetsItButAnything')}` : ''}`)) store.apply(col.remove('posts', p.id)); } }, icon('trash', 13))));
 }
 
 function Queue() {
@@ -486,22 +486,22 @@ function Calendar() {
       h('h3', {}, first.toLocaleDateString(locale(), { month: 'long', year: 'numeric' })),
       h('button', { class: 'btn btn-sm btn-ghost btn-square', 'aria-label': t('critique.main.nextMonth'), onclick: () => { month = new Date(y, m + 1, 1); render(); } }, '›')),
     h('div', { class: 'so-cal' },
-      ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => h('b', {}, d)),
+      [t('critique.main.mon'), t('critique.main.tue'), t('critique.main.wed'), t('critique.main.thu'), t('critique.main.fri'), t('critique.main.sat'), t('critique.main.sun')].map((d) => h('b', {}, d)),
       days.map((d) => h('div', { class: `so-day${d.getMonth() !== m ? ' other' : ''}${key(d) === todayKey ? ' today' : ''}` },
         h('span', { class: 'so-day-n' }, d.getDate()),
         (byDay[key(d)] ?? []).slice(0, 3).map((p) => h('a', { class: `so-cal-post st-${p.status}`, href: `#compose/${p.id}`, title: `${p.title} · ${STATUSES.find((s) => s.id === p.status)?.label}` }, p.networks.slice(0, 3).map((nw) => chip(nw, { small: true })), h('span', {}, p.title))),
-        (byDay[key(d)] ?? []).length > 3 && h('small', { class: 'muted' }, `+${byDay[key(d)].length - 3} more`)))));
+        (byDay[key(d)] ?? []).length > 3 && h('small', { class: 'muted' }, t('critique.main.more', { num: String(byDay[key(d)].length - 3) }))))));
 }
 
 /* ----------------------------------------------------------- channels and insights */
 /** How to connect each live network: what to ask for, and where to find it. */
 const LIVE_FORMS = {
-  bluesky: { title: t('critique.main.connectBluesky'), message: 'Use an app password, never your main password. Make one in Bluesky under Settings → Privacy and security → App passwords. Dashi keeps it on the server, sealed, and only uses it to post.',
+  bluesky: { title: t('critique.main.connectBluesky'), message: t('critique.main.useAnAppPasswordNever'),
     fields: [{ name: 'identifier', label: t('critique.main.handle'), placeholder: t('critique.main.yourorgBskySocial'), required: true }, { name: 'password', label: t('critique.main.appPassword'), type: 'password', placeholder: 'xxxx-xxxx-xxxx-xxxx', required: true, autocomplete: 'off' }] },
-  mastodon: { title: t('critique.main.connectMastodon'), message: 'On your Mastodon server, go to Preferences → Development → New application. Tick write:statuses and write:media, save, then copy “Your access token”. Dashi keeps it on the server, sealed.',
+  mastodon: { title: t('critique.main.connectMastodon'), message: t('critique.main.onYourMastodonServerGo'),
     fields: [{ name: 'instance', label: t('critique.main.yourServer'), placeholder: t('critique.main.mastodonSocial'), required: true }, { name: 'token', label: t('critique.main.accessToken'), type: 'password', required: true, autocomplete: 'off' },
       { name: 'visibility', label: t('critique.main.whoSeesPosts'), type: 'select', value: 'unlisted', options: [{ id: 'unlisted', label: t('critique.main.unlistedPublicKeptOffTimelines') }, { id: 'public', label: t('critique.main.public') }, { id: 'private', label: t('critique.main.followersOnly') }] }] },
-  webhook: { title: t('critique.main.connectAWebhook'), message: 'Each post is sent to this address as JSON (title, text, link and the picture). Zapier, Make, IFTTT and Buffer can take it from there, or your own server. Add a signing secret to check it came from Dashi (header X-Dashi-Signature).',
+  webhook: { title: t('critique.main.connectAWebhook'), message: t('critique.main.eachPostIsSentTo'),
     fields: [{ name: 'url', label: t('critique.main.webhookAddress'), type: 'url', placeholder: 'https://hooks.zapier.com/hooks/catch/…', required: true }, { name: 'signingSecret', label: t('critique.main.signingSecretOptional'), type: 'password', autocomplete: 'off' }] },
 };
 const setChannel = (nw, patch) => store.apply(col.set('channels', { ...doc().channels, [nw]: patch && { ...(doc().channels[nw] ?? {}), ...patch } }));
@@ -517,7 +517,7 @@ async function connectLive(n) {
 }
 async function checkLive(n, btn) {
   btn.disabled = true;
-  btn.textContent = 'Checking…';
+  btn.textContent = t('critique.main.checking');
   try {
     const r = await api('POST', `/api/social/accounts/${n.id}/check`);
     live.accounts[n.id] = { ...live.accounts[n.id], handle: r.handle, lastError: null };
@@ -532,11 +532,11 @@ async function setVisibility(v) {
   try {
     const r = await api('POST', '/api/social/accounts/mastodon/options', { visibility: v });
     live.accounts.mastodon = { ...live.accounts.mastodon, visibility: r.visibility };
-    toast(`Mastodon posts will be ${VIS_LABEL[r.visibility]}`);
+    toast(t('critique.main.mastodonPostsWillBe', { value: VIS_LABEL[r.visibility] }));
   } catch (e) { toast(e.message, 'error'); }
 }
 async function disconnect(n, ch) {
-  if (!await uiConfirm(`Disconnect ${n.label}? Posts stay in your queue.${ch.live ? ' Dashi forgets the credentials.' : ''}`, { ok: t('critique.main.disconnect') })) return;
+  if (!await uiConfirm(`${t('critique.tpl.disconnectQ', { label: n.label })}${ch.live ? ` ${t('critique.main.dashiForgetsTheCredentials')}` : ''}`, { ok: t('critique.main.disconnect') })) return;
   if (ch.live && live.accounts[n.id]) {
     try { await api('DELETE', `/api/social/accounts/${n.id}`); } catch (e) { await uiAlert(e.message, { title: t('critique.main.couldntDisconnect') }); return; }
     delete live.accounts[n.id];
@@ -569,9 +569,9 @@ function Channels() {
     return h('article', { class: `so-channel${on ? ' on' : ''}${real ? ' live' : ''}`, style: `--net:${n.colour}` },
       h('header', {}, chip(n.id, { on }), h('div', {}, h('strong', {}, n.label, real ? h('span', { class: 'so-live-badge' }, t('critique.main.live')) : on && h('span', { class: 'so-practice-badge' }, t('critique.main.practice'))),
         h('small', { class: 'muted' }, on ? `${ch.handle} · since ${new Date(ch.connectedAt).toLocaleDateString(locale(), { month: 'short', year: 'numeric' })}` : n.shape))),
-      h('p', { class: 'muted small' }, `${n.limit.toLocaleString(locale())} characters · ${n.media === 'required' ? 'a picture or video is required' : n.media === 'video' ? 'video only' : 'pictures optional'}`),
-      real && acc?.lastError && h('p', { class: 'so-error small' }, icon('alert', 13), ` Last try: ${acc.lastError}`),
-      real && acc?.lastUsedAt && h('p', { class: 'muted small' }, `Last posted ${when(acc.lastUsedAt)}`),
+      h('p', { class: 'muted small' }, `${t('critique.tpl.characters', { n: n.limit })} · ${n.media === 'required' ? t('critique.tpl.mediaRequired') : n.media === 'video' ? t('critique.tpl.videoOnly') : t('critique.tpl.picturesOptional')}`),
+      real && acc?.lastError && h('p', { class: 'so-error small' }, icon('alert', 13), ` ${t('critique.main.lastTry', { lastError: acc.lastError })}`),
+      real && acc?.lastUsedAt && h('p', { class: 'muted small' }, t('critique.main.lastPosted', { date: when(acc.lastUsedAt) })),
       real && n.id === 'mastodon' && h('label', { class: 'so-field so-vis' }, h('span', {}, t('critique.main.whoSeesPosts')),
         h('select', { class: 'select select-sm', disabled: !canEdit, onchange: (e) => setVisibility(e.target.value) },
           Object.entries(VIS_LABEL).map(([v, label]) => h('option', { value: v, selected: (acc?.visibility ?? 'public') === v }, label.replace(/^./, (c) => c.toUpperCase()))))),
@@ -582,7 +582,7 @@ function Channels() {
           !real && canLive(n.id) && h('button', { class: 'btn btn-xs btn-primary', disabled: !canEdit, onclick: () => connectLive(n) }, t('critique.main.connectForReal'))]
         : canLive(n.id)
           ? h('button', { class: 'btn btn-xs btn-primary', disabled: !canEdit, onclick: () => connectLive(n) }, t('critique.main.connect'))
-          : h('button', { class: 'btn btn-xs', disabled: !canEdit, title: t('critique.main.aPracticeConnectionPostsGet'), onclick: async () => { const handle = await uiPrompt(`Your ${n.label} handle`, `@${org.name.toLowerCase().replace(/[^a-z]+/g, '')}`, { title: `Practise with ${n.label}`, ok: t('critique.main.connectForPractice'), help: `${n.label} needs an approved app before Dashi can post for real. Until then, practise the whole flow: nothing leaves Dashi.` }); if (handle?.trim()) setChannel(n.id, { network: n.id, handle: handle.trim(), connected: true, live: false, connectedAt: new Date().toISOString(), auto: false }); } }, t('critique.main.practise'))));
+          : h('button', { class: 'btn btn-xs', disabled: !canEdit, title: t('critique.main.aPracticeConnectionPostsGet'), onclick: async () => { const handle = await uiPrompt(t('critique.main.yourHandle', { label: n.label }), `@${org.name.toLowerCase().replace(/[^a-z]+/g, '')}`, { title: t('critique.main.practiseWith', { label: n.label }), ok: t('critique.main.connectForPractice'), help: t('critique.main.needsAnApprovedAppBefore', { label: n.label }) }); if (handle?.trim()) setChannel(n.id, { network: n.id, handle: handle.trim(), connected: true, live: false, connectedAt: new Date().toISOString(), auto: false }); } }, t('critique.main.practise'))));
   };
   const liveNets = NETWORKS.filter((n) => canLive(n.id));
   const practiceNets = NETWORKS.filter((n) => !canLive(n.id));
@@ -601,7 +601,7 @@ function Kits() {
   setCrumbs([]);
   const local = kitLocal();
   const settings = doc().settings;
-  const STATE = { new: ['New', 'so-kit-new'], behind: ['Newer version', 'so-kit-behind'], current: ['In your queue', 'so-kit-current'] };
+  const STATE = { new: [t('critique.main.new'), 'so-kit-new'], behind: [t('critique.main.newerVersion'), 'so-kit-behind'], current: [t('critique.main.inYourQueue'), 'so-kit-current'] };
   const field = (f) => h('label', { class: 'so-field' }, h('span', {}, f.label),
     h('input', { class: 'input input-sm w-full', value: local[f.id] ?? '', placeholder: f.example, disabled: !canEdit,
       onchange: (e) => store.apply(col.set('settings', { ...settings, kitLocal: { ...(settings.kitLocal ?? {}), [f.id]: e.target.value.trim() } })) }));
@@ -614,7 +614,7 @@ function Kits() {
     location.hash = '#queue';
   };
   return h('div', { class: 'so-kits' },
-    h('p', { class: 'so-note' }, icon('flag', 16), `Campaigns ${fed.hub?.name ?? 'your hub'} sent down. Adding one puts its posts in your queue as drafts, at the hub’s times, with your details filled in. Change anything before you schedule it; a post you reword is yours and a newer version won’t overwrite it.`),
+    h('p', { class: 'so-note' }, icon('flag', 16), t('critique.tpl.hubCampaigns', { hub: fed.hub?.name ?? t('critique.tpl.yourHub') })),
     h('section', { class: 'so-panel' }, h('h3', {}, t('critique.main.yourDetails')), h('div', { class: 'so-kit-fields' }, KIT_FIELDS.map(field))),
     fed.kits.map((item) => {
       const state = kitState(doc(), item);
@@ -624,12 +624,12 @@ function Kits() {
         h('header', { class: 'so-kit-head' },
           h('div', {}, h('h3', {}, item.title), h('small', { class: 'muted' }, [w?.[0] && `${w[0]} to ${w[1]}`, `${posts.length} posts`, `version ${item.version}`].filter(Boolean).join(' · '))),
           h('span', { class: `so-kit-state ${STATE[state][1]}` }, STATE[state][0]),
-          canEdit && state !== 'current' && h('button', { class: 'btn btn-sm btn-primary', onclick: () => take(item) }, icon('plus', 14), state === 'new' ? t('critique.main.addToMyQueue') : `Bring up to version ${item.version}`),
+          canEdit && state !== 'current' && h('button', { class: 'btn btn-sm btn-primary', onclick: () => take(item) }, icon('plus', 14), state === 'new' ? t('critique.main.addToMyQueue') : t('critique.main.bringUpToVersion', { version: item.version })),
           state === 'current' && h('a', { class: 'btn btn-sm btn-ghost', href: '#queue' }, t('critique.main.openTheQueue'))),
         h('ol', { class: 'so-kit-posts' }, posts.map((kp) => {
           const text = fillLocal(kp.text, local);
           const gaps = missingLocal(text);
-          return h('li', {}, h('small', { class: 'muted' }, when(kitWhen(item.payload, kp))), h('p', {}, text), gaps.length > 0 && h('small', { class: 'so-kit-gap' }, icon('warn', 12), `Fill in your ${gaps.join(' and ')} above`));
+          return h('li', {}, h('small', { class: 'muted' }, when(kitWhen(item.payload, kp))), h('p', {}, text), gaps.length > 0 && h('small', { class: 'so-kit-gap' }, icon('warn', 12), t('critique.main.fillInYourAbove', { list: fmt.list(gaps) })));
         })));
     }));
 }
@@ -647,11 +647,11 @@ function Insights() {
   const top = [...posted].sort((a, b) => totalStats(b).views - totalStats(a).views).slice(0, 5);
   return h('div', { class: 'so-insights' },
     h('p', { class: 'so-note' }, icon('alert', 16), t('critique.main.pretendNumbersMadeUpFrom')),
-    h('div', { class: 'so-kpis' }, [['Views', all.views], ['Likes', all.likes], ['Shares', all.shares], ['Comments', all.comments], ['Posts', posted.length]].map(([l, v]) => h('div', { class: 'so-kpi' }, h('strong', {}, num(v)), h('small', {}, l)))),
+    h('div', { class: 'so-kpis' }, [[t('critique.main.views'), all.views], [t('critique.main.likes'), all.likes], [t('critique.main.shares'), all.shares], [t('critique.main.comments'), all.comments], [t('critique.main.posts'), posted.length]].map(([l, v]) => h('div', { class: 'so-kpi' }, h('strong', {}, num(v)), h('small', {}, l)))),
     h('section', {}, h('h3', {}, t('critique.main.viewsByNetwork')),
       h('div', { class: 'so-bars' }, NETWORKS.filter((n) => byNet[n.id].posts).map((n) => h('div', { class: 'so-bar' }, chip(n.id, { small: true }), h('span', { class: 'so-bar-name' }, n.label), h('span', { class: 'so-bar-track' }, h('i', { style: `width:${(byNet[n.id].views / max) * 100}%;background:${n.colour}` })), h('strong', {}, num(byNet[n.id].views)))))),
     h('section', {}, h('h3', {}, t('critique.main.whatWorksAverageViewsBy')),
-      h('div', { class: 'so-bykind' }, byKind.filter(([, c]) => c).map(([k, c, avg]) => h('div', {}, icon(k.icon, 18), h('strong', {}, num(avg)), h('small', {}, `${k.label} · ${c} posts`))))),
+      h('div', { class: 'so-bykind' }, byKind.filter(([, c]) => c).map(([k, c, avg]) => h('div', {}, icon(k.icon, 18), h('strong', {}, num(avg)), h('small', {}, t('critique.tpl.kindPosts', { label: k.label, n: c })))))),
     h('section', {}, h('h3', {}, t('critique.main.topPosts')), h('ul', { class: 'so-list' }, top.map(Row))));
 }
 

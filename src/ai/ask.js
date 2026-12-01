@@ -18,7 +18,7 @@ async function call(method, url, body) {
     throw new Error(t('ai.ask.dashisServerCantBeReached'));
   }
   const out = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(out.error ?? `The server said ${res.status}`);
+  if (!res.ok) throw new Error(out.error ?? t('ai.main.theServerSaid', { status: res.status }));
   return out;
 }
 
