@@ -12,5 +12,6 @@ import auth from './auth.js';
 import org from './org.js';
 import plugins from './plugins.js';
 import site from './site.js';
+import plan from './plan.js';
 
-export default merge(core, shell, home, me, auth, org, plugins, site);
+export default merge(core, shell, home, me, auth, org, plugins, site, plan);

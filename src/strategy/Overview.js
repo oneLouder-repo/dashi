@@ -10,6 +10,7 @@ import { LevelBadge, ProgressRing, AvatarStack, objectiveOrder, peopleOf, object
 import { RoadSvg, currentPlan, fitWindow } from './Road.js';
 import { keyDates } from '../mobilize/academic.js';
 import { range, short, today, daysBetween } from './dates.js';
+import { t } from '../i18n/index.js';
 
 /**
  * The landing page: purpose first (mission, vision, values), then where we
@@ -20,7 +21,7 @@ import { range, short, today, daysBetween } from './dates.js';
 export function Overview(ctx) {
   const doc = ctx.store.doc;
   const root = rootOf(doc);
-  if (!root) return h('p', { class: 'empty' }, 'No strategy yet.');
+  if (!root) return h('p', { class: 'empty' }, t('plan.overview.noStrategyYet'));
   if (!Object.values(doc.nodes).some((n) => n.type === 'plan')) return FirstRun(ctx, root);
   const now = today();
   const counts = strategyCounts(doc);
@@ -39,13 +40,13 @@ export function Overview(ctx) {
 
   return h('div', { class: 'sw-landing' },
     h('div', { class: 'sw-now' },
-      h('a', { class: 'sw-card sw-road-card', href: '#roadmap', title: topPlan ? `The road for ${topPlan.title}` : null },
-        h('div', { class: 'sw-card-head' }, h('h3', {}, icon('mapTrifold', 16), 'The road so far'), h('span', { class: 'small sw-more' }, 'Open the roadmap →')),
-        road ? road.el : h('p', { class: 'muted' }, 'Give workplans dates to draw the road.'),
-        h('p', { class: 'muted small' }, `${onTrack} of ${workplans.length} workplans on track${behind ? `, ${behind} behind` : ''}. Today is ${short(now)}.`,
-          nextKey && ` Next yellow sign: ${nextKey.title}, ${short(nextKey.date)}.`)),
+      h('a', { class: 'sw-card sw-road-card', href: '#roadmap', title: topPlan ? t('plan.overview.theRoadFor', { title: topPlan.title }) : null },
+        h('div', { class: 'sw-card-head' }, h('h3', {}, icon('mapTrifold', 16), t('plan.overview.theRoadSoFar')), h('span', { class: 'small sw-more' }, t('plan.overview.openTheRoadmap'))),
+        road ? road.el : h('p', { class: 'muted' }, t('plan.overview.giveWorkplansDatesToDraw')),
+        h('p', { class: 'muted small' }, t(behind ? 'plan.overview.onTrackBehind' : 'plan.overview.onTrack', { done: onTrack, n: workplans.length, behind, date: short(now) }),
+          nextKey && ` ${t('plan.overview.nextYellowSign', { title: nextKey.title, date: short(nextKey.date) })}`)),
       h('div', { class: 'sw-card sw-progress-card' },
-        h('div', { class: 'sw-card-head' }, h('h3', {}, icon('gauge', 16), 'Work done')),
+        h('div', { class: 'sw-card-head' }, h('h3', {}, icon('gauge', 16), t('plan.overview.workDone'))),
         h('div', { class: 'sw-progress' },
           ProgressRing(tasks.total ? tasks.done / tasks.total : 0, { size: 92, stroke: 9, label: `${tasks.done} of ${tasks.total} tasks done` }),
           h('div', { class: 'sw-status-bars' },
@@ -53,15 +54,15 @@ export function Overview(ctx) {
               h('span', { class: 'sw-dot', style: `background:${s.color}` }), h('span', {}, s.label), h('strong', {}, String(tasks[s.id] ?? 0)),
               h('span', { class: 'sw-bar' }, h('i', { style: `width:${tasks.total ? ((tasks[s.id] ?? 0) / tasks.total) * 100 : 0}%;background:${s.color}` })))))),
         h('ul', { class: 'sw-counts' },
-          [['plan', counts.plan], ['objective', counts.objective], ['goal', counts.goal], ['workplan', counts.workplan]].map(([t, c]) => h('li', {}, h('strong', {}, String(c)), LevelBadge(t, { plain: true }))),
-          h('li', {}, h('strong', {}, String(Object.keys(measureIndex(doc)).length)), h('span', { class: 'muted small' }, 'measures'))))),
+          [['plan', counts.plan], ['objective', counts.objective], ['goal', counts.goal], ['workplan', counts.workplan]].map(([tt, c]) => h('li', {}, h('strong', {}, String(c)), LevelBadge(tt, { plain: true }))),
+          h('li', {}, h('strong', {}, String(Object.keys(measureIndex(doc)).length)), h('span', { class: 'muted small' }, t('plan.overview.measuresWord')))))),
 
     // The whole framework under it (0.2): mission and vision live in the Framework now.
     WholeSunburst(ctx, root, now),
-    h('div', { class: 'sw-section-head' }, h('h2', {}, 'Objectives and goals'), h('a', { class: 'small', href: '#framework' }, 'Open the framework →')),
+    h('div', { class: 'sw-section-head' }, h('h2', {}, t('plan.overview.objectivesAndGoals')), h('a', { class: 'small', href: '#framework' }, t('plan.overview.openTheFramework'))),
     h('div', { class: 'sw-objectives' }, objectiveOrder(doc).map(({ node: o, hue }) => ObjectiveCard(ctx, o, hue, now))),
 
-    h('div', { class: 'sw-section-head' }, h('h2', {}, 'Plans')),
+    h('div', { class: 'sw-section-head' }, h('h2', {}, t('plan.overview.plans'))),
     h('div', { class: 'sw-plans' }, plans.map((p) => PlanBar(doc, p, now))));
 }
 
@@ -84,7 +85,7 @@ function ObjectiveCard(ctx, o, hue, now) {
           h('span', { class: 'muted small' }, `${gs.done}/${gs.total}`),
           h('span', { class: 'sw-wp-lights' }, wps.map((w) => { const st = workplanProgress(doc, w.id, now).state; return h('a', { href: `#${w.id}`, class: `sw-wp-light l-${PROGRESS_STATES[st].light}`, title: `${w.title}: ${PROGRESS_STATES[st].label}` }); }))));
     })),
-    h('footer', {}, AvatarStack(peopleOf(doc, ctx.org, o), { max: 6, size: 22 }), h('span', { class: 'muted small' }, `${o.measures?.length ?? 0} measure${o.measures?.length === 1 ? '' : 's'}`)));
+    h('footer', {}, AvatarStack(peopleOf(doc, ctx.org, o), { max: 6, size: 22 }), h('span', { class: 'muted small' }, t('plan.count.measures', { n: o.measures?.length ?? 0 }))));
 }
 
 function PlanBar(doc, p, now) {
@@ -93,10 +94,10 @@ function PlanBar(doc, p, now) {
   const s = taskSummary(doc, p.id);
   return h('a', { class: 'sw-plan', href: `#${p.id}` },
     h('div', { class: 'sw-plan-text' }, LevelBadge('plan', { plain: true }), h('strong', {}, p.title), h('span', { class: 'muted small' }, `${range(p.start, p.end)}${p.theme ? ` · ${p.theme}` : ''}`)),
-    h('div', { class: 'sw-plan-time', title: `${Math.round(gone * 100)}% of the way through its dates` },
+    h('div', { class: 'sw-plan-time', title: t('plan.overview.ofTheWayThroughIts', { percent: Math.round(gone * 100) }) },
       h('i', { style: `width:${gone * 100}%` }),
       h('b', { style: `left:${gone * 100}%` })),
-    h('span', { class: 'muted small sw-plan-done' }, `${s.done}/${s.total} tasks`));
+    h('span', { class: 'muted small sw-plan-done' }, t('plan.overview.tasks', { done: s.done, total: s.total })));
 }
 
 /**
@@ -113,7 +114,7 @@ function WholeSunburst(ctx, root, now) {
   const doc = ctx.shown ? ctx.shown(ctx.store.doc) : ctx.store.doc;
   const toData = (n) => {
     const kids = childrenOf(doc, n.id);
-    return kids.length ? { name: n.title || NODE_TYPES[n.type].label, id: n.id, children: kids.map(toData) } : { name: n.title || 'Untitled', id: n.id, value: 1 };
+    return kids.length ? { name: n.title || NODE_TYPES[n.type].label, id: n.id, children: kids.map(toData) } : { name: n.title || t('plan.overview.untitled'), id: n.id, value: 1 };
   };
   const data = toData(root);
   if (!data.children?.length) return null;
@@ -144,12 +145,12 @@ function WholeSunburst(ctx, root, now) {
 
   const objectives = objectiveOrder(doc);
   return h('section', { class: 'sw-card sw-sunburst-card' },
-    h('div', { class: 'sw-card-head' }, h('h3', {}, icon('target', 16), 'The whole framework'),
-      h('span', { class: 'muted small' }, 'Click a ring to zoom in, the centre to step out. Click a task to turn it to the right and see its details.')),
+    h('div', { class: 'sw-card-head' }, h('h3', {}, icon('target', 16), t('plan.overview.theWholeFramework')),
+      h('span', { class: 'muted small' }, t('plan.overview.clickARingToZoom'))),
     h('div', { class: 'sw-sunburst-body' },
       h('div', { class: 'sw-sb-chart' },
         chart = Sunburst({
-          data, size: 480, caption: root.title || 'Framework', label: 'The framework as a sunburst, from plans to tasks',
+          data, size: 480, caption: root.title || t('plan.swNav.framework'), label: t('plan.overview.theFrameworkAsASunburst'),
           focus: sunPath,
           picked: sunPinned ? (x) => x.id === sunPinned : null,
           onDraw: (f) => { fillOf = f; show(sunPinned ? doc.nodes[sunPinned] : centre); },
@@ -169,10 +170,10 @@ function WholeSunburst(ctx, root, now) {
       h('div', { class: 'sw-sb-side' },
         panel,
         h('ul', { class: 'sw-sunburst-key' },
-          h('li', {}, h('i', { style: 'background:#23262e' }), 'Plans'),
+          h('li', {}, h('i', { style: 'background:#23262e' }), t('plan.overview.plans')),
           objectives.slice(0, 8).map(({ node, hue }) => h('li', { title: node.title }, h('i', { style: `background:${hue}` }), h('span', {}, node.title))),
-          h('li', { class: 'muted' }, h('i', { class: 'edge' }), 'Outline: the workplan’s traffic light'),
-          h('li', { class: 'muted' }, h('i', { class: 'hatch' }), 'Striped: a draft')))));
+          h('li', { class: 'muted' }, h('i', { class: 'edge' }), t('plan.overview.outlineTheWorkplansTrafficLight')),
+          h('li', { class: 'muted' }, h('i', { class: 'hatch' }), t('plan.overview.stripedADraft'))))));
 }
 
 /** The details panel's contents for one item. */
@@ -186,16 +187,16 @@ function Details(ctx, n, now, { hovering, isDraft, lightOfWp, pinned, unpin, rin
   const out = [
     h('div', { class: 'sw-sb-top', style: `--hue:${hue}` },
       LevelBadge(n.type, { long: true }),
-      hovering ? h('span', { class: 'muted small' }, 'Pointing at') : pinned ? h('button', { class: 'btn btn-ghost btn-xs', onclick: unpin }, icon('close', 12), 'Unpin') : h('span', { class: 'muted small' }, 'In the middle')),
-    h('h4', { class: 'sw-sb-title', style: `--hue:${hue}` }, n.title || 'Untitled'),
+      hovering ? h('span', { class: 'muted small' }, t('plan.overview.pointingAt')) : pinned ? h('button', { class: 'btn btn-ghost btn-xs', onclick: unpin }, icon('close', 12), t('plan.overview.unpin')) : h('span', { class: 'muted small' }, t('plan.overview.inTheMiddle'))),
+    h('h4', { class: 'sw-sb-title', style: `--hue:${hue}` }, n.title || t('plan.overview.untitled')),
     // Where it sits: one chip per level above it, in that ring's colour; click one to go back up to it.
-    path.length > 0 && h('ol', { class: 'sw-sb-trail', 'aria-label': 'Where it sits' }, path.map((p) => {
+    path.length > 0 && h('ol', { class: 'sw-sb-trail', 'aria-label': t('plan.overview.whereItSits') }, path.map((p) => {
       const fill = ringFill ? ringFill(p) : '#23262e';
       return h('li', { style: `--chip:${fill};--chip-ink:${inkOn(fill)}` },
-        h('button', { type: 'button', class: 'sb-chip', title: `${NODE_TYPES[p.type]?.label ?? ''}: ${p.title}`, onclick: () => goTo?.(p) }, h('small', {}, NODE_TYPES[p.type]?.label ?? ''), h('span', {}, p.title || 'Untitled')));
+        h('button', { type: 'button', class: 'sb-chip', title: `${NODE_TYPES[p.type]?.label ?? ''}: ${p.title}`, onclick: () => goTo?.(p) }, h('small', {}, NODE_TYPES[p.type]?.label ?? ''), h('span', {}, p.title || t('plan.overview.untitled'))));
     })),
-    h('p', { class: 'sw-sb-depth muted small' }, depth ? `Level ${depth + 1} · ${NODE_TYPES[n.type]?.label ?? ''} inside ${path.at(-1).title || 'Untitled'}` : `Top level · ${NODE_TYPES[n.type]?.label ?? ''}`),
-    isDraft(n) && h('p', { class: 'sw-tray-draft' }, 'A draft from the theory of change: accept or discard it in the framework.'),
+    h('p', { class: 'sw-sb-depth muted small' }, depth ? t('plan.overview.levelInside', { num: String(depth + 1), kind: NODE_TYPES[n.type]?.label ?? '', title: path.at(-1).title || t('plan.overview.untitled') }) : t('plan.overview.topLevel', { kind: NODE_TYPES[n.type]?.label ?? '' })),
+    isDraft(n) && h('p', { class: 'sw-tray-draft' }, t('plan.overview.aDraftFromTheTheory')),
   ];
   if (n.type === 'task') {
     const st = statusById[n.status];
@@ -205,17 +206,17 @@ function Details(ctx, n, now, { hovering, isDraft, lightOfWp, pinned, unpin, rin
   } else {
     const s = taskSummary(doc, n.id);
     const kids = descendants(doc, n.id);
-    const count = (t) => kids.filter((k) => k.type === t).length;
+    const count = (tt) => kids.filter((k) => k.type === tt).length;
     out.push(
-      h('div', { class: 'sw-sb-bar', role: 'img', 'aria-label': `${s.done} of ${s.total} tasks done` },
-        TASK_STATUSES.map((t) => s[t.id] ? h('i', { style: `flex:${s[t.id]};background:${t.color}`, title: `${t.label}: ${s[t.id]}` }) : null)),
+      h('div', { class: 'sw-sb-bar', role: 'img', 'aria-label': t('plan.overview.ofTasksDone', { done: s.done, total: s.total }) },
+        TASK_STATUSES.map((tt) => s[tt.id] ? h('i', { style: `flex:${s[tt.id]};background:${tt.color}`, title: `${tt.label}: ${s[tt.id]}` }) : null)),
       h('ul', { class: 'sw-sb-stats' },
-        TASK_STATUSES.map((t) => h('li', {}, h('span', { class: 'sw-dot', style: `background:${t.color}` }), h('strong', {}, String(s[t.id] ?? 0)), h('span', {}, t.label)))),
-      h('p', { class: 'muted small' }, [['objective', 'objectives'], ['goal', 'goals'], ['workplan', 'workplans']].map(([t, w]) => count(t) ? `${count(t)} ${count(t) === 1 ? t : w}` : null).filter(Boolean).join(' · ') || `${s.total} tasks`),
+        TASK_STATUSES.map((tt) => h('li', {}, h('span', { class: 'sw-dot', style: `background:${tt.color}` }), h('strong', {}, String(s[tt.id] ?? 0)), h('span', {}, tt.label)))),
+      h('p', { class: 'muted small' }, [['objective', 'objectives'], ['goal', 'goals'], ['workplan', 'workplans']].map(([tt, w]) => count(tt) ? `${count(tt)} ${count(tt) === 1 ? tt : w}` : null).filter(Boolean).join(' · ') || `${s.total} tasks`),
       n.type === 'workplan' && h('p', { class: 'sw-sb-status' }, h('span', { class: 'sw-dot', style: `background:${lightOfWp(n).color}` }), PROGRESS_STATES[workplanProgress(doc, n.id, now).state].label),
-      n.measures?.length > 0 && h('p', { class: 'muted small' }, `Measures: ${n.measures.map((m) => m.name).join(', ')}`));
+      n.measures?.length > 0 && h('p', { class: 'muted small' }, t('plan.overview.measures', { list: n.measures.map((m) => m.name).join(', ') })));
   }
-  out.push(h('a', { class: 'btn btn-sm sw-sb-open', href: `#${n.id}` }, `Open the ${NODE_TYPES[n.type].label.toLowerCase()}`, icon('chevronRight', 13)));
+  out.push(h('a', { class: 'btn btn-sm sw-sb-open', href: `#${n.id}` }, t('plan.overview.openThe', { what: NODE_TYPES[n.type].label.toLowerCase() }), icon('chevronRight', 13)));
   return out.filter(Boolean);
 }
 
@@ -224,17 +225,17 @@ function FirstRun(ctx, root) {
   const said = [root.mission, root.vision, root.values].some((x) => x?.trim());
   return EmptyState({
     icon: 'strategy',
-    title: 'Your plan starts here',
-    text: 'Plan keeps your strategic framework and the plans under it, from objectives and goals down to workplans and tasks, with the roadmap and reports drawn from them.',
+    title: t('plan.overview.yourPlanStartsHere'),
+    text: t('plan.overview.planKeepsYourStrategicFramework'),
     steps: [
-      { title: said ? 'Your mission, vision and values ✓' : 'Say who you are', text: 'Mission, vision and values sit at the top, in the framework.', action: h('a', { class: `btn btn-sm${said ? '' : ' btn-primary'}`, href: `#${root.id}` }, said ? 'Edit' : 'Open the framework') },
-      { title: 'Start a plan', text: 'A name and dates. Plan it together in the Planning Studio, or straight into the outline.', action: h('button', { class: `btn btn-sm${said ? ' btn-primary' : ''}`, onclick: () => ctx.newPlan() }, 'New plan') },
-      { title: 'Add objectives and goals', text: 'Then workplans and tasks under them. The roadmap and reports fill in as you go.' },
+      { title: said ? t('plan.overview.yourMissionVisionAndValues') : t('plan.overview.sayWhoYouAre'), text: t('plan.overview.missionVisionAndValuesSit'), action: h('a', { class: `btn btn-sm${said ? '' : ' btn-primary'}`, href: `#${root.id}` }, said ? t('plan.overview.edit') : t('plan.road.openTheFramework')) },
+      { title: t('plan.road.startAPlan'), text: t('plan.overview.aNameAndDatesPlan'), action: h('button', { class: `btn btn-sm${said ? ' btn-primary' : ''}`, onclick: () => ctx.newPlan() }, t('plan.overview.newPlan')) },
+      { title: t('plan.overview.addObjectivesAndGoals'), text: t('plan.overview.thenWorkplansAndTasksUnder') },
     ],
     actions: [
-      h('button', { class: 'btn btn-sm btn-ghost', onclick: () => ctx.openPlanFile() }, icon('upload', 14), 'Open a plan file'),
-      h('button', { class: 'btn btn-sm btn-ghost', onclick: () => ctx.loadExample() }, icon('sparkle', 14), 'Look at the example'),
+      h('button', { class: 'btn btn-sm btn-ghost', onclick: () => ctx.openPlanFile() }, icon('upload', 14), t('plan.overview.openAPlanFile')),
+      h('button', { class: 'btn btn-sm btn-ghost', onclick: () => ctx.loadExample() }, icon('sparkle', 14), t('plan.overview.lookAtTheExample')),
     ],
-    note: 'The example replaces what is here, so try it before you start, or in a sandbox org.',
+    note: t('plan.overview.theExampleReplacesWhatIs'),
   });
 }

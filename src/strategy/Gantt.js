@@ -4,6 +4,7 @@ import { descendants, statusById, strategyOps } from '../platform/strategy.js';
 import { addDays, daysBetween, monthLabel, monthStarts, short, today } from './dates.js';
 import { duesForNodes, RAMP_DAYS } from '../platform/reportTrack.js';
 import { linkTo } from '../plugins.js';
+import { t } from '../i18n/index.js';
 
 const HEAD = 40;
 const SCALES = { weeks: 14, months: 4, quarters: 1.6 };
@@ -21,12 +22,12 @@ export function Gantt(ctx, nodeId, { compact = false, fullHref = null } = {}) {
   const doc = store.doc;
   const node = doc.nodes[nodeId];
   const workplans = node.type === 'workplan' ? [node] : descendants(doc, nodeId).filter((n) => n.type === 'workplan');
-  if (!workplans.length) return h('p', { class: 'muted' }, 'No workplans under this yet.');
+  if (!workplans.length) return h('p', { class: 'muted' }, t('plan.gantt.noWorkplansUnderThisYet'));
 
   const rows = [];
   for (const wp of workplans) {
     rows.push({ node: wp, kind: 'workplan' });
-    for (const t of descendants(doc, wp.id).filter((n) => n.type === 'task')) rows.push({ node: t, kind: 'task' });
+    for (const tt of descendants(doc, wp.id).filter((n) => n.type === 'task')) rows.push({ node: tt, kind: 'task' });
   }
 
   // Reports to funders that fund this part of the plan: their six-week on-ramp, ending on the due date.
@@ -34,7 +35,7 @@ export function Gantt(ctx, nodeId, { compact = false, fullHref = null } = {}) {
   const dash = ctx.dashboards ?? null;
   const dues = dash ? duesForNodes(dash, doc, [nodeId], now, { reports: dash.reports ?? {} }).filter((x) => x.due.due >= addDays(now, -45) && x.due.due <= addDays(now, 400)) : [];
   if (dues.length) {
-    rows.push({ node: { id: 'reports', title: 'Reports to funders' }, kind: 'reports' });
+    rows.push({ node: { id: 'reports', title: t('plan.gantt.reportsToFunders') }, kind: 'reports' });
     for (const x of dues) rows.push({ node: { id: `${x.grant.id}/${x.due.id}`, title: `${x.grant.funder}: ${x.due.kind === 'final' ? 'final' : 'interim'} report`, start: addDays(x.due.due, -RAMP_DAYS), end: x.due.due }, kind: 'report', x });
   }
 
@@ -90,12 +91,12 @@ export function Gantt(ctx, nodeId, { compact = false, fullHref = null } = {}) {
 
   const tx = xOf(now);
   svg('line', { class: 'gantt-today', x1: tx, x2: tx, y1: HEAD - 14, y2: height }, chart);
-  svg('text', { class: 'gantt-today-label', x: tx + 4, y: HEAD - 4 }, chart).textContent = 'Today';
+  svg('text', { class: 'gantt-today-label', x: tx + 4, y: HEAD - 4 }, chart).textContent = t('plan.road.today');
 
   const labels = h('div', { class: 'gantt-labels', style: `padding-top:${HEAD}px` },
     rows.map((r) =>
       r.kind === 'reports' ? h('div', { class: 'gantt-label reports' }, r.node.title)
-      : r.kind === 'report' ? h('a', { class: `gantt-label report rt-${r.x.state.phase}`, href: linkTo('palette', '#reports'), title: `${r.node.title}, due ${short(r.x.due.due)}` }, h('span', { class: 'dot diamond', 'aria-hidden': 'true' }), r.node.title)
+      : r.kind === 'report' ? h('a', { class: `gantt-label report rt-${r.x.state.phase}`, href: linkTo('palette', '#reports'), title: t('plan.gantt.due', { title: r.node.title, date: short(r.x.due.due) }) }, h('span', { class: 'dot diamond', 'aria-hidden': 'true' }), r.node.title)
       : h('button', {
         class: `gantt-label ${r.kind}${r.node.id === ctx.selectedId ? ' selected' : ''}`,
         title: `${r.node.title} · ${short(r.node.start)} – ${short(r.node.end)}`,
@@ -108,8 +109,8 @@ export function Gantt(ctx, nodeId, { compact = false, fullHref = null } = {}) {
 
   return h('div', { class: `gantt${compact ? ' compact' : ''}` },
     h('div', { class: 'gantt-tools' },
-      h('span', { class: 'muted' }, compact ? 'A compact view. Drag bars to reschedule.' : 'Drag bars to reschedule, drag their ends to change dates.'),
-      fullHref && h('a', { class: 'btn btn-xs', href: fullHref }, 'Full Gantt →'),
+      h('span', { class: 'muted' }, compact ? t('plan.gantt.aCompactViewDragBars') : t('plan.gantt.dragBarsToRescheduleDrag')),
+      fullHref && h('a', { class: 'btn btn-xs', href: fullHref }, t('plan.gantt.fullGantt')),
       h('div', { class: 'segmented small' },
         Object.keys(SCALES).map((s) => h('button', { class: s === scale ? 'on' : '', onclick: () => { scale = s; ctx.render(); } }, s[0].toUpperCase() + s.slice(1)))),
     ),
