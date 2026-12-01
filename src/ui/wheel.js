@@ -11,19 +11,20 @@
  *   tint(hex, t)          lifted towards white by t (0–1)
  *   inkOn(hex)            black or white, whichever reads on that colour
  */
+import { t } from '../i18n/index.js';
 export const WHEEL = [
-  { id: 'yellow', label: 'Yellow', hex: '#f7c744' },
-  { id: 'amber', label: 'Amber', hex: '#f4a93b' },
-  { id: 'orange', label: 'Orange', hex: '#ef7f2d' },
-  { id: 'vermilion', label: 'Vermilion', hex: '#e35a2c' },
-  { id: 'red', label: 'Red', hex: '#c8432f' },
-  { id: 'coral', label: 'Coral', hex: '#ef8a7e' },
-  { id: 'orchid', label: 'Orchid', hex: '#c77deb' },
-  { id: 'violet', label: 'Violet', hex: '#7b2fe8' },
-  { id: 'blue', label: 'Blue', hex: '#2c4fa3' },
-  { id: 'teal', label: 'Teal', hex: '#3e8fa6' },
-  { id: 'green', label: 'Green', hex: '#4da65c' },
-  { id: 'mint', label: 'Mint', hex: '#b2dfc4' },
+  { id: 'yellow', label: t('tools.auto.wheel.yellow'), hex: '#f7c744' },
+  { id: 'amber', label: t('tools.auto.wheel.amber'), hex: '#f4a93b' },
+  { id: 'orange', label: t('tools.auto.wheel.orange'), hex: '#ef7f2d' },
+  { id: 'vermilion', label: t('tools.auto.wheel.vermilion'), hex: '#e35a2c' },
+  { id: 'red', label: t('tools.auto.wheel.red'), hex: '#c8432f' },
+  { id: 'coral', label: t('tools.auto.wheel.coral'), hex: '#ef8a7e' },
+  { id: 'orchid', label: t('tools.auto.wheel.orchid'), hex: '#c77deb' },
+  { id: 'violet', label: t('tools.auto.wheel.violet'), hex: '#7b2fe8' },
+  { id: 'blue', label: t('tools.auto.wheel.blue'), hex: '#2c4fa3' },
+  { id: 'teal', label: t('tools.auto.wheel.teal'), hex: '#3e8fa6' },
+  { id: 'green', label: t('tools.auto.wheel.green'), hex: '#4da65c' },
+  { id: 'mint', label: t('tools.auto.wheel.mint'), hex: '#b2dfc4' },
 ];
 /** The black of Dashi's lines and type. */
 export const INK = '#16181d';

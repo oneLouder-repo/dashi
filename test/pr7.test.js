@@ -38,6 +38,15 @@ test('graph search: a name unfolds its network; "A to B" finds the way', () => {
   assert.equal(ask(g, 'zzqx nothing').kind, 'none');
 });
 
+test('graph search understands the same questions in French', () => {
+  assert.equal(ask(g, 'CIFAR vers Apple').kind, 'path');
+  assert.equal(ask(g, 'Les plus connectés').kind, 'rank');
+  assert.equal(ask(g, 'ponts').kind, 'rank');
+  assert.equal(ask(g, 'grappes').kind, 'groups');
+  assert.equal(ask(g, 'îlots').kind, 'groups');
+  assert.ok(ask(g, 'personnes').nodes.length > 0);
+});
+
 test('switching a vocabulary off falls back to Dashi’s own words, and classes follow the settings', () => {
   const s = defaultGraphSettings();
   const noFoaf = buildGraph(actuaDocs(), { ...s, vocabs: { ...s.vocabs, foaf: false }, abcdClasses: { ...s.abcdClasses, individual: 'schema:Person' } });

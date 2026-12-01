@@ -1,5 +1,6 @@
 import { h } from './dom.js';
 import { snap, tint as lift, INK } from './wheel.js';
+import { t } from '../i18n/index.js';
 
 /**
  * A zoomable sunburst, after Mike Bostock's (observablehq.com/@d3/zoomable-sunburst),
@@ -43,10 +44,10 @@ let n = 0;
  * picks it in place (a black outline) instead of zooming the whole chart into
  * it. The element gets zoomTo(match), where match(data) picks the ring to open.
  */
-export function Sunburst({ data, color, edge = null, hatched = null, onLeaf = null, caption = '', size = 560, label = 'Sunburst chart', focus = null, onZoom = null, onHover = null, tip = null, trail = true, onDraw = null, picked = null, group = 24 }) {
-  const wrap = h('div', { class: 'sunburst', style: `--sb-size:${size}px` }, h('div', { class: 'sunburst-loading muted small' }, 'Drawing…'));
+export function Sunburst({ data, color, edge = null, hatched = null, onLeaf = null, caption = '', size = 560, label = t('tools.auto.sunburst.sunburstChart'), focus = null, onZoom = null, onHover = null, tip = null, trail = true, onDraw = null, picked = null, group = 24 }) {
+  const wrap = h('div', { class: 'sunburst', style: `--sb-size:${size}px` }, h('div', { class: 'sunburst-loading muted small' }, t('tools.auto.sunburst.drawing')));
   loadD3().then((d3) => draw(d3, wrap, { data: group ? regroup(data, group) : data, color, edge, hatched, onLeaf, caption, size, label, focusPath: focus, onZoom, onHover, tip, showTrail: trail, onDraw, picked })).catch(() => {
-    wrap.replaceChildren(h('p', { class: 'muted small' }, 'The chart could not load.'));
+    wrap.replaceChildren(h('p', { class: 'muted small' }, t('tools.auto.sunburst.theChartCouldNotLoad')));
   });
   return wrap;
 }
@@ -109,8 +110,8 @@ export function calm(d3, fill) {
   // A colour asked for paler than its wheel hue keeps that step (alpha 0.3 PR 10), so rings deeper
   // in a tree stay a readable step lighter instead of all landing on the same pale band.
   const bl = d3.hsl(base).l;
-  const t = c.l > bl ? Math.min(0.7, (c.l - bl) / (1 - bl)) : 0;
-  return t > 0.04 ? lift(base, t) : base;
+  const tx = c.l > bl ? Math.min(0.7, (c.l - bl) / (1 - bl)) : 0;
+  return tx > 0.04 ? lift(base, tx) : base;
 }
 
 function draw(d3, wrap, { data, color, edge, hatched, onLeaf, caption, size, label, focusPath, onZoom, onHover, tip, showTrail, onDraw, picked }) {
@@ -121,7 +122,7 @@ function draw(d3, wrap, { data, color, edge, hatched, onLeaf, caption, size, lab
     .sort((a, b) => (a.data._order ?? -1) - (b.data._order ?? -1) || b.value - a.value);
   const root = d3.partition().size([2 * Math.PI, hier.height + 1])(hier);
   // The last ring always reaches the outer edge: an item with nothing inside fills the rest of the band.
-  const reach = (t, d) => (d.children || t.y0 >= 3 || t.y1 > 3 ? t : { ...t, y1: 3 });
+  const reach = (tx, d) => (d.children || tx.y0 >= 3 || tx.y1 > 3 ? tx : { ...tx, y1: 3 });
   root.each((d) => { d.current = reach({ x0: d.x0, x1: d.x1, y0: d.y0, y1: d.y1 }, d); });
   const arc = d3.arc()
     .startAngle((d) => d.x0).endAngle((d) => d.x1)
@@ -190,11 +191,11 @@ function draw(d3, wrap, { data, color, edge, hatched, onLeaf, caption, size, lab
 
   // A floating tooltip with the whole name and where it sits.
   const tipEl = h('div', { class: 'sb-tip', role: 'tooltip', hidden: true });
-  const stepper = h('div', { class: 'sb-step', hidden: true, role: 'group', 'aria-label': 'Turn the dial' },
-    h('button', { type: 'button', title: 'The item before (↑)', 'aria-label': 'The item before', onclick: (e) => step(-1, e) }, '▲'),
-    h('button', { type: 'button', title: 'The item after (↓)', 'aria-label': 'The item after', onclick: (e) => step(1, e) }, '▼'));
+  const stepper = h('div', { class: 'sb-step', hidden: true, role: 'group', 'aria-label': t('tools.auto.sunburst.turnTheDial') },
+    h('button', { type: 'button', title: t('tools.auto.sunburst.theItemBefore'), 'aria-label': t('tools.auto.sunburst.theItemBefore2'), onclick: (e) => step(-1, e) }, '▲'),
+    h('button', { type: 'button', title: t('tools.auto.sunburst.theItemAfter'), 'aria-label': t('tools.auto.sunburst.theItemAfter2'), onclick: (e) => step(1, e) }, '▼'));
   const trail = (d) => d.ancestors().map((a) => a.data.name).reverse().slice(1);
-  const tipText = (d) => d.data.group ? `${d.data.group.of}, ${d.data.name}\n${d.data.group.items} items, A–Z · click to open` : tip?.(d) ?? `${trail(d).join(' › ')}\n${d.value} ${d.value === 1 ? 'item' : 'items'}${d.children ? ' · click to open' : ''}`;
+  const tipText = (d) => d.data.group ? t('tools.auto.sunburst.itemsAZClickTo', { of: d.data.group.of, name: d.data.name, items: d.data.group.items }) : tip?.(d) ?? `${trail(d).join(' › ')}\n${t('tools.count.item', { n: d.value })}${d.children ? ` ${t('tools.auto.sunburst.clickToOpen')}` : ''}`;
   // The details panel follows the item under the pointer, not every pixel of movement: it changes only
   // when the item does, and going back to the centre's details waits a moment, so crossing the gaps
   // between arcs doesn't flicker it.
@@ -274,8 +275,8 @@ function draw(d3, wrap, { data, color, edge, hatched, onLeaf, caption, size, lab
     const fill = fills.get(chosen);
     focusTag.append('rect').attr('x', cx - w / 2).attr('y', -hgt / 2).attr('width', w).attr('height', hgt).attr('rx', 3)
       .attr('fill', fill).attr('stroke', INK).attr('stroke-width', 1.5);
-    const t = focusTag.append('text').attr('class', 'sb-focus-label').attr('text-anchor', 'middle').attr('fill', inkOn(d3, fill));
-    lines.forEach((l, i) => t.append('tspan').attr('x', cx).attr('y', -hgt / 2 + 4 + lh * (i + 0.5)).attr('dy', '0.35em').text(l));
+    const tx = focusTag.append('text').attr('class', 'sb-focus-label').attr('text-anchor', 'middle').attr('fill', inkOn(d3, fill));
+    lines.forEach((l, i) => tx.append('tspan').attr('x', cx).attr('y', -hgt / 2 + 4 + lh * (i + 0.5)).attr('dy', '0.35em').text(l));
   }
   /*
    * Alpha 0.3 PR 13: the picked item turns to three o'clock, with easing, so its
@@ -298,13 +299,13 @@ function draw(d3, wrap, { data, color, edge, hatched, onLeaf, caption, size, lab
     }
     focusTag.selectAll('*').remove();
     // A short step (the next item along) turns quickly; a long way round takes its time.
-    const t = svg.transition().duration(Math.round(380 + 520 * Math.min(1, Math.abs(delta) / Math.PI))).ease(d3.easeCubicInOut);
-    t.end().then(showFocus, () => {});
-    path.transition(t)
+    const tx = svg.transition().duration(Math.round(380 + 520 * Math.min(1, Math.abs(delta) / Math.PI))).ease(d3.easeCubicInOut);
+    tx.end().then(showFocus, () => {});
+    path.transition(tx)
       .tween('data', (x) => { const i = d3.interpolate(x.current, x.target); return (tt) => { x.current = i(tt); }; })
       .attrTween('d', (x) => () => arc(x.current));
-    hatch?.transition(t).attrTween('d', (x) => () => arc(x.current));
-    text.transition(t).attrTween('transform', labelTween);
+    hatch?.transition(tx).attrTween('d', (x) => () => arc(x.current));
+    text.transition(tx).attrTween('transform', labelTween);
   }
 
   const text = g.append('g').attr('pointer-events', 'none').attr('text-anchor', 'middle').style('user-select', 'none')
@@ -320,23 +321,23 @@ function draw(d3, wrap, { data, color, edge, hatched, onLeaf, caption, size, lab
   const pointer = svg.append('path').attr('class', 'sb-pointer').attr('opacity', 0)
     .attr('d', `M${3 * radius + 1},0 l${PAD - 2},-7 v14 z`).attr('fill', INK);
   const centre = g.append('circle').datum(root).attr('r', radius - 2).attr('class', 'sb-centre').attr('pointer-events', 'all')
-    .attr('tabindex', 0).attr('role', 'button').attr('aria-label', 'Step back out').on('click', (e, d) => zoom(e, d.parent ?? root))
+    .attr('tabindex', 0).attr('role', 'button').attr('aria-label', t('tools.auto.sunburst.stepBackOut')).on('click', (e, d) => zoom(e, d.parent ?? root))
     .on('keydown', (e, d) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); zoom(e, d.parent ?? root); } });
   const cap = g.append('text').attr('class', 'sb-caption').attr('text-anchor', 'middle').attr('pointer-events', 'none');
   const capTop = cap.append('tspan').attr('x', 0).attr('dy', '-0.3em');
   const capSub = cap.append('tspan').attr('x', 0).attr('dy', '1.4em').attr('class', 'sb-caption-sub');
   const capMax = Math.floor((radius * 1.7) / 8);
   const setCaption = (p) => {
-    const t = p === root ? caption : p.data.name;
-    capTop.text(t.length > capMax ? `${t.slice(0, capMax - 1).trimEnd()}…` : t);
+    const tx = p === root ? caption : p.data.name;
+    capTop.text(tx.length > capMax ? `${tx.slice(0, capMax - 1).trimEnd()}…` : tx);
     const up = p.parent && p.parent !== root ? p.parent.data.name : caption;
-    capSub.text(p === root ? `${root.value}` : `‹ back to ${up.length > capMax - 10 ? `${up.slice(0, capMax - 11).trimEnd()}…` : up}`);
+    capSub.text(p === root ? `${root.value}` : t('tools.auto.sunburst.backTo', { x: up.length > capMax - 10 ? `${up.slice(0, capMax - 11).trimEnd()}…` : up }));
     // The centre takes a pale wash of the ring you're inside, so you can see whose wedge this is.
     centre.style('fill', p === root ? null : lift(fills.get(p) ?? '#ffffff', 0.84));
     drawTrail(p);
   };
   // The breadcrumb: one chip per ring from the centre out to where you are, each in its ring's colour.
-  const trailEl = showTrail ? h('nav', { class: 'sb-trail', 'aria-label': 'Where you are in the chart' }) : null;
+  const trailEl = showTrail ? h('nav', { class: 'sb-trail', 'aria-label': t('tools.auto.sunburst.whereYouAreInThe') }) : null;
   function drawTrail(p) {
     if (!trailEl) return;
     const steps = p.ancestors().reverse();
@@ -393,17 +394,17 @@ function draw(d3, wrap, { data, color, edge, hatched, onLeaf, caption, size, lab
       if (keep) turnTo(keep, { instant: true });
       return;
     }
-    const t = svg.transition().duration(reduce ? 0 : event?.altKey ? 7500 : 750);
+    const tx = svg.transition().duration(reduce ? 0 : event?.altKey ? 7500 : 750);
     // Still picked after the zoom (it's inside the ring you opened): turn it back to three o'clock.
-    t.end().then(() => { relabel(); if (keep && chosen === keep) turnTo(keep); }, () => {});
-    path.transition(t)
+    tx.end().then(() => { relabel(); if (keep && chosen === keep) turnTo(keep); }, () => {});
+    path.transition(tx)
       .tween('data', (d) => { const i = d3.interpolate(d.current, d.target); return (tt) => { d.current = i(tt); }; })
       .filter(function (d) { return +this.getAttribute('fill-opacity') || visible(d.target); })
       .attr('fill-opacity', (d) => +visible(d.target))
       .attr('stroke-opacity', (d) => +visible(d.target))
       .attrTween('d', (d) => () => arc(d.current));
-    if (hatch) hatch.transition(t).attr('fill-opacity', (d) => +visible(d.target)).attrTween('d', (d) => () => arc(d.current));
-    text.filter(function (d) { return +this.getAttribute('fill-opacity') || labelVisible(d.target); }).transition(t)
+    if (hatch) hatch.transition(tx).attr('fill-opacity', (d) => +visible(d.target)).attrTween('d', (d) => () => arc(d.current));
+    text.filter(function (d) { return +this.getAttribute('fill-opacity') || labelVisible(d.target); }).transition(tx)
       .attr('fill-opacity', (d) => +labelVisible(d.target))
       .attrTween('transform', labelTween);
   }
@@ -430,10 +431,10 @@ function draw(d3, wrap, { data, color, edge, hatched, onLeaf, caption, size, lab
 }
 
 /** A hex colour lifted towards white by t (0–1), for a ring a step lighter than its parent. */
-export function tint(hex, t) {
+export function tint(hex, tx) {
   const n = parseInt(String(hex).replace('#', ''), 16);
   if (Number.isNaN(n)) return hex;
-  const ch = (s) => Math.round(((n >> s) & 255) + (255 - ((n >> s) & 255)) * t);
+  const ch = (s) => Math.round(((n >> s) & 255) + (255 - ((n >> s) & 255)) * tx);
   return `#${[16, 8, 0].map((s) => ch(s).toString(16).padStart(2, '0')).join('')}`;
 }
 

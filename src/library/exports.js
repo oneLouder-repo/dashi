@@ -11,13 +11,14 @@ import { dublinCore, dublinCoreXml, cslJson, apaReference, runsToHtml, runsToMar
 import { uiAlert } from '../ui/dialog.js';
 import { orgLogoUrl, markOnDocs } from '../platform/orgMark.js';
 import { logoImage } from '../ui/orgMarkImage.js';
+import { t } from '../i18n/index.js';
 
 export const FORMATS = [
   { id: 'pdf', label: 'PDF', ext: 'pdf', type: 'application/pdf' },
-  { id: 'docx', label: 'Word', ext: 'docx', type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' },
-  { id: 'odt', label: 'OpenDocument', ext: 'odt', type: 'application/vnd.oasis.opendocument.text' },
-  { id: 'html', label: 'Web page', ext: 'html', type: 'text/html' },
-  { id: 'md', label: 'Markdown', ext: 'md', type: 'text/markdown' },
+  { id: 'docx', label: t('library.auto.exports.word'), ext: 'docx', type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' },
+  { id: 'odt', label: t('library.auto.exports.opendocument'), ext: 'odt', type: 'application/vnd.oasis.opendocument.text' },
+  { id: 'html', label: t('library.auto.exports.webPage'), ext: 'html', type: 'text/html' },
+  { id: 'md', label: t('library.auto.exports.markdown'), ext: 'md', type: 'text/markdown' },
 ];
 
 export const fileName = (title, ext) => `${String(title || 'document').replace(/[^\p{L}\p{N} _-]+/gu, '').trim().replace(/\s+/g, '-').slice(0, 80) || 'document'}.${ext}`;
@@ -70,7 +71,7 @@ ${bodyHtml}
 function titleBlocks(title, dc, body) {
   const firstHeading = body.find((b) => b.type === 'heading');
   if (firstHeading?.level === 1 && body.indexOf(firstHeading) === 0) return [];
-  const by = [dc.creator?.length ? `By ${dc.creator.join(', ')}` : '', dc.date ? apaDate(dc.date, { full: true }) : ''].filter(Boolean).join(' · ');
+  const by = [dc.creator?.length ? t('library.auto.exports.by', { join: dc.creator.join(', ') }) : '', dc.date ? apaDate(dc.date, { full: true }) : ''].filter(Boolean).join(' · ');
   return [{ type: 'para', style: 'title', runs: [{ t: title }] }, by && { type: 'para', style: 'subtitle', runs: [{ t: by }] }].filter(Boolean);
 }
 
@@ -81,7 +82,7 @@ export function backMarkHtml(org) {
 }
 
 /** Markdown (with a title and Dublin Core) to a file of the chosen format → Blob. With `org`, the PDF and web page carry its mark on the back. */
-export async function renderMarkdown(markdown, format, { title = 'Untitled', dc = {}, extraBlocks = [], org = null } = {}) {
+export async function renderMarkdown(markdown, format, { title = t('library.auto.reader.untitled'), dc = {}, extraBlocks = [], org = null } = {}) {
   const body = [...parseMarkdown(markdown), ...extraBlocks];
   const blocks = [...titleBlocks(title, dc, body), ...body];
   const f = FORMATS.find((x) => x.id === format);
@@ -94,7 +95,7 @@ export async function renderMarkdown(markdown, format, { title = 'Untitled', dc 
     case 'odt': return new Blob([await odt(blocks, { ...dc, title })], { type: f.type });
     case 'html': return new Blob([htmlPage(title, blocksHtml(blocks) + backMarkHtml(org), { ...dc, title })], { type: f.type });
     case 'md': {
-      const front = ['---', `title: "${title.replace(/"/g, '\\"')}"`, dc.creator?.length && `author: [${dc.creator.map((c) => `"${c}"`).join(', ')}]`, dc.date && `date: ${dc.date}`, dc.subject?.length && `keywords: [${dc.subject.map((s) => `"${s}"`).join(', ')}]`, dc.description && `abstract: "${dc.description.replace(/"/g, '\\"').replace(/\n/g, ' ')}"`, dc.language && `lang: ${dc.language}`, dc.rights && `rights: "${dc.rights}"`, '---', ''].filter(Boolean).join('\n');
+      const front = ['---', `title: "${title.replace(/"/g, '\\"')}"`, dc.creator?.length && `author: [${dc.creator.map((c) => `"${c}"`).join(', ')}]`, dc.date && t('library.auto.exports.date', { date: dc.date }), dc.subject?.length && `keywords: [${dc.subject.map((s) => `"${s}"`).join(', ')}]`, dc.description && `abstract: "${dc.description.replace(/"/g, '\\"').replace(/\n/g, ' ')}"`, dc.language && t('library.auto.exports.lang', { language: dc.language }), dc.rights && `rights: "${dc.rights}"`, '---', ''].filter(Boolean).join('\n');
       const refs = extraBlocks.length ? `\n\n${extraBlocks.map((b) => (b.style === 'reference' ? runsToMarkdown(b.runs.map((r) => ({ t: r.t, i: r.i }))) : b.type === 'heading' ? `${'#'.repeat(b.level)} ${b.runs.map((r) => r.t).join('')}` : b.runs.map((r) => r.t).join(''))).join('\n\n')}\n` : '';
       return new Blob([`${front}\n${markdown.trim()}\n${refs}`], { type: f.type });
     }
@@ -117,7 +118,7 @@ function blocksHtml(blocks) {
 }
 
 /** Reference-list blocks (hanging indent) for a set of items, in APA or another style's reference(). */
-export function referenceBlocks(items, heading = 'References', reference = apaReference) {
+export function referenceBlocks(items, heading = t('library.auto.exports.references'), reference = apaReference) {
   const sorted = [...items].sort((a, b) => sortKey(a.meta).localeCompare(sortKey(b.meta)));
   return [
     heading && { type: 'heading', level: 2, runs: [{ t: heading }] },
@@ -129,13 +130,13 @@ export function referenceBlocks(items, heading = 'References', reference = apaRe
 export async function exportDoc(item, format, org = null) {
   const dc = dublinCore(item);
   const f = FORMATS.find((x) => x.id === format);
-  download(await renderMarkdown(item.body ?? '', format, { title: item.meta.title || 'Untitled', dc, org }), fileName(item.meta.title, f.ext), f.type);
+  download(await renderMarkdown(item.body ?? '', format, { title: item.meta.title || t('library.auto.reader.untitled'), dc, org }), fileName(item.meta.title, f.ext), f.type);
 }
 
 /** Print a doc (or anything as HTML) with the browser, which can save as PDF too. */
 export function printHtml(title, markdownOrHtml, { dc = {}, isHtml = false, org = null } = {}) {
   const w = window.open('', '_blank');
-  if (!w) { uiAlert('Your browser blocked the print window. Allow pop-ups for this site, or download a PDF instead.'); return; }
+  if (!w) { uiAlert(t('library.auto.exports.yourBrowserBlockedThePrint')); return; }
   const body = isHtml ? markdownOrHtml : blocksHtml([...titleBlocks(title, dc, parseMarkdown(markdownOrHtml)), ...parseMarkdown(markdownOrHtml)]);
   w.document.write(htmlPage(title, body + backMarkHtml(org), dc));
   w.document.close();

@@ -13,6 +13,8 @@
  */
 
 /** Neighbours of each node. Weak links (on a map, works here) count only with `weak: true`. */
+import { t } from '../i18n/index.js';
+
 export function adjacency(g, { skip = null, weak = false } = {}) {
   const adj = new Map(Object.keys(g.nodes).map((k) => [k, new Set()]));
   for (const e of g.edges) {
@@ -179,11 +181,11 @@ const top = (scores, n, filter = () => true) => Object.entries(scores).filter(([
 
 /** Suggestions offered under the search box. */
 export const ASK_CHIPS = [
-  { q: 'most connected', label: 'Most connected', icon: 'spark' },
-  { q: 'bridges', label: 'Who bridges groups', icon: 'connect' },
-  { q: 'clusters', label: 'Clusters', icon: 'tiles' },
-  { q: 'islands', label: 'On their own', icon: 'pin' },
-  { q: 'people', label: 'People', icon: 'users' },
+  { q: 'most connected', label: t('graph.ask.mostConnected'), icon: 'spark' },
+  { q: 'bridges', label: t('graph.ask.bridges'), icon: 'connect' },
+  { q: 'clusters', label: t('graph.ask.clusters'), icon: 'tiles' },
+  { q: 'islands', label: t('graph.ask.islands'), icon: 'pin' },
+  { q: 'people', label: t('graph.ask.people'), icon: 'users' },
 ];
 
 /**
@@ -199,50 +201,53 @@ export const ASK_CHIPS = [
 export function ask(g, question, { adj = adjacency(g) } = {}) {
   const q = norm(question);
   if (!q) return null;
-  const kinds = { people: 'person', person: 'person', tags: 'concept', tag: 'concept', maps: 'map', actors: 'actor', strategy: 'strategy', teams: 'team', collections: 'collection', assets: 'asset' };
-  const abcd = { individuals: 'individual', associations: 'association', institutions: 'institution', physical: 'physical', places: 'physical', economic: 'economic', cultural: 'cultural', stories: 'cultural' };
-  const m = /^(?:path |route |way )?(?:from |between )?(.+?) (?:to|and|->|→) (.+)$/.exec(q.replace(/^how (?:is|are|does) /, '').replace(/ (?:linked|connected|related)(?: to)? /, ' to '));
-  if (m && !/^(most|who) /.test(q)) {
+  const kinds = { people: 'person', person: 'person', tags: 'concept', tag: 'concept', maps: 'map', actors: 'actor', strategy: 'strategy', teams: 'team', collections: 'collection', assets: 'asset',
+    // French (folded): the search understands the same words in French.
+    personnes: 'person', personne: 'person', gens: 'person', etiquettes: 'concept', etiquette: 'concept', cartes: 'map', acteurs: 'actor', strategie: 'strategy', equipes: 'team', atouts: 'asset' };
+  const abcd = { individuals: 'individual', associations: 'association', institutions: 'institution', physical: 'physical', places: 'physical', economic: 'economic', cultural: 'cultural', stories: 'cultural',
+    individus: 'individual', physiques: 'physical', lieux: 'physical', economiques: 'economic', culturels: 'cultural', recits: 'cultural' };
+  const m = /^(?:path |route |way |chemin |trajet )?(?:from |between |de |du |d |entre )?(.+?) (?:to|and|->|→|vers|et) (.+)$/.exec(q.replace(/^how (?:is|are|does) /, '').replace(/^comment /, '').replace(/ (?:linked|connected|related)(?: to)? /, ' to ').replace(/ (?:est|sont) (?:lie|lies|liee|liees|relie|relies)(?: a| au| aux)? /, ' to '));
+  if (m && !/^(most|who|les|qui) /.test(q)) {
     const [a] = findNodes(g, m[1], { limit: 1 });
     const [b] = findNodes(g, m[2], { limit: 1 });
     if (a && b) {
       const path = shortestPath(g, a, b, { adj });
       return path
-        ? { kind: 'path', title: `${g.nodes[a].label} → ${g.nodes[b].label}`, nodes: path, path, note: path.length === 2 ? 'Linked directly.' : `${path.length - 2} step${path.length === 3 ? '' : 's'} between them.` }
-        : { kind: 'path', title: `${g.nodes[a].label} → ${g.nodes[b].label}`, nodes: [a, b], path: null, note: 'Not linked, even through others. Link an asset to both to join them up.' };
+        ? { kind: 'path', title: `${g.nodes[a].label} → ${g.nodes[b].label}`, nodes: path, path, note: path.length === 2 ? t('graph.ask.linkedDirectly') : t('graph.ask.stepsBetween', { n: path.length - 2 }) }
+        : { kind: 'path', title: `${g.nodes[a].label} → ${g.nodes[b].label}`, nodes: [a, b], path: null, note: t('graph.ask.notLinked') };
     }
   }
-  if (/^(most connected|central|hubs?|key|important|top)/.test(q)) {
+  if (/^(most connected|central|hubs?|key|important|top|les plus connectes|plus connectes|centr|pivots?|cles?)/.test(q)) {
     const pr = pageRank(g, { adj });
     const list = top(pr, 10, (k) => g.nodes[k].kind !== 'org');
-    return { kind: 'rank', title: 'Most connected', nodes: list, scores: pr, note: 'By PageRank: linked to many things, or to things that are themselves well linked.' };
+    return { kind: 'rank', title: t('graph.ask.mostConnected'), nodes: list, scores: pr, note: t('graph.ask.byPageRank') };
   }
-  if (/^(bridges?|brokers?|connectors?|who bridges|gatekeepers?)/.test(q)) {
+  if (/^(bridges?|brokers?|connectors?|who bridges|gatekeepers?|ponts?|passeurs?|qui relie)/.test(q)) {
     const bc = betweenness(g, { adj });
     const list = top(bc, 10, (k) => g.nodes[k].kind !== 'org' && g.nodes[k].kind !== 'concept');
-    return { kind: 'rank', title: 'Who bridges groups', nodes: list, scores: bc, note: 'By betweenness: they sit on the shortest way between others, so they join groups that would otherwise be apart.' };
+    return { kind: 'rank', title: t('graph.ask.bridges'), nodes: list, scores: bc, note: t('graph.ask.byBetweenness') };
   }
-  if (/^(clusters?|communities|groups?)$/.test(q)) {
+  if (/^(clusters?|communities|groups?|grappes?|communautes?|groupes?)$/.test(q)) {
     const cm = communities(g, { adj });
     const groups = [];
     for (const [k, c] of Object.entries(cm)) (groups[c] ??= []).push(k);
     const pr = pageRank(g, { adj });
     const named = groups.filter((x) => x.length > 1).map((x) => x.sort((a, b) => pr[b] - pr[a]));
-    return { kind: 'groups', title: 'Clusters', nodes: named.flat(), groups: named, membership: cm, note: `${named.length} clusters of things more linked to each other than to the rest.` };
+    return { kind: 'groups', title: t('graph.ask.clusters'), nodes: named.flat(), groups: named, membership: cm, note: t('graph.ask.clustersNote', { n: named.length }) };
   }
-  if (/^(islands?|alone|on their own|isolated|unlinked|orphans?)/.test(q)) {
+  if (/^(islands?|alone|on their own|isolated|unlinked|orphans?|ilots?|isoles?|seuls?|orphelins?)/.test(q)) {
     // The org, its maps and teams are linked to everything in their own way: leave them out.
     const frame = new Set(['org', 'map', 'team']);
     const comps = components(g, { adj }).map((c) => c.filter((k) => !frame.has(g.nodes[k].kind))).filter((c) => c.length).sort((a, b) => b.length - a.length);
     const alone = comps.filter((c) => c.length === 1).flat();
     const apart = comps.slice(1).filter((c) => c.length > 1);
-    const note = [alone.length && `${alone.length} with no links at all`, apart.length && `${apart.flat().length} in ${apart.length} group${apart.length === 1 ? '' : 's'} not linked to the rest`].filter(Boolean).join(', and ');
-    return { kind: 'groups', title: 'On their own', nodes: [...alone, ...apart.flat()], groups: [...apart, ...(alone.length ? [alone] : [])], note: note ? `${note}. Linking them in adds what they know to the whole.` : 'Everything is linked to everything else, one way or another.' };
+    const note = [alone.length && t('graph.ask.noLinksAtAll', { n: alone.length }), apart.length && t('graph.ask.inGroupsApart', { n: apart.length, x: apart.flat().length })].filter(Boolean).join(t('graph.ask.andJoin'));
+    return { kind: 'groups', title: t('graph.ask.islands'), nodes: [...alone, ...apart.flat()], groups: [...apart, ...(alone.length ? [alone] : [])], note: note ? t('graph.ask.linkingThemIn', { note }) : t('graph.auto.main.everythingIsLinkedToEverything') };
   }
-  if (kinds[q]) return { kind: 'list', title: q[0].toUpperCase() + q.slice(1), nodes: Object.values(g.nodes).filter((n) => n.kind === kinds[q]).sort((a, b) => (b.degree ?? 0) - (a.degree ?? 0)).map((n) => n.iri), note: '' };
+  if (kinds[q]) return { kind: 'list', title: t(`graph.kindPlural.${kinds[q]}`), nodes: Object.values(g.nodes).filter((n) => n.kind === kinds[q]).sort((a, b) => (b.degree ?? 0) - (a.degree ?? 0)).map((n) => n.iri), note: '' };
   if (abcd[q]) return { kind: 'list', title: q[0].toUpperCase() + q.slice(1), nodes: Object.values(g.nodes).filter((n) => n.abcd === abcd[q]).sort((a, b) => (b.degree ?? 0) - (a.degree ?? 0)).map((n) => n.iri), note: '' };
-  const [hit] = findNodes(g, q.replace(/^(near|around|who knows|what is linked to|linked to) /, ''), { limit: 1 });
-  if (!hit) return { kind: 'none', title: question, nodes: [], note: 'Nothing by that name. Try part of a name, “A to B”, or one of the suggestions.' };
+  const [hit] = findNodes(g, q.replace(/^(near|around|who knows|what is linked to|linked to|pres de|autour de|qui connait|lie a|lies a) /, ''), { limit: 1 });
+  if (!hit) return { kind: 'none', title: question, nodes: [], note: t('graph.ask.nothingByThatName') };
   return around(g, hit, { adj });
 }
 
@@ -252,7 +257,7 @@ export function around(g, iri, { adj = adjacency(g) } = {}) {
   // Around one thing, its map and team count too, so even a lone actor shows where it lives.
   let e = ego(g, iri, 2, { adj });
   if ((e.rings[1]?.length ?? 0) < 2) e = ego(g, iri, 2, { adj: adjacency(g, { weak: true }) });
-  return { kind: 'ego', title: g.nodes[iri].label, nodes: [...e.nodes], rings: e.rings, focus: iri, note: `${e.rings[1]?.length ?? 0} linked directly, ${e.rings[2]?.length ?? 0} more one step further.` };
+  return { kind: 'ego', title: g.nodes[iri].label, nodes: [...e.nodes], rings: e.rings, focus: iri, note: t('graph.ask.aroundNote', { n: e.rings[1]?.length ?? 0, x: e.rings[2]?.length ?? 0 }) };
 }
 
 /**

@@ -2,6 +2,7 @@ import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { renderWidget } from './widgets.js';
 import { audioSrc } from '../platform/media.js';
+import { t } from '../i18n/index.js';
 
 /**
  * A data story: steps of words that scroll past a chart that stays in
@@ -15,7 +16,7 @@ export function StoryView(story, docs) {
   const stage = h('div', { class: 'story-stage' });
   const steps = story.steps.map((s, i) =>
     h('article', { class: 'story-step', 'data-step': i },
-      h('span', { class: 'story-count' }, `${i + 1} of ${story.steps.length}`),
+      h('span', { class: 'story-count' }, t('dashboards.auto.storyView.of', { x: i + 1, length: story.steps.length })),
       s.heading && h('h3', {}, s.heading),
       s.text && s.text.split(/\n{2,}/).map((p) => h('p', {}, p)),
       s.audio && ListenButton(s.audio)));
@@ -31,7 +32,7 @@ export function StoryView(story, docs) {
     if (k === shown) return;
     shown = k;
     const s = story.steps[k];
-    const fig = s ? renderWidget({ id: `${story.id}-${s.id}`, type: s.chart, size: 'full', measureId: s.measureId }, { strategy: docs.strategy, data: docs.data, asOf: '9999', months: [] }) : h('p', { class: 'muted' }, 'Charts show here.');
+    const fig = s ? renderWidget({ id: `${story.id}-${s.id}`, type: s.chart, size: 'full', measureId: s.measureId }, { strategy: docs.strategy, data: docs.data, asOf: '9999', months: [] }) : h('p', { class: 'muted' }, t('dashboards.auto.storyView.chartsShowHere'));
     fig.classList.add('story-chart');
     stage.replaceChildren(fig);
   };
@@ -41,7 +42,7 @@ export function StoryView(story, docs) {
     h('header', { class: 'story-head' }, h('h2', {}, story.title), story.summary && h('p', {}, story.summary)),
     story.steps.length
       ? h('div', { class: 'story-body' }, h('div', { class: 'story-steps' }, steps), stage)
-      : h('p', { class: 'muted' }, 'This story has no steps yet.'));
+      : h('p', { class: 'muted' }, t('dashboards.auto.storyView.thisStoryHasNoSteps')));
 
   if ('IntersectionObserver' in window) {
     const io = new IntersectionObserver((entries) => {
@@ -57,7 +58,7 @@ export function StoryView(story, docs) {
 }
 
 function ListenButton(audio) {
-  const label = h('span', {}, `Listen${audio.name ? `: ${audio.name}` : ''}`);
+  const label = h('span', {}, t('dashboards.auto.storyView.listen', { x: audio.name ? `: ${audio.name}` : '' }));
   const button = h('button', { type: 'button', class: 'btn btn-sm story-listen', 'aria-pressed': 'false' }, icon('play', 14), label);
   const setIcon = (on) => { button.setAttribute('aria-pressed', String(on)); button.firstChild.replaceWith(icon(on ? 'pause' : 'play', 14)); };
   button.onclick = async () => {
@@ -69,7 +70,7 @@ function ListenButton(audio) {
     }
     if (playing) { playing.audio.pause(); playing.setIcon(false); }
     const src = await audioSrc(audio);
-    if (!src) { label.textContent = 'This clip is missing'; return; }
+    if (!src) { label.textContent = t('dashboards.auto.storyView.thisClipIsMissing'); return; }
     const a = new Audio(src);
     playing = { audio: a, button, setIcon };
     a.onended = () => { setIcon(false); if (playing?.audio === a) playing = null; };

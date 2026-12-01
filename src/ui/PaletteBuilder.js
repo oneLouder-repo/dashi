@@ -2,6 +2,7 @@ import { h } from './dom.js';
 import { icon } from './icons.js';
 import { PALETTES, paletteById, applyTheme, isCustomTheme } from '../platform/themes.js';
 import { EDITABLE, PAIRS, normHex, hexToHsl, hslToHex, readability, readableOn, setColour, problems, customFrom, rgbToHex } from '../platform/palettes.js';
+import { t } from '../i18n/index.js';
 
 /**
  * The Dashi palette builder: start from a palette, then adjust any colour.
@@ -51,36 +52,36 @@ export function PaletteBuilder(opts) {
     const isBrand = (b) => custom() && JSON.stringify(b.colors) === JSON.stringify(theme.colors);
     root.replaceChildren(
       h('div', { class: 'pb-section' },
-        h('div', { class: 'pb-head' }, h('strong', {}, 'Start from'), h('span', { class: 'muted small' }, 'Pick a palette, then adjust any colour below')),
-        h('div', { class: 'palette-grid', role: 'radiogroup', 'aria-label': 'Colour palette' },
+        h('div', { class: 'pb-head' }, h('strong', {}, t('tools.auto.paletteBuilder.startFrom')), h('span', { class: 'muted small' }, t('tools.auto.paletteBuilder.pickAPaletteThenAdjust'))),
+        h('div', { class: 'palette-grid', role: 'radiogroup', 'aria-label': t('tools.auto.paletteBuilder.colourPalette') },
           opts.inherit && option(inheriting, opts.inherit.label, h('span', { class: 'swatches pb-inherit' }, icon('link', 14)), () => opts.inherit.onPick()),
-          !inheriting && custom() && !brands.some(isBrand) && option(true, theme.from && paletteById[theme.from] ? `${paletteById[theme.from].label}, adjusted` : 'Your own colours', swatches(theme.colors), () => {}),
+          !inheriting && custom() && !brands.some(isBrand) && option(true, theme.from && paletteById[theme.from] ? t('tools.auto.paletteBuilder.adjusted', { label: paletteById[theme.from].label }) : t('tools.auto.paletteBuilder.yourOwnColours'), swatches(theme.colors), () => {}),
           brands.map((b) => option(!inheriting && isBrand(b), b.name, swatches(b.colors), () => change({ ...theme, palette: 'custom', base: b.base, from: b.base, colors: { ...b.colors } }),
-            opts.onDeleteBrand && h('button', { type: 'button', class: 'pb-del', title: `Remove ${b.name}`, 'aria-label': `Remove ${b.name}`, onclick: () => opts.onDeleteBrand(b.id) }, icon('close', 11)))),
+            opts.onDeleteBrand && h('button', { type: 'button', class: 'pb-del', title: t('tools.auto.paletteBuilder.remove', { name: b.name }), 'aria-label': t('tools.auto.paletteBuilder.remove', { name: b.name }), onclick: () => opts.onDeleteBrand(b.id) }, icon('close', 11)))),
           PALETTES.map((p) => {
             const sw = swatches(null, { 'data-theme': p.id });
             return option(!inheriting && !custom() && theme.palette === p.id, p.label, sw, () => pickPreset(p.id));
           }))),
       !inheriting && h('div', { class: 'pb-section' },
         h('div', { class: 'pb-head' },
-          h('strong', {}, 'Adjust the colours'),
-          custom() && theme.from && paletteById[theme.from] && h('button', { type: 'button', class: 'btn btn-xs btn-ghost', onclick: () => pickPreset(theme.from) }, icon('undo', 12), `Back to ${paletteById[theme.from].label}`),
+          h('strong', {}, t('tools.auto.paletteBuilder.adjustTheColours')),
+          custom() && theme.from && paletteById[theme.from] && h('button', { type: 'button', class: 'btn btn-xs btn-ghost', onclick: () => pickPreset(theme.from) }, icon('undo', 12), t('tools.auto.paletteBuilder.backTo', { label: paletteById[theme.from].label })),
           h('span', { class: 'spacer' }),
-          opts.onSaveBrand && custom() && !brands.some(isBrand) && h('button', { type: 'button', class: 'btn btn-xs', onclick: async () => opts.onSaveBrand(theme) }, icon('plus', 12), 'Save as a brand palette')),
-        h('div', { class: 'pb-chips', role: 'tablist', 'aria-label': 'Which colour' }, EDITABLE.map((e) => {
+          opts.onSaveBrand && custom() && !brands.some(isBrand) && h('button', { type: 'button', class: 'btn btn-xs', onclick: async () => opts.onSaveBrand(theme) }, icon('plus', 12), t('tools.auto.paletteBuilder.saveAsABrandPalette'))),
+        h('div', { class: 'pb-chips', role: 'tablist', 'aria-label': t('tools.auto.paletteBuilder.whichColour') }, EDITABLE.map((e) => {
           const v = colours()[e.key];
           return h('button', { type: 'button', role: 'tab', class: `pb-chip${picked === e.key ? ' on' : ''}`, 'aria-selected': String(picked === e.key), 'data-key': e.key, onclick: () => { picked = e.key; draw(); } },
             h('span', { class: 'pb-dot', style: `background:${v}` }), h('span', {}, h('strong', {}, e.label), h('small', {}, v)));
         })),
         editor,
         Warnings()),
-      cur && h('p', { class: 'sr-only' }, `Starting palette: ${paletteById[cur]?.label ?? cur}`));
+      cur && h('p', { class: 'sr-only' }, t('tools.auto.paletteBuilder.startingPalette', { x: paletteById[cur]?.label ?? cur })));
     paintEditor(true);
   }
 
   function Warnings() {
     const bad = problems(colours());
-    if (!bad.length) return h('p', { class: 'pb-ok small' }, icon('check', 12), 'Every colour has readable text on it.');
+    if (!bad.length) return h('p', { class: 'pb-ok small' }, icon('check', 12), t('tools.auto.paletteBuilder.everyColourHasReadableText'));
     const fix = () => {
       const start = custom() ? theme : customFrom(presetOf(), measure(presetOf()), theme);
       const cols = { ...measure(start.base), ...start.colors };
@@ -88,8 +89,8 @@ export function PaletteBuilder(opts) {
       change({ ...start, colors: cols });
     };
     return h('p', { class: 'pb-warn small' }, icon('alert', 12),
-      h('span', {}, `Hard to read: ${bad.map((b) => `text on ${EDITABLE.find((e) => e.key === b.bg)?.label.toLowerCase() ?? b.bg} (${b.ratio}:1)`).join(', ')}. Pick a darker or lighter shade, or `),
-      h('button', { type: 'button', class: 'btn btn-xs', onclick: fix }, 'fix the text colours'));
+      h('span', {}, `${t('tools.auto.paletteBuilder.hardToReadPickA', { join: bad.map((b) => t('tools.auto.paletteBuilder.textOn1', { x: EDITABLE.find((e) => e.key === b.bg)?.label.toLowerCase() ?? b.bg, ratio: b.ratio })).join(', ') })} `),
+      h('button', { type: 'button', class: 'btn btn-xs', onclick: fix }, t('tools.auto.paletteBuilder.fixTheTextColours')));
   }
 
   // The editor for the picked colour: redrawn in place while sliders move, so they keep the pointer.
@@ -107,10 +108,10 @@ export function PaletteBuilder(opts) {
           oninput: (ev) => { const cur = hexToHsl(normHex(colours()[picked]) ?? v); cur[{ Hue: 0, Strength: 1, Lightness: 2 }[name]] = +ev.target.value; adjust(picked, hslToHex(cur), true); },
           onchange: () => change(theme) }));
       sliders = {
-        hue: range('Hue', 360, hh, ''), sat: range('Strength', 100, ss, ''), light: range('Lightness', 100, ll, ''),
-        native: h('input', { type: 'color', class: 'pb-native', value: v, 'aria-label': `${e.label} colour`, oninput: (ev) => adjust(picked, ev.target.value, true), onchange: () => change(theme) }),
-        hex: h('input', { class: 'input input-sm pb-hex', value: v, 'aria-label': 'Hex code', maxlength: 7, onchange: (ev) => { const x = normHex(ev.target.value); if (x) adjust(picked, x); else ev.target.value = v; } }),
-        shades: h('div', { class: 'pb-shades', 'aria-label': 'Shades' }),
+        hue: range(t('tools.auto.paletteBuilder.hue'), 360, hh, ''), sat: range(t('tools.auto.paletteBuilder.strength'), 100, ss, ''), light: range(t('tools.auto.paletteBuilder.lightness'), 100, ll, ''),
+        native: h('input', { type: 'color', class: 'pb-native', value: v, 'aria-label': t('tools.auto.paletteBuilder.colour', { label: e.label }), oninput: (ev) => adjust(picked, ev.target.value, true), onchange: () => change(theme) }),
+        hex: h('input', { class: 'input input-sm pb-hex', value: v, 'aria-label': t('tools.auto.paletteBuilder.hexCode'), maxlength: 7, onchange: (ev) => { const x = normHex(ev.target.value); if (x) adjust(picked, x); else ev.target.value = v; } }),
+        shades: h('div', { class: 'pb-shades', 'aria-label': t('tools.auto.paletteBuilder.shades') }),
         read: h('p', { class: 'pb-read small' }),
         sample: h('div', { class: 'pb-sample' }),
       };
@@ -133,13 +134,13 @@ export function PaletteBuilder(opts) {
     const near = steps.reduce((a, b) => (Math.abs(b - ll) < Math.abs(a - ll) ? b : a));
     sliders.shades.replaceChildren(...steps.map((L) => {
       const x = hslToHex([hh, ss, L]);
-      return h('button', { type: 'button', class: `pb-shade${L === near ? ' near' : ''}`, style: `background:${x}`, title: x, 'aria-label': `Use ${x}`, onclick: () => adjust(picked, x) });
+      return h('button', { type: 'button', class: `pb-shade${L === near ? ' near' : ''}`, style: `background:${x}`, title: x, 'aria-label': t('tools.auto.paletteBuilder.use', { x }), onclick: () => adjust(picked, x) });
     }));
     sliders.sample.replaceChildren(partner
-      ? h('span', { style: `background:${v};color:${textOn}` }, 'Text on this colour')
-      : h('span', { style: `background:${textOn};color:${v}` }, picked === 'base-content' ? 'Body text on the page' : 'This colour on the page'));
+      ? h('span', { style: `background:${v};color:${textOn}` }, t('tools.auto.paletteBuilder.textOnThisColour'))
+      : h('span', { style: `background:${textOn};color:${v}` }, picked === 'base-content' ? t('tools.auto.paletteBuilder.bodyTextOnThePage') : t('tools.auto.paletteBuilder.thisColourOnThePage')));
     sliders.read.className = `pb-read small ${r.ok ? 'ok' : 'bad'}`;
-    sliders.read.replaceChildren(icon(r.ok ? 'check' : 'alert', 12), `${r.ratio}:1, ${r.level === 'AAA' || r.level === 'AA' ? `easy to read (${r.level})` : r.level.toLowerCase()}`);
+    sliders.read.replaceChildren(icon(r.ok ? 'check' : 'alert', 12), `${r.ratio}:1, ${r.level === 'AAA' || r.level === 'AA' ? t('tools.auto.paletteBuilder.easyToRead', { level: r.level }) : r.level.toLowerCase()}`);
     for (const c of root.querySelectorAll('.pb-chip')) {
       const val = colours()[c.dataset.key];
       c.querySelector('.pb-dot').style.background = val;

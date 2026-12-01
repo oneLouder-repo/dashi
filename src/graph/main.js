@@ -14,7 +14,10 @@ import { VOCABS, ABCD_CLASSES, CLASS_CHOICES, NODE_KINDS, defaultGraphSettings, 
 import { adjacency, pageRank, betweenness, communities, components, ask, around, findNodes, findLoops, ASK_CHIPS } from '../platform/graphAlgo.js';
 import { rhizomeTabs } from '../rhizome/tabs.js';
 import { enabledPlugins, linkTo } from '../plugins.js';
-import { locale } from '../i18n/index.js';
+import { t, locale } from '../i18n/index.js';
+
+/** How to call the export API: code, so it reads the same in every language. */
+const apiSample = () => `GET ${location.origin}/api/graph/export?format=turtle\nAuthorization: Bearer dk_…\n\nformat = turtle | jsonld | ntriples`;
 
 /**
  * The graph (alpha 0.2, PR 7, as the experimental asset graph under Assets).
@@ -71,7 +74,7 @@ function insights() {
   return stats;
 }
 
-const n = (count, word, plural = `${word}s`) => `${count} ${count === 1 ? word : plural}`;
+const n = (count, word, _plural = null) => t(`graph.count.${word.replace(/ (\w)/g, (_, c) => c.toUpperCase())}`, { n: count });
 const route = () => {
   const raw = location.hash.slice(1) || 'explore';
   const i = raw.indexOf('/');
@@ -79,6 +82,9 @@ const route = () => {
 };
 const exploreHref = (q) => `#explore/${encodeURIComponent(q)}`;
 const kindOf = (node) => NODE_KINDS[node?.kind] ?? NODE_KINDS.asset;
+/** The word for a kind of node, in the reader's language. */
+const kindWord = (k) => (NODE_KINDS[k] ? t(`graph.kind.${k}`) : k);
+const kindOfWord = (node) => kindWord(NODE_KINDS[node?.kind] ? node.kind : 'asset');
 const colourOf = (node) => (node?.abcd && abcdById[node.abcd]?.color) || kindOf(node).color;
 
 
@@ -97,24 +103,24 @@ function render() {
 }
 
 const GRAPH_VIEWS = [
-  { id: 'explore', label: 'Graph search', icon: 'search' },
-  { id: 'loops', label: 'Loops', icon: 'refresh' },
-  { id: 'insights', label: 'Insights', icon: 'lightbulb' },
-  { id: 'ontology', label: 'Ontology', icon: 'tree' },
-  { id: 'export', label: 'Export and API', icon: 'export' },
+  { id: 'explore', label: t('graph.auto.main.graphSearch'), icon: 'search' },
+  { id: 'loops', label: t('graph.auto.main.loops'), icon: 'refresh' },
+  { id: 'insights', label: t('graph.auto.main.insights'), icon: 'lightbulb' },
+  { id: 'ontology', label: t('graph.auto.main.ontology'), icon: 'tree' },
+  { id: 'export', label: t('graph.auto.main.exportAndApi'), icon: 'export' },
 ];
 let loopsOf = null;
 const loops = () => (loopsOf ??= findLoops(g));
 
 function drawSide(view) {
   const nodes = Object.values(g.nodes);
-  const sub = { explore: `${n(nodes.length, 'thing')} · ${n(g.edges.length, 'link')}`, loops: `${n(loops().loops.length, 'feedback loop')} on your maps`, insights: 'Hubs, bridges, clusters, islands',
-    ontology: `${VOCABS.filter((v) => v.core || settings.vocabs[v.prefix] !== false).length} vocabularies in use`, export: `${n(g.triples.length, 'fact')} as linked data` };
+  const sub = { explore: `${n(nodes.length, 'thing')} · ${n(g.edges.length, 'link')}`, loops: t('graph.auto.main.onYourMaps', { x: n(loops().loops.length, 'feedback loop') }), insights: t('graph.auto.main.hubsBridgesClustersIslands'),
+    ontology: t('graph.auto.main.vocabulariesInUse', { length: VOCABS.filter((v) => v.core || settings.vocabs[v.prefix] !== false).length }), export: t('graph.auto.main.asLinkedData', { x: n(g.triples.length, 'fact') }) };
   side = swapSide(side, SideNav({ label: 'Rhizome', sections: [
-    { title: 'Graph', items: GRAPH_VIEWS.map((v) => ({ label: v.label, sub: sub[v.id], icon: v.icon, href: `#${v.id}`, on: view === v.id })) },
-    { title: 'Rhizome', items: rhizomeTabs('graph').filter((t) => t.id !== 'graph').map((t) => ({ label: t.label, icon: t.icon, href: t.href })) },
-    linkTo('assets') && { title: 'Elsewhere in Dashi', items: [
-      { label: 'Assets', sub: 'Files, maps, people, stories and places', icon: 'sec-assets', href: linkTo('assets') },
+    { title: t('graph.auto.main.graph'), items: GRAPH_VIEWS.map((v) => ({ label: v.label, sub: sub[v.id], icon: v.icon, href: `#${v.id}`, on: view === v.id })) },
+    { title: 'Rhizome', items: rhizomeTabs('graph').filter((tx) => tx.id !== 'graph').map((tx) => ({ label: tx.label, icon: tx.icon, href: tx.href })) },
+    linkTo('assets') && { title: t('graph.auto.main.elsewhereInDashi'), items: [
+      { label: t('graph.auto.main.assets'), sub: t('graph.auto.main.filesMapsPeopleStoriesAnd'), icon: 'sec-assets', href: linkTo('assets') },
     ] },
   ].filter(Boolean) }));
 }
@@ -122,7 +128,7 @@ function drawSide(view) {
 /** Rhizome's header with the Graph tab on, then the graph's own views. */
 const tabs = (current) => h('div', { class: 'gx-head' },
   PluginHeader('rhizome', { tabs: rhizomeTabs('graph'), current: 'graph' }),
-  h('nav', { class: 'gx-views', 'aria-label': 'Graph views' }, GRAPH_VIEWS.map((v) =>
+  h('nav', { class: 'gx-views', 'aria-label': t('graph.auto.main.graphViews') }, GRAPH_VIEWS.map((v) =>
     h('a', { href: `#${v.id}`, class: v.id === current ? 'on' : '', 'aria-current': v.id === current ? 'page' : null }, icon(v.icon, 14), v.label))));
 
 /* --------------------------------------------------------------- explore */
@@ -138,9 +144,9 @@ function resultFor(arg) {
 }
 
 function Explore(arg) {
-  setCrumbs(arg ? [{ label: arg.startsWith('@') ? (g.nodes[arg.slice(1)]?.label ?? 'Around one thing') : arg }] : []);
+  setCrumbs(arg ? [{ label: arg.startsWith('@') ? (g.nodes[arg.slice(1)]?.label ?? t('graph.auto.main.aroundOneThing')) : arg }] : []);
   const result = resultFor(arg);
-  const input = h('input', { class: 'input gx-input', type: 'search', placeholder: 'Type a name, or “CIFAR to Apple”…', value: arg.startsWith('@') ? (g.nodes[arg.slice(1)]?.label ?? '') : arg, 'aria-label': 'Search the graph', autocomplete: 'off' });
+  const input = h('input', { class: 'input gx-input', type: 'search', placeholder: t('graph.auto.main.typeANameOrCifar'), value: arg.startsWith('@') ? (g.nodes[arg.slice(1)]?.label ?? '') : arg, 'aria-label': t('graph.auto.main.searchTheGraph'), autocomplete: 'off' });
   const suggest = h('ul', { class: 'gx-suggest', role: 'listbox', hidden: true });
   const go = (q) => { suggest.hidden = true; location.hash = q ? exploreHref(q) : '#explore'; };
   input.addEventListener('input', () => {
@@ -150,7 +156,7 @@ function Explore(arg) {
       h('button', { type: 'button', onclick: () => go(`@${iri}`) },
         h('span', { class: 'gx-dot', style: `--c:${colourOf(g.nodes[iri])}` }),
         h('span', {}, g.nodes[iri].label),
-        h('small', {}, kindOf(g.nodes[iri]).label)))));
+        h('small', {}, kindOfWord(g.nodes[iri]))))));
     suggest.hidden = !hits.length;
   });
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(input.value.trim()); if (e.key === 'Escape') suggest.hidden = true; });
@@ -158,7 +164,7 @@ function Explore(arg) {
 
   const chips = h('div', { class: 'gx-chips' },
     ASK_CHIPS.map((c) => h('a', { class: `gx-chip${arg === c.q ? ' on' : ''}`, href: exploreHref(c.q) }, icon(c.icon, 14), c.label)),
-    arg && h('a', { class: 'gx-chip ghost', href: '#explore' }, icon('close', 13), 'Clear'));
+    arg && h('a', { class: 'gx-chip ghost', href: '#explore' }, icon('close', 13), t('graph.auto.main.clear')));
 
   const stage = h('div', { class: 'gx-stage' });
   const panel = h('aside', { class: 'gx-panel' }, Panel(result));
@@ -176,15 +182,15 @@ function Panel(result) {
     const kinds = {};
     for (const nd of Object.values(g.nodes)) kinds[nd.kind] = (kinds[nd.kind] ?? 0) + 1;
     return [
-      h('h2', {}, 'Ask the graph'),
-      h('p', { class: 'gx-note' }, 'Type the name of a person, asset, actor or tag and watch its network unfold. Ask for the way between two things with “A to B”. Or try a suggestion.'),
+      h('h2', {}, t('graph.auto.main.askTheGraph')),
+      h('p', { class: 'gx-note' }, t('graph.auto.main.typeTheNameOfA')),
       h('ul', { class: 'gx-tries' },
-        ['most connected', 'bridges', 'islands'].map((q) => h('li', {}, h('a', { href: exploreHref(q) }, `“${q}”`))),
+        [['most connected', t('graph.auto.main.mostConnected')], ['bridges', t('graph.ask.bridgesWord')], ['islands', t('graph.ask.islandsWord')]].map(([q, said]) => h('li', {}, h('a', { href: exploreHref(q) }, `“${said}”`))),
         pathExample() && h('li', {}, h('a', { href: exploreHref(pathExample()) }, `“${pathExample()}”`))),
-      h('h3', {}, 'In the graph'),
+      h('h3', {}, t('graph.auto.main.inTheGraph')),
       h('ul', { class: 'gx-kinds' }, Object.entries(kinds).sort((a, b) => b[1] - a[1]).map(([k, c]) => h('li', {},
-        h('span', { class: 'gx-dot', style: `--c:${NODE_KINDS[k]?.color ?? '#888'}` }), NODE_KINDS[k]?.label ?? k, h('b', {}, c)))),
-      h('p', { class: 'gx-foot' }, `${n(g.triples.length, 'fact')} in all.`),
+        h('span', { class: 'gx-dot', style: `--c:${NODE_KINDS[k]?.color ?? '#888'}` }), kindWord(k), h('b', {}, c)))),
+      h('p', { class: 'gx-foot' }, t('graph.auto.main.inAll', { x: n(g.triples.length, 'fact') })),
     ];
   }
   const focus = result.focus ? g.nodes[result.focus] : null;
@@ -197,7 +203,7 @@ function Panel(result) {
     h('h2', {}, result.title),
     result.note && h('p', { class: 'gx-note' }, result.note),
     focus && Facts(focus),
-    result.kind !== 'none' && h('h3', {}, result.kind === 'ego' ? 'Linked to it' : result.kind === 'path' ? 'The way' : 'Found'),
+    result.kind !== 'none' && h('h3', {}, result.kind === 'ego' ? t('graph.auto.main.linkedToIt') : result.kind === 'path' ? t('graph.auto.main.theWay') : t('graph.auto.main.found')),
     result.kind !== 'none' && list,
   ];
 }
@@ -205,7 +211,7 @@ function pathExample() {
   const pr = insights().pr;
   const top = Object.keys(pr).filter((k) => !['org', 'map', 'concept', 'team'].includes(g.nodes[k].kind)).sort((a, b) => pr[b] - pr[a]);
   if (top.length < 6) return null;
-  return `${short(g.nodes[top[0]].label)} to ${short(g.nodes[top[5]].label)}`;
+  return t('graph.auto.main.to', { short: short(g.nodes[top[0]].label), short2: short(g.nodes[top[5]].label) });
 }
 const short = (s) => String(s).split(/[,(:–-]/)[0].trim().split(/\s+/).slice(0, 3).join(' ');
 
@@ -214,7 +220,7 @@ function Row(iri, num = null) {
   if (!nd) return null;
   return h('li', {}, h('a', { href: exploreHref(`@${iri}`) },
     num != null ? h('span', { class: 'gx-num' }, num) : h('span', { class: 'gx-dot', style: `--c:${colourOf(nd)}` }),
-    h('span', { class: 'gx-row-text' }, h('span', {}, nd.label), h('small', {}, [kindOf(nd).label, nd.abcd && abcdById[nd.abcd]?.label].filter(Boolean).join(' · ')))));
+    h('span', { class: 'gx-row-text' }, h('span', {}, nd.label), h('small', {}, [kindOfWord(nd), nd.abcd && abcdById[nd.abcd]?.label].filter(Boolean).join(' · ')))));
 }
 
 /** One thing as the graph knows it: what it is, its facts, and a way to open it. */
@@ -223,11 +229,11 @@ function Facts(nd) {
   const types = own.filter(([, p]) => p === 'rdf:type').map(([, , o]) => o);
   const lits = own.filter(([, , o]) => typeof o === 'object').slice(0, 6);
   return h('div', { class: 'gx-facts' },
-    h('div', { class: 'gx-types' }, types.map((t) => h('code', {}, t))),
+    h('div', { class: 'gx-types' }, types.map((tx) => h('code', {}, tx))),
     lits.length > 0 && h('dl', {}, lits.flatMap(([, p, o]) => [h('dt', {}, p), h('dd', {}, String(o.v).slice(0, 140))])),
     h('div', { class: 'gx-fact-actions' },
-      nd.href && h('a', { class: 'btn btn-xs', href: nd.href }, icon('chevronRight', 13), 'Open'),
-      h('code', { class: 'gx-iri', title: 'This thing’s name in the graph' }, nd.iri)));
+      nd.href && h('a', { class: 'btn btn-xs', href: nd.href }, icon('chevronRight', 13), t('graph.auto.main.open')),
+      h('code', { class: 'gx-iri', title: t('graph.auto.main.thisThingsNameInThe') }, nd.iri)));
 }
 
 const GROUP_COLOURS = ['#e0705f', '#ef7f2d', '#4da65c', '#7b2fe8', '#2c4fa3', '#f4a93b', '#c8432f', '#3e8fa6', '#3e8fa6', '#6b55a8'];
@@ -280,7 +286,7 @@ async function drawGraph(stage, result) {
   const shown = (nd) => !focusing || lit.has(nd.iri);
   const fill = (nd) => (groupOf.has(nd.iri) ? GROUP_COLOURS[groupOf.get(nd.iri) % GROUP_COLOURS.length] : colourOf(nd));
 
-  const svg = d3.create('svg').attr('class', 'gx-svg').attr('viewBox', [0, 0, W, H]).attr('role', 'img').attr('aria-label', result ? `Graph: ${result.title}` : 'The asset graph');
+  const svg = d3.create('svg').attr('class', 'gx-svg').attr('viewBox', [0, 0, W, H]).attr('role', 'img').attr('aria-label', result ? t('graph.auto.main.graph2', { title: result.title }) : t('graph.auto.main.theAssetGraph'));
   const root = svg.append('g');
   const zoom = d3.zoom().scaleExtent([0.3, 4]).on('zoom', (e) => { root.attr('transform', e.transform); zoomT = e.transform; });
   svg.call(zoom).on('dblclick.zoom', null);
@@ -295,20 +301,20 @@ async function drawGraph(stage, result) {
     .style('--ring', (d) => ring.get(d.iri) ?? 0)
     .on('click', (e, d) => { location.hash = exploreHref(`@${d.iri}`); });
   node.append('circle').attr('r', radius).attr('fill', fill);
-  node.append('title').text((d) => `${d.label} (${kindOf(d).label})`);
+  node.append('title').text((d) => `${d.label} (${kindOfWord(d)})`);
   // Names only where they help: the lit things, or the best linked when nothing is asked.
   const labelled = (d) => (focusing ? lit.has(d.iri) && (result.kind !== 'groups' || (d.degree ?? 0) > 2 || lit.size < 30) : (d.degree ?? 0) >= 6 || d.kind === 'org');
   const lab = node.filter(labelled).append('text').attr('class', 'gx-label');
   lab.each(function label(d) {
-    const t = d3.select(this);
+    const tx = d3.select(this);
     // The outer ring's names point outwards, like spokes, so they don't overlap.
     if (result?.kind === 'ego' && ring.get(d.iri) === 2) {
       const a = angle.get(d.iri);
       const left = Math.cos(a) < 0;
       const deg = (a * 180) / Math.PI + (left ? 180 : 0);
-      t.attr('class', 'gx-label radial').style('text-anchor', left ? 'end' : 'start').attr('dy', '0.32em')
+      tx.attr('class', 'gx-label radial').style('text-anchor', left ? 'end' : 'start').attr('dy', '0.32em')
         .attr('transform', `rotate(${deg}) translate(${(left ? -1 : 1) * (radius(d) + 5)},0)`).text(cut(d.label, 20));
-    } else t.attr('dy', radius(d) + 11).text(cut(d.label, d.iri === result?.focus ? 34 : 22));
+    } else tx.attr('dy', radius(d) + 11).text(cut(d.label, d.iri === result?.focus ? 34 : 22));
   });
 
   // The forces: an ego result unfolds in rings around the thing; a path lies in a line.
@@ -359,12 +365,12 @@ async function drawGraph(stage, result) {
     .on('end', (e, d) => { if (!e.active) sim.alphaTarget(0); if (d.iri !== result?.focus && !pathSet.has(d.iri)) { d.fx = null; d.fy = null; } }));
 
   const legend = h('div', { class: 'gx-legend' },
-    ['person', 'asset', 'actor', 'strategy', 'concept'].map((k) => h('span', {}, h('span', { class: 'gx-dot', style: `--c:${NODE_KINDS[k].color}` }), NODE_KINDS[k].label)),
-    h('span', { class: 'gx-legend-note' }, 'Assets take their ABCD colour'));
+    ['person', 'asset', 'actor', 'strategy', 'concept'].map((k) => h('span', {}, h('span', { class: 'gx-dot', style: `--c:${NODE_KINDS[k].color}` }), kindWord(k))),
+    h('span', { class: 'gx-legend-note' }, t('graph.auto.main.assetsTakeTheirAbcdColour')));
   const controls = h('div', { class: 'gx-zoom' },
-    h('button', { class: 'btn btn-xs btn-square', title: 'Zoom in', 'aria-label': 'Zoom in', onclick: () => svg.transition().call(zoom.scaleBy, 1.3) }, icon('zoomIn', 14)),
-    h('button', { class: 'btn btn-xs btn-square', title: 'Zoom out', 'aria-label': 'Zoom out', onclick: () => svg.transition().call(zoom.scaleBy, 0.77) }, icon('zoomOut', 14)),
-    h('button', { class: 'btn btn-xs btn-square', title: 'Fit', 'aria-label': 'Fit', onclick: () => svg.transition().call(zoom.transform, d3.zoomIdentity) }, icon('fit', 14)));
+    h('button', { class: 'btn btn-xs btn-square', title: t('graph.auto.main.zoomIn'), 'aria-label': t('graph.auto.main.zoomIn'), onclick: () => svg.transition().call(zoom.scaleBy, 1.3) }, icon('zoomIn', 14)),
+    h('button', { class: 'btn btn-xs btn-square', title: t('graph.auto.main.zoomOut'), 'aria-label': t('graph.auto.main.zoomOut'), onclick: () => svg.transition().call(zoom.scaleBy, 0.77) }, icon('zoomOut', 14)),
+    h('button', { class: 'btn btn-xs btn-square', title: t('graph.auto.main.fit'), 'aria-label': t('graph.auto.main.fit'), onclick: () => svg.transition().call(zoom.transform, d3.zoomIdentity) }, icon('fit', 14)));
   stage.replaceChildren(svg.node(), legend, controls);
   stage.classList.toggle('unfolding', result?.kind === 'ego');
   stage._sim?.stop();
@@ -396,16 +402,16 @@ function Insights() {
   return h('div', { class: 'graph-insights' },
     tabs('insights'),
     h('div', { class: 'gi-stats' },
-      Stat(g.triples.length, 'facts'), Stat(Object.keys(g.nodes).length, 'things'), Stat(g.edges.filter((e) => !e.weak).length, 'links that say something'), Stat(clusters.length, 'clusters')),
+      Stat(g.triples.length, t('graph.main.facts', { n: g.triples.length })), Stat(Object.keys(g.nodes).length, t('graph.main.things', { n: Object.keys(g.nodes).length })), Stat(g.edges.filter((e) => !e.weak).length, t('graph.auto.main.linksThatSaySomething')), Stat(clusters.length, t('graph.main.clustersStat', { n: clusters.length }))),
     h('div', { class: 'gi-grid' },
-      Card('Most connected', 'Linked to many things, or to things that are themselves well linked (PageRank). These are where your knowledge pools.', bars(central, pr), exploreHref('most connected')),
-      Card('Who bridges groups', 'They sit on the shortest way between others (betweenness). Lose one and two groups drift apart; invite one and two groups meet.', bars(bridges, bc), exploreHref('bridges')),
-      Card('Clusters', `${n(clusters.length, 'group')} of things more linked to each other than to the rest.`, h('ul', { class: 'gi-clusters' }, clusters.slice(0, 7).map((c, i) => h('li', {},
+      Card(t('graph.auto.main.mostConnected2'), t('graph.auto.main.linkedToManyThingsOr'), bars(central, pr), exploreHref('most connected')),
+      Card(t('graph.auto.main.whoBridgesGroups'), t('graph.semi.theySitOnThe'), bars(bridges, bc), exploreHref('bridges')),
+      Card(t('graph.auto.main.clusters'), t('graph.auto.main.ofThingsMoreLinkedTo', { x: n(clusters.length, 'group') }), h('ul', { class: 'gi-clusters' }, clusters.slice(0, 7).map((c, i) => h('li', {},
         h('span', { class: 'gx-dot', style: `--c:${GROUP_COLOURS[i % GROUP_COLOURS.length]}` }),
-        h('span', {}, c.slice(0, 3).map((k) => g.nodes[k].label).join(', '), c.length > 3 && h('small', {}, ` and ${c.length - 3} more`))))), exploreHref('clusters')),
-      Card('On their own', lone.length || apart.length ? `${n(lone.length, 'thing')} with no links, and ${n(apart.length, 'group')} not linked to the rest. Linking them in adds what they know to the whole.` : 'Everything is linked to everything else, one way or another.',
+        h('span', {}, c.slice(0, 3).map((k) => g.nodes[k].label).join(', '), c.length > 3 && h('small', {}, ` ${t('graph.auto.main.andMore', { x: c.length - 3 })}`))))), exploreHref('clusters')),
+      Card(t('graph.auto.main.onTheirOwn'), lone.length || apart.length ? t('graph.auto.main.withNoLinksAndNot', { x: n(lone.length, 'thing'), x2: n(apart.length, 'group') }) : t('graph.auto.main.everythingIsLinkedToEverything'),
         h('ul', { class: 'gx-list' }, [...lone, ...apart.flat()].slice(0, 8).map((k) => Row(k))), exploreHref('islands')),
-      Card('ABCD balance', thin.length < ABCD.length ? `Fewest: ${thin.map((a) => a.label.toLowerCase()).join(' and ')}. Worth a look for what’s there but not yet mapped.` : 'Even across the six types.',
+      Card(t('graph.auto.main.abcdBalance'), thin.length < ABCD.length ? t('graph.auto.main.fewestWorthALookFor', { join: thin.map((a) => a.label.toLowerCase()).join(' and ') }) : t('graph.auto.main.evenAcrossTheSixTypes'),
         h('ul', { class: 'gi-abcd' }, ABCD.map((a) => h('li', {},
           h('a', { href: exploreHref(a.label.toLowerCase()) }, a.label),
           h('span', { class: 'gi-bar', style: `--c:${a.color}` }, h('span', { style: `width:${Math.round((100 * abcdCount[a.id]) / maxA)}%` })),
@@ -414,7 +420,7 @@ function Insights() {
 }
 const Stat = (v, label) => h('div', { class: 'gi-stat' }, h('b', {}, v.toLocaleString(locale())), h('span', {}, label));
 const Card = (title, note, body, more = null) => h('section', { class: 'gi-card' },
-  h('header', {}, h('h3', {}, title), more && h('a', { class: 'gi-more', href: more }, 'See on the graph', icon('chevronRight', 13))),
+  h('header', {}, h('h3', {}, title), more && h('a', { class: 'gi-more', href: more }, t('graph.auto.main.seeOnTheGraph'), icon('chevronRight', 13))),
   h('p', {}, note), body);
 
 /* -------------------------------------------------------------- ontology */
@@ -434,42 +440,42 @@ function Ontology() {
   return h('div', { class: 'graph-ontology' },
     tabs('ontology'),
     h('section', { class: 'go-block' },
-      h('h2', {}, 'Vocabularies'),
-      h('p', { class: 'go-note' }, 'The shared words the graph uses to say what things are and how they’re linked. Switch one off and the graph falls back to Dashi’s own words for it, so tools that don’t know that vocabulary still read you.'),
+      h('h2', {}, t('graph.auto.main.vocabularies')),
+      h('p', { class: 'go-note' }, t('graph.auto.main.theSharedWordsTheGraph')),
       h('ul', { class: 'go-vocabs' }, VOCABS.map((v) => h('li', { class: vocabOn(v) ? '' : 'off' },
         h('label', { class: 'go-switch' },
           h('input', { type: 'checkbox', class: 'toggle toggle-sm', checked: vocabOn(v), disabled: v.core || lock, onchange: (e) => saveSettings({ ...settings, vocabs: { ...settings.vocabs, [v.prefix]: e.target.checked } }) })),
         h('div', {},
-          h('div', { class: 'go-vocab-head' }, h('b', {}, v.name), h('code', {}, `${v.prefix}:`), v.core && h('span', { class: 'go-core' }, 'Always on')),
+          h('div', { class: 'go-vocab-head' }, h('b', {}, v.name), h('code', {}, `${v.prefix}:`), v.core && h('span', { class: 'go-core' }, t('graph.auto.main.alwaysOn'))),
           h('p', {}, v.about),
           h('code', { class: 'go-iri' }, v.iri)))))),
     h('section', { class: 'go-block' },
-      h('h2', {}, 'ABCD types as classes'),
-      h('p', { class: 'go-note' }, 'Each asset keeps its ABCD type (abcd:individual and so on) and is also given a class other tools know. Pick the class that fits how you use each type.'),
+      h('h2', {}, t('graph.auto.main.abcdTypesAsClasses')),
+      h('p', { class: 'go-note' }, t('graph.auto.main.eachAssetKeepsItsAbcd')),
       h('div', { class: 'go-classes' }, ABCD.map((a) => {
         const current = settings.abcdClasses?.[a.id] ?? ABCD_CLASSES[a.id];
         return h('label', { class: 'go-class' },
           h('span', { class: 'go-class-name' }, h('span', { class: 'gx-dot', style: `--c:${a.color}` }), a.label),
           h('select', { class: 'select select-sm', disabled: lock, onchange: (e) => saveSettings({ ...settings, abcdClasses: { ...settings.abcdClasses, [a.id]: e.target.value } }) },
-            CLASS_CHOICES.map((c) => h('option', { value: c, selected: c === current }, vocabOn({ prefix: c.split(':')[0] }) ? c : `${c} (vocabulary off)`))));
+            CLASS_CHOICES.map((c) => h('option', { value: c, selected: c === current }, vocabOn({ prefix: c.split(':')[0] }) ? c : t('graph.auto.main.vocabularyOff', { c })))));
       }))),
     h('section', { class: 'go-block' },
-      h('h2', {}, 'What goes in'),
+      h('h2', {}, t('graph.auto.main.whatGoesIn')),
       h('div', { class: 'go-includes' }, [
-        ['people', 'People and teams', 'Staff as foaf:Person, and the teams they’re in. Never their email or phone.'],
-        ['tags', 'Tags as concepts', 'Each tag becomes a skos:Concept that its assets are about.'],
-        ['collections', 'Collections', 'Each collection as a group its assets are part of.'],
-        ['strategy', 'Strategy', 'The framework, plans, objectives, goals and workplans, and the assets they use. Drafts and tasks stay out.'],
+        ['people', t('graph.auto.main.peopleAndTeams'), t('graph.auto.main.staffAsFoafPersonAnd')],
+        ['tags', t('graph.auto.main.tagsAsConcepts'), t('graph.auto.main.eachTagBecomesASkos')],
+        ['collections', t('graph.auto.main.collections'), t('graph.auto.main.eachCollectionAsAGroup')],
+        ['strategy', t('graph.auto.main.strategy'), t('graph.auto.main.theFrameworkPlansObjectivesGoals')],
       ].map(([k, label, about]) => h('label', { class: 'go-include' },
         h('input', { type: 'checkbox', class: 'toggle toggle-sm', checked: settings.include?.[k] !== false, disabled: lock, onchange: (e) => saveSettings({ ...settings, include: { ...settings.include, [k]: e.target.checked } }) }),
         h('span', {}, h('b', {}, label), h('small', {}, about)))))),
     sample && h('section', { class: 'go-block' },
-      h('h2', {}, 'How one asset reads now'),
-      h('p', { class: 'go-note' }, `“${sample.label}”, in Turtle, with the choices above.`),
+      h('h2', {}, t('graph.auto.main.howOneAssetReadsNow')),
+      h('p', { class: 'go-note' }, t('graph.auto.main.inTurtleWithTheChoices', { label: sample.label })),
       h('pre', { class: 'gx-code' }, sampleTtl)),
     h('div', { class: 'go-foot' },
-      lock ? h('p', { class: 'go-note' }, 'Only someone who can change the asset graph’s settings can change these.')
-        : h('button', { class: 'btn btn-sm btn-ghost', onclick: async () => { if (await uiConfirm('Put the vocabularies, classes and what goes in back to how they started?', { ok: 'Reset' })) saveSettings(defaultGraphSettings()); } }, icon('undo', 14), 'Reset to the defaults')));
+      lock ? h('p', { class: 'go-note' }, t('graph.auto.main.onlySomeoneWhoCanChange'))
+        : h('button', { class: 'btn btn-sm btn-ghost', onclick: async () => { if (await uiConfirm(t('graph.auto.main.putTheVocabulariesClassesAnd'), { ok: t('graph.auto.main.reset') })) saveSettings(defaultGraphSettings()); } }, icon('undo', 14), t('graph.auto.main.resetToTheDefaults'))));
 }
 
 /* ---------------------------------------------------------------- export */
@@ -491,17 +497,17 @@ function Export() {
     a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   };
-  const about = { turtle: 'Readable by people and by every RDF tool. The usual choice.', jsonld: 'JSON that’s also linked data: for web developers and search engines.', ntriples: 'One fact per line: easy to stream, diff or load in bulk.' };
+  const about = { turtle: t('graph.auto.main.readableByPeopleAndBy'), jsonld: t('graph.auto.main.jsonThatsAlsoLinkedData'), ntriples: t('graph.auto.main.oneFactPerLineEasy') };
   return h('div', { class: 'graph-export' },
     tabs('export'),
-    h('p', { class: 'go-note' }, `${n(eg.triples.length, 'fact')}, ready for any linked-data tool. ${left > 0 ? `Restricted assets stay out (${n(left, 'fact')} left behind). ` : 'Restricted assets always stay out. '}Things are named under ${base}.`),
+    h('p', { class: 'go-note' }, t('graph.auto.main.readyForAnyLinkedData', { x: n(eg.triples.length, 'fact'), x2: left > 0 ? `${t('graph.auto.main.restrictedAssetsStayOutLeft', { x: n(left, 'fact') })} ` : `${t('graph.auto.main.restrictedAssetsAlwaysStayOut')} `, base })),
     h('div', { class: 'ge-formats' }, Object.entries(EXPORTS).map(([id, f]) => h('section', { class: `ge-format${previewFormat === id ? ' on' : ''}` },
       h('header', {}, h('b', {}, f.label), h('code', {}, `.${f.ext}`)),
       h('p', {}, about[id]),
       h('div', { class: 'ge-actions' },
-        h('button', { class: 'btn btn-sm btn-primary', onclick: () => download(id) }, icon('download', 14), 'Download'),
-        h('button', { class: 'btn btn-sm btn-ghost', onclick: () => { previewFormat = id; render(); } }, icon('eye', 14), 'Preview'))))),
-    h('h2', { class: 'ge-h' }, `Preview: ${EXPORTS[previewFormat].label}`, h('small', {}, ' first 40 lines')),
+        h('button', { class: 'btn btn-sm btn-primary', onclick: () => download(id) }, icon('download', 14), t('graph.auto.main.download')),
+        h('button', { class: 'btn btn-sm btn-ghost', onclick: () => { previewFormat = id; render(); } }, icon('eye', 14), t('graph.auto.main.preview')))))),
+    h('h2', { class: 'ge-h' }, t('graph.auto.main.preview2', { label: EXPORTS[previewFormat].label }), h('small', {}, ` ${t('graph.auto.main.first40Lines')}`)),
     pre,
     ApiKeys());
 }
@@ -509,51 +515,51 @@ function Export() {
 function ApiKeys() {
   const s = session();
   const box = h('section', { class: 'ge-api' },
-    h('h2', {}, 'Read-only API'),
-    h('p', { class: 'go-note' }, 'Let another tool (a knowledge graph, a search index, a partner’s dashboard) read your asset graph. A key only reads, only the graph, and never restricted assets. You see each key once; lose it and make another.'));
-  if (!s) { box.append(h('p', { class: 'ge-empty' }, 'API keys work on the hosted platform, where the graph has an address of its own.')); return box; }
-  if (!s.canAdmin) { box.append(h('p', { class: 'ge-empty' }, 'Only an admin makes API keys. Ask one if another tool needs to read the graph.')); return box; }
-  const list = h('div', { class: 'ge-keys' }, h('p', { class: 'ge-empty' }, 'Loading keys…'));
+    h('h2', {}, t('graph.auto.main.readOnlyApi')),
+    h('p', { class: 'go-note' }, t('graph.main.letAnotherTool')));
+  if (!s) { box.append(h('p', { class: 'ge-empty' }, t('graph.auto.main.apiKeysWorkOnThe'))); return box; }
+  if (!s.canAdmin) { box.append(h('p', { class: 'ge-empty' }, t('graph.auto.main.onlyAnAdminMakesApi'))); return box; }
+  const list = h('div', { class: 'ge-keys' }, h('p', { class: 'ge-empty' }, t('graph.auto.main.loadingKeys')));
   const fresh = h('div', { class: 'ge-fresh', hidden: true });
   const call = async (method, path, body) => {
     const res = await fetch(path, { method, headers: { 'content-type': 'application/json', 'x-toolbox': '1' }, body: body ? JSON.stringify(body) : undefined });
-    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? `HTTP ${res.status}`);
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? t('graph.auto.main.http', { status: res.status }));
     return res.json();
   };
   const load = async () => {
     try {
       const keys = await call('GET', '/api/graph/keys');
       list.replaceChildren(keys.length ? h('table', { class: 'ge-table' },
-        h('thead', {}, h('tr', {}, h('th', {}, 'Name'), h('th', {}, 'Key'), h('th', {}, 'Made'), h('th', {}, 'Last used'), h('th', {}))),
+        h('thead', {}, h('tr', {}, h('th', {}, t('graph.auto.main.name')), h('th', {}, t('graph.auto.main.key')), h('th', {}, t('graph.auto.main.made')), h('th', {}, t('graph.auto.main.lastUsed')), h('th', {}))),
         h('tbody', {}, keys.map((k) => h('tr', { class: k.revokedAt ? 'revoked' : '' },
-          h('td', {}, k.name), h('td', {}, h('code', {}, `${k.prefix}…`)), h('td', {}, day(k.createdAt)), h('td', {}, k.revokedAt ? `Revoked ${day(k.revokedAt)}` : k.lastUsedAt ? day(k.lastUsedAt) : 'Not yet'),
+          h('td', {}, k.name), h('td', {}, h('code', {}, `${k.prefix}…`)), h('td', {}, day(k.createdAt)), h('td', {}, k.revokedAt ? t('graph.auto.main.revoked', { day: day(k.revokedAt) }) : k.lastUsedAt ? day(k.lastUsedAt) : t('graph.auto.main.notYet')),
           h('td', {}, !k.revokedAt && h('button', { class: 'btn btn-xs btn-ghost', onclick: async () => {
-            if (!(await uiConfirm(`Revoke “${k.name}”? Anything using it stops reading the graph straight away.`, { ok: 'Revoke', danger: true }))) return;
+            if (!(await uiConfirm(t('graph.auto.main.revokeAnythingUsingItStops', { name: k.name }), { ok: t('graph.auto.main.revoke'), danger: true }))) return;
             await call('DELETE', `/api/graph/keys/${k.id}`).catch((e) => toast(e.message));
             load();
-          } }, 'Revoke'))))))
-        : h('p', { class: 'ge-empty' }, 'No keys yet.'));
-    } catch (e) { list.replaceChildren(h('p', { class: 'ge-empty' }, `Couldn’t load the keys: ${e.message}`)); }
+          } }, t('graph.auto.main.revoke')))))))
+        : h('p', { class: 'ge-empty' }, t('graph.auto.main.noKeysYet')));
+    } catch (e) { list.replaceChildren(h('p', { class: 'ge-empty' }, t('graph.auto.main.couldntLoadTheKeys', { message: e.message }))); }
   };
   const make = async () => {
-    const name = await uiPrompt('What will use this key?', '', { title: 'New API key', placeholder: 'e.g. Partner dashboard', ok: 'Make the key' });
+    const name = await uiPrompt(t('graph.auto.main.whatWillUseThisKey'), '', { title: t('graph.auto.main.newApiKey'), placeholder: t('graph.auto.main.eGPartnerDashboard'), ok: t('graph.auto.main.makeTheKey') });
     if (!name) return;
     try {
       const k = await call('POST', '/api/graph/keys', { name });
       const example = `curl -H "Authorization: Bearer ${k.key}" "${location.origin}/api/graph/export?format=turtle"`;
       fresh.hidden = false;
       fresh.replaceChildren(
-        h('b', {}, 'Copy this key now. It won’t be shown again.'),
-        h('div', { class: 'ge-secret' }, h('code', {}, k.key), h('button', { class: 'btn btn-xs', onclick: () => navigator.clipboard?.writeText(k.key).then(() => toast('Key copied')) }, icon('copy', 13), 'Copy')),
+        h('b', {}, t('graph.auto.main.copyThisKeyNowIt')),
+        h('div', { class: 'ge-secret' }, h('code', {}, k.key), h('button', { class: 'btn btn-xs', onclick: () => navigator.clipboard?.writeText(k.key).then(() => toast(t('graph.auto.main.keyCopied'))) }, icon('copy', 13), t('graph.auto.main.copy'))),
         h('pre', { class: 'gx-code' }, example));
       load();
     } catch (e) { toast(e.message); }
   };
   box.append(
-    h('div', { class: 'ge-api-bar' }, h('button', { class: 'btn btn-sm', onclick: make }, icon('key', 14), 'New API key')),
+    h('div', { class: 'ge-api-bar' }, h('button', { class: 'btn btn-sm', onclick: make }, icon('key', 14), t('graph.auto.main.newApiKey'))),
     fresh, list,
-    h('details', { class: 'ge-howto' }, h('summary', {}, 'How another tool reads it'),
-      h('pre', { class: 'gx-code' }, `GET ${location.origin}/api/graph/export?format=turtle\nAuthorization: Bearer dk_…\n\nformat = turtle | jsonld | ntriples`)));
+    h('details', { class: 'ge-howto' }, h('summary', {}, t('graph.auto.main.howAnotherToolReadsIt')),
+      h('pre', { class: 'gx-code' }, apiSample())));
   load();
   return box;
 }
@@ -568,10 +574,10 @@ const day = (iso) => (iso ? new Date(iso).toLocaleDateString(locale(), { day: 'n
  * hears back from whom, and where learning comes round again.
  */
 const LOOP_KINDS = {
-  feedback: { label: 'Feedback loop', note: 'Has a feedback link in it.' },
-  learning: { label: 'Learning loop', note: 'Has a learning link in it.' },
-  mixed: { label: 'Feedback and learning', note: 'Has both feedback and learning links.' },
-  plain: { label: 'Loop', note: 'Comes back round, through other kinds of tie.' },
+  feedback: { label: t('graph.auto.main.feedbackLoop'), note: t('graph.auto.main.hasAFeedbackLinkIn') },
+  learning: { label: t('graph.auto.main.learningLoop'), note: t('graph.auto.main.hasALearningLinkIn') },
+  mixed: { label: t('graph.auto.main.feedbackAndLearning'), note: t('graph.auto.main.hasBothFeedbackAndLearning') },
+  plain: { label: t('graph.auto.main.loop'), note: t('graph.auto.main.comesBackRoundThroughOther') },
 };
 function Loops() {
   setCrumbs([]);
@@ -583,17 +589,17 @@ function Loops() {
   return h('div', { class: 'graph-loops' },
     tabs('loops'),
     h('div', { class: 'gi-stats' },
-      Stat(list.length, list.length === 1 ? 'loop on your maps' : 'loops on your maps'), Stat(by.feedback + by.learning + by.mixed, 'with feedback or learning'),
-      Stat(new Set(list.flatMap((l) => l.iris)).size, 'actors in a loop'), Stat(almost.length, 'one link short')),
-    h('p', { class: 'gx-note gl-intro' }, 'A loop is a way round your ecosystem that comes back to where it started: A gives to B, B to C, and C back to A. Loops are how feedback and learning travel. They follow the direction of the links drawn on your maps.'),
+      Stat(list.length, t('graph.main.loopsOnMaps', { n: list.length })), Stat(by.feedback + by.learning + by.mixed, t('graph.auto.main.withFeedbackOrLearning')),
+      Stat(new Set(list.flatMap((l) => l.iris)).size, t('graph.auto.main.actorsInALoop')), Stat(almost.length, t('graph.auto.main.oneLinkShort'))),
+    h('p', { class: 'gx-note gl-intro' }, t('graph.auto.main.aLoopIsAWay')),
     list.length ? h('div', { class: 'gl-grid' }, list.map((l) => LoopCard(l, label, mapOf)))
-      : h('div', { class: 'card empty-card' }, h('p', {}, 'No loops yet. Draw links both ways on an ecosystem map, or round a few actors, and they show here.')),
+      : h('div', { class: 'card empty-card' }, h('p', {}, t('graph.auto.main.noLoopsYetDrawLinks'))),
     almost.length > 0 && h('section', { class: 'gl-almost' },
-      h('h2', {}, 'One link short of a loop'),
-      h('p', { class: 'gx-note' }, 'Each of these runs two steps one way with no way back. Would the last one feed back to the first? Ask them, then draw the link on the map if it’s real. The ones furthest from any loop come first.'),
+      h('h2', {}, t('graph.auto.main.oneLinkShortOfA')),
+      h('p', { class: 'gx-note' }, t('graph.auto.main.eachOfTheseRunsTwo')),
       h('ul', { class: 'gl-almost-list' }, almost.map((x) => h('li', {},
         x.iris.map((iri, i) => [i > 0 && h('span', { class: 'gl-arrow', 'aria-hidden': 'true' }, '→'), h('a', { href: exploreHref(`@${iri}`) }, label(iri))]),
-        h('span', { class: 'gl-missing' }, icon('question', 13), ` ${label(x.missing.s)} back to ${label(x.missing.o)}?`),
+        h('span', { class: 'gl-missing' }, icon('question', 13), ` ${t('graph.auto.main.backTo', { label: label(x.missing.s), label2: label(x.missing.o) })}`),
         h('small', {}, mapOf(x.iris[0])))))));
 }
 /** One loop as a ring: its actors round a circle, the links as arrows. */
@@ -618,7 +624,7 @@ function LoopCard(l, label, mapOf) {
   return h('article', { class: `gl-card gl-k-${l.kind}` },
     ring,
     h('div', { class: 'gl-text' },
-      h('span', { class: 'gl-kind', title: kind.note }, kind.label, ` · ${k} actors`),
+      h('span', { class: 'gl-kind', title: kind.note }, kind.label, ` ${t('graph.auto.main.actors', { k })}`),
       h('ol', { class: 'gl-steps' }, l.iris.map((iri, i) => h('li', {},
         h('a', { href: exploreHref(`@${iri}`) }, label(iri)),
         h('small', {}, l.edges[i]?.label ?? 'connected', ' → ', label(l.iris[(i + 1) % k]))))),

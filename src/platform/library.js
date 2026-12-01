@@ -22,57 +22,58 @@
  * Everything here is pure (no DOM), so the server and tests can use it.
  */
 import { uid } from '../core/ops.js';
+import { t } from '../i18n/index.js';
 
 /* ---------- Metadata ---------- */
 
 /** Item types: CSL's names, with what APA calls them and which fields they use. */
 export const TYPES = [
-  { id: 'article-journal', label: 'Journal article', fields: ['containerTitle', 'volume', 'issue', 'page', 'DOI', 'ISSN', 'URL'] },
-  { id: 'book', label: 'Book', fields: ['edition', 'publisher', 'publisherPlace', 'collectionTitle', 'collectionNumber', 'ISBN', 'DOI', 'URL'] },
-  { id: 'chapter', label: 'Book chapter', fields: ['containerTitle', 'edition', 'page', 'publisher', 'publisherPlace', 'ISBN', 'DOI', 'URL'] },
-  { id: 'report', label: 'Report or grey literature', fields: ['genre', 'number', 'publisher', 'publisherPlace', 'collectionTitle', 'DOI', 'URL'] },
-  { id: 'webpage', label: 'Web page', fields: ['containerTitle', 'URL', 'accessed'] },
-  { id: 'article-newspaper', label: 'Newspaper article', fields: ['containerTitle', 'page', 'URL'] },
-  { id: 'article-magazine', label: 'Magazine article', fields: ['containerTitle', 'volume', 'issue', 'page', 'URL'] },
-  { id: 'thesis', label: 'Thesis or dissertation', fields: ['genre', 'publisher', 'archive', 'URL'] },
-  { id: 'paper-conference', label: 'Conference paper', fields: ['genre', 'event', 'eventPlace', 'containerTitle', 'page', 'DOI', 'URL'] },
-  { id: 'dataset', label: 'Data set', fields: ['edition', 'publisher', 'DOI', 'URL'] },
-  { id: 'legislation', label: 'Legislation or policy', fields: ['number', 'containerTitle', 'publisher', 'URL'] },
-  { id: 'broadcast', label: 'Podcast or broadcast episode', fields: ['number', 'containerTitle', 'publisher', 'medium', 'URL'] },
-  { id: 'interview', label: 'Interview', fields: ['medium', 'URL'] },
-  { id: 'manuscript', label: 'Unpublished or draft', fields: ['genre', 'archive', 'URL'] },
-  { id: 'document', label: 'Other document', fields: ['genre', 'publisher', 'publisherPlace', 'URL'] },
+  { id: 'article-journal', label: t('library.auto.library.journalArticle'), fields: ['containerTitle', 'volume', 'issue', 'page', 'DOI', 'ISSN', 'URL'] },
+  { id: 'book', label: t('library.auto.library.book'), fields: ['edition', 'publisher', 'publisherPlace', 'collectionTitle', 'collectionNumber', 'ISBN', 'DOI', 'URL'] },
+  { id: 'chapter', label: t('library.auto.library.bookChapter'), fields: ['containerTitle', 'edition', 'page', 'publisher', 'publisherPlace', 'ISBN', 'DOI', 'URL'] },
+  { id: 'report', label: t('library.auto.library.reportOrGreyLiterature'), fields: ['genre', 'number', 'publisher', 'publisherPlace', 'collectionTitle', 'DOI', 'URL'] },
+  { id: 'webpage', label: t('library.auto.exports.webPage'), fields: ['containerTitle', 'URL', 'accessed'] },
+  { id: 'article-newspaper', label: t('library.auto.library.newspaperArticle'), fields: ['containerTitle', 'page', 'URL'] },
+  { id: 'article-magazine', label: t('library.auto.library.magazineArticle'), fields: ['containerTitle', 'volume', 'issue', 'page', 'URL'] },
+  { id: 'thesis', label: t('library.auto.library.thesisOrDissertation'), fields: ['genre', 'publisher', 'archive', 'URL'] },
+  { id: 'paper-conference', label: t('library.auto.library.conferencePaper'), fields: ['genre', 'event', 'eventPlace', 'containerTitle', 'page', 'DOI', 'URL'] },
+  { id: 'dataset', label: t('library.auto.library.dataSet'), fields: ['edition', 'publisher', 'DOI', 'URL'] },
+  { id: 'legislation', label: t('library.auto.library.legislationOrPolicy'), fields: ['number', 'containerTitle', 'publisher', 'URL'] },
+  { id: 'broadcast', label: t('library.auto.library.podcastOrBroadcastEpisode'), fields: ['number', 'containerTitle', 'publisher', 'medium', 'URL'] },
+  { id: 'interview', label: t('library.auto.library.interview'), fields: ['medium', 'URL'] },
+  { id: 'manuscript', label: t('library.auto.library.unpublishedOrDraft'), fields: ['genre', 'archive', 'URL'] },
+  { id: 'document', label: t('library.auto.library.otherDocument'), fields: ['genre', 'publisher', 'publisherPlace', 'URL'] },
 ];
-export const typeOf = (id) => TYPES.find((t) => t.id === id) ?? TYPES.at(-1);
+export const typeOf = (id) => TYPES.find((tx) => tx.id === id) ?? TYPES.at(-1);
 
 /** Every metadata field, with its label and the CSL variable it maps to. */
 export const FIELDS = {
-  title: { label: 'Title', csl: 'title' },
-  containerTitle: { label: 'In (journal, book, site, podcast)', csl: 'container-title' },
-  collectionTitle: { label: 'Series', csl: 'collection-title' },
-  collectionNumber: { label: 'Number in series', csl: 'collection-number' },
-  volume: { label: 'Volume', csl: 'volume' },
-  issue: { label: 'Issue', csl: 'issue' },
-  page: { label: 'Pages', csl: 'page' },
-  edition: { label: 'Edition or version', csl: 'edition' },
-  number: { label: 'Report, bill or episode number', csl: 'number' },
-  genre: { label: 'Kind (e.g. Policy brief, Doctoral dissertation)', csl: 'genre' },
-  medium: { label: 'Medium (e.g. Audio podcast episode)', csl: 'medium' },
-  publisher: { label: 'Publisher, university or site owner', csl: 'publisher' },
-  publisherPlace: { label: 'Place', csl: 'publisher-place' },
-  event: { label: 'Event (conference)', csl: 'event-title' },
-  eventPlace: { label: 'Event place', csl: 'event-place' },
-  archive: { label: 'Archive or database', csl: 'archive' },
+  title: { label: t('library.auto.main.title'), csl: 'title' },
+  containerTitle: { label: t('library.auto.library.inJournalBookSitePodcast'), csl: 'container-title' },
+  collectionTitle: { label: t('library.auto.library.series'), csl: 'collection-title' },
+  collectionNumber: { label: t('library.auto.library.numberInSeries'), csl: 'collection-number' },
+  volume: { label: t('library.auto.library.volume'), csl: 'volume' },
+  issue: { label: t('library.auto.library.issue'), csl: 'issue' },
+  page: { label: t('library.auto.library.pages'), csl: 'page' },
+  edition: { label: t('library.auto.library.editionOrVersion'), csl: 'edition' },
+  number: { label: t('library.auto.library.reportBillOrEpisodeNumber'), csl: 'number' },
+  genre: { label: t('library.auto.library.kindEGPolicyBrief'), csl: 'genre' },
+  medium: { label: t('library.auto.library.mediumEGAudioPodcast'), csl: 'medium' },
+  publisher: { label: t('library.auto.library.publisherUniversityOrSiteOwner'), csl: 'publisher' },
+  publisherPlace: { label: t('library.auto.library.place'), csl: 'publisher-place' },
+  event: { label: t('library.auto.library.eventConference'), csl: 'event-title' },
+  eventPlace: { label: t('library.auto.library.eventPlace'), csl: 'event-place' },
+  archive: { label: t('library.auto.library.archiveOrDatabase'), csl: 'archive' },
   DOI: { label: 'DOI', csl: 'DOI' },
   ISBN: { label: 'ISBN', csl: 'ISBN' },
   ISSN: { label: 'ISSN', csl: 'ISSN' },
-  URL: { label: 'Web address', csl: 'URL' },
-  accessed: { label: 'Accessed (for pages that change)', csl: 'accessed', date: true },
-  issued: { label: 'Date', csl: 'issued', date: true },
-  abstract: { label: 'Abstract', csl: 'abstract' },
-  language: { label: 'Language', csl: 'language' },
-  rights: { label: 'Rights or licence', csl: 'license' },
-  note: { label: 'Note', csl: 'note' },
+  URL: { label: t('library.auto.main.webAddress'), csl: 'URL' },
+  accessed: { label: t('library.auto.library.accessedForPagesThatChange'), csl: 'accessed', date: true },
+  issued: { label: t('library.auto.library.date'), csl: 'issued', date: true },
+  abstract: { label: t('library.auto.library.abstract'), csl: 'abstract' },
+  language: { label: t('library.auto.library.language'), csl: 'language' },
+  rights: { label: t('library.auto.library.rightsOrLicence'), csl: 'license' },
+  note: { label: t('library.auto.library.note'), csl: 'note' },
 };
 export const ROLES = ['author', 'editor', 'translator', 'director', 'host', 'guest', 'interviewer', 'producer', 'contributor'];
 
@@ -102,12 +103,12 @@ export const blankBib = (title) => migrateBib({ id: uid('bib'), title, descripti
 export const extOf = (name = '') => (String(name).match(/\.([a-z0-9]+)$/i)?.[1] ?? '').toLowerCase();
 export const FILE_KINDS = {
   pdf: { label: 'PDF', icon: 'doc', tone: '#c43c3c' },
-  docx: { label: 'Word', icon: 'doc', tone: '#2b5cb8' }, doc: { label: 'Word', icon: 'doc', tone: '#2b5cb8' }, odt: { label: 'OpenDocument text', icon: 'doc', tone: '#2b5cb8' }, rtf: { label: 'Rich text', icon: 'doc', tone: '#2b5cb8' },
-  xlsx: { label: 'Excel', icon: 'chart', tone: '#1d7a46' }, xls: { label: 'Excel', icon: 'chart', tone: '#1d7a46' }, ods: { label: 'OpenDocument sheet', icon: 'chart', tone: '#1d7a46' }, csv: { label: 'CSV', icon: 'chart', tone: '#1d7a46' },
-  pptx: { label: 'PowerPoint', icon: 'story', tone: '#c4622d' }, ppt: { label: 'PowerPoint', icon: 'story', tone: '#c4622d' }, odp: { label: 'OpenDocument slides', icon: 'story', tone: '#c4622d' },
-  png: { label: 'Image', icon: 'media', tone: '#e35a2c' }, jpg: { label: 'Image', icon: 'media', tone: '#e35a2c' }, jpeg: { label: 'Image', icon: 'media', tone: '#e35a2c' }, gif: { label: 'Image', icon: 'media', tone: '#e35a2c' }, webp: { label: 'Image', icon: 'media', tone: '#e35a2c' },
-  txt: { label: 'Text', icon: 'doc', tone: '#555' }, md: { label: 'Markdown', icon: 'doc', tone: '#555' }, json: { label: 'JSON', icon: 'doc', tone: '#555' }, bib: { label: 'BibTeX', icon: 'book', tone: '#555' }, ris: { label: 'RIS', icon: 'book', tone: '#555' },
-  epub: { label: 'E-book', icon: 'book', tone: '#e35a2c' }, zip: { label: 'Zip', icon: 'download', tone: '#555' },
+  docx: { label: t('library.auto.exports.word'), icon: 'doc', tone: '#2b5cb8' }, doc: { label: t('library.auto.exports.word'), icon: 'doc', tone: '#2b5cb8' }, odt: { label: t('library.auto.library.opendocumentText'), icon: 'doc', tone: '#2b5cb8' }, rtf: { label: t('library.auto.library.richText'), icon: 'doc', tone: '#2b5cb8' },
+  xlsx: { label: t('library.auto.library.excel'), icon: 'chart', tone: '#1d7a46' }, xls: { label: t('library.auto.library.excel'), icon: 'chart', tone: '#1d7a46' }, ods: { label: t('library.auto.library.opendocumentSheet'), icon: 'chart', tone: '#1d7a46' }, csv: { label: 'CSV', icon: 'chart', tone: '#1d7a46' },
+  pptx: { label: t('library.auto.library.powerpoint'), icon: 'story', tone: '#c4622d' }, ppt: { label: t('library.auto.library.powerpoint'), icon: 'story', tone: '#c4622d' }, odp: { label: t('library.auto.library.opendocumentSlides'), icon: 'story', tone: '#c4622d' },
+  png: { label: t('library.auto.library.image'), icon: 'media', tone: '#e35a2c' }, jpg: { label: t('library.auto.library.image'), icon: 'media', tone: '#e35a2c' }, jpeg: { label: t('library.auto.library.image'), icon: 'media', tone: '#e35a2c' }, gif: { label: t('library.auto.library.image'), icon: 'media', tone: '#e35a2c' }, webp: { label: t('library.auto.library.image'), icon: 'media', tone: '#e35a2c' },
+  txt: { label: t('library.auto.library.text'), icon: 'doc', tone: '#555' }, md: { label: t('library.auto.exports.markdown'), icon: 'doc', tone: '#555' }, json: { label: 'JSON', icon: 'doc', tone: '#555' }, bib: { label: t('library.auto.main.bibtex'), icon: 'book', tone: '#555' }, ris: { label: 'RIS', icon: 'book', tone: '#555' },
+  epub: { label: t('library.kind.ebook'), icon: 'book', tone: '#e35a2c' }, zip: { label: t('library.auto.library.zip'), icon: 'download', tone: '#555' },
 };
 export const ACCEPT = Object.keys(FILE_KINDS).map((e) => `.${e}`).join(',');
 
@@ -116,18 +117,18 @@ export const isMapFile = (item) => item?.kind === 'file' && /\.dashi-map\.json$/
 
 /** What to call an item's format, for lists. */
 export function formatLabel(item) {
-  if (isMapFile(item)) return 'Ecosystem map';
-  if (item.kind === 'doc') return 'Dashi doc';
-  if (item.kind === 'gdoc') return /spreadsheets/.test(item.url) ? 'Google Sheet' : /presentation/.test(item.url) ? 'Google Slides' : 'Google Doc';
-  if (item.kind === 'link') return 'Web link';
-  if (item.kind === 'ref') return 'Reference';
-  return FILE_KINDS[extOf(item.file?.name)]?.label ?? 'File';
+  if (isMapFile(item)) return t('library.auto.dashiTools.ecosystemMap');
+  if (item.kind === 'doc') return t('library.auto.library.dashiDoc');
+  if (item.kind === 'gdoc') return /spreadsheets/.test(item.url) ? t('library.auto.library.googleSheet') : /presentation/.test(item.url) ? t('library.auto.library.googleSlides') : t('library.auto.library.googleDoc');
+  if (item.kind === 'link') return t('library.auto.library.webLink');
+  if (item.kind === 'ref') return t('library.auto.main.reference');
+  return FILE_KINDS[extOf(item.file?.name)]?.label ?? t('library.auto.main.file');
 }
 
 /** A title from a filename: "state_of_housing-2023.pdf" → "State of housing 2023". */
 export const titleFromName = (name) => {
-  const t = String(name).replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
-  return t.charAt(0).toUpperCase() + t.slice(1);
+  const tx = String(name).replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
+  return tx.charAt(0).toUpperCase() + tx.slice(1);
 };
 
 /* ---------- Names and dates ---------- */
@@ -171,7 +172,7 @@ export function apaDate(issued, { full = false } = {}) {
  */
 export function apaReference(meta) {
   const r = [];
-  const add = (t, i = false) => { if (t) r.push({ t, i }); };
+  const add = (tx, i = false) => { if (tx) r.push({ t: tx, i }); };
   const type = meta.type ?? 'document';
   const title = (meta.title || 'Untitled').trim();
   const authors = creatorsBy(meta, 'author').concat(creatorsBy(meta, 'host').map((c) => ({ ...c, suffix: ' (Host)' })));
@@ -376,7 +377,7 @@ export function toCsl(item) {
 const CSL_TYPE_ALIASES = { article: 'article-journal', 'entry-encyclopedia': 'chapter', 'entry-dictionary': 'chapter', post: 'webpage', 'post-weblog': 'webpage', song: 'broadcast', motion_picture: 'broadcast', speech: 'paper-conference', bill: 'legislation', regulation: 'legislation', treaty: 'legislation', legal_case: 'legislation', standard: 'report', pamphlet: 'report', personal_communication: 'manuscript', software: 'dataset' };
 /** Metadata from a CSL JSON record. */
 export function fromCsl(c) {
-  const type = TYPES.some((t) => t.id === c.type) ? c.type : CSL_TYPE_ALIASES[c.type] ?? 'document';
+  const type = TYPES.some((tx) => tx.id === c.type) ? c.type : CSL_TYPE_ALIASES[c.type] ?? 'document';
   const meta = blankMeta({ type });
   for (const [k, f] of Object.entries(FIELDS)) {
     const v = c[f.csl] ?? (f.csl === 'event-title' ? c.event : undefined);
@@ -490,14 +491,14 @@ export function parseRis(text) {
 
 /** Read a reference file of any of the three kinds. */
 export function parseReferences(text, filename = '') {
-  const t = String(text).trim();
-  if (/\.json$/i.test(filename) || /^[[{]/.test(t)) {
-    const data = JSON.parse(t);
+  const tx = String(text).trim();
+  if (/\.json$/i.test(filename) || /^[[{]/.test(tx)) {
+    const data = JSON.parse(tx);
     const list = Array.isArray(data) ? data : data.items ?? [data];
     return list.map(fromCsl);
   }
-  if (/\.ris$/i.test(filename) || /^TY {2}-/m.test(t)) return parseRis(t);
-  return parseBibtex(t);
+  if (/\.ris$/i.test(filename) || /^TY {2}-/m.test(tx)) return parseRis(tx);
+  return parseBibtex(tx);
 }
 
 /** CSL JSON for a list of items. */
@@ -545,7 +546,7 @@ export function tagMap(bib, { week } = {}) {
     if (!bib.itemIds.includes(itemId)) continue;
     if (week && weekKey(new Date(a.updatedAt ?? 0)) !== week) continue;
     const tags = [...new Set(a.tags ?? [])].sort();
-    for (const t of tags) counts.set(t, (counts.get(t) ?? 0) + 1);
+    for (const tx of tags) counts.set(tx, (counts.get(tx) ?? 0) + 1);
     for (let i = 0; i < tags.length; i++) for (let j = i + 1; j < tags.length; j++) {
       const k = `${tags[i]}\u0000${tags[j]}`;
       pairs.set(k, (pairs.get(k) ?? 0) + 1);
@@ -565,16 +566,16 @@ export function tagMap(bib, { week } = {}) {
 export function libraryTags(lib, { keywords = true } = {}) {
   const byTag = new Map();
   const add = (tag, itemId) => {
-    const t = String(tag ?? '').trim().toLowerCase();
-    if (!t || !lib.items?.[itemId]) return;
-    if (!byTag.has(t)) byTag.set(t, new Set());
-    byTag.get(t).add(itemId);
+    const tx = String(tag ?? '').trim().toLowerCase();
+    if (!tx || !lib.items?.[itemId]) return;
+    if (!byTag.has(tx)) byTag.set(tx, new Set());
+    byTag.get(tx).add(itemId);
   };
   for (const it of Object.values(lib.items ?? {})) {
-    for (const t of it.tags ?? []) add(t, it.id);
+    for (const tx of it.tags ?? []) add(tx, it.id);
     if (keywords) for (const k of it.meta?.keywords ?? []) add(k, it.id);
   }
-  for (const b of Object.values(lib.bibs ?? {})) for (const [id, a] of Object.entries(b.annotations ?? {})) for (const t of a.tags ?? []) add(t, id);
+  for (const b of Object.values(lib.bibs ?? {})) for (const [id, a] of Object.entries(b.annotations ?? {})) for (const tx of a.tags ?? []) add(tx, id);
   return [...byTag].map(([tag, ids]) => ({ tag, n: ids.size, itemIds: [...ids] })).sort((a, b) => b.n - a.n || a.tag.localeCompare(b.tag));
 }
 
@@ -584,10 +585,10 @@ export function libraryTags(lib, { keywords = true } = {}) {
  */
 export function renameTag(lib, from, to) {
   const f = String(from).trim().toLowerCase();
-  const t = String(to).trim().toLowerCase();
+  const tx = String(to).trim().toLowerCase();
   const swap = (list = [], lower = true) => {
     if (!list.some((x) => x.toLowerCase() === f)) return null;
-    return [...new Set(list.map((x) => (x.toLowerCase() === f ? t : lower ? x.toLowerCase() : x)).filter(Boolean))];
+    return [...new Set(list.map((x) => (x.toLowerCase() === f ? tx : lower ? x.toLowerCase() : x)).filter(Boolean))];
   };
   const items = {};
   for (const it of Object.values(lib.items ?? {})) {
@@ -609,14 +610,14 @@ export function renameTag(lib, from, to) {
 }
 
 /** Items with a tag (on the item, in an annotation, or as a keyword). */
-export const itemsTagged = (lib, tag) => libraryTags(lib).find((t) => t.tag === String(tag).toLowerCase())?.itemIds.map((id) => lib.items[id]) ?? [];
+export const itemsTagged = (lib, tag) => libraryTags(lib).find((tx) => tx.tag === String(tag).toLowerCase())?.itemIds.map((id) => lib.items[id]) ?? [];
 
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** Does a term (a word or phrase) appear in some text, allowing a plural or -al/-ic ending? */
 export function mentions(text, term) {
-  const t = String(term ?? '').trim().toLowerCase();
-  if (t.length < 3) return false;
-  const words = t.split(/\s+/).map(escapeRe);
+  const tx = String(term ?? '').trim().toLowerCase();
+  if (tx.length < 3) return false;
+  const words = tx.split(/\s+/).map(escapeRe);
   const last = words.pop();
   const tail = /y$/.test(last) ? `${last.slice(0, -1)}(y|ies)` : `${last}(s|es|al|ic|ly)?`;
   const re = new RegExp(`(^|[^\\p{L}])${[...words, tail].join('[\\s-]+')}($|[^\\p{L}])`, 'iu');
@@ -631,9 +632,9 @@ export function mentions(text, term) {
  */
 export function suggestTags(lib, bib, { title = '', abstract = '', text = '', has = [] } = {}) {
   const body = `${title}\n${abstract}\n${text}`;
-  const have = new Set(has.map((t) => t.toLowerCase()));
+  const have = new Set(has.map((tx) => tx.toLowerCase()));
   const out = [];
-  const push = (tag, from, facet) => { const t = tag.toLowerCase(); if (!have.has(t)) { have.add(t); out.push({ tag: t, from, ...(facet && { facet }) }); } };
+  const push = (tag, from, facet) => { const tx = tag.toLowerCase(); if (!have.has(tx)) { have.add(tx); out.push({ tag: tx, from, ...(facet && { facet }) }); } };
   for (const term of Object.values(bib?.lexicon?.terms ?? {})) if (mentions(body, term.label)) push(term.label, 'lexicon', bib.lexicon.facets[term.facetId]?.name);
   if (!bib?.lexicon?.constrainTags) for (const { tag } of libraryTags(lib)) if (mentions(body, tag)) push(tag, 'library');
   return out;
@@ -648,16 +649,16 @@ export function suggestTags(lib, bib, { title = '', abstract = '', text = '', ha
  * of that name (or scored in the matrix), puts the source under it.
  */
 export const FRAMEWORKS = [
-  { id: 'themes', label: 'Top themes (tags)', categories: null },
+  { id: 'themes', label: t('library.auto.library.topThemesTags'), categories: null },
   { id: 'steeple', label: 'STEEPLE', categories: ['Social', 'Technological', 'Economic', 'Environmental', 'Political', 'Legal', 'Ethical'] },
-  { id: 'micro-meso-macro', label: 'Micro / Meso / Macro', categories: ['Micro', 'Meso', 'Macro'] },
-  { id: 'water', label: 'Water of Systems Change', categories: ['Policies', 'Practices', 'Resource flows', 'Relationships', 'Power dynamics', 'Mental models'] },
+  { id: 'micro-meso-macro', label: t('library.fw.mmm'), categories: ['Micro', 'Meso', 'Macro'] },
+  { id: 'water', label: t('library.fw.water'), categories: ['Policies', 'Practices', 'Resource flows', 'Relationships', 'Power dynamics', 'Mental models'] },
 ];
 /** Facets of the bibliography's lexicon can be a framework too: `facet:<id>`. */
 export function frameworksFor(bib) {
   const facets = Object.values(bib?.lexicon?.facets ?? {}).map((f) => ({
-    id: `facet:${f.id}`, label: `Lexicon facet: ${f.name}`,
-    categories: Object.values(bib.lexicon.terms).filter((t) => t.facetId === f.id).map((t) => t.label),
+    id: `facet:${f.id}`, label: t('library.auto.library.lexiconFacet', { name: f.name }),
+    categories: Object.values(bib.lexicon.terms).filter((tx) => tx.facetId === f.id).map((tx) => tx.label),
   })).filter((f) => f.categories.length);
   return [...FRAMEWORKS, ...facets];
 }
@@ -666,24 +667,24 @@ const stem = (w) => w.toLowerCase().replace(/[^\p{L}\s]/gu, '').slice(0, Math.ma
 export function categoriesOf(lib, bib, itemId, categories) {
   const a = bib.annotations?.[itemId];
   const item = lib.items[itemId];
-  const tags = [...(a?.tags ?? []), ...(item?.tags ?? []), ...(item?.meta?.keywords ?? [])].map((t) => t.toLowerCase());
+  const tags = [...(a?.tags ?? []), ...(item?.tags ?? []), ...(item?.meta?.keywords ?? [])].map((tx) => tx.toLowerCase());
   const lx = bib.lexicon ?? { facets: {}, terms: {}, cells: {} };
   const scored = Object.entries(lx.cells?.[itemId] ?? {}).filter(([, v]) => v > 0).map(([id]) => lx.terms[id]).filter(Boolean);
   return categories.filter((cat) => {
     const c = cat.toLowerCase();
     const s = stem(cat);
-    if (tags.some((t) => t === c || (s.length >= 4 && t.startsWith(s)))) return true;
+    if (tags.some((tx) => tx === c || (s.length >= 4 && tx.startsWith(s)))) return true;
     const facet = Object.values(lx.facets ?? {}).find((f) => f.name.toLowerCase() === c);
     if (facet) {
-      const terms = Object.values(lx.terms).filter((t) => t.facetId === facet.id).map((t) => t.label.toLowerCase());
-      if (tags.some((t) => terms.includes(t)) || scored.some((t) => t.facetId === facet.id)) return true;
+      const terms = Object.values(lx.terms).filter((tx) => tx.facetId === facet.id).map((tx) => tx.label.toLowerCase());
+      if (tags.some((tx) => terms.includes(tx)) || scored.some((tx) => tx.facetId === facet.id)) return true;
     }
-    return scored.some((t) => t.label.toLowerCase() === c);
+    return scored.some((tx) => tx.label.toLowerCase() === c);
   });
 }
 
 /** The tags allowed in a bibliography: anything, or only its lexicon's terms. */
-export const allowedTags = (bib) => (bib.lexicon?.constrainTags ? Object.values(bib.lexicon.terms).map((t) => t.label) : null);
+export const allowedTags = (bib) => (bib.lexicon?.constrainTags ? Object.values(bib.lexicon.terms).map((tx) => tx.label) : null);
 
 /* ---------- The grouping grammar ---------- */
 
@@ -709,7 +710,7 @@ export function parseRule(src) {
   while ((m = re.exec(s))) tokens.push(m[1]);
   let i = 0;
   const peek = () => tokens[i];
-  const word = (t) => t && /^(AND|OR|NOT)$/i.test(t);
+  const word = (tx) => tx && /^(AND|OR|NOT)$/i.test(tx);
   function expr() {
     let left = and();
     while (peek() && /^OR$/i.test(peek())) { i++; left = { op: 'or', a: left, b: and() }; }
@@ -728,18 +729,18 @@ export function parseRule(src) {
     return atom();
   }
   function atom() {
-    const t = tokens[i++];
-    if (t == null) throw new Error('The rule ends too soon');
-    if (t === '(') { const e = expr(); if (tokens[i++] !== ')') throw new Error('A bracket isn’t closed'); return e; }
-    if (t === ')' || word(t)) throw new Error(`“${t}” is in the wrong place`);
-    const f = t.match(/^([a-z]+)(:|>=|<=|=|>|<)(.*)$/i);
+    const tx = tokens[i++];
+    if (tx == null) throw new Error(t('library.auto.library.theRuleEndsTooSoon'));
+    if (tx === '(') { const e = expr(); if (tokens[i++] !== ')') throw new Error(t('library.auto.library.aBracketIsntClosed')); return e; }
+    if (tx === ')' || word(tx)) throw new Error(t('library.auto.library.isInTheWrongPlace', { x: tx }));
+    const f = tx.match(/^([a-z]+)(:|>=|<=|=|>|<)(.*)$/i);
     const unq = (v) => v.replace(/^"|"$/g, '');
     if (f) return { field: f[1].toLowerCase(), cmp: f[2], value: unq(f[3]) };
-    return { field: 'text', cmp: ':', value: unq(t) };
+    return { field: 'text', cmp: ':', value: unq(tx) };
   }
   if (!tokens.length) return { all: true };
   const tree = expr();
-  if (i < tokens.length) throw new Error(`“${tokens[i]}” is in the wrong place`);
+  if (i < tokens.length) throw new Error(t('library.auto.library.isInTheWrongPlace', { x: tokens[i] }));
   return { tree };
 }
 
@@ -754,9 +755,9 @@ export function factsOf(lib, bib, itemId) {
   const terms = Object.entries(cells).filter(([, v]) => v > 0).map(([id]) => bib.lexicon.terms[id]).filter(Boolean);
   return {
     item, a,
-    tags: (a?.tags ?? []).concat(item?.tags ?? []).map((t) => t.toLowerCase()),
-    terms: terms.map((t) => t.label.toLowerCase()),
-    facets: terms.map((t) => bib.lexicon.facets[t.facetId]?.name.toLowerCase()).filter(Boolean),
+    tags: (a?.tags ?? []).concat(item?.tags ?? []).map((tx) => tx.toLowerCase()),
+    terms: terms.map((tx) => tx.label.toLowerCase()),
+    facets: terms.map((tx) => bib.lexicon.facets[tx.facetId]?.name.toLowerCase()).filter(Boolean),
     type: m.type ?? 'document',
     year: +yearOf(m.issued) || 0,
     authors: (m.creators ?? []).map((c) => (c.literal ?? `${c.given ?? ''} ${c.family ?? ''}`).toLowerCase()),
@@ -811,13 +812,13 @@ export function groupItems(lib, bib) {
       for (const id of ids) {
         const f = facts[id];
         const keys = {
-          tag: f.tags, year: [f.year || 'No date'], decade: [f.year ? `${Math.floor(f.year / 10) * 10}s` : 'No date'],
-          type: [typeOf(f.type).label], author: f.authors.slice(0, 1).map((a) => a.split(' ').pop()), folder: [f.folder || 'No folder'], format: [f.format],
-          facet: Object.entries(bib.lexicon.cells[id] ?? {}).filter(([, v]) => v > 0).map(([t]) => bib.lexicon.terms[t]).filter((t) => t && (!rule.facet || bib.lexicon.facets[t.facetId]?.name.toLowerCase() === rule.facet.toLowerCase())).map((t) => t.label),
+          tag: f.tags, year: [f.year || t('library.auto.library.noDate')], decade: [f.year ? `${Math.floor(f.year / 10) * 10}s` : t('library.auto.library.noDate')],
+          type: [typeOf(f.type).label], author: f.authors.slice(0, 1).map((a) => a.split(' ').pop()), folder: [f.folder || t('library.auto.library.noFolder')], format: [f.format],
+          facet: Object.entries(bib.lexicon.cells[id] ?? {}).filter(([, v]) => v > 0).map(([tx]) => bib.lexicon.terms[tx]).filter((tx) => tx && (!rule.facet || bib.lexicon.facets[tx.facetId]?.name.toLowerCase() === rule.facet.toLowerCase())).map((tx) => tx.label),
         }[rule.by] ?? [];
         for (const k of keys.length ? keys : [NONE]) { if (!buckets.has(k)) buckets.set(k, []); buckets.get(k).push(id); placed.add(id); }
       }
-      const none = `No ${rule.by === 'facet' ? `${rule.facet ?? 'lexicon'} term` : rule.by}`;
+      const none = t('library.auto.library.no', { x: rule.by === 'facet' ? t('library.auto.library.term', { x: rule.facet ?? 'lexicon' }) : rule.by });
       for (const [k0, list] of [...buckets].sort((a, b) => (a[0] === NONE) - (b[0] === NONE) || String(a[0]).localeCompare(String(b[0]), undefined, { numeric: true }))) {
         const k = k0 === NONE ? none : k0;
         out.push({ id: `${g.id}:${k}`, name: `${g.name ? `${g.name}: ` : ''}${String(k).replace(/^\w/, (c) => c.toUpperCase())}`, rule: g.rule, itemIds: list, facet: true });
@@ -829,7 +830,7 @@ export function groupItems(lib, bib) {
     out.push({ ...g, itemIds: list });
   }
   const rest = ids.filter((id) => !placed.has(id));
-  if (rest.length || !out.length) out.push({ id: 'rest', name: out.length ? 'Everything else' : 'All items', rule: '', itemIds: rest });
+  if (rest.length || !out.length) out.push({ id: 'rest', name: out.length ? t('library.groups.rest') : t('library.groups.all'), rule: '', itemIds: rest });
   return out;
 }
 
@@ -860,33 +861,33 @@ export function draftBrief(lib, bib, week, { framework = 'themes' } = {}) {
     sections = model.categories.map((cat) => {
       const list = under(cat);
       list.forEach((n) => placed.add(n.item.id));
-      return `### ${cat}\n\n${list.length ? list.map((n) => `- ${finding(n)}`).join('\n') : '- *Nothing this week. Is that a gap?*'}`;
+      return `### ${cat}\n\n${list.length ? list.map((n) => `- ${finding(n)}`).join('\n') : t('library.auto.library.nothingThisWeekIsThat')}`;
     });
     const rest = notes.filter((n) => !placed.has(n.item.id));
-    if (rest.length) sections.push(`### Not yet placed\n\n${rest.map((n) => `- ${finding(n)}`).join('\n')}\n\n*Tag these with a ${model.label} category to place them.*`);
+    if (rest.length) sections.push(`### ${t('library.brief.notPlaced')}\n\n${rest.map((n) => `- ${finding(n)}`).join('\n')}\n\n*${t('library.brief.tagToPlace', { label: model.label })}*`);
   } else {
-    const theme = (t) => notes.filter((n) => (n.annotation.tags ?? []).includes(t.tag));
-    sections = map.tags.slice(0, 4).map((t) => `- **${t.tag}**: ${theme(t).map(finding).join(' ')}`);
+    const theme = (tx) => notes.filter((n) => (n.annotation.tags ?? []).includes(tx.tag));
+    sections = map.tags.slice(0, 4).map((tx) => `- **${tx.tag}**: ${theme(tx).map(finding).join(' ')}`);
   }
   const policy = [
-    `## Purpose\n\nThis brief draws on ${notes.length} source${notes.length === 1 ? '' : 's'} annotated in the week of ${weekLabel(week)} for *${bib.title}*${model.categories ? `, laid out by ${model.label}` : ''}.`,
-    model.categories ? `## Findings by ${model.label}` : '## Key findings',
+    `## ${t('library.brief.purpose')}\n\n${t('library.brief.drawsOn', { n: notes.length, week: weekLabel(week), title: bib.title })}${model.categories ? t('library.auto.library.laidOutBy', { label: model.label }) : ''}.`,
+    model.categories ? `## ${t('library.brief.findingsBy', { label: model.label })}` : `## ${t('library.brief.keyFindings')}`,
     ...sections,
-    '## Implications for policy\n\n- *What should change, and who can change it?*\n- *What is still uncertain?*',
+    `## ${t('library.brief.implications')}\n\n- *${t('library.brief.whatShouldChange')}*\n- *${t('library.brief.stillUncertain')}*`,
   ].join('\n\n');
   const top = map.tags.slice(0, 4);
-  const stateOfPlay = `This week ${notes.length} new source${notes.length === 1 ? ' was' : 's were'} added to ${bib.title}. `
-    + (top.length ? `The conversation centred on ${listWords(top.map((t) => t.tag))}${map.pairs[0] ? `, with ${map.pairs[0].a} and ${map.pairs[0].b} most often discussed together` : ''}. ` : '')
-    + `The newest evidence includes ${listWords(notes.slice(0, 3).map((n) => `${n.item.meta.title} ${cite(n.item)}`))}.`;
-  const recommendations = '1. *The first thing to do, by whom, by when.*\n2. *The next.*\n3. *What to watch for next week.*';
+  const stateOfPlay = `${t('library.auto.library.thisWeekNewSourceAdded', { n: notes.length, title: bib.title })} `
+    + (top.length ? `${t('library.auto.library.theConversationCentredOn', { listWords: listWords(top.map((tx) => tx.tag)), x: map.pairs[0] ? t('library.auto.library.withAndMostOftenDiscussed', { a: map.pairs[0].a, b: map.pairs[0].b }) : '' })} ` : '')
+    + t('library.auto.library.theNewestEvidenceIncludes', { listWords: listWords(notes.slice(0, 3).map((n) => `${n.item.meta.title} ${cite(n.item)}`)) });
+  const recommendations = t('library.auto.library.n1TheFirstThingTo');
   return { policy, stateOfPlay, recommendations, framework: model.id };
 }
 
 /** The week's sources as a list of resources: links, files and Dashi docs, with where to find each. */
 export function weekResources(lib, bib, week) {
   return weekAnnotations(lib, bib, week).map(({ item }) => ({
-    id: item.id, title: item.meta.title || 'Untitled', cite: apaCitation(item.meta),
-    kind: isMapFile(item) ? 'Ecosystem map' : item.kind === 'doc' ? 'Dashi doc' : item.kind === 'file' ? formatLabel(item) : item.kind === 'gdoc' ? 'Google file' : item.kind === 'link' ? 'Web page' : 'Reference',
+    id: item.id, title: item.meta.title || t('library.auto.reader.untitled'), cite: apaCitation(item.meta),
+    kind: isMapFile(item) ? t('library.kind.map') : item.kind === 'doc' ? t('library.kind.doc') : item.kind === 'file' ? formatLabel(item) : item.kind === 'gdoc' ? t('library.kind.gfile') : item.kind === 'link' ? t('library.kind.web') : t('library.kind.ref'),
     url: item.url || item.meta.URL || (item.meta.DOI ? `https://doi.org/${item.meta.DOI}` : ''),
   }));
 }
@@ -896,7 +897,7 @@ const firstSentence = (s) => {
   const sentences = String(s ?? '').replace(/\s+/g, ' ').match(/[^.!?]+[.!?]+/g) ?? [String(s ?? '').slice(0, 160)];
   return (sentences.find((x) => /\b(finding|finds|found|suggests?|shows?|concludes?|argues?)\b/i.test(x)) ?? sentences[0]).trim();
 };
-const listWords = (xs) => (xs.length <= 1 ? xs[0] ?? '' : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
+const listWords = (xs) => (xs.length <= 1 ? xs[0] ?? '' : t('library.auto.library.and', { join: xs.slice(0, -1).join(', '), at: xs.at(-1) }));
 
 /**
  * The weekly newsletter as Markdown: the state of play, the policy brief,
@@ -907,32 +908,34 @@ export function newsletter(lib, bib, week, { orgName = '' } = {}) {
   const notes = weekAnnotations(lib, bib, week);
   const map = tagMap(bib, { week });
   const parts = [
-    `# ${bib.title}: the week of ${weekLabel(week)}`,
+    `# ${t('library.brief.titleWeek', { title: bib.title, week: weekLabel(week) })}`,
     orgName && `*${orgName}*`,
-    '## State of play',
-    w.stateOfPlay?.trim() || '_No state-of-play paragraph this week._',
-    '## Policy brief',
-    w.policy?.trim() || '_No policy brief this week._',
-    w.recommendations?.trim() && '## Recommendations',
+    `## ${t('library.brief.stateOfPlay')}`,
+    w.stateOfPlay?.trim() || t('library.auto.library.noStateOfPlayParagraph'),
+    `## ${t('library.brief.policyBrief')}`,
+    w.policy?.trim() || t('library.auto.library.noPolicyBriefThisWeek'),
+    w.recommendations?.trim() && `## ${t('library.brief.recommendations')}`,
     w.recommendations?.trim(),
-    '## Resources',
-    weekResources(lib, bib, week).map((r) => `- ${r.url ? `[${r.title}](${r.url})` : r.title} ${r.cite} · ${r.kind}`).join('\n') || '_None this week._',
-    `## This week’s annotations (${notes.length})`,
-    ...notes.map(({ item, annotation }) => `### ${item.meta.title || 'Untitled'}\n\n${runsToMarkdown(apaReference(item.meta))}\n\n${annotation.text?.trim() ?? ''}${annotation.tags?.length ? `\n\n*Tags: ${annotation.tags.join(', ')}*` : ''}`),
-    '## Tag map',
-    map.tags.length ? map.tags.map((t) => `- **${t.tag}** (${t.n})${map.pairs.filter((p) => p.a === t.tag || p.b === t.tag).slice(0, 3).map((p, i) => `${i ? ',' : ' with'} ${p.a === t.tag ? p.b : p.a}`).join('')}`).join('\n') : '_No tags this week._',
-    '## References',
-    apaList(notes.map((n) => n.item.meta)).map((r) => runsToMarkdown(r)).join('\n\n') || '_None._',
+    `## ${t('library.brief.resources')}`,
+    weekResources(lib, bib, week).map((r) => `- ${r.url ? `[${r.title}](${r.url})` : r.title} ${r.cite} · ${r.kind}`).join('\n') || t('library.auto.library.noneThisWeek'),
+    `## ${t('library.brief.weekAnnotations', { n: notes.length })}`,
+    ...notes.map(({ item, annotation }) => `### ${item.meta.title || t('library.auto.reader.untitled')}\n\n${runsToMarkdown(apaReference(item.meta))}\n\n${annotation.text?.trim() ?? ''}${annotation.tags?.length ? `
+
+${t('library.auto.library.tags', { join: annotation.tags.join(', ') })}` : ''}`),
+    `## ${t('library.brief.tagMap')}`,
+    map.tags.length ? map.tags.map((tx) => `- **${tx.tag}** (${tx.n})${map.pairs.filter((p) => p.a === tx.tag || p.b === tx.tag).slice(0, 3).map((p, i) => `${i ? ',' : ` ${t('library.auto.library.with')}`} ${p.a === tx.tag ? p.b : p.a}`).join('')}`).join('\n') : t('library.auto.library.noTagsThisWeek'),
+    `## ${t('library.brief.references')}`,
+    apaList(notes.map((n) => n.item.meta)).map((r) => runsToMarkdown(r)).join('\n\n') || `_${t('library.brief.none')}_`,
   ];
   return parts.filter(Boolean).join('\n\n') + '\n';
 }
 
 /** Items in no bibliography's way: a quick text search over the library. */
 export function searchItems(lib, text) {
-  const t = String(text ?? '').trim().toLowerCase();
+  const tx = String(text ?? '').trim().toLowerCase();
   const all = Object.values(lib.items);
-  if (!t) return all;
-  return all.filter((it) => `${it.meta.title} ${(it.meta.creators ?? []).map(fullName).join(' ')} ${it.meta.abstract ?? ''} ${(it.tags ?? []).join(' ')} ${it.meta.containerTitle ?? ''} ${yearOf(it.meta.issued)}`.toLowerCase().includes(t));
+  if (!tx) return all;
+  return all.filter((it) => `${it.meta.title} ${(it.meta.creators ?? []).map(fullName).join(' ')} ${it.meta.abstract ?? ''} ${(it.tags ?? []).join(' ')} ${it.meta.containerTitle ?? ''} ${yearOf(it.meta.issued)}`.toLowerCase().includes(tx));
 }
 
 /* ---------- Matching uploaded files to references ---------- */
@@ -988,9 +991,9 @@ export function matchReference(items, { dois = [], isbn = '', stem = '', head = 
   if (w.size >= 3) {
     let best = null; let score = 0;
     for (const i of open) {
-      const t = words(i.meta.title);
-      if (t.size < 3) continue;
-      const shared = [...t].filter((x) => w.has(x)).length / Math.min(t.size, w.size);
+      const tx = words(i.meta.title);
+      if (tx.size < 3) continue;
+      const shared = [...tx].filter((x) => w.has(x)).length / Math.min(tx.size, w.size);
       if (shared > score) { score = shared; best = i; }
     }
     if (score >= 0.75) return best;
@@ -999,8 +1002,8 @@ export function matchReference(items, { dois = [], isbn = '', stem = '', head = 
     // The longest title found near the start of the text, ignoring a subtitle.
     let best = null;
     for (const i of open) {
-      const t = norm(String(i.meta.title ?? '').split(/[:?]/)[0]);
-      if (t.length >= 18 && head.includes(t) && (!best || t.length > best.t.length)) best = { i, t };
+      const tx = norm(String(i.meta.title ?? '').split(/[:?]/)[0]);
+      if (tx.length >= 18 && head.includes(tx) && (!best || tx.length > best.t.length)) best = { i, t: tx };
     }
     if (best) return best.i;
   }

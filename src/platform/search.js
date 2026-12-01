@@ -1,5 +1,6 @@
 import { NODE_TYPES } from './strategy.js';
 import { linkTo } from '../plugins.js';
+import { t } from '../i18n/index.js';
 
 /**
  * Org-wide search: one list of everything an organisation has written down,
@@ -14,15 +15,15 @@ import { linkTo } from '../plugins.js';
  * library, assets, podcasts, pages) narrows to one group.
  */
 export const GROUPS = [
-  { id: 'maps', label: 'Ecosystem maps', icon: 'sec-mapper', plugin: 'mapper' },
-  { id: 'strategy', label: 'Strategy & work', icon: 'sec-strategy', plugin: 'strategy' },
-  { id: 'library', label: 'Library', icon: 'sec-library', plugin: 'library' },
-  { id: 'assets', label: 'Assets', icon: 'sec-assets', plugin: 'assets' },
-  { id: 'people', label: 'People', icon: 'person' },
-  { id: 'podcasts', label: 'Listen', icon: 'sec-podcasts', plugin: 'podcasts' },
-  { id: 'pages', label: 'Web pages', icon: 'sec-sites', plugin: 'pages' },
+  { id: 'maps', label: t('tools.auto.search.ecosystemMaps'), icon: 'sec-mapper', plugin: 'mapper' },
+  { id: 'strategy', label: t('tools.auto.search.strategyWork'), icon: 'sec-strategy', plugin: 'strategy' },
+  { id: 'library', label: t('tools.auto.search.library'), icon: 'sec-library', plugin: 'library' },
+  { id: 'assets', label: t('tools.auto.search.assets'), icon: 'sec-assets', plugin: 'assets' },
+  { id: 'people', label: t('tools.auto.intents.people'), icon: 'person' },
+  { id: 'podcasts', label: t('tools.auto.search.listen'), icon: 'sec-podcasts', plugin: 'podcasts' },
+  { id: 'pages', label: t('tools.auto.search.webPages'), icon: 'sec-sites', plugin: 'pages' },
   // Help is searched from its own index (buildHelpIndex), never mixed into the org's.
-  { id: 'help', label: 'Help', icon: 'help', separate: true },
+  { id: 'help', label: t('tools.auto.intents.help'), icon: 'help', separate: true },
 ];
 export const groupById = Object.fromEntries(GROUPS.map((g) => [g.id, g]));
 

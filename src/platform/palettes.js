@@ -7,14 +7,15 @@
  * `from` remembers which preset it started from, so the builder can say
  * "Emerald, adjusted" and offer to go back.
  */
+import { t } from '../i18n/index.js';
 
 export const EDITABLE = [
-  { key: 'primary', label: 'Main', blurb: 'Buttons, links, the banner' },
-  { key: 'secondary', label: 'Second', blurb: 'Highlights and tags' },
-  { key: 'accent', label: 'Accent', blurb: 'Small touches of colour' },
-  { key: 'neutral', label: 'Dark', blurb: 'Footers and dark panels' },
-  { key: 'base-100', label: 'Page', blurb: 'The page background' },
-  { key: 'base-content', label: 'Text', blurb: 'Body text' },
+  { key: 'primary', label: t('dashboards.auto.palettes.main'), blurb: t('dashboards.auto.palettes.buttonsLinksTheBanner') },
+  { key: 'secondary', label: t('dashboards.auto.feedback.second'), blurb: t('dashboards.auto.palettes.highlightsAndTags') },
+  { key: 'accent', label: t('dashboards.auto.palettes.accent'), blurb: t('dashboards.auto.palettes.smallTouchesOfColour') },
+  { key: 'neutral', label: t('dashboards.auto.palettes.dark'), blurb: t('dashboards.auto.palettes.footersAndDarkPanels') },
+  { key: 'base-100', label: t('dashboards.auto.palettes.page'), blurb: t('dashboards.auto.palettes.thePageBackground') },
+  { key: 'base-content', label: t('dashboards.auto.dashboardsTool.text'), blurb: t('dashboards.auto.palettes.bodyText') },
 ];
 
 /** Every DaisyUI colour that has a readable partner. */
