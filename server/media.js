@@ -66,7 +66,9 @@ export function mediaStore({ q, dataDir, cfg = {}, bucket = mediaBucket(cfg), lo
       const seconds = (cfg.linkMinutes ?? 15) * 60;
       const url = bucket.signedUrl(keyOf(row), { seconds, response: { type, disposition, cache } });
       // The redirect itself must not outlive the link it points to.
-      res.writeHead(302, { location: url, 'cache-control': `private, max-age=${Math.max(0, seconds - 60)}`, 'referrer-policy': 'no-referrer' });
+      // Never cached: the browser keys its cache by address alone, so a cached redirect from the player
+      // would send the Studio's own fetch() to the bucket too, where the page's rules block it ("Failed to fetch").
+      res.writeHead(302, { location: url, 'cache-control': 'no-store', vary: 'Sec-Fetch-Dest', 'referrer-policy': 'no-referrer' });
       return res.end();
     }
     let up;
@@ -78,7 +80,7 @@ export function mediaStore({ q, dataDir, cfg = {}, bucket = mediaBucket(cfg), lo
     }
     if (up.statusCode === 416) { up.resume(); return send(res, 416, '', { 'content-range': up.headers['content-range'] ?? `bytes */${row.size}` }); }
     res.writeHead(up.statusCode, {
-      'content-type': type, 'accept-ranges': 'bytes', 'cache-control': cache, 'content-disposition': disposition,
+      'content-type': type, 'accept-ranges': 'bytes', 'cache-control': cache, 'content-disposition': disposition, vary: 'Sec-Fetch-Dest',
       'content-length': up.headers['content-length'],
       ...(up.headers['content-range'] && { 'content-range': up.headers['content-range'] }),
       ...(up.headers['last-modified'] && { 'last-modified': up.headers['last-modified'] }),

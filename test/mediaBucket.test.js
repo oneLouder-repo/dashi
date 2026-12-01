@@ -131,6 +131,8 @@ test('media moves to the bucket once, keeps its Dashi address and its access che
   assert.equal(link.origin, endpoint);
   assert.equal(link.pathname, `/dashi-test/media/org-example/${id}`);
   assert.equal(link.searchParams.get('X-Amz-Expires'), '900');
+  assert.equal(go.headers['cache-control'], 'no-store', 'a redirect is never reused for the app’s own fetch()');
+  assert.equal(go.headers.vary, 'Sec-Fetch-Dest');
   assert.equal(link.searchParams.get('response-content-type'), 'audio/mpeg');
   assert.match(link.searchParams.get('response-content-disposition'), /^inline; /);
   // The app's own fetch() is streamed through Dashi, ranges and all.
@@ -139,6 +141,7 @@ test('media moves to the bucket once, keeps its Dashi address and its access che
   assert.equal(part.raw.length, 100);
   assert.equal(part.headers['content-range'], 'bytes 100-199/5000');
   assert.equal(part.headers['content-type'], 'audio/mpeg');
+  assert.equal(part.headers.vary, 'Sec-Fetch-Dest');
   const framed = await call(EX, 'GET', `/media/${id}`, { cookie: amara, headers: { 'sec-fetch-dest': 'iframe' } });
   assert.equal(framed.status, 200, 'a framed preview is streamed too (the page only frames its own address)');
   assert.equal(framed.raw.length, 5000);
