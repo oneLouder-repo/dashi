@@ -17,8 +17,15 @@
  * parent and is only usable when the parent is.
  */
 import { chosenBy, orgHas, canUse, usable } from './platform/access.js';
+import { t } from './i18n/index.js';
 
 const count = (o) => Object.keys(o ?? {}).length;
+/**
+ * A dashboard card's stats line from parts: ['maps', 3] counts with a plural,
+ * 'notSetUp' is a plain phrase, X adds "experimental". Joined with " · ".
+ */
+const X = 'experimental';
+const st = (...parts) => parts.map((p) => (Array.isArray(p) ? t(`plugins.stat.${p[0]}`, { n: p[1] }) : t(`plugins.stat.${p}`))).join(' · ');
 
 /** The built-in plugins' tones before the alpha 0.3 colour wheel. */
 const LEGACY_TONES = new Set(['#13897a', '#0f7f9c', '#3d63dd', '#7a4cc4', '#c25a14', '#c03a64', '#7a5a2f', '#2f6f8f', '#3a8a3f']);
@@ -33,10 +40,10 @@ export const PLUGINS = [
     name: 'Ecosystem',
     href: 'mapper.html',
     icon: 'sec-mapper',
-    blurb: 'Map the actors, agents, relationships and feedback loops in your change ecosystem, through five systems lenses.',
+    blurb: t('plugins.plugins.mapTheActorsAgentsRelationships'),
     stats: ({ maps, mapContents }) => {
       const actors = Object.values(mapContents ?? {}).reduce((n, m) => n + count(m.actors), 0);
-      return `${count(maps?.maps)} maps · ${actors} actors`;
+      return st(['maps', count(maps?.maps)], ['actors', actors]);
     },
   },
   {
@@ -48,10 +55,10 @@ export const PLUGINS = [
     name: 'Assets',
     href: 'assets.html',
     icon: 'sec-assets',
-    blurb: 'Everything your organisation has to work with, in one place: files, maps, people, stories and places, filed in collections, tagged, and seen through an asset-based (ABCD) lens.',
+    blurb: t('plugins.plugins.everythingYourOrganisationHasTo'),
     stats: ({ assets }) => {
       const items = Object.values(assets?.items ?? {});
-      return `${items.filter((i) => i.kind !== 'ref').length} files, links and notes · ${Object.keys(assets?.collections ?? {}).length} collections`;
+      return st(['files', items.filter((i) => i.kind !== 'ref').length], ['collections', Object.keys(assets?.collections ?? {}).length]);
     },
   },
   {
@@ -65,11 +72,11 @@ export const PLUGINS = [
     name: 'Plan',
     href: 'strategy.html',
     icon: 'sec-strategy',
-    blurb: 'From mission and vision to plans, objectives, goals, workplans and tasks, with Gantt charts and task timelines.',
+    blurb: t('plugins.plugins.fromMissionAndVisionTo'),
     stats: ({ strategy }) => {
       const nodes = Object.values(strategy.nodes);
       const open = nodes.filter((n) => n.type === 'task' && n.status !== 'done').length;
-      return `${nodes.filter((n) => n.type === 'plan').length} plans · ${nodes.filter((n) => n.type === 'workplan').length} workplans · ${open} open tasks`;
+      return st(['plans', nodes.filter((n) => n.type === 'plan').length], ['workplans', nodes.filter((n) => n.type === 'workplan').length], ['openTasks', open]);
     },
   },
   {
@@ -82,8 +89,8 @@ export const PLUGINS = [
     name: 'Planning Studio',
     href: 'studio.html',
     icon: 'sec-studio',
-    blurb: 'Facilitate strategic planning online: a shared SOAR whiteboard, a canvas for wiring ideas into objectives and goals, a theory of change with its assumptions and evidence, and a results framework.',
-    stats: ({ studio }) => `${Object.keys(studio?.plans ?? {}).length} plans in the studio · ${Object.keys(studio?.cards ?? {}).length} SOAR cards`,
+    blurb: t('plugins.plugins.facilitateStrategicPlanningOnlineA'),
+    stats: ({ studio }) => st(['studioPlans', Object.keys(studio?.plans ?? {}).length], ['soarCards', Object.keys(studio?.cards ?? {}).length]),
   },
   {
     id: 'palette',
@@ -97,10 +104,10 @@ export const PLUGINS = [
     name: 'Data Workbench',
     href: 'palette.html',
     icon: 'sec-data',
-    blurb: 'Mini-tools for bringing others into the data dialogue: design dashboards from your strategy, keep program data current, and publish to public sites.',
+    blurb: t('plugins.plugins.miniToolsForBringingOthers'),
     stats: ({ dashboards }) => {
       const list = Object.values(dashboards?.dashboards ?? {});
-      return `${list.length} dashboards · ${list.filter((d) => d.visibility === 'public' && d.siteId).length} published`;
+      return st(['dashboards', list.length], ['published', list.filter((d) => d.visibility === 'public' && d.siteId).length]);
     },
   },
   {
@@ -112,10 +119,10 @@ export const PLUGINS = [
     name: 'Listen',
     href: 'podcasts.html',
     icon: 'sec-podcasts',
-    blurb: 'Your own podcast station: shows organised by season, uploaded .mp3 or .wav episodes, featured shows, RSS feeds, and a public station page skinned to your look.',
+    blurb: t('plugins.plugins.yourOwnPodcastStationShows'),
     stats: ({ podcasts }) => {
       const shows = Object.values(podcasts?.podcasts ?? {});
-      return `${shows.length} shows · ${shows.filter((s) => s.featured).length} featured · ${Object.values(podcasts?.episodes ?? {}).filter((e) => e.status === 'published').length} episodes`;
+      return st(['shows', shows.length], ['featured', shows.filter((s) => s.featured).length], ['episodes', Object.values(podcasts?.episodes ?? {}).filter((e) => e.status === 'published').length]);
     },
   },
   {
@@ -130,10 +137,10 @@ export const PLUGINS = [
     name: 'Library',
     href: 'library.html',
     icon: 'sec-library',
-    blurb: 'Your documents in one place: files with proper references, Dashi docs written and exported to Word or PDF, and annotated bibliographies with weekly briefs.',
+    blurb: t('plugins.plugins.yourDocumentsInOnePlace'),
     stats: ({ library }) => {
       const items = Object.values(library?.items ?? {});
-      return `${items.length} documents · ${items.filter((d) => d.kind === 'doc').length} Dashi docs · ${Object.keys(library?.bibs ?? {}).length} bibliographies`;
+      return st(['documents', items.length], ['dashiDocs', items.filter((d) => d.kind === 'doc').length], ['bibliographies', Object.keys(library?.bibs ?? {}).length]);
     },
   },
   {
@@ -148,8 +155,8 @@ export const PLUGINS = [
     name: 'Graph',
     href: 'graph.html',
     icon: 'sec-graph',
-    blurb: 'A tab of Rhizome: your assets, people, maps and strategy as one web of linked facts. Search it, find the feedback loops on your maps and who bridges groups, and export it as linked data.',
-    stats: ({ assets }) => `${Object.keys(assets?.items ?? {}).length} assets linked in`,
+    blurb: t('plugins.plugins.aTabOfRhizomeYour'),
+    stats: ({ assets }) => st(['assetsLinked', Object.keys(assets?.items ?? {}).length]),
   },
   {
     id: 'rhizome',
@@ -164,8 +171,8 @@ export const PLUGINS = [
     experimental: true,
     // Off until an org switches it on, which starts its set-up run.
     defaultOff: true,
-    blurb: 'Experimental: a systems analysis toolbox. Reads your maps, strategy, studio and assets as one set of facts, measures the links between them, and (soon) offers tips you can build on, like a modular synth.',
-    stats: ({ rhizome }) => (rhizome?.setup?.calibrate ? `Set up · baseline ${String(rhizome.baseline?.at ?? '').slice(0, 10)}` : 'Not set up yet · experimental'),
+    blurb: t('plugins.plugins.experimentalASystemsAnalysisToolbox'),
+    stats: ({ rhizome }) => (rhizome?.setup?.calibrate ? t('plugins.stat.baseline', { date: String(rhizome.baseline?.at ?? '').slice(0, 10) }) : st('notSetUp', X)),
   },
   {
     id: 'teach',
@@ -181,8 +188,8 @@ export const PLUGINS = [
     icon: 'sec-teach',
     experimental: true,
     defaultOff: true,
-    blurb: 'Experimental: make courses, workshops and professional development as cartridges: tracks of lessons, shows, live sessions, quizzes and feedback on a timeline of course days, with accessibility and UDL checks built in.',
-    stats: ({ teach }) => { const cs = Object.values(teach?.cartridges ?? {}); return cs.length ? `${cs.length} cartridges · ${cs.filter((c) => c.status === 'published').length} published · experimental` : 'No cartridges yet · experimental'; },
+    blurb: t('plugins.plugins.experimentalMakeCoursesWorkshopsAnd'),
+    stats: ({ teach }) => { const cs = Object.values(teach?.cartridges ?? {}); return cs.length ? st(['cartridges', cs.length], ['published', cs.filter((c) => c.status === 'published').length], X) : st('noCartridges', X); },
   },
   {
     id: 'learn',
@@ -196,8 +203,8 @@ export const PLUGINS = [
     icon: 'sec-learn',
     experimental: true,
     defaultOff: true,
-    blurb: 'Experimental: your own learning space. Take courses and workshops week by week, play slideshow podcasts, keep your reflections, and see your progress, with no leaderboards.',
-    stats: ({ learn }) => { const n = Object.values(learn?.people ?? {}).reduce((k, p) => k + Object.keys(p.enrolments ?? {}).length, 0); return `${n} enrolments · experimental`; },
+    blurb: t('plugins.plugins.experimentalYourOwnLearningSpace'),
+    stats: ({ learn }) => { const n = Object.values(learn?.people ?? {}).reduce((k, p) => k + Object.keys(p.enrolments ?? {}).length, 0); return st(['enrolments', n], X); },
   },
   {
     id: 'lyceum',
@@ -211,8 +218,8 @@ export const PLUGINS = [
     href: 'lyceum.html',
     icon: 'sec-lyceum',
     experimental: true,
-    blurb: 'Experimental: the open commons of learning across Dashi. Browse carts other organisations have shared under open licences, read each one as public courseware, follow the learning graph between them, and copy one into Teach to make it your own.',
-    stats: () => 'Open carts from across Dashi · experimental',
+    blurb: t('plugins.plugins.experimentalTheOpenCommonsOf'),
+    stats: () => st('openCarts', X),
   },
   {
     id: 'place',
@@ -229,8 +236,8 @@ export const PLUGINS = [
     experimental: true,
     // Off until an org switches it on, like Rhizome.
     defaultOff: true,
-    blurb: 'Experimental: your work on a real map, for place-based development. Name the places you work in, pin your actors, assets and stories to them, and see who is tied to where.',
-    stats: ({ place }) => (place?.places ? `${count(place.places)} places · ${count(place.pins)} pins · experimental` : 'No places yet · experimental'),
+    blurb: t('plugins.plugins.experimentalYourWorkOnA'),
+    stats: ({ place }) => (place?.places ? st(['places', count(place.places)], ['pins', count(place.pins)], X) : st('noPlaces', X)),
   },
   {
     id: 'eoviz',
@@ -246,8 +253,8 @@ export const PLUGINS = [
     icon: 'sec-eoviz',
     experimental: true,
     defaultOff: true,
-    blurb: 'Experimental: the eco data lens. Bring in water, air and soil data from loggers, sondes, labs and open data, keep it with its units and flags, and find the right way to draw it.',
-    stats: ({ eco }) => (eco?.sites ? `${count(eco.sites)} sites · ${count(eco.files)} files · experimental` : 'No data yet · experimental'),
+    blurb: t('plugins.plugins.experimentalTheEcoDataLens'),
+    stats: ({ eco }) => (eco?.sites ? st(['sites', count(eco.sites)], ['dataFiles', count(eco.files)], X) : st('noData', X)),
   },
   {
     id: 'hub',
@@ -263,8 +270,8 @@ export const PLUGINS = [
     icon: 'sec-hub',
     experimental: true,
     defaultOff: true,
-    blurb: 'Experimental: federations. A national office and its regions and branches, each its own organisation: one brand with room for local touches, a shared plan framework, campaigns sent down, and who pays for what.',
-    stats: ({ hub }) => (hub?.units && Object.keys(hub.units).length ? `${count(hub.units)} offices · ${count(hub.published)} sent down · experimental` : hub?.memberOf ? 'Part of a federation · experimental' : 'Not in a federation yet · experimental'),
+    blurb: t('plugins.plugins.experimentalFederationsANationalOffice'),
+    stats: ({ hub }) => (hub?.units && Object.keys(hub.units).length ? st(['offices', count(hub.units)], ['sentDown', count(hub.published)], X) : hub?.memberOf ? st('inFederation', X) : st('notInFederation', X)),
   },
   {
     id: 'convene',
@@ -279,8 +286,8 @@ export const PLUGINS = [
     icon: 'sec-convene',
     experimental: true,
     defaultOff: true,
-    blurb: 'Experimental: gatherings for many organisations. Host an event, and people sign up from your org, from offices in your federation or network, or as guests with no account; each event has its own board. A seat is not a membership.',
-    stats: ({ convene }) => (convene?.events && Object.keys(convene.events).length ? `${count(convene.events)} events hosted · experimental` : 'No events hosted yet · experimental'),
+    blurb: t('plugins.plugins.experimentalGatheringsForManyOrganisations'),
+    stats: ({ convene }) => (convene?.events && Object.keys(convene.events).length ? st(['eventsHosted', count(convene.events)], X) : st('noEvents', X)),
   },
   {
     id: 'mobilize',
@@ -296,8 +303,8 @@ export const PLUGINS = [
     icon: 'sec-mobilize',
     experimental: true,
     defaultOff: true,
-    blurb: 'Experimental: knowledge mobilization. Hold what your organization learns as knowledge objects, share them with the people who can use them, listen for what comes back, and feed it into the plan.',
-    stats: ({ mobilize }) => (mobilize?.objects ? `${count(mobilize.objects)} knowledge objects · experimental` : 'No knowledge objects yet · experimental'),
+    blurb: t('plugins.plugins.experimentalKnowledgeMobilizationHoldWhat'),
+    stats: ({ mobilize }) => (mobilize?.objects ? st(['knowledgeObjects', count(mobilize.objects)], X) : st('noKnowledgeObjects', X)),
   },
   {
     id: 'pages',
@@ -310,10 +317,10 @@ export const PLUGINS = [
     name: 'Web',
     href: 'pages.html',
     icon: 'sec-sites',
-    blurb: 'One way in to everything you show outside: public sites, dashboards, your plan, podcasts, pages and news, plus members-only portals for your board.',
+    blurb: t('plugins.plugins.oneWayInToEverything'),
     stats: ({ pages }) => {
       const list = Object.values(pages?.pages ?? {});
-      return `${list.filter((p) => p.kind === 'page').length} pages · ${list.filter((p) => p.kind === 'article').length} articles · ${list.filter((p) => p.status === 'draft').length} drafts`;
+      return st(['pages', list.filter((p) => p.kind === 'page').length], ['articles', list.filter((p) => p.kind === 'article').length], ['drafts', list.filter((p) => p.status === 'draft').length]);
     },
   },
   {
@@ -329,8 +336,8 @@ export const PLUGINS = [
     href: 'social.html',
     icon: 'share',
     experimental: true,
-    blurb: 'Experimental: make posts from your episodes, blog posts, data and dashboards, fit them to each network, schedule them and push them out: Bluesky, Mastodon and webhooks for real, Instagram, Facebook, TikTok, YouTube and LinkedIn as practice until their apps are approved.',
-    stats: ({ social }) => { const ps = Object.values(social?.posts ?? {}); return `${ps.filter((p) => p.status === 'scheduled').length} scheduled · ${ps.filter((p) => p.status === 'posted').length} posted · experimental`; },
+    blurb: t('plugins.plugins.experimentalMakePostsFromYour'),
+    stats: ({ social }) => { const ps = Object.values(social?.posts ?? {}); return st(['scheduled', ps.filter((p) => p.status === 'scheduled').length], ['posted', ps.filter((p) => p.status === 'posted').length], X); },
   },
   {
     id: 'ai',
@@ -343,8 +350,8 @@ export const PLUGINS = [
     href: 'ai.html',
     icon: 'sparkle',
     experimental: true,
-    blurb: 'Experimental: one home for AI at your organisation. Check prompts before they go anywhere, keep a log, keep people in the loop, and hold your AI policy, register, prompts and plain-language tools. A Claude connection comes later.',
-    stats: ({ ai }) => `${Object.keys(ai?.log ?? {}).length} prompts logged · experimental`,
+    blurb: t('plugins.plugins.experimentalOneHomeForAi'),
+    stats: ({ ai }) => st(['promptsLogged', Object.keys(ai?.log ?? {}).length], X),
   },
   {
     id: 'org',
@@ -358,8 +365,8 @@ export const PLUGINS = [
     icon: 'sec-org',
     core: true,
     nav: false,
-    blurb: 'Your profile, people and their roles, teams, plugins, plan and domain.',
-    stats: ({ org }) => `${count(org.staff)} staff · ${count(org.teams)} teams · ${Object.values(org.sites).filter((s) => s.visibility === 'public').length} public sites`,
+    blurb: t('plugins.plugins.yourProfilePeopleAndTheir'),
+    stats: ({ org }) => st(['staff', count(org.staff)], ['teams', count(org.teams)], ['publicSites', Object.values(org.sites).filter((s) => s.visibility === 'public').length]),
   },
   {
     id: 'help',
@@ -369,8 +376,8 @@ export const PLUGINS = [
     icon: 'sec-help',
     core: true,
     nav: false,
-    blurb: 'How the platform fits together, how the systems lenses line up, and the data model.',
-    stats: () => 'Guides and diagrams',
+    blurb: t('plugins.plugins.howThePlatformFitsTogether'),
+    stats: () => st('guides'),
   },
 ];
 
@@ -391,7 +398,7 @@ export function applyRegistry(view) {
     let p = PLUGINS.find((x) => x.id === m.id);
     if (!p) {
       if (m.builtIn) continue;
-      p = { id: m.id, href: `plugin.html?id=${encodeURIComponent(m.id)}`, installed: true, stats: () => m.version ? `Version ${m.version}` : '' };
+      p = { id: m.id, href: `plugin.html?id=${encodeURIComponent(m.id)}`, installed: true, stats: () => m.version ? t('plugins.stat.version', { version: m.version }) : '' };
       // Installed plugins go after the built-in ones, before Organisation and Help.
       const at = PLUGINS.findIndex((x) => x.core);
       PLUGINS.splice(at < 0 ? PLUGINS.length : at, 0, p);

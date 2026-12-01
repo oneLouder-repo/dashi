@@ -2,6 +2,7 @@ import { h } from './dom.js';
 import { icon } from './icons.js';
 import { enabledPlugins } from '../plugins.js';
 import { buildIndex, buildHelpIndex, search, groupById, GROUPS } from '../platform/search.js';
+import { t } from '../i18n/index.js';
 
 /**
  * The header's search: type a few words and results from every plugin drop
@@ -55,9 +56,9 @@ if (typeof window !== 'undefined') window.addEventListener('toolbox:saved', () =
 export const Snippet = (parts) => parts.map((p) => (p.hit ? h('mark', {}, p.t) : p.t));
 
 export function SearchBox(org) {
-  const input = h('input', { type: 'search', class: 'gs-input', placeholder: 'Search everything', 'aria-label': 'Search everything in your organisation', autocomplete: 'off', role: 'combobox', 'aria-expanded': 'false', 'aria-controls': 'gs-results' });
+  const input = h('input', { type: 'search', class: 'gs-input', placeholder: t('shell.searchBox.searchEverything'), 'aria-label': t('shell.searchBox.searchEverythingInYourOrganisation'), autocomplete: 'off', role: 'combobox', 'aria-expanded': 'false', 'aria-controls': 'gs-results' });
   const panel = h('div', { class: 'gs-panel', id: 'gs-results', role: 'listbox', hidden: true });
-  const wrap = h('div', { class: 'gs' }, icon('search', 16), input, h('kbd', { class: 'gs-kbd', 'aria-hidden': 'true' }, /Mac|iPhone/.test(navigator.platform) ? '⌘K' : 'Ctrl K'), panel);
+  const wrap = h('div', { class: 'gs' }, icon('search', 16), input, h('kbd', { class: 'gs-kbd', 'aria-hidden': 'true' }, /Mac|iPhone/.test(navigator.platform) ? '⌘K' : t('shell.searchBox.ctrlK')), panel);
   let rows = [];
   let at = -1;
   let timer = 0;
@@ -70,7 +71,7 @@ export function SearchBox(org) {
     rows = [];
     at = -1;
     if (!results.length && !help.length) {
-      panel.replaceChildren(h('p', { class: 'gs-empty' }, `Nothing found for “${q}”.`), h('p', { class: 'gs-help' }, 'Try fewer words, ', h('code', {}, 'tag:'), ' for a tag, or ', h('code', {}, 'in:maps'), ' (or people, strategy, library, assets, help) for one place.'));
+      panel.replaceChildren(h('p', { class: 'gs-empty' }, t('shell.searchBox.nothingFound', { q })), h('p', { class: 'gs-help' }, t('shell.searchBox.tryFewerWords'), h('code', {}, 'tag:'), t('shell.searchBox.forATagOr'), h('code', {}, 'in:maps'), t('shell.searchBox.orPeopleStrategyLibraryAssets')));
       open(true);
       return;
     }
@@ -93,7 +94,7 @@ export function SearchBox(org) {
           rows.push(a);
           return a;
         }))),
-      h('a', { class: 'gs-all', href: `search.html?q=${encodeURIComponent(q)}` }, `See all ${total} result${total === 1 ? '' : 's'} →`));
+      h('a', { class: 'gs-all', href: `search.html?q=${encodeURIComponent(q)}` }, t('shell.searchBox.seeAll', { n: total })));
     rows.push(panel.querySelector('.gs-all'));
     open(true);
   }

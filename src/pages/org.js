@@ -17,12 +17,13 @@ import { WHEEL } from '../ui/wheel.js';
 import { PLUGINS, pausedForOrg, featureOn, chosenByOrg, roleHas, linkTo, orderPlugins } from '../plugins.js';
 import { LIMITS, FEATURES, PLAN_IDS, PLAN_PLUGINS, amount } from '../platform/plans.js';
 import { uiAlert, uiConfirm, uiPrompt } from '../ui/dialog.js';
-import { locale } from '../i18n/index.js';
+import { locale, t, fmt } from '../i18n/index.js';
+import { OrgLanguages } from '../ui/LanguageSwitch.js';
 
 const api = async (method, url, body) => {
   const res = await fetch(url, { method, headers: { 'content-type': 'application/json', 'x-toolbox': '1' }, body: body && JSON.stringify(body) });
   const out = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(out.error ?? `The server said ${res.status}`);
+  if (!res.ok) throw new Error(out.error ?? t('shell.serverSaid', { status: res.status }));
   return out;
 };
 
@@ -37,19 +38,19 @@ const store = new Store(loadOrg(), applyCollectionOp);
 autosaveDoc('org', store, 150);
 const app = document.querySelector('#app');
 const TABS = [
-  ['profile', 'Profile', 'org', 'Name, contact, logo'],
-  ['people', 'People', 'person', 'Who works here, and their role'],
-  ['teams', 'Teams', 'users', 'Groups that share work'],
-  ['plugins', 'Plugins', 'workbench', 'What your org uses'],
-  ['plan', 'Plan', 'star', 'What you have, and what you use'],
-  ['domain', 'Domain', 'link', 'Your own web address'],
-  ['network', 'Network', 'connect', 'Linked organisations, and what you share'],
+  ['profile', t('org.tab.profile'), 'org', t('org.tab.profileSub')],
+  ['people', t('org.tab.people'), 'person', t('org.tab.peopleSub')],
+  ['teams', t('org.tab.teams'), 'users', t('org.tab.teamsSub')],
+  ['plugins', t('org.tab.plugins'), 'workbench', t('org.tab.pluginsSub')],
+  ['plan', t('org.tab.plan'), 'star', t('org.tab.planSub')],
+  ['domain', t('org.tab.domain'), 'link', t('org.tab.domainSub')],
+  ['network', t('org.tab.network'), 'connect', t('org.tab.networkSub')],
 ];
 app.classList.add('frame');
 const main = h('section', { class: 'page-main' });
 let side = h('nav');
 const route = () => decodeURIComponent(location.hash.slice(1)).split('/');
-const tab = () => { const [t] = route(); return t === 'sites' ? 'profile' : TABS.some(([id]) => id === t) ? t : 'profile'; };
+const tab = () => { const [tt] = route(); return tt === 'sites' ? 'profile' : TABS.some(([id]) => id === tt) ? tt : 'profile'; };
 const set = (key, value) => store.apply(col.set(key, value));
 // Sites and their look moved to Web.
 if (location.hash === '#sites') location.replace(linkTo('pages', '#look') ?? '#profile');
@@ -61,29 +62,29 @@ let netState = null;
 function render() {
   const org = store.doc;
   Shell(document.querySelector('#shell'), { current: 'org', org });
-  const t = tab();
-  const scroll = t === lastTab ? main.scrollTop : 0;
-  lastTab = t;
+  const tt = tab();
+  const scroll = tt === lastTab ? main.scrollTop : 0;
+  lastTab = tt;
   const focused = app.contains(document.activeElement) ? document.activeElement.name : null;
-  side = swapSide(side, SideNav({ label: 'Organisation', sections: [
-    { title: 'Organisation', items: TABS.map(([id, label, ic, sub]) => ({ label, sub, icon: ic, href: `#${id}`, on: t === id })) },
-    { title: 'Elsewhere', items: [
-      { label: 'Public sites and look', sub: 'In Web', icon: 'globe', href: linkTo('pages', '#look') },
-      { label: 'My profile', sub: 'Your own picture and details', icon: 'userCircle', href: 'me.html' },
+  side = swapSide(side, SideNav({ label: t('org.org.organisation'), sections: [
+    { title: t('org.org.organisation'), items: TABS.map(([id, label, ic, sub]) => ({ label, sub, icon: ic, href: `#${id}`, on: tt === id })) },
+    { title: t('org.org.elsewhere'), items: [
+      { label: t('org.org.publicSitesAndLook'), sub: t('org.org.inWeb'), icon: 'globe', href: linkTo('pages', '#look') },
+      { label: t('org.org.myProfile'), sub: t('org.org.yourOwnPictureAndDetails'), icon: 'userCircle', href: 'me.html' },
     ] },
   ] }));
   main.replaceChildren(
     h('div', { class: 'page' },
       h('div', { class: 'org-head' }, Logo(org, 56), h('div', {}, h('h1', {}, org.name), h('p', { class: 'lede' }, org.description || org.mission))),
-      pageFor(t)(org)));
+      pageFor(tt)(org)));
   if (!app.contains(main)) app.replaceChildren(side, main);
   main.scrollTop = scroll;
   if (focused) app.querySelector(`[name="${focused}"]`)?.focus({ preventScroll: true });
 }
 
 /** The page for a tab (a switch, so the route word never indexes an object). */
-function pageFor(t) {
-  switch (t) {
+function pageFor(tt) {
+  switch (tt) {
     case 'people': return People;
     case 'teams': return Teams;
     case 'plugins': return Plugins;
@@ -99,26 +100,27 @@ const text = (name, value, onchange, attrs = {}) => h('input', { class: 'input i
 const area = (name, value, onchange) => h('textarea', { class: 'textarea textarea-sm', name, rows: 3, onchange: (e) => onchange(e.target.value.trim()) }, value ?? '');
 
 function imagePicker({ name, current, onPick, onClear, preview, max }) {
-  const input = h('input', { type: 'file', accept: 'image/*', class: 'file-input file-input-sm', name, 'aria-label': 'Choose an image file', onchange: async (e) => {
+  const input = h('input', { type: 'file', accept: 'image/*', class: 'file-input file-input-sm', name, 'aria-label': t('org.org.chooseAnImageFile'), onchange: async (e) => {
     try { onPick(await readImage(e.target.files[0], max)); } catch (err) { uiAlert(err.message); }
   } });
-  return h('div', { class: 'image-picker' }, preview, h('div', {}, input, current && h('button', { class: 'btn btn-xs btn-ghost', onclick: onClear }, 'Remove')));
+  return h('div', { class: 'image-picker' }, preview, h('div', {}, input, current && h('button', { class: 'btn btn-xs btn-ghost', onclick: onClear }, t('org.org.remove'))));
 }
 
 function Profile(org) {
   const contact = (k) => (v) => set('contact', { ...org.contact, [k]: v });
   return h('div', { class: 'settings-grid' },
     h('section', { class: 'panel' },
-      h('h2', {}, 'About'),
-      field('Name', text('name', org.name, (v) => { if (v) { set('name', v); renameOrg(org.id, v); } })),
-      field('Description', area('description', org.description, (v) => set('description', v)), 'One or two sentences, shown on your public sites.'),
-      field('Mission', area('mission', org.mission, (v) => set('mission', v)))),
+      h('h2', {}, t('org.org.about')),
+      field(t('org.org.name'), text('name', org.name, (v) => { if (v) { set('name', v); renameOrg(org.id, v); } })),
+      field(t('org.org.description'), area('description', org.description, (v) => set('description', v)), t('org.org.oneOrTwoSentencesShown')),
+      field(t('org.org.mission'), area('mission', org.mission, (v) => set('mission', v)))),
     h('section', { class: 'panel' },
-      h('h2', {}, 'Contact details'),
-      field('Email', text('email', org.contact.email, contact('email'), { type: 'email' })),
-      field('Phone', text('phone', org.contact.phone, contact('phone'), { type: 'tel' })),
-      field('Website', text('website', org.contact.website, contact('website'), { type: 'url' })),
-      field('Address', area('address', org.contact.address, contact('address')))),
+      h('h2', {}, t('org.org.contactDetails')),
+      field(t('org.org.email'), text('email', org.contact.email, contact('email'), { type: 'email' })),
+      field(t('org.org.phone'), text('phone', org.contact.phone, contact('phone'), { type: 'tel' })),
+      field(t('org.org.website'), text('website', org.contact.website, contact('website'), { type: 'url' })),
+      field(t('org.org.address'), area('address', org.contact.address, contact('address')))),
+    OrgLanguages(org, set, { canEdit: isAdminHere() }),
     LogoPanel(org));
 }
 
@@ -139,29 +141,29 @@ function LogoPanel(org) {
   const setMark = (k, v) => set('mark', { ...mark, [k]: v });
   const drawn = (more) => ({ ...org, logo: null, mark: { ...mark, ...more } });
   return h('section', { class: 'panel span-all logo-panel' },
-    h('h2', {}, 'Logo'),
-    h('p', { class: 'muted' }, 'Shown in the header, on your public sites, on the front and back of plan documents, and small on the back of documents and PDFs you export. A square image or SVG works best; a wide one fits too.'),
+    h('h2', {}, t('org.org.logo')),
+    h('p', { class: 'muted' }, t('org.org.shownInTheHeaderOn')),
     imagePicker({ name: 'logo', current: org.logo, preview: Logo(org, 72), onPick: (url) => set('logo', url), onClear: () => set('logo', null), max: 640 }),
-    h('h3', { class: 'logo-sub' }, org.logo ? 'If you remove your logo' : 'Until you upload one'),
-    h('p', { class: 'muted' }, org.logo ? 'Dashi draws this mark in its place.' : 'Dashi draws a small mark from your name. Pick a style and a colour. “Auto” uses your theme’s colours.'),
+    h('h3', { class: 'logo-sub' }, org.logo ? t('org.org.ifYouRemoveYourLogo') : t('org.org.untilYouUploadOne')),
+    h('p', { class: 'muted' }, org.logo ? t('org.org.dashiDrawsThisMarkIn') : t('org.org.dashiDrawsASmallMark')),
     MARK_GROUPS.map((g) => h('div', { class: 'mark-group' },
       h('span', { class: 'mark-group-label' }, g.label),
-      h('div', { class: 'mark-styles', role: 'radiogroup', 'aria-label': `${g.label} mark styles` },
+      h('div', { class: 'mark-styles', role: 'radiogroup', 'aria-label': t('org.markStyles', { group: g.label }) },
         MARK_STYLES.filter((st) => st.group === g.id).map((st) => h('button', { type: 'button', role: 'radio', class: `mark-style${mark.style === st.id ? ' on' : ''}`, 'aria-checked': String(mark.style === st.id), title: st.blurb, onclick: () => setMark('style', st.id) },
           h('img', { src: markUrl(drawn({ style: st.id })), alt: '', width: 48, height: 48 }), h('span', {}, st.label)))))),
     h('div', { class: 'mark-row' },
-      choice('Letters go', 'mark-place', MARK_PLACES, mark.place ?? 'center', (v) => setMark('place', v)),
+      choice(t('org.lettersGo'), 'mark-place', MARK_PLACES, mark.place ?? 'center', (v) => setMark('place', v)),
       choice('Type', 'mark-font', MARK_FONTS, mark.font ?? 'sans', (v) => setMark('font', v))),
     h('div', { class: 'mark-row' },
-      h('div', { class: 'mark-hues', role: 'radiogroup', 'aria-label': 'Mark colour' },
-        [{ id: 'auto', label: org.theme?.palette === 'custom' ? 'Your brand colour' : 'Picked from your name', hex: markColour(drawn({ hue: 'auto' })) }, ...WHEEL].map((w) => h('button', {
+      h('div', { class: 'mark-hues', role: 'radiogroup', 'aria-label': t('org.org.markColour') },
+        [{ id: 'auto', label: org.theme?.palette === 'custom' ? t('org.org.yourBrandColour') : t('org.org.pickedFromYourName'), hex: markColour(drawn({ hue: 'auto' })) }, ...WHEEL].map((w) => h('button', {
           type: 'button', role: 'radio', class: `mark-hue${(mark.hue ?? 'auto') === w.id ? ' on' : ''}${w.id === 'auto' ? ' auto' : ''}`, 'aria-checked': String((mark.hue ?? 'auto') === w.id),
           title: w.label, 'aria-label': w.label, style: `--hue:${w.hex}`, onclick: () => setMark('hue', w.id),
-        }, w.id === 'auto' ? 'Auto' : ''))),
-      field('Letters', text('mark-letters', mark.letters, (v) => setMark('letters', cleanLetters(v)), { maxlength: 3, placeholder: markLetters({ ...org, mark: { ...mark, letters: '' } }), style: 'width:6rem' }), 'Up to three. Empty uses your initials.'),
-      h('label', { class: 'label mark-check' }, h('input', { type: 'checkbox', class: 'checkbox checkbox-sm', checked: !!mark.worn, onchange: (e) => setMark('worn', e.target.checked) }), 'Weathered, like an old print')),
+        }, w.id === 'auto' ? t('org.org.auto') : ''))),
+      field(t('org.org.letters'), text('mark-letters', mark.letters, (v) => setMark('letters', cleanLetters(v)), { maxlength: 3, placeholder: markLetters({ ...org, mark: { ...mark, letters: '' } }), style: 'width:6rem' }), t('org.org.upToThreeEmptyUses')),
+      h('label', { class: 'label mark-check' }, h('input', { type: 'checkbox', class: 'checkbox checkbox-sm', checked: !!mark.worn, onchange: (e) => setMark('worn', e.target.checked) }), t('org.org.weatheredLikeAnOldPrint'))),
     h('label', { class: 'label mark-check' }, h('input', { type: 'checkbox', class: 'checkbox checkbox-sm', name: 'mark-docs', checked: mark.onDocs !== false, onchange: (e) => setMark('onDocs', e.target.checked) }),
-      'Put a small mark on the back of documents, reports and PDF exports'));
+      t('org.org.putASmallMarkOn')));
 }
 
 /** Hosted: who has signed in, from the server (fetched once per page). */
@@ -175,8 +177,8 @@ async function sendInvite(s, button) {
   try {
     const res = await fetch('/api/invite', { method: 'POST', headers: { 'content-type': 'application/json', 'x-toolbox': '1' }, body: JSON.stringify({ staffId: s.id }) });
     const out = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(out.error ?? `The server said ${res.status}`);
-    toast(out.mail ? `Invitation sent to ${s.email}` : `Invitation made for ${s.email}. This server can’t send email yet, so the link is in the server’s log.`);
+    if (!res.ok) throw new Error(out.error ?? t('shell.serverSaid', { status: res.status }));
+    toast(out.mail ? t('org.invite.sent', { email: s.email }) : t('org.invite.made', { email: s.email }));
   } catch (err) { toast(err.message, 'error'); }
   button.disabled = false;
 }
@@ -193,7 +195,7 @@ function People(org) {
   const teams = teamList(org);
   const count = (rid) => staff.filter((s) => s.roleId === rid).length;
   const list = h('div', { class: 'ppl-list', role: 'list' });
-  const empty = h('p', { class: 'empty', hidden: true }, 'Nobody matches. Try another name, or clear the filters.');
+  const empty = h('p', { class: 'empty', hidden: true }, t('org.org.nobodyMatchesTryAnotherName'));
   const shown = h('span', { class: 'muted small' });
   const draw = () => {
     const q = view.q.trim().toLowerCase();
@@ -202,7 +204,7 @@ function People(org) {
       && (!q || [s.name, s.title, s.email].some((x) => (x ?? '').toLowerCase().includes(q))));
     list.replaceChildren(...rows.map((s) => PersonRow(org, s)));
     empty.hidden = rows.length > 0;
-    shown.textContent = rows.length === staff.length ? `${staff.length} people` : `${rows.length} of ${staff.length} people`;
+    shown.textContent = rows.length === staff.length ? t('org.people.count', { n: staff.length }) : t('org.people.someOf', { shown: rows.length, n: staff.length });
   };
   const roleChip = (id, label, n) => h('button', { type: 'button', class: `ppl-chip${view.role === id ? ' on' : ''}`, 'aria-pressed': String(view.role === id),
     onclick: (e) => { view.role = id; e.currentTarget.parentElement.querySelectorAll('.ppl-chip').forEach((c) => { c.classList.toggle('on', c === e.currentTarget); c.setAttribute('aria-pressed', String(c === e.currentTarget)); }); draw(); } },
@@ -210,36 +212,36 @@ function People(org) {
   draw();
   return h('div', { class: 'ppl' },
     h('div', { class: 'ppl-head' },
-      h('div', {}, h('h2', {}, 'People'), h('p', { class: 'muted small' }, 'Everyone on your staff list. Click someone to change their details, role or teams. People change their own picture in My profile.')),
-      isAdminHere() && h('button', { class: 'btn btn-sm btn-primary', onclick: () => AddPerson(org) }, icon('plus', 14), 'Add person')),
+      h('div', {}, h('h2', {}, t('org.org.people')), h('p', { class: 'muted small' }, t('org.org.everyoneOnYourStaffList'))),
+      isAdminHere() && h('button', { class: 'btn btn-sm btn-primary', onclick: () => AddPerson(org) }, icon('plus', 14), t('org.org.addPerson'))),
     h('div', { class: 'ppl-tools' },
       h('label', { class: 'input input-sm ppl-search' }, icon('search', 15),
-        h('input', { type: 'search', name: 'people-search', placeholder: 'Find a name, title or email', value: view.q, 'aria-label': 'Find a person', oninput: (e) => { view.q = e.target.value; draw(); } })),
-      h('div', { class: 'ppl-chips', role: 'group', 'aria-label': 'Role' },
+        h('input', { type: 'search', name: 'people-search', placeholder: t('org.org.findANameTitleOr'), value: view.q, 'aria-label': t('org.org.findAPerson'), oninput: (e) => { view.q = e.target.value; draw(); } })),
+      h('div', { class: 'ppl-chips', role: 'group', 'aria-label': t('org.org.role') },
         roleChip('all', 'Everyone', staff.length), ROLES.map((r) => roleChip(r.id, r.short ?? r.label, count(r.id)))),
-      h('select', { class: 'select select-sm ppl-team-filter', name: 'people-team', 'aria-label': 'Team', onchange: (e) => { view.team = e.target.value; draw(); } },
-        options([{ id: 'all', label: 'Every team' }, ...teams.map((t) => ({ id: t.id, label: t.name })), { id: 'none', label: 'In no team' }], view.team)),
+      h('select', { class: 'select select-sm ppl-team-filter', name: 'people-team', 'aria-label': t('org.org.team'), onchange: (e) => { view.team = e.target.value; draw(); } },
+        options([{ id: 'all', label: t('org.org.everyTeam') }, ...teams.map((tt) => ({ id: tt.id, label: tt.name })), { id: 'none', label: t('org.org.inNoTeam') }], view.team)),
       shown),
     list, empty,
     h('section', { class: 'ppl-roles' },
-      h('h3', {}, 'What each role can do'),
+      h('h3', {}, t('org.org.whatEachRoleCanDo')),
       h('div', { class: 'ppl-roles-grid' }, ROLES.map((r) => h('div', { class: `ppl-role role-${r.id}` }, h('span', { class: `role-badge role-${r.id}` }, r.label), h('p', {}, `${r.can}.`)))),
-      h('p', { class: 'muted small' }, isHosted() ? 'Each person signs in with the email on their record. Someone new gets an emailed invitation to set a password when you add them; Invite sends it again.' : 'On the hosted platform, each person signs in with the email on their record.')));
+      h('p', { class: 'muted small' }, isHosted() ? t('org.org.eachPersonSignsInWith') : t('org.org.onTheHostedPlatformEach'))));
 }
 
 const teamDots = (org, s, max = 3) => {
   const ts = s.teamIds.map((id) => org.teams[id]).filter(Boolean);
-  return h('span', { class: 'ppl-teams' }, ts.slice(0, max).map((t) => h('span', { class: 'ppl-team' }, h('i', { style: `background:${t.color}` }), t.name)),
+  return h('span', { class: 'ppl-teams' }, ts.slice(0, max).map((tt) => h('span', { class: 'ppl-team' }, h('i', { style: `background:${tt.color}` }), tt.name)),
     ts.length > max && h('span', { class: 'ppl-team more' }, `+${ts.length - max}`),
-    !ts.length && h('span', { class: 'muted small' }, 'No team'));
+    !ts.length && h('span', { class: 'muted small' }, t('org.org.noTeam')));
 };
 
 function PersonRow(org, s) {
   const st = signInStatus?.[s.id];
-  const seen = !isHosted() || !session()?.canAdmin || !s.email ? null : st?.lastSignIn ? `Signed in ${new Date(st.lastSignIn).toLocaleDateString(locale(), { month: 'short', day: 'numeric' })}` : signInStatus ? 'Not signed in yet' : '';
+  const seen = !isHosted() || !session()?.canAdmin || !s.email ? null : st?.lastSignIn ? t('org.people.signedIn', { date: new Date(st.lastSignIn).toLocaleDateString(locale(), { month: 'short', day: 'numeric' }) }) : signInStatus ? t('org.people.notYet') : '';
   return h('button', { type: 'button', role: 'listitem', class: 'ppl-row', onclick: () => { history.replaceState(null, '', `#people/${s.id}`); PersonDrawer(s.id); } },
     Avatar(s, 38),
-    h('span', { class: 'ppl-who' }, h('strong', {}, s.name), h('small', {}, [s.title, s.email].filter(Boolean).join(' · ') || 'No title or email yet')),
+    h('span', { class: 'ppl-who' }, h('strong', {}, s.name), h('small', {}, [s.title, s.email].filter(Boolean).join(' · ') || t('org.org.noTitleOrEmailYet'))),
     teamDots(org, s),
     h('span', { class: `role-badge role-${s.roleId}` }, roleOf(s.roleId).label),
     h('span', { class: `ppl-seen${st?.lastSignIn ? ' on' : ''}` }, seen),
@@ -255,40 +257,40 @@ function PersonDrawer(id) {
   const upd = (patch) => store.apply(col.update('staff', id, patch));
   const build = () => {
     const s = store.doc.staff[id];
-    if (!s) return h('p', { class: 'empty' }, 'This person has been removed.');
+    if (!s) return h('p', { class: 'empty' }, t('org.org.thisPersonHasBeenRemoved'));
     const st = signInStatus?.[s.id];
     return h('div', { class: 'drawer-stack' },
       h('section', { class: 'drawer-section' },
-        h('h3', {}, 'Details'),
-        field('Name', text('p-name', s.name, (v) => v && upd({ name: v }), { disabled: !admin })),
-        field('Title', text('p-title', s.title, (v) => upd({ title: v }), { disabled: !admin })),
-        field('Email (to sign in)', text('p-email', s.email, (v) => upd({ email: v.toLowerCase() }), { type: 'email', disabled: !admin, placeholder: 'name@yourorg.org' }))),
+        h('h3', {}, t('org.org.details')),
+        field(t('org.org.name'), text('p-name', s.name, (v) => v && upd({ name: v }), { disabled: !admin })),
+        field(t('org.org.title'), text('p-title', s.title, (v) => upd({ title: v }), { disabled: !admin })),
+        field(t('org.org.emailToSignIn'), text('p-email', s.email, (v) => upd({ email: v.toLowerCase() }), { type: 'email', disabled: !admin, placeholder: t('org.org.nameYourorgOrg') }))),
       h('section', { class: 'drawer-section' },
-        h('h3', {}, 'Role'),
-        h('div', { class: 'role-pick', role: 'radiogroup', 'aria-label': 'Role' }, ROLES.map((r) =>
+        h('h3', {}, t('org.org.role')),
+        h('div', { class: 'role-pick', role: 'radiogroup', 'aria-label': t('org.org.role') }, ROLES.map((r) =>
           h('label', { class: `role-option${s.roleId === r.id ? ' on' : ''}` },
             h('input', { type: 'radio', name: `role-${id}`, value: r.id, checked: s.roleId === r.id, disabled: !admin, onchange: () => { upd({ roleId: r.id }); d.setBody(build()); } }),
             h('span', {}, h('strong', {}, r.label), h('small', {}, r.can)))))),
       h('section', { class: 'drawer-section' },
-        h('h3', {}, 'Teams'),
-        teamList(store.doc).length ? h('div', { class: 'team-pick' }, teamList(store.doc).map((t) => {
-          const on = s.teamIds.includes(t.id);
-          return h('button', { type: 'button', class: `team-toggle${on ? ' on' : ''}`, style: `--team:${t.color}`, 'aria-pressed': String(on), disabled: !admin,
-            onclick: () => { upd({ teamIds: on ? s.teamIds.filter((x) => x !== t.id) : [...s.teamIds, t.id] }); d.setBody(build()); } },
-            h('i'), t.name, on && icon('check', 13));
-        })) : h('p', { class: 'muted small' }, 'No teams yet. Make one under Teams.')),
+        h('h3', {}, t('org.org.teams')),
+        teamList(store.doc).length ? h('div', { class: 'team-pick' }, teamList(store.doc).map((tt) => {
+          const on = s.teamIds.includes(tt.id);
+          return h('button', { type: 'button', class: `team-toggle${on ? ' on' : ''}`, style: `--team:${tt.color}`, 'aria-pressed': String(on), disabled: !admin,
+            onclick: () => { upd({ teamIds: on ? s.teamIds.filter((x) => x !== tt.id) : [...s.teamIds, tt.id] }); d.setBody(build()); } },
+            h('i'), tt.name, on && icon('check', 13));
+        })) : h('p', { class: 'muted small' }, t('org.org.noTeamsYetMakeOne'))),
       isHosted() && session()?.canAdmin && s.email && h('section', { class: 'drawer-section' },
-        h('h3', {}, 'Sign-in'),
-        h('p', { class: 'muted small' }, st?.lastSignIn ? `Last signed in ${new Date(st.lastSignIn).toLocaleDateString(locale(), { dateStyle: 'medium' })}.` : 'Hasn’t signed in yet.'),
-        h('button', { class: 'btn btn-sm', onclick: (e) => sendInvite(s, e.currentTarget) }, icon('mail', 14), st?.lastSignIn ? 'Email a sign-in link' : 'Send the invitation')));
+        h('h3', {}, t('org.org.signIn')),
+        h('p', { class: 'muted small' }, st?.lastSignIn ? t('org.people.lastSignedIn', { date: new Date(st.lastSignIn).toLocaleDateString(locale(), { dateStyle: 'medium' }) }) : t('org.org.hasntSignedInYet')),
+        h('button', { class: 'btn btn-sm', onclick: (e) => sendInvite(s, e.currentTarget) }, icon('mail', 14), st?.lastSignIn ? t('org.org.emailASignInLink') : t('org.org.sendTheInvitation'))));
   };
   const d = Drawer({
     title: s0.name, sub: s0.title || null, lead: Avatar(s0, 44), body: build(),
     onClose: () => { if (location.hash.startsWith('#people/')) history.replaceState(null, '', '#people'); },
     actions: [
-      admin && h('button', { class: 'btn btn-sm btn-ghost btn-error', onclick: async () => { const s = store.doc.staff[id]; if (s && await uiConfirm(`Remove ${s.name}? They lose access to ${store.doc.name}.`)) { store.apply(col.remove('staff', id)); d.close(); } } }, icon('trash', 14), 'Remove'),
+      admin && h('button', { class: 'btn btn-sm btn-ghost btn-error', onclick: async () => { const s = store.doc.staff[id]; if (s && await uiConfirm(t('org.people.removeConfirm', { name: s.name, org: store.doc.name }))) { store.apply(col.remove('staff', id)); d.close(); } } }, icon('trash', 14), t('org.org.remove')),
       h('span', { class: 'spacer' }),
-      h('button', { class: 'btn btn-sm btn-primary', onclick: () => d.close() }, 'Done'),
+      h('button', { class: 'btn btn-sm btn-primary', onclick: () => d.close() }, t('org.org.done')),
     ].filter(Boolean),
   });
   const keep = () => { const s = store.doc.staff[id]; if (s) d.setTitle(s.name, s.title || null); };
@@ -298,33 +300,33 @@ function PersonDrawer(id) {
 
 function AddPerson(org) {
   const f = {
-    name: h('input', { class: 'input input-sm w-full', name: 'new-name', required: true, placeholder: 'Their name' }),
-    title: h('input', { class: 'input input-sm w-full', name: 'new-title', placeholder: 'Their title' }),
-    email: h('input', { class: 'input input-sm w-full', name: 'new-email', type: 'email', placeholder: 'name@yourorg.org' }),
+    name: h('input', { class: 'input input-sm w-full', name: 'new-name', required: true, placeholder: t('org.org.theirName') }),
+    title: h('input', { class: 'input input-sm w-full', name: 'new-title', placeholder: t('org.org.theirTitle') }),
+    email: h('input', { class: 'input input-sm w-full', name: 'new-email', type: 'email', placeholder: t('org.org.nameYourorgOrg') }),
   };
   let role = 'staff';
   const teamsOn = new Set();
   const msg = h('p', { class: 'dui-error', hidden: true });
   const body = h('div', { class: 'drawer-stack' },
-    h('section', { class: 'drawer-section' }, h('h3', {}, 'Details'), field('Name', f.name), field('Title', f.title), field('Email (to sign in)', f.email, isHosted() ? 'They get an invitation to set a password.' : null)),
-    h('section', { class: 'drawer-section' }, h('h3', {}, 'Role'),
-      h('div', { class: 'role-pick', role: 'radiogroup', 'aria-label': 'Role' }, ROLES.map((r) => h('label', { class: `role-option${r.id === role ? ' on' : ''}` },
+    h('section', { class: 'drawer-section' }, h('h3', {}, t('org.org.details')), field(t('org.org.name'), f.name), field(t('org.org.title'), f.title), field(t('org.org.emailToSignIn'), f.email, isHosted() ? t('org.org.theyGetAnInvitationTo') : null)),
+    h('section', { class: 'drawer-section' }, h('h3', {}, t('org.org.role')),
+      h('div', { class: 'role-pick', role: 'radiogroup', 'aria-label': t('org.org.role') }, ROLES.map((r) => h('label', { class: `role-option${r.id === role ? ' on' : ''}` },
         h('input', { type: 'radio', name: 'new-role', value: r.id, checked: r.id === role, onchange: (e) => { role = r.id; e.target.closest('.role-pick').querySelectorAll('.role-option').forEach((x) => x.classList.toggle('on', x.contains(e.target))); } }),
         h('span', {}, h('strong', {}, r.label), h('small', {}, r.can)))))),
-    teamList(org).length > 0 && h('section', { class: 'drawer-section' }, h('h3', {}, 'Teams'),
-      h('div', { class: 'team-pick' }, teamList(org).map((t) => h('button', { type: 'button', class: 'team-toggle', style: `--team:${t.color}`, 'aria-pressed': 'false',
-        onclick: (e) => { const on = !teamsOn.has(t.id); on ? teamsOn.add(t.id) : teamsOn.delete(t.id); e.currentTarget.classList.toggle('on', on); e.currentTarget.setAttribute('aria-pressed', String(on)); } }, h('i'), t.name)))),
+    teamList(org).length > 0 && h('section', { class: 'drawer-section' }, h('h3', {}, t('org.org.teams')),
+      h('div', { class: 'team-pick' }, teamList(org).map((tt) => h('button', { type: 'button', class: 'team-toggle', style: `--team:${tt.color}`, 'aria-pressed': 'false',
+        onclick: (e) => { const on = !teamsOn.has(tt.id); on ? teamsOn.add(tt.id) : teamsOn.delete(tt.id); e.currentTarget.classList.toggle('on', on); e.currentTarget.setAttribute('aria-pressed', String(on)); } }, h('i'), tt.name)))),
     msg);
   const add = () => {
     const name = f.name.value.trim();
-    if (!name) { msg.textContent = 'Give them a name.'; msg.hidden = false; f.name.focus(); return; }
+    if (!name) { msg.textContent = t('org.people.needName'); msg.hidden = false; f.name.focus(); return; }
     const op = store.apply(col.add('staff', { name, title: f.title.value.trim(), roleId: role, teamIds: [...teamsOn], interests: [], avatar: null, email: f.email.value.trim().toLowerCase() }));
     d.close();
-    toast(`${name} is on the staff list`);
+    toast(t('org.people.added', { name }));
     if (op?.id) setTimeout(() => { history.replaceState(null, '', `#people/${op.id}`); }, 0);
   };
-  const d = Drawer({ title: 'Add a person', sub: 'They join your staff list straight away.', lead: h('span', { class: 'drawer-glyph' }, icon('person', 22)), body,
-    actions: [h('span', { class: 'spacer' }), h('button', { class: 'btn btn-sm btn-ghost', onclick: () => d.close() }, 'Cancel'), h('button', { class: 'btn btn-sm btn-primary', onclick: add }, icon('plus', 14), 'Add person')] });
+  const d = Drawer({ title: t('org.org.addAPerson'), sub: t('org.org.theyJoinYourStaffList'), lead: h('span', { class: 'drawer-glyph' }, icon('person', 22)), body,
+    actions: [h('span', { class: 'spacer' }), h('button', { class: 'btn btn-sm btn-ghost', onclick: () => d.close() }, t('org.org.cancel')), h('button', { class: 'btn btn-sm btn-primary', onclick: add }, icon('plus', 14), t('org.org.addPerson'))] });
   f.name.addEventListener('keydown', (e) => { if (e.key === 'Enter') add(); });
 }
 
@@ -338,25 +340,25 @@ function Teams(org) {
   const loose = staff.filter((s) => !s.teamIds.length).length;
   return h('div', { class: 'tm' },
     h('div', { class: 'ppl-head' },
-      h('div', {}, h('h2', {}, 'Teams'), h('p', { class: 'muted small' }, 'Teams group people who share work. Plan, Ecosystem and dashboards use them to assign work and filter people. Click a team to change it.')),
-      isAdminHere() && h('button', { class: 'btn btn-sm btn-primary', onclick: newTeam }, icon('plus', 14), 'New team')),
+      h('div', {}, h('h2', {}, t('org.org.teams')), h('p', { class: 'muted small' }, t('org.org.teamsGroupPeopleWhoShare'))),
+      isAdminHere() && h('button', { class: 'btn btn-sm btn-primary', onclick: newTeam }, icon('plus', 14), t('org.org.newTeam'))),
     h('div', { class: 'tm-grid' },
-      teams.map((t) => {
-        const people = membersOf(org, t.id);
-        return h('button', { type: 'button', class: 'tm-card', style: `--team:${t.color}`, onclick: () => TeamDrawer(t.id) },
+      teams.map((tt) => {
+        const people = membersOf(org, tt.id);
+        return h('button', { type: 'button', class: 'tm-card', style: `--team:${tt.color}`, onclick: () => TeamDrawer(tt.id) },
           h('span', { class: 'tm-bar' }),
-          h('span', { class: 'tm-title' }, h('strong', {}, t.name), h('small', {}, `${people.length} ${people.length === 1 ? 'person' : 'people'}`)),
+          h('span', { class: 'tm-title' }, h('strong', {}, tt.name), h('small', {}, `${people.length} ${people.length === 1 ? 'person' : 'people'}`)),
           h('span', { class: 'tm-avatars' }, people.slice(0, 7).map((s) => h('span', { title: s.name }, Avatar(s, 30))), people.length > 7 && h('span', { class: 'tm-more' }, `+${people.length - 7}`)),
-          h('span', { class: 'tm-leads muted small' }, people.filter((s) => s.roleId === 'lead' || s.roleId === 'admin').map((s) => s.name.split(' ')[0]).slice(0, 3).join(', ') ? `Led by ${people.filter((s) => s.roleId === 'lead' || s.roleId === 'admin').map((s) => s.name.split(' ')[0]).slice(0, 3).join(', ')}` : 'No lead yet'));
+          h('span', { class: 'tm-leads muted small' }, people.filter((s) => s.roleId === 'lead' || s.roleId === 'admin').map((s) => s.name.split(' ')[0]).slice(0, 3).join(', ') ? t('org.teams.ledBy', { names: people.filter((s) => s.roleId === 'lead' || s.roleId === 'admin').map((s) => s.name.split(' ')[0]).slice(0, 3).join(', ') }) : t('org.org.noLeadYet')));
       }),
-      isAdminHere() && h('button', { type: 'button', class: 'tm-card tm-new', onclick: newTeam }, icon('plus', 22), h('strong', {}, 'New team'))),
-    loose > 0 && h('p', { class: 'muted small tm-loose' }, icon('info', 13), ` ${loose} ${loose === 1 ? 'person is' : 'people are'} in no team. `, h('a', { href: '#people', onclick: () => { view.team = 'none'; } }, 'See who')));
+      isAdminHere() && h('button', { type: 'button', class: 'tm-card tm-new', onclick: newTeam }, icon('plus', 22), h('strong', {}, t('org.org.newTeam')))),
+    loose > 0 && h('p', { class: 'muted small tm-loose' }, icon('info', 13), ' ', t('org.teams.loose', { n: loose }), ' ', h('a', { href: '#people', onclick: () => { view.team = 'none'; } }, t('org.org.seeWho'))));
 }
 
 async function newTeam() {
-  const name = await uiPrompt('Name of the new team', '', { title: 'New team', ok: 'Make team', placeholder: 'e.g. Programs' });
+  const name = await uiPrompt(t('org.org.nameOfTheNewTeam'), '', { title: t('org.org.newTeam'), ok: t('org.org.makeTeam'), placeholder: t('org.org.eGPrograms') });
   if (!name?.trim()) return;
-  const used = new Set(teamList(store.doc).map((t) => t.color));
+  const used = new Set(teamList(store.doc).map((tt) => tt.color));
   const op = store.apply(col.add('teams', { name: name.trim(), color: TEAM_COLOURS.find((c) => !used.has(c)) ?? '#59607a' }));
   if (op?.id) TeamDrawer(op.id);
 }
@@ -375,56 +377,56 @@ function TeamDrawer(id) {
     const ql = q.trim().toLowerCase();
     const out = staffList(org).filter((s) => !s.teamIds.includes(id) && (!ql || [s.name, s.title].some((x) => (x ?? '').toLowerCase().includes(ql)))).slice(0, ql ? 12 : 6);
     results.replaceChildren(...out.map((s) => h('li', {}, h('button', { type: 'button', class: 'tm-person', onclick: () => { setMember(s, true); d.setBody(build()); } },
-      Avatar(s, 28), h('span', {}, h('strong', {}, s.name), h('small', {}, s.title ?? '')), h('span', { class: 'tm-add' }, icon('plus', 14), 'Add')))),
-      out.length ? null : h('li', { class: 'muted small' }, ql ? 'Nobody else by that name.' : 'Everyone is already in this team.'));
+      Avatar(s, 28), h('span', {}, h('strong', {}, s.name), h('small', {}, s.title ?? '')), h('span', { class: 'tm-add' }, icon('plus', 14), t('org.org.add'))))),
+      out.length ? null : h('li', { class: 'muted small' }, ql ? t('org.org.nobodyElseByThatName') : t('org.org.everyoneIsAlreadyInThis')));
   };
   const build = () => {
     const org = store.doc;
-    const t = org.teams[id];
-    if (!t) return h('p', { class: 'empty' }, 'This team has been deleted.');
+    const tt = org.teams[id];
+    if (!tt) return h('p', { class: 'empty' }, t('org.org.thisTeamHasBeenDeleted'));
     const people = membersOf(org, id);
-    const find = h('input', { type: 'search', name: 'team-find', placeholder: 'Find someone to add', 'aria-label': 'Find someone to add', value: q, oninput: (e) => { q = e.target.value; drawResults(); } });
+    const find = h('input', { type: 'search', name: 'team-find', placeholder: t('org.org.findSomeoneToAdd'), 'aria-label': t('org.org.findSomeoneToAdd'), value: q, oninput: (e) => { q = e.target.value; drawResults(); } });
     drawResults();
     return h('div', { class: 'drawer-stack' },
       h('section', { class: 'drawer-section' },
-        h('h3', {}, 'Name and colour'),
-        field('Name', text('team-name', t.name, (v) => v && upd({ name: v }), { disabled: !admin })),
-        h('div', { class: 'tm-colours', role: 'radiogroup', 'aria-label': 'Colour' },
-          TEAM_COLOURS.map((c) => h('button', { type: 'button', role: 'radio', class: `tm-colour${t.color === c ? ' on' : ''}`, style: `--c:${c}`, 'aria-checked': String(t.color === c), 'aria-label': c, disabled: !admin, onclick: () => { upd({ color: c }); d.setBody(build()); } })),
-          h('label', { class: 'tm-colour custom', title: 'Another colour' }, h('input', { type: 'color', value: t.color, disabled: !admin, onchange: (e) => { upd({ color: e.target.value }); d.setBody(build()); } }), icon('palette', 14)))),
+        h('h3', {}, t('org.org.nameAndColour')),
+        field(t('org.org.name'), text('team-name', tt.name, (v) => v && upd({ name: v }), { disabled: !admin })),
+        h('div', { class: 'tm-colours', role: 'radiogroup', 'aria-label': t('org.org.colour') },
+          TEAM_COLOURS.map((c) => h('button', { type: 'button', role: 'radio', class: `tm-colour${tt.color === c ? ' on' : ''}`, style: `--c:${c}`, 'aria-checked': String(tt.color === c), 'aria-label': c, disabled: !admin, onclick: () => { upd({ color: c }); d.setBody(build()); } })),
+          h('label', { class: 'tm-colour custom', title: t('org.org.anotherColour') }, h('input', { type: 'color', value: tt.color, disabled: !admin, onchange: (e) => { upd({ color: e.target.value }); d.setBody(build()); } }), icon('palette', 14)))),
       h('section', { class: 'drawer-section' },
-        h('h3', {}, `In this team · ${people.length}`),
+        h('h3', {}, t('org.teams.inTeam', { n: people.length })),
         people.length ? h('ul', { class: 'tm-members' }, people.map((s) => h('li', {},
           Avatar(s, 30), h('span', {}, h('strong', {}, s.name), h('small', {}, [s.title, roleOf(s.roleId).label].filter(Boolean).join(' · '))),
-          admin && h('button', { type: 'button', class: 'btn btn-xs btn-ghost', 'aria-label': `Take ${s.name} out of ${t.name}`, title: 'Take out of this team', onclick: () => { setMember(s, false); d.setBody(build()); } }, icon('close', 13))))) : h('p', { class: 'muted small' }, 'Nobody yet. Add people below.')),
+          admin && h('button', { type: 'button', class: 'btn btn-xs btn-ghost', 'aria-label': t('org.teams.takeOut', { name: s.name, team: tt.name }), title: t('org.org.takeOutOfThisTeam'), onclick: () => { setMember(s, false); d.setBody(build()); } }, icon('close', 13))))) : h('p', { class: 'muted small' }, t('org.org.nobodyYetAddPeopleBelow'))),
       admin && h('section', { class: 'drawer-section' },
-        h('h3', {}, 'Add people'),
+        h('h3', {}, t('org.org.addPeople')),
         h('label', { class: 'input input-sm w-full' }, icon('search', 15), find),
         results));
   };
   const d = Drawer({
-    title: t0.name, sub: 'Team', lead: swatch, body: build(),
+    title: t0.name, sub: t('org.org.team'), lead: swatch, body: build(),
     actions: [
       admin && h('button', { class: 'btn btn-sm btn-ghost btn-error', onclick: async () => {
-        const t = store.doc.teams[id];
-        if (!t || !await uiConfirm(`Delete the ${t.name} team? Its people stay on the staff list.`)) return;
+        const tt = store.doc.teams[id];
+        if (!tt || !await uiConfirm(t('org.teams.deleteConfirm', { team: tt.name }))) return;
         for (const s of membersOf(store.doc, id)) setMember(s, false);
         store.apply(col.remove('teams', id));
         d.close();
-      } }, icon('trash', 14), 'Delete team'),
+      } }, icon('trash', 14), t('org.org.deleteTeam')),
       h('span', { class: 'spacer' }),
-      h('button', { class: 'btn btn-sm btn-primary', onclick: () => d.close() }, 'Done'),
+      h('button', { class: 'btn btn-sm btn-primary', onclick: () => d.close() }, t('org.org.done')),
     ].filter(Boolean),
   });
-  const keep = () => { const t = store.doc.teams[id]; if (t) { d.setTitle(t.name, 'Team'); swatch.style.background = t.color; } };
+  const keep = () => { const tt = store.doc.teams[id]; if (tt) { d.setTitle(tt.name, 'Team'); swatch.style.background = tt.color; } };
   store.addEventListener('change', keep);
   d.el.addEventListener('close', () => store.removeEventListener('change', keep));
 }
 
 /** #people/<id> opens that person (links from search and the dashboard). */
 function openFromHash() {
-  const [t, id] = route();
-  if (t === 'people' && id && store.doc.staff[id] && !document.querySelector('dialog.drawer-panel[open]')) PersonDrawer(id);
+  const [tt, id] = route();
+  if (tt === 'people' && id && store.doc.staff[id] && !document.querySelector('dialog.drawer-panel[open]')) PersonDrawer(id);
 }
 
 /**
@@ -453,24 +455,24 @@ function Plugins(org) {
   const palette = (r) => optional.filter((p) => inUse(p) && roleHas(org, p.id, r.id));
   const preset = async (kind) => {
     if (kind === 'all') {
-      if (!await uiConfirm('Give every role every plugin your organisation uses?', { ok: 'Same for everyone' })) return;
+      if (!await uiConfirm(t('org.org.giveEveryRoleEveryPlugin'), { ok: t('org.org.sameForEveryone') })) return;
       set('pluginRoles', {});
       return;
     }
-    if (!await uiConfirm('Board directors, guests and viewers get the reading tools (Plan, Data Workbench, Library, Web); admins, leads and staff keep everything. You can fine-tune it after.', { ok: 'Use it' })) return;
+    if (!await uiConfirm(t('org.org.boardDirectorsGuestsAndViewers'), { ok: t('org.org.useIt') })) return;
     const next = {};
     for (const p of optional) for (const r of ['board', 'guest', 'viewer']) if (!READING_SET.includes(p.id)) (next[p.id] ??= {})[r] = false;
     set('pluginRoles', next);
   };
   const head = h('tr', {},
-    h('th', { scope: 'col', class: 'rp-plugin-col' }, 'Plugin'),
-    h('th', { scope: 'col', class: 'rp-use-col' }, h('span', {}, 'In use'), h('small', {}, 'for the org')),
+    h('th', { scope: 'col', class: 'rp-plugin-col' }, t('org.org.plugin')),
+    h('th', { scope: 'col', class: 'rp-use-col' }, h('span', {}, t('org.org.inUse')), h('small', {}, t('org.org.forTheOrg'))),
     ROLES.map((r) => {
       const mine = palette(r);
       return h('th', { scope: 'col', class: `rp-role role-${r.id}` },
         h('span', { class: 'rp-role-name' }, r.short ?? r.label),
         h('span', { class: 'rp-dots', 'aria-hidden': 'true' }, optional.filter(inUse).map((p) => h('i', { class: mine.includes(p) ? 'on' : '', style: `--tone:${p.tone}` }))),
-        h('small', { class: 'rp-count' }, `${mine.length} of ${optional.filter(inUse).length}`));
+        h('small', { class: 'rp-count' }, t('org.plugins.countOf', { mine: mine.length, all: optional.filter(inUse).length })));
     }));
   const row = (p) => {
     const paused = pausedForOrg(org, p.id);
@@ -479,42 +481,42 @@ function Plugins(org) {
     const own = Object.keys(org.pluginPeople?.[p.id] ?? {}).length;
     return h('tr', { class: `${used ? 'on' : 'off'}${paused ? ' locked' : ''}${parent ? ' rp-sub' : ''}`, style: `--tone:${p.tone}` },
       h('th', { scope: 'row', class: 'rp-plugin' },
-        h('button', { type: 'button', class: 'rp-plugin-btn', onclick: () => PluginDrawer(p.id), 'aria-label': `${p.name}: features and who has it` },
+        h('button', { type: 'button', class: 'rp-plugin-btn', onclick: () => PluginDrawer(p.id), 'aria-label': t('org.plugins.featuresOf', { plugin: p.name }) },
           h('span', { class: 'tone-tile' }, icon(p.icon, 18)),
-          h('span', { class: 'rp-plugin-text' }, h('strong', {}, p.name), h('small', {}, [parent ? `Inside ${parent.name}` : p.category, `${(p.features ?? []).length || 'no'} feature${(p.features ?? []).length === 1 ? '' : 's'}`, own && `${own} ${own === 1 ? 'person' : 'people'} set apart`].filter(Boolean).join(' · '))))),
+          h('span', { class: 'rp-plugin-text' }, h('strong', {}, p.name), h('small', {}, [parent ? t('org.plugins.inside', { parent: parent.name }) : p.category, t('org.plugins.features', { n: (p.features ?? []).length }), own && t('org.plugins.setApart', { n: own })].filter(Boolean).join(' · '))))),
       h('td', { class: 'rp-use' },
-        p.core ? h('span', { class: 'rp-always' }, 'Always')
-          : paused ? h('span', { class: 'badge badge-warning badge-soft badge-sm', title: 'Ask the platform admin, or change your plan under Plan' }, 'Not in plan')
-          : parent && !inUse(parent) ? h('span', { class: 'badge badge-ghost badge-sm', title: `Switch on ${parent.name} first` }, `Needs ${parent.short ?? parent.name}`)
-          : h('input', { type: 'checkbox', class: 'toggle toggle-sm toggle-primary', 'aria-label': `Use ${p.name}`, checked: chosenByOrg(org, p),
+        p.core ? h('span', { class: 'rp-always' }, t('org.org.always'))
+          : paused ? h('span', { class: 'badge badge-warning badge-soft badge-sm', title: t('org.org.askThePlatformAdminOr') }, t('org.org.notInPlan'))
+          : parent && !inUse(parent) ? h('span', { class: 'badge badge-ghost badge-sm', title: t('org.plugins.switchOnFirst', { parent: parent.name }) }, t('org.plugins.needs', { parent: parent.short ?? parent.name }))
+          : h('input', { type: 'checkbox', class: 'toggle toggle-sm toggle-primary', 'aria-label': t('org.plugins.use', { plugin: p.name }), checked: chosenByOrg(org, p),
               onchange: (e) => set('plugins', { ...org.plugins, [p.id]: e.target.checked }) })),
       p.core
-        ? h('td', { class: 'rp-everyone', colspan: ROLES.length }, h('span', {}, 'Everyone', p.id === 'org' ? ', so admins can always reach settings' : ''))
+        ? h('td', { class: 'rp-everyone', colspan: ROLES.length }, h('span', {}, t('org.org.everyone'), p.id === 'org' ? t('org.org.soAdminsCanAlwaysReach') : ''))
         : ROLES.map((r) => h('td', { class: 'rp-cell' },
             h('input', { type: 'checkbox', class: 'checkbox checkbox-sm rp-check', disabled: !used, checked: used && roleHas(org, p.id, r.id),
-              'aria-label': `${p.name} for ${r.label}`, title: used ? `${p.name} for ${r.label}` : `${p.name} is switched off for the whole organisation`,
+              'aria-label': t('org.plugins.forWho', { plugin: p.name, who: r.label }), title: used ? t('org.plugins.forWho', { plugin: p.name, who: r.label }) : t('org.plugins.offForAll', { plugin: p.name }),
               onchange: (e) => setRole(p.id, r.id, e.target.checked) }))));
   };
   // The plugin bar's order: up and down arrows, saved as org.pluginOrder.
   const barList = orderPlugins(org, PLUGINS.filter((p) => !p.platformOff && !p.parent && p.nav !== false && p.id !== 'home' && inUse(p)));
   const moveTo = (i, j) => { const ids = barList.map((p) => p.id); [ids[i], ids[j]] = [ids[j], ids[i]]; set('pluginOrder', ids); };
   const orderBox = h('details', { class: 'rp-order', open: orderOpen, ontoggle: (e) => { orderOpen = e.target.open; } },
-    h('summary', {}, icon('listNumbers', 14), ' Order of the plugin menu', h('small', { class: 'muted' }, ' · the bar at the top of every page')),
+    h('summary', {}, icon('listNumbers', 14), t('org.org.orderOfThePluginMenu'), h('small', { class: 'muted' }, t('org.org.theBarAtTheTop'))),
     h('ol', { class: 'rp-order-list' }, barList.map((p, i) => h('li', { style: `--tone:${p.tone}` },
       h('span', { class: 'tone-tile' }, icon(p.icon, 16)), h('span', { class: 'rp-order-name' }, p.name),
-      h('button', { type: 'button', class: 'btn btn-xs btn-ghost btn-square', 'aria-label': `Move ${p.name} up`, title: 'Move up', disabled: i === 0, onclick: () => moveTo(i, i - 1) }, icon('chevronUp', 14)),
-      h('button', { type: 'button', class: 'btn btn-xs btn-ghost btn-square', 'aria-label': `Move ${p.name} down`, title: 'Move down', disabled: i === barList.length - 1, onclick: () => moveTo(i, i + 1) }, icon('chevronDown', 14))))),
-    org.pluginOrder?.length ? h('button', { type: 'button', class: 'btn btn-xs btn-ghost', onclick: () => set('pluginOrder', []) }, 'Back to the usual order') : null);
+      h('button', { type: 'button', class: 'btn btn-xs btn-ghost btn-square', 'aria-label': t('org.plugins.moveUp', { plugin: p.name }), title: t('org.org.moveUp'), disabled: i === 0, onclick: () => moveTo(i, i - 1) }, icon('chevronUp', 14)),
+      h('button', { type: 'button', class: 'btn btn-xs btn-ghost btn-square', 'aria-label': t('org.plugins.moveDown', { plugin: p.name }), title: t('org.org.moveDown'), disabled: i === barList.length - 1, onclick: () => moveTo(i, i + 1) }, icon('chevronDown', 14))))),
+    org.pluginOrder?.length ? h('button', { type: 'button', class: 'btn btn-xs btn-ghost', onclick: () => set('pluginOrder', []) }, t('org.org.backToTheUsualOrder')) : null);
   return h('div', { class: 'rp' },
-    h('p', { class: 'lede' }, 'Choose the plugins your organisation uses, then which roles get each one. Leaders can have a different palette of tools from the board or guests. Switching one off hides it from the dashboard and header; its data is kept.'),
+    h('p', { class: 'lede' }, t('org.org.chooseThePluginsYourOrganisation')),
     h('div', { class: 'rp-presets' },
-      h('span', { class: 'section-label' }, 'Start from'),
-      h('button', { class: 'btn btn-sm', onclick: () => preset('all') }, 'Same tools for everyone'),
-      h('button', { class: 'btn btn-sm', onclick: () => preset('reading') }, 'Reading tools for the board and guests')),
+      h('span', { class: 'section-label' }, t('org.org.startFrom')),
+      h('button', { class: 'btn btn-sm', onclick: () => preset('all') }, t('org.org.sameToolsForEveryone')),
+      h('button', { class: 'btn btn-sm', onclick: () => preset('reading') }, t('org.org.readingToolsForTheBoard'))),
     orderBox,
     h('div', { class: 'rp-scroll' },
       h('table', { class: 'rp-table' }, h('thead', {}, head), h('tbody', {}, list.map(row)))),
-    h('p', { class: 'muted small rp-note' }, icon('info', 13), ' Board directors, guests and viewers can only read, whatever their palette. Someone who opens a plugin outside their palette is told who to ask.'));
+    h('p', { class: 'muted small rp-note' }, icon('info', 13), t('org.org.boardDirectorsGuestsAndViewers2')));
 }
 
 /**
@@ -531,19 +533,19 @@ function PeopleApart(org, p) {
     if (Object.keys(row).length) next[p.id] = row; else delete next[p.id];
     set('pluginPeople', next);
   };
-  return h('section', { class: 'drawer-section' }, h('h3', {}, 'For one person'),
-    h('p', { class: 'muted small' }, 'Someone can have a different setting from their role: off for one staff member, or on for one guest.'),
+  return h('section', { class: 'drawer-section' }, h('h3', {}, t('org.org.forOnePerson')),
+    h('p', { class: 'muted small' }, t('org.org.someoneCanHaveADifferent')),
     people.length ? h('ul', { class: 'rp-people' }, people.map((st) => {
       const own = org.pluginPeople?.[p.id]?.[st.id];
       const byRole = roleHas(org, p.id, st.roleId);
       const role = ROLES.find((r) => r.id === st.roleId);
       return h('li', { class: own == null ? '' : 'apart' },
-        h('span', { class: 'rp-person' }, h('strong', {}, st.name || 'Unnamed'), h('small', { class: 'muted' }, role?.label ?? '')),
-        h('select', { class: 'select select-xs', 'aria-label': `${p.name} for ${st.name}`, onchange: (e) => setPerson(st.id, e.target.value) },
-          h('option', { value: 'role', selected: own == null }, `As their role (${byRole ? 'on' : 'off'})`),
-          h('option', { value: 'on', selected: own === true }, 'On for them'),
-          h('option', { value: 'off', selected: own === false }, 'Off for them')));
-    })) : h('p', { class: 'muted small' }, 'No people yet.'));
+        h('span', { class: 'rp-person' }, h('strong', {}, st.name || t('org.org.unnamed')), h('small', { class: 'muted' }, role?.label ?? '')),
+        h('select', { class: 'select select-xs', 'aria-label': t('org.plugins.forWho', { plugin: p.name, who: st.name }), onchange: (e) => setPerson(st.id, e.target.value) },
+          h('option', { value: 'role', selected: own == null }, byRole ? t('org.plugins.asRoleOn') : t('org.plugins.asRoleOff')),
+          h('option', { value: 'on', selected: own === true }, t('org.org.onForThem')),
+          h('option', { value: 'off', selected: own === false }, t('org.org.offForThem'))));
+    })) : h('p', { class: 'muted small' }, t('org.org.noPeopleYet')));
 }
 
 /** A plugin's features (a lock means your plan leaves that one out) and which roles have it. */
@@ -554,15 +556,15 @@ function PluginDrawer(id) {
     const tier = org.platform?.tier ?? null;
     return h('div', { class: 'rp-drawer' },
       h('p', {}, p.blurb),
-      h('section', { class: 'drawer-section' }, h('h3', {}, 'Features'),
+      h('section', { class: 'drawer-section' }, h('h3', {}, t('org.org.features')),
         (p.features ?? []).length
           ? h('ul', { class: 'org-plug-feats' }, p.features.map((f) => {
               const ok = featureOn(p.id, f.id, tier);
-              return h('li', { class: ok ? '' : 'off' }, icon(ok ? 'check' : 'lock', 13), h('span', {}, h('strong', {}, f.label), f.description && h('small', {}, ok ? f.description : `${f.description} (not in your plan)`)));
+              return h('li', { class: ok ? '' : 'off' }, icon(ok ? 'check' : 'lock', 13), h('span', {}, h('strong', {}, f.label), f.description && h('small', {}, ok ? f.description : t('org.plan.notInPlanDesc', { description: f.description }))));
             }))
-          : h('p', { class: 'muted small' }, 'No separate features: it all comes together.')),
-      h('section', { class: 'drawer-section' }, h('h3', {}, 'Who has it'),
-        h('ul', { class: 'rp-who' }, ROLES.map((r) => h('li', {}, h('span', { class: `role-badge role-${r.id}` }, r.label), h('span', { class: 'muted small' }, p.core || roleHas(org, p.id, r.id) ? 'Yes' : 'Not in their palette'))))),
+          : h('p', { class: 'muted small' }, t('org.org.noSeparateFeaturesItAll'))),
+      h('section', { class: 'drawer-section' }, h('h3', {}, t('org.org.whoHasIt')),
+        h('ul', { class: 'rp-who' }, ROLES.map((r) => h('li', {}, h('span', { class: `role-badge role-${r.id}` }, r.label), h('span', { class: 'muted small' }, p.core || roleHas(org, p.id, r.id) ? t('org.org.yes') : t('org.org.notInTheirPalette')))))),
       !p.core && PeopleApart(org, p));
   };
   const p = PLUGINS.find((x) => x.id === id);
@@ -578,11 +580,11 @@ function PluginDrawer(id) {
  * the other plans side by side, each one a click from asking to move.
  */
 function Plan(org) {
-  if (!isHosted()) return h('p', { class: 'note' }, 'Plans apply on the hosted platform. This local copy has everything switched on.');
-  const box = h('div', { class: 'pl' }, h('p', { class: 'muted' }, 'Loading…'));
+  if (!isHosted()) return h('p', { class: 'note' }, t('org.org.plansApplyOnTheHosted'));
+  const box = h('div', { class: 'pl' }, h('p', { class: 'muted' }, t('org.org.loading')));
   api('GET', '/api/plan').then(({ plan, usage, plans }) => {
-    const price = (p) => (p.price?.monthly == null ? 'Let’s talk' : p.price.monthly === 0 ? 'Free' : `$${p.price.monthly}`);
-    const limitText = (max, l) => (max == null ? `Unlimited ${l.short}` : max === 0 ? `No ${l.short}` : l.unit ? `${amount(max, l)} of ${l.short}` : `${max} ${l.short}`);
+    const price = (p) => (p.price?.monthly == null ? t('org.plan.letsTalk') : p.price.monthly === 0 ? t('org.plan.free') : fmt.money(p.price.monthly, 'CAD', { maximumFractionDigits: 0 }));
+    const limitText = (max, l) => (max == null ? t('org.plan.unlimited', { what: l.short }) : max === 0 ? t('org.plan.none', { what: l.short }) : l.unit ? t('org.plan.amountOf', { amount: amount(max, l), what: l.short }) : t('org.plan.count', { max: String(max), what: l.short }));
     const tile = (l) => {
       const max = plan.limits[l.id];
       const used = usage[l.id] ?? 0;
@@ -591,54 +593,54 @@ function Plan(org) {
       return h('div', { class: `cc-tile pl-tile cc-${state}` },
         h('span', { class: 'cc-tile-title', title: l.label }, h('i'), l.short[0].toUpperCase() + l.short.slice(1)),
         h('strong', {}, l.unit ? amount(used, l) : used.toLocaleString(locale())),
-        h('small', {}, max == null ? 'No limit on your plan' : max === 0 ? 'Not in your plan' : `of ${amount(max, l)}${share >= 1 ? ': full' : share > 0.8 ? ': nearly full' : ''}`),
+        h('small', {}, max == null ? t('org.org.noLimitOnYourPlan') : max === 0 ? t('org.plan.notInPlan') : t(share >= 1 ? 'org.plan.ofFull' : share > 0.8 ? 'org.plan.ofNearlyFull' : 'org.plan.of', { amount: amount(max, l) })),
         max ? h('span', { class: 'pl-meter', role: 'meter', 'aria-valuenow': String(used), 'aria-valuemax': String(max), 'aria-label': l.label }, h('span', { style: `width:${Math.max(2, share * 100).toFixed(1)}%` })) : null);
     };
     const ask = async (id) => {
-      const note = await uiPrompt('Anything the platform admin should know? (optional)', '', { title: `Ask to move to ${plans[id].label}`, ok: 'Send the request', required: false, multiline: true, help: 'They’ll be in touch to set it up with you. Nothing changes until then.' });
+      const note = await uiPrompt(t('org.org.anythingThePlatformAdminShould'), '', { title: t('org.plan.askMove', { plan: plans[id].label }), ok: t('org.org.sendTheRequest'), required: false, multiline: true, help: t('org.org.theyllBeInTouchTo') });
       if (note === null) return;
-      try { await api('POST', '/api/plan/request', { plan: id, note }); toast(`Sent. The platform admin will be in touch about ${plans[id].label}.`); } catch (err) { uiAlert(err.message); }
+      try { await api('POST', '/api/plan/request', { plan: id, note }); toast(t('org.plan.askSent', { plan: plans[id].label })); } catch (err) { uiAlert(err.message); }
     };
     const pricing = `${location.protocol}//${location.host.split('.').slice(1).join('.')}/pricing.html`;
     const otherCard = (id) => {
       const p = plans[id];
       const bigger = PLAN_IDS.indexOf(id) > PLAN_IDS.indexOf(plan.id);
       return h('article', { class: 'pl-card' },
-        h('div', { class: 'pl-card-head' }, h('h3', {}, p.label), h('span', { class: `badge badge-sm ${bigger ? 'badge-primary badge-soft' : 'badge-ghost'}` }, bigger ? 'More room' : 'Smaller')),
+        h('div', { class: 'pl-card-head' }, h('h3', {}, p.label), h('span', { class: `badge badge-sm ${bigger ? 'badge-primary badge-soft' : 'badge-ghost'}` }, bigger ? t('org.org.moreRoom') : t('org.org.smaller'))),
         h('p', { class: 'pl-price' }, h('strong', {}, price(p)), p.price?.monthly ? h('span', { class: 'muted small' }, ` ${p.price.note}`) : null),
         h('p', { class: 'muted small pl-tag' }, p.tagline),
         h('ul', { class: 'pl-list' }, ['users', 'maps', 'dashboards', 'storageMb'].map((lid) => h('li', {}, icon('check', 13), limitText(p.limits[lid], LIMITS.find((x) => x.id === lid))))),
-        org.platform && h('button', { class: `btn btn-sm ${bigger ? 'btn-primary' : ''}`, onclick: () => ask(id) }, `Ask to move to ${p.label}`));
+        org.platform && h('button', { class: `btn btn-sm ${bigger ? 'btn-primary' : ''}`, onclick: () => ask(id) }, t('org.plan.askMove', { plan: p.label })));
     };
     box.replaceChildren(
       h('section', { class: 'pl-hero' },
         h('div', { class: 'pl-hero-main' },
-          h('span', { class: 'pl-eyebrow' }, 'Your plan'),
+          h('span', { class: 'pl-eyebrow' }, t('org.org.yourPlan')),
           h('h2', {}, plan.label),
-          plan.price?.monthly != null && h('p', { class: 'pl-price' }, h('strong', {}, price(plan)), plan.price.monthly ? h('span', { class: 'muted' }, ` ${plan.price.note} · includes HST`) : null),
+          plan.price?.monthly != null && h('p', { class: 'pl-price' }, h('strong', {}, price(plan)), plan.price.monthly ? h('span', { class: 'muted' }, ` ${plan.price.note} · ${t('org.plan.includesHst')}`) : null),
           h('p', { class: 'muted' }, plan.tagline)),
         h('div', { class: 'pl-hero-side' },
-          h('a', { class: 'btn btn-sm', href: pricing, target: '_blank', rel: 'noopener' }, 'Compare every plan ↗'),
-          h('a', { class: 'btn btn-sm btn-ghost', href: 'help.html#support' }, 'Questions? Ask us'))),
-      h('h3', { class: 'pl-h3' }, 'What you use'),
+          h('a', { class: 'btn btn-sm', href: pricing, target: '_blank', rel: 'noopener' }, t('org.org.compareEveryPlan')),
+          h('a', { class: 'btn btn-sm btn-ghost', href: 'help.html#support' }, t('org.org.questionsAskUs')))),
+      h('h3', { class: 'pl-h3' }, t('org.org.whatYouUse')),
       h('div', { class: 'cc-tiles pl-tiles' }, LIMITS.filter((l) => usage[l.id] != null || l.id === 'storageMb').map(tile)),
       h('div', { class: 'cc-grid pl-included' },
         h('section', { class: 'cc-card' },
-          h('h3', {}, 'Plugins in your plan'),
+          h('h3', {}, t('org.org.pluginsInYourPlan')),
           h('ul', { class: 'pl-plugins' }, PLAN_PLUGINS.map((id) => {
             const p = PLUGINS.find((x) => x.id === id);
             if (!p) return null;
             const on = !!plan.plugins[id];
-            return h('li', { class: on ? '' : 'off', style: `--tone:${p.tone}`, title: on ? '' : 'Not in your plan' }, h('span', { class: 'tone-tile' }, icon(p.icon, 16)), h('span', {}, p.name), icon(on ? 'check' : 'lock', 14));
+            return h('li', { class: on ? '' : 'off', style: `--tone:${p.tone}`, title: on ? '' : t('org.org.notInYourPlan') }, h('span', { class: 'tone-tile' }, icon(p.icon, 16)), h('span', {}, p.name), icon(on ? 'check' : 'lock', 14));
           }))),
         h('section', { class: 'cc-card' },
-          h('h3', {}, 'Features'),
+          h('h3', {}, t('org.org.features')),
           h('ul', { class: 'pl-feats' }, FEATURES.map((f) => h('li', { class: plan.features[f.id] ? '' : 'off' }, icon(plan.features[f.id] ? 'check' : 'lock', 14), f.label))),
-          h('p', { class: 'muted small' }, 'Organisation and Help are always on, on every plan.'))),
+          h('p', { class: 'muted small' }, t('org.org.organisationAndHelpAreAlways')))),
       Billing(plans, plan),
       h('div', { class: 'pl-others-head' },
-        h('h3', { class: 'pl-h3' }, 'Other plans'),
-        h('span', { class: 'muted small' }, 'Asking sends a note to the platform admin, who sets it up with you. Prices include HST.')),
+        h('h3', { class: 'pl-h3' }, t('org.org.otherPlans')),
+        h('span', { class: 'muted small' }, t('org.org.askingSendsANoteTo'))),
       h('div', { class: 'pl-cards' }, PLAN_IDS.filter((id) => id !== plan.id).map(otherCard)));
   }).catch((err) => box.replaceChildren(h('p', { class: 'empty' }, err.message)));
   return box;
@@ -659,10 +661,10 @@ function Billing(plans, current) {
     const paid = Object.keys(b.prices).filter((id) => plans[id] && (b.prices[id].month || b.prices[id].year));
     const day = (iso) => (iso ? new Date(iso).toLocaleDateString(locale(), { dateStyle: 'long' }) : '');
     const go = async (url, body) => { try { location.assign((await api('POST', url, body)).url); } catch (err) { uiAlert(err.message); } };
-    const STATUS = { active: 'Paid by card', trialing: `Free trial until ${day(st.trialEnd)}`, past_due: 'The last payment didn’t go through', canceled: 'Cancelled' };
-    if (st.comp) return box.replaceChildren(h('p', { class: 'note' }, 'Your organisation has a free account from Dashi. Thank you for helping us build it.'));
+    const STATUS = { active: t('org.billing.paid'), trialing: t('org.billing.trialUntil', { date: day(st.trialEnd) }), past_due: t('org.billing.pastDue'), canceled: t('org.billing.cancelled') };
+    if (st.comp) return box.replaceChildren(h('p', { class: 'note' }, t('org.org.yourOrganisationHasAFree')));
     const grassrootsOn = (id) => g.declared && g.online && g.plans.includes(id);
-    const money = (n) => `${currency === 'usd' ? 'US$' : 'C$'}${n % 1 ? n.toFixed(2) : n}`;
+    const money = (n) => fmt.money(n, currency === 'usd' ? 'USD' : 'CAD', { minimumFractionDigits: n % 1 ? 2 : 0, currencyDisplay: 'symbol' });
     const cost = (id, interval) => {
       const pr = plans[id].price;
       const base = currency === 'usd' ? (interval === 'year' ? pr.usdYearly : pr.usdMonthly) : (interval === 'year' ? pr.yearly : pr.monthly);
@@ -671,32 +673,32 @@ function Billing(plans, current) {
       return off != null ? h('span', {}, h('s', { class: 'muted' }, money(base)), ' ', h('strong', {}, money(off))) : h('strong', {}, money(base));
     };
     const declare = async (on) => {
-      try { await api('PUT', '/api/billing/grassroots', { declared: on }); g.declared = on; draw(); toast(on ? `Thank you. The grassroots rate (${g.percent}% off) is on for Community and Organization.` : 'The grassroots rate is off.'); } catch (err) { uiAlert(err.message); }
+      try { await api('PUT', '/api/billing/grassroots', { declared: on }); g.declared = on; draw(); toast(on ? t('org.billing.grassrootsOn', { percent: g.percent }) : t('org.org.theGrassrootsRateIsOff')); } catch (err) { uiAlert(err.message); }
     };
     const setCurrency = (c) => { currency = c; try { localStorage.setItem('dashi.currency', c); } catch {} draw(); };
-    const budget = currency === 'usd' ? `US$${(g.budgetUsd ?? 200000).toLocaleString(locale())}` : `C$${(g.budgetCad ?? 250000).toLocaleString(locale())}`;
+    const budget = currency === 'usd' ? fmt.money(g.budgetUsd ?? 200000, 'USD', { maximumFractionDigits: 0 }) : fmt.money(g.budgetCad ?? 250000, 'CAD', { maximumFractionDigits: 0 });
     const draw = () => box.replaceChildren(h('section', { class: 'card card-border bg-base-100 billing-card' }, h('div', { class: 'card-body' },
       h('div', { class: 'billing-head' },
-        h('h2', { class: 'card-title' }, 'Billing'),
-        h('div', { class: 'join billing-cur', role: 'group', 'aria-label': 'Currency' },
+        h('h2', { class: 'card-title' }, t('org.org.billing')),
+        h('div', { class: 'join billing-cur', role: 'group', 'aria-label': t('org.org.currency') },
           ['cad', 'usd'].map((c) => h('button', { class: `btn btn-xs join-item ${currency === c ? 'btn-active' : ''}`, 'aria-pressed': String(currency === c), onclick: () => setCurrency(c) }, c.toUpperCase())))),
-      new URLSearchParams(location.search).get('paid') && h('p', { class: 'note' }, 'Thank you. Your plan changes as soon as Stripe confirms the payment, usually within a minute.'),
-      st.status && h('p', {}, h('strong', {}, STATUS[st.status] ?? st.status), st.periodEnd && st.status !== 'canceled' ? ` · ${st.cancelAtPeriodEnd ? 'ends' : 'renews'} ${day(st.periodEnd)}` : '',
-        st.lastInvoice ? h('span', { class: 'muted' }, ` · last payment $${st.lastInvoice.amount.toFixed(2)}, including $${st.lastInvoice.tax.toFixed(2)} ${b.taxLabel}`) : ''),
-      st.portal && h('button', { class: 'btn btn-sm', onclick: () => go('/api/billing/portal') }, 'Change card, see receipts, or cancel'),
-      b.alpha && h('p', { class: 'note' }, `Thank you for testing Dashi’s alpha. Your first ${b.alpha.months} months are half price${b.alpha.online ? ', applied at checkout' : ''}.`),
+      new URLSearchParams(location.search).get('paid') && h('p', { class: 'note' }, t('org.org.thankYouYourPlanChanges')),
+      st.status && h('p', {}, h('strong', {}, STATUS[st.status] ?? st.status), st.periodEnd && st.status !== 'canceled' ? ` · ${t(st.cancelAtPeriodEnd ? 'org.billing.ends' : 'org.billing.renews', { date: day(st.periodEnd) })}` : '',
+        st.lastInvoice ? h('span', { class: 'muted' }, ` · ${t('org.billing.lastPayment', { amount: fmt.money(st.lastInvoice.amount), tax: fmt.money(st.lastInvoice.tax), taxLabel: b.taxLabel })}`) : ''),
+      st.portal && h('button', { class: 'btn btn-sm', onclick: () => go('/api/billing/portal') }, t('org.org.changeCardSeeReceiptsOr')),
+      b.alpha && h('p', { class: 'note' }, t(b.alpha.online ? 'org.billing.alphaCheckout' : 'org.billing.alpha', { n: b.alpha.months })),
       h('label', { class: 'billing-grass' },
         h('input', { type: 'checkbox', class: 'checkbox checkbox-sm', checked: g.declared, onchange: (e) => declare(e.target.checked) }),
-        h('span', {}, h('strong', {}, `Grassroots rate: ${g.percent}% off Community and Organization. `),
-          `Tick this if your organisation’s yearly budget is under ${budget}. We take your word for it.`,
-          g.declared && !g.online ? h('span', { class: 'muted' }, ' The platform admin applies it when they set up your plan.') : '')),
+        h('span', {}, h('strong', {}, t('org.billing.grassrootsRate', { percent: g.percent }), ' '),
+          t('org.billing.grassrootsTick', { budget }),
+          g.declared && !g.online ? h('span', { class: 'muted' }, t('org.org.thePlatformAdminAppliesIt')) : '')),
       b.online && !['active', 'trialing', 'past_due'].includes(st.status) && paid.length > 0 && h('div', { class: 'billing-plans' },
-        h('p', { class: 'muted small' }, `Pay by card. Prices include ${b.taxLabel}. Paying yearly gives you two months free.${b.trialDays ? ` Your first ${b.trialDays} days are free, and you can cancel before you pay anything.` : ''}`),
+        h('p', { class: 'muted small' }, [t('org.billing.payByCard', { taxLabel: b.taxLabel }), b.trialDays && t('org.billing.trialDays', { n: b.trialDays })].filter(Boolean).join(' ')),
         paid.map((id) => h('div', { class: 'billing-plan' },
           h('strong', {}, plans[id].label),
-          h('span', { class: 'small' }, cost(id, 'month'), h('span', { class: 'muted' }, ' a month')),
-          b.prices[id].year && h('button', { class: `btn btn-sm ${id === current.id ? '' : 'btn-primary'}`, onclick: () => go('/api/billing/checkout', { plan: id, interval: 'year', currency }) }, 'Pay yearly ', h('span', { class: 'billing-yr' }, cost(id, 'year'))),
-          b.prices[id].month && h('button', { class: 'btn btn-sm btn-ghost', onclick: () => go('/api/billing/checkout', { plan: id, interval: 'month', currency }) }, 'Pay monthly')))))));
+          h('span', { class: 'small' }, cost(id, 'month'), h('span', { class: 'muted' }, t('org.org.aMonth'))),
+          b.prices[id].year && h('button', { class: `btn btn-sm ${id === current.id ? '' : 'btn-primary'}`, onclick: () => go('/api/billing/checkout', { plan: id, interval: 'year', currency }) }, t('org.org.payYearly'), h('span', { class: 'billing-yr' }, cost(id, 'year'))),
+          b.prices[id].month && h('button', { class: 'btn btn-sm btn-ghost', onclick: () => go('/api/billing/checkout', { plan: id, interval: 'month', currency }) }, t('org.org.payMonthly'))))))));
     draw();
   }).catch(() => {});
   return box;
@@ -709,7 +711,7 @@ function Billing(plans, current) {
  * Dashi address keeps working beside an own domain, as a mirror.
  */
 function Domain(org) {
-  if (!isHosted()) return h('p', { class: 'note' }, 'Your Dashi address and your own domain work on the hosted platform.');
+  if (!isHosted()) return h('p', { class: 'note' }, t('org.org.yourDashiAddressAndYour'));
   return h('div', { class: 'domain-page' }, Address(), OwnDomains(org));
 }
 
@@ -717,20 +719,20 @@ function Domain(org) {
 function Address() {
   const current = session()?.org?.slug ?? '';
   const status = h('p', { class: 'small addr-status', role: 'status', 'aria-live': 'polite' });
-  const save = h('button', { class: 'btn btn-sm btn-primary', type: 'submit', disabled: true }, 'Change address');
+  const save = h('button', { class: 'btn btn-sm btn-primary', type: 'submit', disabled: true }, t('org.org.changeAddress'));
   const base = h('span', { class: 'addr-base' }, '');
-  const input = h('input', { class: 'input input-sm addr-input', name: 'slug', value: current, autocomplete: 'off', spellcheck: false, 'aria-label': 'Your Dashi address', maxlength: 40 });
+  const input = h('input', { class: 'input input-sm addr-input', name: 'slug', value: current, autocomplete: 'off', spellcheck: false, 'aria-label': t('org.org.yourDashiAddress'), maxlength: 40 });
   let timer = null;
   let last = null;
   const check = async () => {
     const slug = input.value.trim().toLowerCase();
     if (slug !== input.value) input.value = slug;
-    if (slug === current) { status.className = 'small addr-status muted'; status.textContent = 'This is your address now.'; save.disabled = true; return; }
+    if (slug === current) { status.className = 'small addr-status muted'; status.textContent = t('org.domain.yoursNow'); save.disabled = true; return; }
     const res = await api('GET', `/api/domains/address?slug=${encodeURIComponent(slug)}`).catch((err) => ({ ok: false, why: err.message }));
     if (input.value.trim().toLowerCase() !== slug) return; // They typed on.
     last = res;
     status.className = `small addr-status ${res.ok ? 'ok' : 'bad'}`;
-    status.textContent = res.ok ? `${res.host} is free.` : res.why;
+    status.textContent = res.ok ? t('org.domain.free', { host: res.host }) : res.why;
     save.disabled = !res.ok;
   };
   input.addEventListener('input', () => { save.disabled = true; clearTimeout(timer); timer = setTimeout(check, 250); });
@@ -738,7 +740,7 @@ function Address() {
   const form = h('form', { class: 'addr-form', onsubmit: async (e) => {
     e.preventDefault();
     if (!last?.ok) return;
-    if (!await uiConfirm(`Move to ${last.host}? Everyone signs in there from now on. ${current}${base.textContent} keeps sending people to the new address for 30 days, then anyone can take it. Links you have shared to your own domain keep working.`, { ok: 'Change address' })) return;
+    if (!await uiConfirm(t('org.domain.moveConfirm', { host: last.host, old: `${current}${base.textContent}` }), { ok: t('org.org.changeAddress') })) return;
     save.disabled = true;
     try {
       const out = await api('POST', '/api/domains/address', { slug: last.slug });
@@ -746,40 +748,40 @@ function Address() {
     } catch (err) { status.className = 'small addr-status bad'; status.textContent = err.message; save.disabled = false; }
   } }, h('div', { class: 'addr-field' }, input, base), save);
   return h('section', { class: 'card card-border bg-base-100 domain-card' }, h('div', { class: 'card-body' },
-    h('h2', { class: 'card-title text-base' }, 'Your Dashi address'),
-    h('p', { class: 'muted small' }, 'Your organisation’s own space on Dashi: staff sign in here and your public sites live here. One word, letters and numbers (a dash between words is fine), not case sensitive.'),
+    h('h2', { class: 'card-title text-base' }, t('org.org.yourDashiAddress')),
+    h('p', { class: 'muted small' }, t('org.org.yourOrganisationsOwnSpaceOn')),
     form, status));
 }
 
 /** The org's own domains (Custom plan): add one, see the DNS records to set, check them. */
 function OwnDomains(org) {
-  const box = h('div', {}, h('p', { class: 'muted' }, 'Loading…'));
+  const box = h('div', {}, h('p', { class: 'muted' }, t('org.org.loading')));
   const load = () => api('GET', '/api/domains').then(({ domains, allowed, target }) => {
-    const input = h('input', { class: 'input input-sm', placeholder: 'www.yourorg.org', name: 'new-domain' });
+    const input = h('input', { class: 'input input-sm', placeholder: t('org.org.wwwYourorgOrg'), name: 'new-domain' });
     const msg = h('span', { class: 'small', role: 'status' });
-    const STATUS = { pending: ['badge-warning', 'Waiting for DNS'], verified: ['badge-info', 'Yours; not pointing here yet'], active: ['badge-success', 'Working'] };
+    const STATUS = { pending: ['badge-warning', t('org.domain.waiting')], verified: ['badge-info', t('org.domain.verified')], active: ['badge-success', t('org.domain.working')] };
     // (replaceChildren would print `false` for the parts a plan leaves out: the old “falsefalse”.)
     box.replaceChildren(...[
-      h('h2', { class: 'domain-own-title' }, 'Your own domain'),
-      h('p', { class: 'muted' }, `Your Dashi address, ${location.host.replace(/:\d+$/, '')}, always works, as a mirror of your own domain. `, allowed ? 'You can also use your own domain. You keep managing its DNS where it is; add the records below at your registrar (where you bought the domain), then press Check.' : 'Using your own domain comes with the Custom plan.'),
+      h('h2', { class: 'domain-own-title' }, t('org.org.yourOwnDomain')),
+      h('p', { class: 'muted' }, t('org.domain.mirror', { host: location.host.replace(/:\d+$/, '') }), ' ', allowed ? t('org.org.youCanAlsoUseYour') : t('org.org.usingYourOwnDomainComes')),
       h('div', {}, domains.map((d) => h('div', { class: 'card card-border bg-base-100 domain-card' }, h('div', { class: 'card-body' },
-        h('div', { class: 'domain-head' }, h('strong', {}, d.host), h('span', { class: `badge badge-sm ${STATUS[d.status][0]}` }, STATUS[d.status][1]), d.primary && h('span', { class: 'badge badge-sm badge-ghost' }, 'Main address'),
+        h('div', { class: 'domain-head' }, h('strong', {}, d.host), h('span', { class: `badge badge-sm ${STATUS[d.status][0]}` }, STATUS[d.status][1]), d.primary && h('span', { class: 'badge badge-sm badge-ghost' }, t('org.org.mainAddress')),
           h('span', { class: 'spacer' }),
-          d.status !== 'active' && h('button', { class: 'btn btn-xs btn-primary', onclick: async (e) => { e.target.disabled = true; await api('POST', `/api/domains/${d.host}/check`).catch((err) => uiAlert(err.message)); load(); } }, 'Check now'),
-          d.status === 'active' && !d.primary && h('button', { class: 'btn btn-xs', onclick: async () => { await api('POST', `/api/domains/${d.host}/primary`); load(); } }, 'Make main address'),
-          h('button', { class: 'btn btn-xs btn-ghost btn-error', onclick: async () => { if (await uiConfirm(`Stop using ${d.host}? It stops working at once.`)) { await api('DELETE', `/api/domains/${d.host}`); load(); } } }, 'Remove')),
+          d.status !== 'active' && h('button', { class: 'btn btn-xs btn-primary', onclick: async (e) => { e.target.disabled = true; await api('POST', `/api/domains/${d.host}/check`).catch((err) => uiAlert(err.message)); load(); } }, t('org.org.checkNow')),
+          d.status === 'active' && !d.primary && h('button', { class: 'btn btn-xs', onclick: async () => { await api('POST', `/api/domains/${d.host}/primary`); load(); } }, t('org.org.makeMainAddress')),
+          h('button', { class: 'btn btn-xs btn-ghost btn-error', onclick: async () => { if (await uiConfirm(t('org.domain.stopConfirm', { host: d.host }))) { await api('DELETE', `/api/domains/${d.host}`); load(); } } }, t('org.org.remove'))),
         d.records.length > 0 && h('table', { class: 'table table-sm dns-table' },
-          h('thead', {}, h('tr', {}, ['Type', 'Name (host)', 'Value', ''].map((t) => h('th', {}, t)))),
+          h('thead', {}, h('tr', {}, ['Type', 'Name (host)', 'Value', ''].map((tt) => h('th', {}, tt)))),
           h('tbody', {}, d.records.map((r) => h('tr', {}, h('td', {}, h('code', {}, r.type)), h('td', {}, h('code', {}, r.name)), h('td', {}, h('code', { class: 'dns-value' }, r.value),
-            h('button', { class: 'btn btn-xs btn-ghost', onclick: () => navigator.clipboard?.writeText(r.value) }, 'Copy')), h('td', { class: 'muted small' }, r.why))))),
-        d.records.length > 0 && h('p', { class: 'muted small' }, 'Some registrars want only the first part of the name (', h('code', {}, '_dashi'), ' or ', h('code', {}, d.records.some((r) => r.type === 'CNAME') ? d.host.split('.')[0] : '@'), '). Changes can take an hour or two to show; Dashi checks again every hour for a week.'),
+            h('button', { class: 'btn btn-xs btn-ghost', onclick: () => navigator.clipboard?.writeText(r.value) }, t('org.org.copy'))), h('td', { class: 'muted small' }, r.why))))),
+        d.records.length > 0 && h('p', { class: 'muted small' }, t('org.org.someRegistrarsWantOnlyThe'), h('code', {}, t('org.org.dashi')), t('org.org.or'), h('code', {}, d.records.some((r) => r.type === 'CNAME') ? d.host.split('.')[0] : '@'), t('org.org.changesCanTakeAnHour')),
         d.note && h('p', { class: 'small' }, d.note))))),
       allowed && h('form', { class: 'inline-form', onsubmit: async (e) => {
         e.preventDefault();
         try { await api('POST', '/api/domains', { host: input.value }); load(); } catch (err) { msg.textContent = err.message; }
-      } }, input, h('button', { class: 'btn btn-sm btn-primary', type: 'submit' }, 'Add domain'), msg),
-      allowed && h('details', { class: 'domain-help' }, h('summary', {}, 'www or the bare domain?'),
-        h('p', { class: 'small' }, `Use www.yourorg.org if you can: it takes one CNAME record pointing at ${target}, which keeps working if Dashi’s servers move. A bare domain (yourorg.org) needs A records to Dashi’s addresses instead, unless your registrar offers ALIAS or ANAME records. Many registrars can forward the bare domain to www for you.`)),
+      } }, input, h('button', { class: 'btn btn-sm btn-primary', type: 'submit' }, t('org.org.addDomain')), msg),
+      allowed && h('details', { class: 'domain-help' }, h('summary', {}, t('org.org.wwwOrTheBareDomain')),
+        h('p', { class: 'small' }, t('org.domain.cnameHelp', { target }))),
     ].filter(Boolean));
   }).catch((err) => box.replaceChildren(h('p', { class: 'empty' }, err.message)));
   load();
@@ -816,22 +818,22 @@ function NetworkPeople() {
       return people.length ? h('details', { class: 'net-people-org', open: !!q || netState.people.length < 4 },
         h('summary', {}, h('strong', {}, o.name), h('span', { class: 'muted small' }, ` ${people.length} ${people.length === 1 ? 'person' : 'people'}`)),
         h('ul', {}, people.map((p) => h('li', {}, h('div', {}, h('strong', {}, p.name), h('span', { class: 'muted small' }, ` ${p.title}`)),
-          p.interests?.length > 0 && h('div', { class: 'net-tags' }, p.interests.map((t) => h('span', { class: 'badge badge-sm badge-ghost' }, t))))))) : null;
+          p.interests?.length > 0 && h('div', { class: 'net-tags' }, p.interests.map((tt) => h('span', { class: 'badge badge-sm badge-ghost' }, tt))))))) : null;
     }).filter(Boolean));
-    if (!list.childElementCount) list.append(h('p', { class: 'muted small' }, q ? 'Nobody in the network matches.' : 'No one in your network shares their people directory yet.'));
+    if (!list.childElementCount) list.append(h('p', { class: 'muted small' }, q ? t('org.org.nobodyInTheNetworkMatches') : t('org.org.noOneInYourNetwork')));
   };
   fill();
   return h('section', { class: 'panel net-people-panel' },
-    h('h2', {}, 'People across the network'),
-    h('p', { class: 'muted small' }, 'From the organisations that share their people directory: names, titles and interests, never emails or phone numbers.'),
-    h('input', { class: 'input input-sm', type: 'search', name: 'net-q', placeholder: 'Find someone by name, title or interest', value: netQuery.q, oninput: (e) => { netQuery.q = e.target.value; fill(); } }),
+    h('h2', {}, t('org.org.peopleAcrossTheNetwork')),
+    h('p', { class: 'muted small' }, t('org.org.fromTheOrganisationsThatShare')),
+    h('input', { class: 'input input-sm', type: 'search', name: 'net-q', placeholder: t('org.org.findSomeoneByNameTitle'), value: netQuery.q, oninput: (e) => { netQuery.q = e.target.value; fill(); } }),
     list);
 }
-const ROLE_WORD = { hub: 'Our hub', member: 'Member', sibling: 'Fellow member' };
+const ROLE_WORD = { hub: t('org.network.hub'), member: t('org.network.member'), sibling: t('org.network.sibling') };
 
 function Network(org) {
-  if (!isHosted()) return h('p', { class: 'note' }, 'Linking organisations works on the hosted platform: each org is its own space there.');
-  if (!netState) { loadNetwork(); return h('p', { class: 'muted' }, 'Loading…'); }
+  if (!isHosted()) return h('p', { class: 'note' }, t('org.org.linkingOrganisationsWorksOnThe'));
+  if (!netState) { loadNetwork(); return h('p', { class: 'muted' }, t('org.org.loading')); }
   if (netState.error) return h('p', { class: 'note' }, netState.error);
   const admin = isAdminHere();
   const share = shareOf(org);
@@ -843,37 +845,37 @@ function Network(org) {
   try { lib = loadLibrary(); } catch { /* no library here */ }
 
   const invite = () => {
-    const slug = h('input', { class: 'input input-sm', name: 'net-slug', placeholder: 'their Dashi address, e.g. harbourlab', autocomplete: 'off' });
-    const as = h('select', { class: 'select select-sm', name: 'net-as' }, options([{ id: 'member', label: 'as a member of ours' }, { id: 'hub', label: 'as our hub' }], 'member'));
-    return h('form', { class: 'net-invite', onsubmit: (e) => { e.preventDefault(); act(() => api('POST', '/api/network/invite', { slug: slug.value, as: as.value }), 'Invitation sent. Their admin accepts it on this page.'); } },
-      slug, as, h('button', { class: 'btn btn-sm btn-primary', type: 'submit' }, 'Invite'));
+    const slug = h('input', { class: 'input input-sm', name: 'net-slug', placeholder: t('org.org.theirDashiAddressEG'), autocomplete: 'off' });
+    const as = h('select', { class: 'select select-sm', name: 'net-as' }, options([{ id: 'member', label: t('org.org.asAMemberOfOurs') }, { id: 'hub', label: t('org.org.asOurHub') }], 'member'));
+    return h('form', { class: 'net-invite', onsubmit: (e) => { e.preventDefault(); act(() => api('POST', '/api/network/invite', { slug: slug.value, as: as.value }), t('org.network.inviteSent')); } },
+      slug, as, h('button', { class: 'btn btn-sm btn-primary', type: 'submit' }, t('org.org.invite')));
   };
   const linkRow = (l) => h('li', { class: 'net-link' },
-    h('div', {}, h('strong', {}, l.other?.name ?? 'An organisation'), h('span', { class: 'muted small' }, ` ${l.other?.slug ?? ''} · ${l.other?.role === 'hub' ? 'our hub' : 'a member'}`),
-      l.status === 'pending' && h('p', { class: 'small muted' }, l.waitingOnUs ? 'They invited you.' : 'Waiting for them to accept.')),
+    h('div', {}, h('strong', {}, l.other?.name ?? t('org.org.anOrganisation')), h('span', { class: 'muted small' }, ` ${l.other?.slug ?? ''} · ${l.other?.role === 'hub' ? 'our hub' : 'a member'}`),
+      l.status === 'pending' && h('p', { class: 'small muted' }, l.waitingOnUs ? t('org.org.theyInvitedYou') : t('org.org.waitingForThemToAccept'))),
     admin && h('div', { class: 'net-actions' },
-      l.status === 'pending' && l.waitingOnUs && h('button', { class: 'btn btn-xs btn-primary', onclick: () => act(() => api('POST', `/api/network/links/${l.id}/accept`), `Linked with ${l.other?.name}`) }, 'Accept'),
+      l.status === 'pending' && l.waitingOnUs && h('button', { class: 'btn btn-xs btn-primary', onclick: () => act(() => api('POST', `/api/network/links/${l.id}/accept`), t('org.network.linked', { org: l.other?.name })) }, t('org.org.accept')),
       h('button', { class: 'btn btn-xs btn-ghost', onclick: async () => {
-        const word = l.status === 'pending' ? (l.waitingOnUs ? 'Decline' : 'Cancel') : 'End link';
-        if (l.status === 'active' && !await uiConfirm(`End the link with ${l.other?.name}? Neither org sees what the other shares from then on. Nothing is deleted.`, { ok: 'End link' })) return;
+        const word = l.status === 'pending' ? (l.waitingOnUs ? t('org.network.decline') : t('org.network.cancel')) : t('org.network.endLink');
+        if (l.status === 'active' && !await uiConfirm(t('org.network.endConfirm', { org: l.other?.name }), { ok: t('org.org.endLink') })) return;
         act(() => api('DELETE', `/api/network/links/${l.id}`), `${word}: done`);
-      } }, l.status === 'pending' ? (l.waitingOnUs ? 'Decline' : 'Cancel') : 'End link')));
+      } }, l.status === 'pending' ? (l.waitingOnUs ? 'Decline' : 'Cancel') : t('org.org.endLink'))));
 
   return h('div', { class: 'net-page settings-grid' },
     h('section', { class: 'panel' },
-      h('h2', {}, 'Your network'),
-      h('p', { class: 'muted small' }, 'Organisations you are linked with: your hub, your members, and your hub’s other members. Each stays its own space; only what each chooses to share is seen.'),
+      h('h2', {}, t('org.org.yourNetwork')),
+      h('p', { class: 'muted small' }, t('org.org.organisationsYouAreLinkedWith')),
       netState.orgs.length
         ? h('ul', { class: 'net-orgs' }, netState.orgs.map((o) => h('li', {}, h('strong', {}, o.name), h('span', { class: 'badge badge-sm badge-ghost' }, ROLE_WORD[o.role] ?? o.role))))
-        : h('p', { class: 'muted' }, 'No linked organisations yet.'),
-      waiting.length > 0 && h('h3', {}, 'Invitations'),
+        : h('p', { class: 'muted' }, t('org.org.noLinkedOrganisationsYet')),
+      waiting.length > 0 && h('h3', {}, t('org.org.invitations')),
       waiting.length > 0 && h('ul', { class: 'net-links' }, waiting.map(linkRow)),
-      netState.links.some((l) => l.status === 'active') && h('h3', {}, 'Links'),
+      netState.links.some((l) => l.status === 'active') && h('h3', {}, t('org.org.links')),
       h('ul', { class: 'net-links' }, netState.links.filter((l) => l.status === 'active').map(linkRow)),
-      admin && (netState.allowed ? invite() : h('p', { class: 'note' }, 'Linking organisations comes with the Network plan. You can still accept an invitation from a hub.'))),
+      admin && (netState.allowed ? invite() : h('p', { class: 'note' }, t('org.org.linkingOrganisationsComesWithThe')))),
     h('section', { class: 'panel' },
-      h('h2', {}, 'What you share'),
-      h('p', { class: 'muted small' }, 'Off until you switch it on. Even then, only what is meant to travel goes: never emails or phone numbers, never held or internal knowledge, never the place of a held-back site, never an uploaded file itself.'),
+      h('h2', {}, t('org.org.whatYouShare')),
+      h('p', { class: 'muted small' }, t('org.org.offUntilYouSwitchIt')),
       h('ul', { class: 'net-share' }, SHARE_KINDS.map((k) => h('li', {},
         k.id === 'library'
           ? h('div', {}, h('strong', {}, k.label), h('p', { class: 'small muted' }, k.about),
@@ -881,10 +883,10 @@ function Network(org) {
               ? h('div', { class: 'net-folders' }, Object.values(lib.folders).filter((f) => !f.parentId).map((f) => h('label', { class: 'net-check' },
                 h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', name: `share-lib-${f.id}`, checked: share.library.includes(f.id), disabled: !admin || !plugOn(k),
                   onchange: (e) => setShare({ library: e.target.checked ? [...share.library, f.id] : share.library.filter((x) => x !== f.id) }) }), f.name)))
-              : h('p', { class: 'small muted' }, 'Your library has no folders yet.'))
+              : h('p', { class: 'small muted' }, t('org.org.yourLibraryHasNoFolders')))
           : h('label', { class: 'net-check' },
             h('input', { type: 'checkbox', class: 'toggle toggle-sm', name: `share-${k.id}`, checked: share[k.id], disabled: !admin || !plugOn(k), onchange: (e) => setShare({ [k.id]: e.target.checked }) }),
-            h('div', {}, h('strong', {}, k.label), h('p', { class: 'small muted' }, k.about), !plugOn(k) && h('p', { class: 'small muted' }, 'Switch the plugin on first, in Plugins.')))))),
-      !admin && h('p', { class: 'small muted' }, 'Only your organisation’s admins change what is shared.')),
+            h('div', {}, h('strong', {}, k.label), h('p', { class: 'small muted' }, k.about), !plugOn(k) && h('p', { class: 'small muted' }, t('org.org.switchThePluginOnFirst'))))))),
+      !admin && h('p', { class: 'small muted' }, t('org.org.onlyYourOrganisationsAdminsChange'))),
     netState.orgs.length > 0 && NetworkPeople());
 }

@@ -61,7 +61,7 @@ import { sendMail, letter } from './mail.js';
 import { zipStream, zipSize } from '../src/core/zip.js';
 import { showArchive } from '../src/platform/showArchive.js';
 import { blankOrg, migrateOrg } from '../src/platform/org.js';
-import { languageOf } from '../src/i18n/languages.js';
+import { languageOf, pickable, platformDefault, LANGUAGES } from '../src/i18n/languages.js';
 import { planFor, allPlans, overLimit, usageOf, PLAN_IDS, GRASSROOTS, ALPHA_SUPPORTER } from '../src/platform/plans.js';
 /** Plans an org can pay for through Stripe. */
 const PAID_PLANS = ['basic', 'standard', 'network', 'custom'];
@@ -400,6 +400,8 @@ export function createApp(db, options = {}) {
   const idleSaved = () => platformDocOf('security')?.idleMinutes;
   function idleMinutes() { const v = idleSaved(); return Number.isFinite(v) ? v : config.idleMinutes; }
   /** The maintenance banner, when the admin has switched it on. */
+  // Alpha 0.9: the platform admin's language settings: { default, on: { fr: true } } (src/i18n/languages.js pickable).
+  const platformLanguages = () => platformDocOf('languages');
   const banner = () => { const b = opsDoc().banner; return b?.on && b.text ? { text: b.text, level: b.level ?? 'info' } : null; };
 
   /** Everything a request may do, worked out once. */
@@ -745,6 +747,7 @@ export function createApp(db, options = {}) {
         mail: !!config.mail.apiKey,
         needsCode: a.needsCode,
         banner: banner(),
+        platformLanguages: platformLanguages(),
         idleMinutes: a.user ? idleMinutes() : 0,
         emailVerified: a.user ? !!a.user.email_verified_at : null,
         legalDue: a.user && !a.needsCode ? dueFor(legalDoc(), q('SELECT doc, version FROM legal_acceptances WHERE user_id = ?').all(a.user.id)) : [],
@@ -758,7 +761,7 @@ export function createApp(db, options = {}) {
     if (path === '/api/me/language' && method === 'PUT') {
       if (!a.user) throw new HttpError(401, 'Sign in first');
       const { lang } = await readJson(req);
-      if (lang !== null && !languageOf(lang)) throw new HttpError(400, 'Unknown language');
+      if (lang !== null && !pickable(platformLanguages()).includes(lang)) throw new HttpError(400, languageOf(lang) ? 'That language isn’t switched on' : 'Unknown language');
       q('UPDATE users SET lang = ? WHERE id = ?').run(lang, a.user.id);
       return json(res, 200, { ok: true, lang });
     }
@@ -1658,6 +1661,22 @@ export function createApp(db, options = {}) {
         savePlatformDoc('security', doc);
         audit(a, 'Changed idle sign-out', null, { from: before, to: idleMinutes() }, req);
         return json(res, 200, { ok: true, minutes: idleMinutes() });
+      }
+      // Alpha 0.9: which languages the platform offers, and its default (an org's own settings win).
+      if (path === '/api/admin/languages' && method === 'GET') {
+        const set = platformLanguages();
+        return json(res, 200, { languages: LANGUAGES, on: pickable(set), default: platformDefault(set), saved: set });
+      }
+      if (path === '/api/admin/languages' && method === 'PUT') {
+        const body = await readJson(req, 10_000);
+        const on = {};
+        for (const l of LANGUAGES) if (l.status !== 'building' && l.id !== 'en' && typeof body?.on?.[l.id] === 'boolean') on[l.id] = body.on[l.id];
+        const next = { on, default: typeof body?.default === 'string' ? body.default : null };
+        if (next.default && !pickable(next).includes(next.default)) throw new HttpError(400, 'The default must be a language that is switched on');
+        const before = platformLanguages();
+        savePlatformDoc('languages', next);
+        audit(a, 'Changed platform languages', null, { from: before, to: next }, req);
+        return json(res, 200, { ok: true, on: pickable(next), default: platformDefault(next) });
       }
       if (path === '/api/admin/ops' && method === 'PUT') {
         const body = await readJson(req, 10_000);

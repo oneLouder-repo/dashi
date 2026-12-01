@@ -8,15 +8,15 @@
  *   fmt.money(1250, 'CAD')              → "$1,250.00" / "1 250,00 $"
  *
  * The language is settled once, as the page loads: the person's own pick (kept
- * with their account), else the org's default, else the browser's language if
- * the org allows it, else English (languages.js resolveLanguage). Changing it
+ * with their account), else the org's default, else the platform's default,
+ * else the browser's language, else English (languages.js resolveLanguage). Changing it
  * reloads the page, so every screen is built in one language.
  *
  * In Node (the server and tests) this module is English with the en-CA locale;
  * server code that answers in someone's language uses core.js translator().
  */
 import { translator } from './core.js';
-import { resolveLanguage, localeFor, languageOf, orgLanguages, SOURCE } from './languages.js';
+import { resolveLanguage, localeFor, languageOf, orgLanguages, pickable, SOURCE } from './languages.js';
 import { sessionReady } from '../platform/sessionFetch.js';
 import en from './en/index.js';
 
@@ -32,7 +32,12 @@ let catalogue = null;
 if (inBrowser) {
   session = await sessionReady;
   const org = session?.org ?? null;
-  lang = resolveLanguage({ user: session?.user?.lang ?? null, org, stored: readStored(), browser: [...(navigator.languages ?? [navigator.language])] });
+  // A public site (site.html) speaks its org's language to every visitor, so the frame
+  // matches the pages the org wrote. Two-language sites, with a visitor's own pick, come later.
+  const publicSite = document.documentElement.dataset.surface === 'public';
+  lang = publicSite
+    ? resolveLanguage({ org, platform: session?.platformLanguages ?? null })
+    : resolveLanguage({ user: session?.user?.lang ?? null, org, stored: readStored(), browser: [...(navigator.languages ?? [navigator.language])], platform: session?.platformLanguages ?? null });
   if (lang !== SOURCE) {
     try { catalogue = (await import(`./${lang}/index.js`)).default; } catch { lang = SOURCE; }
   }
@@ -48,11 +53,19 @@ export const locale = () => localeFor(lang, region());
 /** Look up interface text by key, with {slots} filled from vars and plurals picked by vars.n. */
 export const t = translator(lang, catalogue ? [catalogue, en] : [en], locale());
 
+// Text written into a page's HTML (its <title>, mostly) carries data-i18n="<key>".
+if (inBrowser && lang !== SOURCE) for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = t(/** @type {HTMLElement} */ (el).dataset.i18n ?? '');
+
 /** The language this page is in. */
 export const currentLanguage = () => lang;
 
+const platform = () => session?.platformLanguages ?? null;
 /** The languages this person may pick here: the org's list, or every pickable one off an org. */
-export const languageChoices = () => orgLanguages(session?.org ?? null).allowed.map((id) => languageOf(id)).filter(Boolean);
+export const languageChoices = () => orgLanguages(session?.org ?? null, pickable(platform()), platform()).allowed.map((id) => languageOf(id)).filter(Boolean);
+/** The languages the platform offers (an org admin picks from these). */
+export const platformChoices = () => pickable(platform()).map((id) => languageOf(id)).filter(Boolean);
+/** The org's settings, cleaned, for Organisation settings: { default, allowed }. */
+export const orgLanguageSettings = (org) => orgLanguages(org, pickable(platform()), platform());
 
 /**
  * Switch language: kept with the person's account when signed in, and on this

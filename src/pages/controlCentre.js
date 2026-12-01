@@ -583,6 +583,37 @@ export function IdleSignOut({ call }) {
   return box;
 }
 
+/**
+ * The platform's languages (alpha 0.9): which ones orgs may offer, and the
+ * default for orgs that haven't chosen. A language still being written can't
+ * be switched on; a machine-drafted one can, to test it before review.
+ */
+export function PlatformLanguages({ call }) {
+  const box = card('Languages', loading());
+  const STATUS = { on: 'Ready', draft: 'Draft, not yet reviewed', building: 'Being written' };
+  const load = async () => {
+    const x = await call('GET', '/api/admin/languages');
+    const saved = h('span', { class: 'muted small', role: 'status' });
+    const boxes = {};
+    const rows = x.languages.map((l) => {
+      const fixed = l.id === 'en' || l.status === 'building';
+      boxes[l.id] = h('input', { type: 'checkbox', class: 'checkbox checkbox-sm', checked: x.on.includes(l.id), disabled: fixed, 'aria-label': `Offer ${l.english}` });
+      return h('label', { class: 'cc-lang-row' }, boxes[l.id], h('span', {}, h('b', {}, l.name), l.name !== l.english && h('span', { class: 'muted' }, ` (${l.english})`)), h('small', { class: 'muted' }, l.id === 'en' ? 'Always on: the source language' : STATUS[l.status] ?? l.status));
+    });
+    const def = h('select', { class: 'select select-sm', 'aria-label': 'Platform default language' }, options(x.languages.filter((l) => x.on.includes(l.id)).map((l) => ({ id: l.id, label: l.name })), x.default));
+    const save = async () => {
+      const on = Object.fromEntries(Object.entries(boxes).filter(([id]) => id !== 'en').map(([id, b]) => [id, b.checked]));
+      try { await call('PUT', '/api/admin/languages', { on, default: def.value }); saved.textContent = 'Saved. Pages pick it up on their next load.'; load(); } catch (err) { saved.textContent = err.message; }
+    };
+    fill(box, h('h3', {}, 'Languages'),
+      h('p', { class: 'muted small' }, 'The languages organisations can offer their people, and the default for any organisation that hasn’t chosen its own. A person’s own pick wins, then the organisation’s default, then this one.'),
+      h('div', { class: 'cc-lang-list' }, rows),
+      h('div', { class: 'inline-form' }, h('span', { class: 'small' }, 'Default'), def, h('button', { class: 'btn btn-sm btn-primary', onclick: save }, 'Save'), saved));
+  };
+  load().catch(fail(box));
+  return box;
+}
+
 /** Every server setting, its value and where it came from: dashi.toml, the environment (a Fly secret), or the default. */
 export function ServerSettings({ call }) {
   const box = h('div', {}, loading());
@@ -594,6 +625,7 @@ export function ServerSettings({ call }) {
       ...head('Server settings', 'How this server was started. Environment variables (Fly secrets) win over dashi.toml, which wins over the defaults. Secrets only ever come from the environment: this page shows whether each is set, never its value.'),
       h('div', { class: 'cc-grid' },
         IdleSignOut({ call }),
+        PlatformLanguages({ call }),
         card('dashi.toml',
           f.path ? kv([['File', h('code', {}, f.path)], ['Settings it gave', f.applied.length ? f.applied.map(envName) : 'None (the environment set them all)']]) : h('p', { class: 'muted small' }, 'No dashi.toml on this server. Copy dashi.example.toml to dashi.toml next to package.json, or to the data folder (/data on Fly), or point DASHI_CONFIG at it, then restart.'),
           f.error && h('p', { class: 'text-error small' }, f.error),

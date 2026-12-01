@@ -1,6 +1,7 @@
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { setSection } from './crumbs.js';
+import { t } from '../i18n/index.js';
 
 /**
  * The left sidebar every plugin shares, built on DaisyUI's menu. Sections
@@ -84,8 +85,8 @@ function showTip(el) {
   if (!name) return;
   tipEl.replaceChildren(h('b', {}, name), sub && h('small', {}, sub));
   tipEl.hidden = false;
-  const r = el.getBoundingClientRect(), t = tipEl.getBoundingClientRect();
-  const y = Math.max(8, Math.min(innerHeight - t.height - 8, r.top + r.height / 2 - t.height / 2));
+  const r = el.getBoundingClientRect(), tt = tipEl.getBoundingClientRect();
+  const y = Math.max(8, Math.min(innerHeight - tt.height - 8, r.top + r.height / 2 - tt.height / 2));
   tipEl.style.transform = `translate(${Math.round(r.right + 10)}px, ${Math.round(y)}px)`;
 }
 let tipsOn = false;
@@ -115,7 +116,7 @@ const sectionFolded = (k) => { try { return localStorage.getItem(foldKey(k)) ===
 
 function Section({ title, items, menu, body, head, action, className, fold }) {
   const sec = h('section', { class: `side-section ${className ?? ''}${fold ? ' foldable' : ''}${fold && sectionFolded(fold) ? ' section-folded' : ''}` });
-  const chevron = fold && h('button', { type: 'button', class: 'side-section-fold', 'aria-expanded': String(!sectionFolded(fold)), 'aria-label': `Fold ${title}`, title: 'Fold or open this section',
+  const chevron = fold && h('button', { type: 'button', class: 'side-section-fold', 'aria-expanded': String(!sectionFolded(fold)), 'aria-label': t('shell.sideNav.foldSection', { title }), title: t('shell.sideNav.foldOrOpenThisSection'),
     onclick: () => {
       const now = sec.classList.toggle('section-folded');
       chevron.setAttribute('aria-expanded', String(!now));
@@ -168,10 +169,10 @@ export function swapSide(old, next) {
  */
 const scrollKey = (label) => `dashi.side-scroll:${label}`;
 function keepScroll(nav, label) {
-  let t = 0;
+  let tt = 0;
   nav.addEventListener('scroll', () => {
-    clearTimeout(t);
-    t = setTimeout(() => { try { sessionStorage.setItem(scrollKey(label), String(Math.round(nav.scrollTop))); } catch { /* private window */ } }, 80);
+    clearTimeout(tt);
+    tt = setTimeout(() => { try { sessionStorage.setItem(scrollKey(label), String(Math.round(nav.scrollTop))); } catch { /* private window */ } }, 80);
   }, { passive: true });
   nav.addEventListener('click', () => { try { sessionStorage.setItem(scrollKey(label), String(Math.round(nav.scrollTop))); } catch { /* private window */ } });
   // A fresh page: put the sidebar back where it was once it's on the page (swapSide handles redraws).
