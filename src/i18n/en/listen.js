@@ -734,4 +734,10 @@ export default {
   'listen.main.notOnASiteYetLower': 'not on a site yet',
   'listen.main.onSiteCap': 'On {name}',
   'listen.files.usedInSessions': { one: '“{name}” is used in {n} session. Take it out of the list anyway? The session keeps playing it.', other: '“{name}” is used in {n} sessions. Take it out of the list anyway? The sessions keep playing it.' },
+  'listen.main.featuredLower': 'featured',
+  'listen.stat.published': { one: 'published', other: 'published' },
+  'listen.stat.scheduled': { one: 'scheduled', other: 'scheduled' },
+  'listen.stat.drafts': { one: 'draft', other: 'drafts' },
+  'listen.stat.series': 'series',
+  'listen.format.bodyContrast': 'Body text contrast is {ratio}:1; {best}:1 reads better for everyone.',
 };

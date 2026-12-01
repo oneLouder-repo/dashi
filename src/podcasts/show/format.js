@@ -32,7 +32,7 @@
  * upgraded by normaliseSlide(): the body becomes a text block.
  */
 import { WHEEL, INK, inkOn } from '../../ui/wheel.js';
-import { t } from '../../i18n/index.js';
+import { t, fmt } from '../../i18n/index.js';
 
 export const FORMAT = 'dashi.slideshow';
 export const VERSION = 1;
@@ -333,8 +333,8 @@ export function checks(slide) {
   if (b.images > LIMITS.images) out.push({ level: 'warn', text: t('listen.format.tooManyPictures', { n: b.images, max: LIMITS.images }) });
   if (!s.bg.image || s.banner) {
     const r = contrast(inkFor(s), s.bg.colour);
-    if (r < 3) out.push({ level: 'warn', text: t('listen.format.theWordsAreHardTo', { toFixed: r.toFixed(1) }) });
-    else if (r < 4.5 && s.blocks.length) out.push({ level: 'tip', text: `Body text contrast is ${r.toFixed(1)}:1; 4.5:1 reads better for everyone.` });
+    if (r < 3) out.push({ level: 'warn', text: t('listen.format.theWordsAreHardTo', { toFixed: fmt.number(r, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) }) });
+    else if (r < 4.5 && s.blocks.length) out.push({ level: 'tip', text: t('listen.format.bodyContrast', { ratio: fmt.number(r, { minimumFractionDigits: 1, maximumFractionDigits: 1 }), best: fmt.number(4.5) }) });
   } else if (s.bg.overlay < 0.25) out.push({ level: 'tip', text: t('listen.format.wordsOverAPhotoA') });
   for (const x of s.blocks) if (x.type === 'image' && x.src && !x.alt.trim()) { out.push({ level: 'warn', text: t('listen.format.aPictureHasNoDescription') }); break; }
   if (!s.title.trim()) out.push({ level: 'tip', text: t('listen.format.noTitleATitleHelps') });

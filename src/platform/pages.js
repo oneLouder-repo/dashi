@@ -20,8 +20,8 @@
 import { loadOrSeed, saveDoc } from './storage.js';
 
 export const PAGE_KINDS = [
-  { id: 'page', label: 'Page', blurb: 'An information page in the site menu' },
-  { id: 'article', label: 'Article', blurb: 'A dated news or blog post' },
+  { id: 'page', label: t('web.kind.page'), blurb: t('web.pages.anInformationPageInThe') },
+  { id: 'article', label: t('web.pages.article'), blurb: t('web.pages.aDatedNewsOrBlog') },
 ];
 export { EMBEDS } from './markdownParse.js';
 
@@ -163,6 +163,7 @@ export function siteContent(doc, siteId, today) {
 
 export { parseMarkdown, safeHref, parseInline } from './markdownParse.js';
 import { parseMarkdown } from './markdownParse.js';
+import { t } from '../i18n/index.js';
 
 /** Shortcodes a body uses, e.g. to warn about embeds that are not public. */
 export const embedsIn = (body) => parseMarkdown(body).filter((b) => b.t === 'embed');

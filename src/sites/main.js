@@ -261,12 +261,16 @@ function Sites() {
  * Every property on a site: what it is, whether it is live or still in design,
  * and where it is made. A members-only site's pieces are live when members can see them.
  */
+const KIND_KEYS = { Dashboard: 'dashboard', Plan: 'plan', Station: 'station', Story: 'story', Calculator: 'calculator', Page: 'page', News: 'news', Feedback: 'feedback', 'Media smart': 'mediaSmart', Papers: 'papers' };
+/** The short word on a property pill, in the reader's language (the kind itself stays an English id). */
+const kindName = (kind) => (KIND_KEYS[kind] ? t(`web.kind.${KIND_KEYS[kind]}`) : kind);
+
 function propertiesOf(site) {
   const out = [];
   const isPublic = site.visibility !== 'private';
-  const add = (kind, icon, title, live, href) => out.push({ kind, icon, title, live, href });
+  const add = (kind, icon, title, live, href) => out.push({ kind, name: kindName(kind), icon, title, live, href });
   for (const d of Object.values(docs.dashboards.dashboards).filter((x) => x.siteId === site.id)) add('Dashboard', 'chart', d.title, !isPublic || (d.visibility === 'public' && site.visibility === 'public'), linkTo('palette', `#${d.id}`));
-  for (const d of Object.values(docs.plandocs.docs).filter((x) => x.siteId === site.id)) add('Plan', 'strategy', docs.strategy.nodes[d.planId]?.title ?? d.snapshot?.plan?.title ?? 'Plan', isLivePlan(d), linkTo('plandoc', `#${d.id}`));
+  for (const d of Object.values(docs.plandocs.docs).filter((x) => x.siteId === site.id)) add('Plan', 'strategy', docs.strategy.nodes[d.planId]?.title ?? d.snapshot?.plan?.title ?? t('web.kind.plan'), isLivePlan(d), linkTo('plandoc', `#${d.id}`));
   if (pluginOn(org, 'podcasts') && docs.podcasts.station.siteId === site.id) add('Station', 'mic', docs.podcasts.station.name, liveEpisodes().length > 0, linkTo('podcasts', '#station'));
   for (const x of Object.values(docs.dashboards.stories ?? {}).filter((y) => y.siteId === site.id)) add('Story', 'story', x.title, x.visibility === 'public', linkTo('palette', '#stories'));
   for (const x of Object.values(docs.dashboards.calculators ?? {}).filter((y) => y.siteId === site.id)) add('Calculator', 'gift', x.title, x.visibility === 'public', linkTo('palette', '#impact'));
@@ -275,7 +279,7 @@ function propertiesOf(site) {
   const articles = pages.filter((x) => x.kind === 'article');
   if (articles.length) add('News', 'news', t('web.count.articles', { n: articles.filter((a) => isLive(a, now)).length }), articles.some((a) => isLive(a, now)), `#${articles[0].id}`);
   for (const f of Object.values(docs.dashboards.forms ?? {}).filter((x) => x.siteId === site.id)) add('Feedback', 'chats', f.title, !isPublic || f.visibility === 'public', linkTo('palette', '#feedback'));
-  if (site.visibility === 'public' && criticalOn(org) && docs.critical.settings?.corner !== false && onSiteFor(docs.critical.settings ?? {}, site.id)) add('Media smart', 'news', 'Lessons and tips', true, 'plugin.html?id=critical-media');
+  if (site.visibility === 'public' && criticalOn(org) && docs.critical.settings?.corner !== false && onSiteFor(docs.critical.settings ?? {}, site.id)) add('Media smart', 'news', t('web.main.lessonsAndTips'), true, 'plugin.html?id=critical-media');
   if (!isPublic) {
     const board = Object.values(docs.library.items ?? {}).filter((it) => (it.tags ?? []).includes('board'));
     for (const [tag, label, icon] of [['governance', t('web.main.governance'), 'scales'], ['minutes', t('web.main.minutes'), 'notePencil'], ['finance', t('web.main.finance'), 'chart']]) {
@@ -302,7 +306,7 @@ function PropertiesMap() {
     let x = 0;
     for (const p of props) {
       const label = `${p.title.length > 30 ? `${p.title.slice(0, 29)}…` : p.title}`;
-      const w = Math.min(pillMax, 34 + textW(p.kind) + textW(label) + 8);
+      const w = Math.min(pillMax, 34 + textW(p.name) + textW(label) + 8);
       if (x + w > pillMax && rows.at(-1).length) { rows.push([]); x = 0; }
       rows.at(-1).push({ ...p, label, x, w });
       x += w + 8;
@@ -346,11 +350,11 @@ function PropertiesMap() {
       for (const p of row) {
         p.live ? live++ : design++;
         const pa = svg('a', { href: p.href, class: `pm-pill ${p.live ? 'live' : 'design'}` }, el);
-        svg('title', {}, pa).textContent = t('web.main.propTip', { kind: p.kind, title: p.title, state: p.live ? t('web.main.live') : t('web.main.inDesign') });
+        svg('title', {}, pa).textContent = t('web.main.propTip', { kind: p.name, title: p.title, state: p.live ? t('web.main.live') : t('web.main.inDesign') });
         svg('rect', { x: pillX + p.x, y: ry, width: p.w, height: 24, rx: 12, class: 'pm-pill-box' }, pa);
         svg('circle', { cx: pillX + p.x + 13, cy: ry + 12, r: 4, class: 'pm-pill-dot' }, pa);
         const tt = svg('text', { x: pillX + p.x + 24, y: ry + 16, class: 'pm-pill-text' }, pa);
-        svg('tspan', { class: 'pm-pill-kind' }, tt).textContent = `${p.kind} `;
+        svg('tspan', { class: 'pm-pill-kind' }, tt).textContent = `${p.name} `;
         svg('tspan', {}, tt).textContent = p.label;
       }
     });
@@ -425,7 +429,7 @@ function SiteCard(s) {
       h('p', { class: 'muted small' }, s.shows || s.url || t('web.main.nothingDescribedYet')),
       h('div', { class: 'wv-card-kinds' }, [...new Set(props.map((p) => p.kind))].slice(0, 6).map((k) => {
         const of = props.filter((p) => p.kind === k);
-        return h('span', { class: `wv-kind-pill ${of.some((p) => p.live) ? 'live' : 'design'}` }, `${k}${of.length > 1 ? ` · ${of.length}` : ''}`);
+        return h('span', { class: `wv-kind-pill ${of.some((p) => p.live) ? 'live' : 'design'}` }, `${kindName(k)}${of.length > 1 ? ` · ${of.length}` : ''}`);
       })),
       h('div', { class: 'wv-card-foot' },
         h('span', { class: 'muted small' }, props.length ? t('web.main.liveCommaDesign', { live, design: props.length - live }) : t('web.main.nothingOnItYet')),

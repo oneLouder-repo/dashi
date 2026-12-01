@@ -187,6 +187,8 @@ export default {
   'shell.title.ecosystem': 'Écosystème · Dashi',
   'shell.title.assets': 'Atouts · Dashi',
   'shell.title.planDesigner': 'Concepteur de plan · Dashi',
+  'shell.title.web': 'Web · Dashi',
+  'shell.title.listen': 'Écoute · Dashi',
   'shell.notSaved': 'Non enregistré : {why}',
   'shell.saveFailed': 'Échec de l’enregistrement ({name}) : {why}',
   'shell.idle.minutes': { one: '{n} minute', other: '{n} minutes' },

@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.js';
 /**
  * How a public site is designed (Web → Look and feel): a template
  * (the composition of every page), a masthead banner across the top, and
@@ -15,49 +16,49 @@
  * Pure data, so the server and tests can read it.
  */
 export const TEMPLATES = [
-  { id: 'harbour', label: 'Harbour', blurb: 'A full-width banner with your mission set over it, then calm white sections.', hero: 'masthead', collection: 'classic' },
-  { id: 'commons', label: 'Commons', blurb: 'A colour band with the banner beside your words. Friendly and familiar.', hero: 'band', collection: 'classic' },
-  { id: 'journal', label: 'Journal', blurb: 'A centred nameplate, fine rules and serif headings, like a community paper.', hero: 'plain', collection: 'classic' },
-  { id: 'field', label: 'Field notes', blurb: 'Warm paper, a rounded banner card and soft tints. Unhurried.', hero: 'soft', collection: 'classic' },
-  { id: 'signal', label: 'Signal', blurb: 'Deep colour, big numbers and bold type. For reports that need to land.', hero: 'band', collection: 'classic' },
+  { id: 'harbour', label: t('web.siteDesign.harbour'), blurb: t('web.siteDesign.aFullWidthBannerWith'), hero: 'masthead', collection: 'classic' },
+  { id: 'commons', label: t('web.siteDesign.commons'), blurb: t('web.siteDesign.aColourBandWithThe'), hero: 'band', collection: 'classic' },
+  { id: 'journal', label: t('web.siteDesign.journal'), blurb: t('web.siteDesign.aCentredNameplateFineRules'), hero: 'plain', collection: 'classic' },
+  { id: 'field', label: t('web.siteDesign.fieldNotes'), blurb: t('web.siteDesign.warmPaperARoundedBanner'), hero: 'soft', collection: 'classic' },
+  { id: 'signal', label: t('web.siteDesign.signal'), blurb: t('web.siteDesign.deepColourBigNumbersAnd'), hero: 'band', collection: 'classic' },
   // Nordic: modern, minimal and quiet. Paper-white ground, hairline rules, light large type,
   // and the org's colour kept for small marks. Each is shaped for one kind of site.
-  { id: 'fjord', label: 'Fjord', kind: 'Organisation', blurb: 'Your mission in large, light type, a wide picture below, numbers between fine rules.', hero: 'plain', collection: 'nordic', type: 'grotesk', masthead: 'tide' },
-  { id: 'atelier', label: 'Atelier', kind: 'Portfolio', blurb: 'A short statement, then the work: big pictures in an open two-column grid.', hero: 'plain', collection: 'nordic', type: 'grotesk', masthead: 'contours' },
-  { id: 'linen', label: 'Linen', kind: 'Blog', blurb: 'One calm reading column, serif headings, posts listed by date.', hero: 'plain', collection: 'nordic', type: 'serif', masthead: 'none' },
-  { id: 'birch', label: 'Birch', kind: 'Personal', blurb: 'A round portrait, your name and a few lines about you, centred and still.', hero: 'plain', collection: 'nordic', type: 'sans', masthead: 'canopy' },
-  { id: 'stream', label: 'Stream', kind: 'Social home', blurb: 'A profile with a cover, your links stacked as buttons, news as a feed.', hero: 'plain', collection: 'nordic', type: 'sans', masthead: 'ripples' },
-  { id: 'echo', label: 'Echo', kind: 'Show', blurb: 'Square cover art beside the show’s name, episodes in a quiet list.', hero: 'plain', collection: 'nordic', type: 'grotesk', masthead: 'river' },
+  { id: 'fjord', label: t('web.siteDesign.fjord'), kind: t('web.siteDesign.kindOrganisation'), blurb: t('web.siteDesign.yourMissionInLargeLight'), hero: 'plain', collection: 'nordic', type: 'grotesk', masthead: 'tide' },
+  { id: 'atelier', label: t('web.siteDesign.atelier'), kind: t('web.siteDesign.kindPortfolio'), blurb: t('web.siteDesign.aShortStatementThenThe'), hero: 'plain', collection: 'nordic', type: 'grotesk', masthead: 'contours' },
+  { id: 'linen', label: t('web.siteDesign.linen'), kind: t('web.siteDesign.kindBlog'), blurb: t('web.siteDesign.oneCalmReadingColumnSerif'), hero: 'plain', collection: 'nordic', type: 'serif', masthead: 'none' },
+  { id: 'birch', label: t('web.siteDesign.birch'), kind: t('web.siteDesign.kindPersonal'), blurb: t('web.siteDesign.aRoundPortraitYourName'), hero: 'plain', collection: 'nordic', type: 'sans', masthead: 'canopy' },
+  { id: 'stream', label: t('web.siteDesign.stream'), kind: t('web.siteDesign.kindSocialHome'), blurb: t('web.siteDesign.aProfileWithACover'), hero: 'plain', collection: 'nordic', type: 'sans', masthead: 'ripples' },
+  { id: 'echo', label: t('web.siteDesign.echo'), kind: t('web.siteDesign.kindShow'), blurb: t('web.siteDesign.squareCoverArtBesideThe'), hero: 'plain', collection: 'nordic', type: 'grotesk', masthead: 'river' },
 ];
 export const COLLECTIONS = [
-  { id: 'classic', label: 'Classic', blurb: 'Colourful and familiar' },
-  { id: 'nordic', label: 'Nordic', blurb: 'Modern, minimal, lots of white space' },
+  { id: 'classic', label: t('web.siteDesign.classic'), blurb: t('web.siteDesign.colourfulAndFamiliar') },
+  { id: 'nordic', label: t('web.siteDesign.nordic'), blurb: t('web.siteDesign.modernMinimalLotsOfWhite') },
 ];
-export const templateById = Object.fromEntries(TEMPLATES.map((t) => [t.id, t]));
+export const templateById = Object.fromEntries(TEMPLATES.map((tt) => [tt.id, tt]));
 
 /** Banners drawn in the org's own colours (src/site/mastheads.js), plus your own picture. */
 export const MASTHEADS = [
-  { id: 'ripples', label: 'Ripples', blurb: 'Rings spreading on still water' },
-  { id: 'hills', label: 'Hills at dawn', blurb: 'Layered hills under a low sun' },
-  { id: 'canopy', label: 'Canopy', blurb: 'A forest edge against the sky' },
-  { id: 'river', label: 'River', blurb: 'A river winding through fields, from above' },
-  { id: 'contours', label: 'Contours', blurb: 'Topographic lines, like a trail map' },
-  { id: 'confluence', label: 'Confluence', blurb: 'People and groups, joined up' },
-  { id: 'tide', label: 'Tide', blurb: 'Long waves rolling in' },
-  { id: 'prairie', label: 'Prairie', blurb: 'Fields to the horizon, a wide sky' },
+  { id: 'ripples', label: t('web.siteDesign.ripples'), blurb: t('web.siteDesign.ringsSpreadingOnStillWater') },
+  { id: 'hills', label: t('web.siteDesign.hillsAtDawn'), blurb: t('web.siteDesign.layeredHillsUnderALow') },
+  { id: 'canopy', label: t('web.siteDesign.canopy'), blurb: t('web.siteDesign.aForestEdgeAgainstThe') },
+  { id: 'river', label: t('web.siteDesign.river'), blurb: t('web.siteDesign.aRiverWindingThroughFields') },
+  { id: 'contours', label: t('web.siteDesign.contours'), blurb: t('web.siteDesign.topographicLinesLikeATrail') },
+  { id: 'confluence', label: t('web.siteDesign.confluence'), blurb: t('web.siteDesign.peopleAndGroupsJoinedUp') },
+  { id: 'tide', label: t('web.siteDesign.tide'), blurb: t('web.siteDesign.longWavesRollingIn') },
+  { id: 'prairie', label: t('web.siteDesign.prairie'), blurb: t('web.siteDesign.fieldsToTheHorizonA') },
 ];
-export const MASTHEAD_HEIGHTS = [{ id: 's', label: 'Slim' }, { id: 'm', label: 'Medium' }, { id: 'l', label: 'Tall' }];
+export const MASTHEAD_HEIGHTS = [{ id: 's', label: t('web.siteDesign.slim') }, { id: 'm', label: t('web.siteDesign.medium') }, { id: 'l', label: t('web.siteDesign.tall') }];
 
 export const SITE_FONTS = [
-  { id: 'sans', label: 'Clean sans', blurb: 'Plain and modern' },
-  { id: 'serif', label: 'Warm serif', blurb: 'Bookish headings' },
-  { id: 'rounded', label: 'Friendly', blurb: 'Soft, rounded letters' },
-  { id: 'grotesk', label: 'Bold grotesk', blurb: 'Tight, confident headings' },
+  { id: 'sans', label: t('web.siteDesign.cleanSans'), blurb: t('web.siteDesign.plainAndModern') },
+  { id: 'serif', label: t('web.siteDesign.warmSerif'), blurb: t('web.siteDesign.bookishHeadings') },
+  { id: 'rounded', label: t('web.siteDesign.friendly'), blurb: t('web.siteDesign.softRoundedLetters') },
+  { id: 'grotesk', label: t('web.siteDesign.boldGrotesk'), blurb: t('web.siteDesign.tightConfidentHeadings') },
 ];
 export const HEADERS = [
-  { id: 'light', label: 'Light', blurb: 'White bar, coloured links' },
-  { id: 'solid', label: 'Solid', blurb: 'A bar in your main colour' },
-  { id: 'over', label: 'Over the banner', blurb: 'See-through, on top of the banner' },
+  { id: 'light', label: t('web.siteDesign.light'), blurb: t('web.siteDesign.whiteBarColouredLinks') },
+  { id: 'solid', label: t('web.siteDesign.solid'), blurb: t('web.siteDesign.aBarInYourMain') },
+  { id: 'over', label: t('web.siteDesign.overTheBanner'), blurb: t('web.siteDesign.seeThroughOnTopOf') },
 ];
 
 const LEGACY = { band: 'commons', soft: 'field', plain: 'journal' };
@@ -66,14 +67,14 @@ const LEGACY = { band: 'commons', soft: 'field', plain: 'journal' };
 export function siteDesign(site) {
   const look = site?.look ?? {};
   const template = templateById[look.template] ? look.template : LEGACY[look.hero] ?? 'harbour';
-  const t = templateById[template];
+  const tt = templateById[template];
   const set = Object.fromEntries(Object.entries(look.masthead ?? {}).filter(([, v]) => v !== undefined));
   /** @type {Record<string, any>} */
-  const masthead = { preset: t.masthead ?? (template === 'journal' ? 'contours' : 'ripples'), image: null, height: template === 'harbour' ? 'l' : 'm', focus: 50, ...set };
+  const masthead = { preset: tt.masthead ?? (template === 'journal' ? 'contours' : 'ripples'), image: null, height: template === 'harbour' ? 'l' : 'm', focus: 50, ...set };
   if (masthead.preset === 'upload' && !masthead.image) masthead.preset = 'ripples';
-  const type = SITE_FONTS.some((f) => f.id === look.type) ? look.type : t.type ?? (template === 'journal' ? 'serif' : 'sans');
+  const type = SITE_FONTS.some((f) => f.id === look.type) ? look.type : tt.type ?? (template === 'journal' ? 'serif' : 'sans');
   const header = HEADERS.some((x) => x.id === look.header) ? look.header : template === 'harbour' ? 'over' : template === 'signal' ? 'solid' : 'light';
-  return { template, masthead, type, header, hero: t.hero, collection: t.collection };
+  return { template, masthead, type, header, hero: tt.hero, collection: tt.collection };
 }
 
 /**

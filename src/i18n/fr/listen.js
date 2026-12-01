@@ -734,4 +734,10 @@ export default {
   'listen.main.notOnASiteYetLower': 'pas encore sur un site',
   'listen.main.onSiteCap': 'Sur {name}',
   'listen.files.usedInSessions': { one: '« {name} » est utilisé dans {n} séance. Le retirer de la liste quand même? La séance continue de le jouer.', other: '« {name} » est utilisé dans {n} séances. Le retirer de la liste quand même? Les séances continuent de le jouer.' },
+  'listen.main.featuredLower': 'en vedette',
+  'listen.stat.published': { one: 'publié', other: 'publiés' },
+  'listen.stat.scheduled': { one: 'prévu', other: 'prévus' },
+  'listen.stat.drafts': { one: 'ébauche', other: 'ébauches' },
+  'listen.stat.series': 'séries',
+  'listen.format.bodyContrast': 'Le contraste du texte est de {ratio}:1; {best}:1 se lit mieux pour tout le monde.',
 };

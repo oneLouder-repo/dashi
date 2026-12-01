@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.js';
 /**
  * Resources (Web, before beta): what an org gives away, as cards people can
  * search, filter, open and share. Resources live in themed toolboxes: most
@@ -25,33 +26,33 @@
 
 /** What a card says it is. Each source kind has a default type; editors can change it. */
 export const RESOURCE_TYPES = [
-  { id: 'course', label: 'Open course', button: 'Start the course', icon: 'graduation', tone: '#3d6b8f' },
-  { id: 'learning', label: 'Free learning', button: 'Start learning', icon: 'books', tone: '#2f8a7a' },
-  { id: 'article', label: 'Article', button: 'Read', icon: 'news', tone: '#b23a5b' },
-  { id: 'tool', label: 'Tool', button: 'Use the tool', icon: 'gift', tone: '#c0702a' },
-  { id: 'download', label: 'Download', button: 'Download', icon: 'file', tone: '#55707a' },
-  { id: 'listen', label: 'Listen', button: 'Play', icon: 'mic', tone: '#8a5bb8' },
-  { id: 'map', label: 'Map', button: 'Open the map', icon: 'pin', tone: '#3f8a52' },
-  { id: 'link', label: 'Link', button: 'Open', icon: 'link', tone: '#2d6e8e' },
-  { id: 'social', label: 'Social pack', button: 'Copy a post', icon: 'share', tone: '#7b2fe8' },
+  { id: 'course', label: t('web.resources.openCourse'), button: 'Start the course', icon: 'graduation', tone: '#3d6b8f' },
+  { id: 'learning', label: t('web.resources.freeLearning'), button: 'Start learning', icon: 'books', tone: '#2f8a7a' },
+  { id: 'article', label: t('web.pages.article'), button: 'Read', icon: 'news', tone: '#b23a5b' },
+  { id: 'tool', label: t('web.resources.tool'), button: 'Use the tool', icon: 'gift', tone: '#c0702a' },
+  { id: 'download', label: t('web.resources.download'), button: 'Download', icon: 'file', tone: '#55707a' },
+  { id: 'listen', label: t('web.resources.listen'), button: 'Play', icon: 'mic', tone: '#8a5bb8' },
+  { id: 'map', label: t('web.resources.map'), button: 'Open the map', icon: 'pin', tone: '#3f8a52' },
+  { id: 'link', label: t('web.main.link'), button: 'Open', icon: 'link', tone: '#2d6e8e' },
+  { id: 'social', label: t('web.resources.socialPack'), button: 'Copy a post', icon: 'share', tone: '#7b2fe8' },
 ];
-export const typeById = Object.fromEntries(RESOURCE_TYPES.map((t) => [t.id, t]));
+export const typeById = Object.fromEntries(RESOURCE_TYPES.map((tt) => [tt.id, tt]));
 
 /** Where each source comes from, and the type its card starts as. */
 export const SOURCE_KINDS = {
-  page: { label: 'Page', plugin: 'pages', type: 'article' },
-  article: { label: 'News article', plugin: 'pages', type: 'article' },
-  dashboard: { label: 'Dashboard', plugin: 'palette', type: 'tool' },
-  calculator: { label: 'Impact calculator', plugin: 'palette', type: 'tool' },
-  story: { label: 'Data story', plugin: 'palette', type: 'tool' },
-  episode: { label: 'Episode', plugin: 'podcasts', type: 'listen' },
-  show: { label: 'Series', plugin: 'podcasts', type: 'listen' },
-  place: { label: 'Place', plugin: 'place', type: 'map' },
-  plan: { label: 'Plan document', plugin: 'strategy', type: 'download' },
-  lyceum: { label: 'Open course (Lyceum)', plugin: 'teach', type: 'course' },
-  library: { label: 'Library document', plugin: 'library', type: 'download' },
-  link: { label: 'Link', plugin: null, type: 'link' },
-  pack: { label: 'Social pack', plugin: 'pages', type: 'social' },
+  page: { label: t('web.kind.page'), plugin: 'pages', type: 'article' },
+  article: { label: t('web.main.newsArticle'), plugin: 'pages', type: 'article' },
+  dashboard: { label: t('web.kind.dashboard'), plugin: 'palette', type: 'tool' },
+  calculator: { label: t('web.main.impactCalculator'), plugin: 'palette', type: 'tool' },
+  story: { label: t('web.main.dataStory'), plugin: 'palette', type: 'tool' },
+  episode: { label: t('web.resources.episode'), plugin: 'podcasts', type: 'listen' },
+  show: { label: t('web.resources.series'), plugin: 'podcasts', type: 'listen' },
+  place: { label: t('web.resources.place'), plugin: 'place', type: 'map' },
+  plan: { label: t('web.resources.planDocument'), plugin: 'strategy', type: 'download' },
+  lyceum: { label: t('web.resources.openCourseLyceum'), plugin: 'teach', type: 'course' },
+  library: { label: t('web.resources.libraryDocument'), plugin: 'library', type: 'download' },
+  link: { label: t('web.main.link'), plugin: null, type: 'link' },
+  pack: { label: t('web.resources.socialPack'), plugin: 'pages', type: 'social' },
 };
 
 /**
@@ -61,7 +62,7 @@ export const SOURCE_KINDS = {
 export const TAXONOMY = {
   topics: ['Governance', 'Fundraising', 'Data and evaluation', 'AI', 'Learning', 'Community', 'Environment', 'Health', 'Equity', 'Communications', 'Planning', 'Youth'],
   audiences: ['Boards', 'Staff', 'Volunteers', 'Educators', 'Young people', 'Funders', 'Community members', 'Partners'],
-  levels: [{ id: 'intro', label: 'Getting started' }, { id: 'practising', label: 'Practising' }, { id: 'advanced', label: 'Going deeper' }],
+  levels: [{ id: 'intro', label: t('web.resources.gettingStarted') }, { id: 'practising', label: t('web.resources.practising') }, { id: 'advanced', label: t('web.resources.goingDeeper') }],
 };
 export const levelLabel = (id) => TAXONOMY.levels.find((l) => l.id === id)?.label ?? '';
 
@@ -74,11 +75,11 @@ export const LICENCES = ['CC BY 4.0', 'CC BY-SA 4.0', 'CC BY-NC 4.0', 'CC0', 'Al
 export const ARRANGE = ['all', 'sections', 'thread'];
 /** How one section shows its cards. */
 export const SECTION_VIEWS = [
-  { id: 'grid', label: 'Grid' }, { id: 'list', label: 'List' }, { id: 'carousel', label: 'A row to scroll' }, { id: 'path', label: 'Numbered path' },
+  { id: 'grid', label: t('web.resources.grid') }, { id: 'list', label: t('web.main.list2') }, { id: 'carousel', label: t('web.resources.aRowToScroll') }, { id: 'path', label: t('web.resources.numberedPath') },
 ];
 /** The one-pager: a short overview, the toolbox's front page and its printable sheet. */
 export const ONE_PAGER = [
-  { id: 'forWho', label: 'Who it’s for' }, { id: 'helpsWith', label: 'What it helps with' }, { id: 'howTo', label: 'How to use it' }, { id: 'madeBy', label: 'Who made it' },
+  { id: 'forWho', label: t('web.resources.whoItsFor') }, { id: 'helpsWith', label: t('web.resources.whatItHelpsWith') }, { id: 'howTo', label: t('web.resources.howToUseIt') }, { id: 'madeBy', label: t('web.resources.whoMadeIt') },
 ];
 
 /** The 12-hue wheel (as src/ui/wheel.js), for a toolbox's own accent. */
@@ -87,21 +88,21 @@ const wheelOrNull = (x) => (Number.isInteger(x) && x >= 0 && x < ACCENTS.length 
 
 /** Toolbox templates, made for toolboxes. "site" follows the site's own look. */
 export const TOOLBOX_TEMPLATES = [
-  { id: 'gallery', label: 'Gallery', blurb: 'Even rows of cards' },
-  { id: 'magazine', label: 'Magazine', blurb: 'The first card large, then the rest' },
-  { id: 'shelf', label: 'Shelf', blurb: 'Each section a row you scroll' },
-  { id: 'path', label: 'Path', blurb: 'A numbered list, one step after another' },
+  { id: 'gallery', label: t('web.resources.gallery'), blurb: t('web.resources.evenRowsOfCards') },
+  { id: 'magazine', label: t('web.resources.magazine'), blurb: t('web.resources.theFirstCardLargeThen') },
+  { id: 'shelf', label: t('web.resources.shelf'), blurb: t('web.resources.eachSectionARowYou') },
+  { id: 'path', label: t('web.resources.path'), blurb: t('web.resources.aNumberedListOneStep') },
 ];
 export const LOOK_CHOICES = {
-  type: [{ id: 'site', label: 'Follow the site' }, { id: 'sans', label: 'Clean sans' }, { id: 'serif', label: 'Warm serif' }, { id: 'rounded', label: 'Friendly' }, { id: 'grotesk', label: 'Bold grotesk' }],
-  scale: [{ id: 's', label: 'Smaller' }, { id: 'm', label: 'Usual' }, { id: 'l', label: 'Larger' }],
-  tracking: [{ id: 'tight', label: 'Tight' }, { id: 'normal', label: 'Usual' }, { id: 'wide', label: 'Open' }],
-  masthead: [{ id: 'site', label: 'The site’s banner' }, { id: 'cover', label: 'The toolbox’s cover' }, { id: 'pattern', label: 'A pattern in the accent' }, { id: 'plain', label: 'Plain, words only' }],
-  shape: [{ id: 'rounded', label: 'Rounded' }, { id: 'soft', label: 'Very round' }, { id: 'square', label: 'Square' }],
-  ratio: [{ id: '16/9', label: 'Wide' }, { id: '4/3', label: 'Classic' }, { id: '1/1', label: 'Square' }, { id: 'none', label: 'No cover' }],
-  density: [{ id: 'roomy', label: 'Roomy' }, { id: 'cosy', label: 'Usual' }, { id: 'compact', label: 'Compact' }],
-  chips: [{ id: 'type', label: 'Each type its own colour' }, { id: 'accent', label: 'All in the accent' }],
-  paper: [{ id: 'letter', label: 'US Letter' }, { id: 'a4', label: 'A4' }],
+  type: [{ id: 'site', label: t('web.resourcesLook.followTheSite') }, { id: 'sans', label: t('web.siteDesign.cleanSans') }, { id: 'serif', label: t('web.siteDesign.warmSerif') }, { id: 'rounded', label: t('web.siteDesign.friendly') }, { id: 'grotesk', label: t('web.siteDesign.boldGrotesk') }],
+  scale: [{ id: 's', label: t('web.resources.smaller') }, { id: 'm', label: t('web.resources.usual') }, { id: 'l', label: t('web.resources.larger') }],
+  tracking: [{ id: 'tight', label: t('web.resources.tight') }, { id: 'normal', label: t('web.resources.usual') }, { id: 'wide', label: t('web.main.open') }],
+  masthead: [{ id: 'site', label: t('web.resources.theSitesBanner') }, { id: 'cover', label: t('web.resources.theToolboxsCover') }, { id: 'pattern', label: t('web.resources.aPatternInTheAccent') }, { id: 'plain', label: t('web.resources.plainWordsOnly') }],
+  shape: [{ id: 'rounded', label: t('web.themes.rounded') }, { id: 'soft', label: t('web.resources.veryRound') }, { id: 'square', label: t('web.resources.square') }],
+  ratio: [{ id: '16/9', label: t('web.resources.wide') }, { id: '4/3', label: t('web.siteDesign.classic') }, { id: '1/1', label: t('web.resources.square') }, { id: 'none', label: t('web.resources.noCover') }],
+  density: [{ id: 'roomy', label: t('web.resources.roomy') }, { id: 'cosy', label: t('web.resources.usual') }, { id: 'compact', label: t('web.resources.compact') }],
+  chips: [{ id: 'type', label: t('web.resources.eachTypeItsOwnColour') }, { id: 'accent', label: t('web.resources.allInTheAccent') }],
+  paper: [{ id: 'letter', label: t('web.resources.usLetter') }, { id: 'a4', label: 'A4' }],
 };
 const pickOf = (k, v, dflt) => (LOOK_CHOICES[k].some((c) => c.id === v) ? v : dflt);
 const str = (v, n = 600) => String(v ?? '').slice(0, n);
@@ -113,7 +114,7 @@ export function migrateLook(l = {}) {
   const m = x.masthead ?? {}, c = x.cards ?? {}, cu = x.culture ?? {}, pr = x.print ?? {};
   const bool = (v, dflt) => (typeof v === 'boolean' ? v : dflt);
   return {
-    template: TOOLBOX_TEMPLATES.some((t) => t.id === x.template) ? x.template : 'gallery',
+    template: TOOLBOX_TEMPLATES.some((tt) => tt.id === x.template) ? x.template : 'gallery',
     accent: wheelOrNull(x.accent),
     type: pickOf('type', x.type, 'site'), scale: pickOf('scale', x.scale, 'm'), tracking: pickOf('tracking', x.tracking, 'normal'),
     masthead: { kind: pickOf('masthead', m.kind, 'site'), image: img(m.image), alt: str(m.alt, 200), words: str(m.words, 240) },
@@ -152,9 +153,9 @@ export function contrast(a, b) {
   const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
   return (x + 0.05) / (y + 0.05);
 }
-const darken = (hex, t) => {
+const darken = (hex, tt) => {
   const n = parseInt(hex.slice(1), 16);
-  const ch = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(v * (1 - t)));
+  const ch = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(v * (1 - tt)));
   return `#${ch.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
 };
 /**
@@ -165,8 +166,8 @@ export function accentOf(look) {
   const i = wheelOrNull(look?.accent);
   if (i == null) return null;
   const hex = ACCENTS[i];
-  let text = hex, t = 0;
-  while (contrast(text, '#ffffff') < 4.5 && t < 0.9) { t += 0.05; text = darken(hex, t); }
+  let text = hex, tt = 0;
+  while (contrast(text, '#ffffff') < 4.5 && tt < 0.9) { tt += 0.05; text = darken(hex, tt); }
   const ink = contrast(hex, '#ffffff') >= 4.5 ? '#ffffff' : '#16181d';
   return { hex, text, ink, ratio: Math.round(contrast(hex, '#ffffff') * 10) / 10, darkened: text !== hex };
 }
@@ -185,7 +186,7 @@ export function sectionsOf(tb, items) {
   const known = new Set(tb.sections.map((x) => x.id));
   const out = tb.sections.map((x) => ({ ...x, items: items.filter((r) => r.sectionId === x.id) }));
   const rest = items.filter((r) => !r.sectionId || !known.has(r.sectionId));
-  if (rest.length) out.push({ id: '', title: tb.sections.length ? 'More' : '', intro: '', view: 'grid', accent: null, items: rest });
+  if (rest.length) out.push({ id: '', title: tb.sections.length ? t('web.resources.more') : '', intro: '', view: 'grid', accent: null, items: rest });
   return out;
 }
 
@@ -222,7 +223,7 @@ const slugify = (s = '') => s.toLowerCase().normalize('NFKD').replace(/[^\w\s-]/
 /** A slug no other toolbox uses. */
 export function toolboxSlug(doc, title, exceptId = null) {
   const base = slugify(title);
-  const taken = new Set(Object.values(doc.toolboxes).filter((t) => t.id !== exceptId).map((t) => t.slug));
+  const taken = new Set(Object.values(doc.toolboxes).filter((tt) => tt.id !== exceptId).map((tt) => tt.slug));
   let slug = base;
   for (let i = 2; taken.has(slug); i++) slug = `${base}-${i}`;
   return slug;
@@ -237,23 +238,23 @@ export function migrateResources(doc) {
   d.items = { ...(d.items ?? {}) };
   d.packs = Object.fromEntries(Object.entries(d.packs ?? {}).map(([id, pk]) => [id, migratePack({ ...pk, id })]));
   let i = 0;
-  for (const [id, t] of Object.entries(d.toolboxes)) {
+  for (const [id, tt] of Object.entries(d.toolboxes)) {
     d.toolboxes[id] = {
       title: 'Toolbox', summary: '', siteId: null, cover: null, featured: false, order: i++, createdAt: null, updatedAt: null,
-      ...t, id,
-      slug: t.slug || slugify(t.title),
-      visibility: t.visibility === 'board' ? 'board' : 'public',
-      status: t.status === 'published' ? 'published' : 'draft',
+      ...tt, id,
+      slug: tt.slug || slugify(tt.title),
+      visibility: tt.visibility === 'board' ? 'board' : 'public',
+      status: tt.status === 'published' ? 'published' : 'draft',
       // Stage 4: shared in the Dashi Commons (off by default; never a board toolbox).
-      commons: t.commons === true && t.visibility !== 'board',
-      terms: { topics: list(t.terms?.topics), audiences: list(t.terms?.audiences) },
-      arrange: ARRANGE.includes(t.arrange) ? t.arrange : 'all',
-      sections: (Array.isArray(t.sections) ? t.sections : []).filter((x) => x && typeof x.id === 'string').map((x) => ({
+      commons: tt.commons === true && tt.visibility !== 'board',
+      terms: { topics: list(tt.terms?.topics), audiences: list(tt.terms?.audiences) },
+      arrange: ARRANGE.includes(tt.arrange) ? tt.arrange : 'all',
+      sections: (Array.isArray(tt.sections) ? tt.sections : []).filter((x) => x && typeof x.id === 'string').map((x) => ({
         id: x.id, title: String(x.title || 'Section'), intro: String(x.intro ?? ''), view: SECTION_VIEWS.some((v) => v.id === x.view) ? x.view : 'grid', accent: wheelOrNull(x.accent),
       })),
-      onePager: Object.fromEntries(ONE_PAGER.map((f) => [f.id, String(t.onePager?.[f.id] ?? '')])),
-      manifest: migrateManifest(t.manifest),
-      look: migrateLook(t.look),
+      onePager: Object.fromEntries(ONE_PAGER.map((f) => [f.id, String(tt.onePager?.[f.id] ?? '')])),
+      manifest: migrateManifest(tt.manifest),
+      look: migrateLook(tt.look),
     };
   }
   for (const [id, r] of Object.entries(d.items)) {
@@ -280,7 +281,7 @@ export function itemsOf(doc, toolboxId, { published = false } = {}) {
 
 /** The toolboxes a site shows, in order: published ones, public on a public site or board-only on a portal. */
 export function toolboxesOn(doc, siteId, { drafts = false } = {}) {
-  return Object.values(doc.toolboxes).filter((t) => t.siteId === siteId && (drafts || t.status === 'published'))
+  return Object.values(doc.toolboxes).filter((tt) => tt.siteId === siteId && (drafts || tt.status === 'published'))
     .sort((a, b) => Number(b.featured) - Number(a.featured) || a.order - b.order || a.title.localeCompare(b.title));
 }
 
@@ -291,7 +292,7 @@ export function termsOf(toolbox, items) {
     const u = used(k);
     return [...new Set([...TAXONOMY[k].filter((x) => u.has(x)), ...(toolbox?.terms?.[k] ?? []), ...[...u].filter((x) => !TAXONOMY[k].includes(x))])];
   };
-  return { topics: of('topics'), audiences: of('audiences'), types: RESOURCE_TYPES.filter((t) => items.some((r) => r.type === t.id)).map((t) => t.id), levels: TAXONOMY.levels.filter((l) => items.some((r) => r.level === l.id)).map((l) => l.id) };
+  return { topics: of('topics'), audiences: of('audiences'), types: RESOURCE_TYPES.filter((tt) => items.some((r) => r.type === tt.id)).map((tt) => tt.id), levels: TAXONOMY.levels.filter((l) => items.some((r) => r.level === l.id)).map((l) => l.id) };
 }
 
 const fold = (s) => String(s ?? '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '');
@@ -403,7 +404,7 @@ export function itemFromSource(src, toolboxId, { order = 0, now = new Date().toI
  */
 export function publicResources(doc, { publicSite, isPublic }) {
   const d = migrateResources(doc);
-  const toolboxes = Object.fromEntries(Object.entries(d.toolboxes).filter(([, t]) => t.status === 'published' && t.visibility === 'public' && publicSite(t.siteId)));
+  const toolboxes = Object.fromEntries(Object.entries(d.toolboxes).filter(([, tt]) => tt.status === 'published' && tt.visibility === 'public' && publicSite(tt.siteId)));
   const ok = (ref) => (ref.kind === 'pack' ? !!d.packs[ref.id] : ref.kind !== 'library' && isPublic(ref));
   const items = Object.fromEntries(Object.entries(d.items).filter(([, r]) => toolboxes[r.toolboxId] && r.status === 'published' && ok(r.ref)));
   // Only the packs a public card points to.
@@ -420,11 +421,11 @@ const enc = encodeURIComponent;
  * and whether a link in the post becomes a link (on Instagram it doesn't, so the post goes without it).
  */
 export const PACK_NETWORKS = [
-  { id: 'bluesky', label: 'Bluesky', limit: 300, links: true, colour: '#4da65c' },
-  { id: 'mastodon', label: 'Mastodon', limit: 500, links: true, colour: '#7b2fe8' },
-  { id: 'linkedin', label: 'LinkedIn', limit: 3000, links: true, colour: '#3e8fa6' },
-  { id: 'facebook', label: 'Facebook', limit: 63206, links: true, colour: '#2c4fa3' },
-  { id: 'instagram', label: 'Instagram', limit: 2200, links: false, colour: '#c77deb' },
+  { id: 'bluesky', label: t('web.resources.bluesky'), limit: 300, links: true, colour: '#4da65c' },
+  { id: 'mastodon', label: t('web.resources.mastodon'), limit: 500, links: true, colour: '#7b2fe8' },
+  { id: 'linkedin', label: t('web.resources.linkedin'), limit: 3000, links: true, colour: '#3e8fa6' },
+  { id: 'facebook', label: t('web.resources.facebook'), limit: 63206, links: true, colour: '#2c4fa3' },
+  { id: 'instagram', label: t('web.resources.instagram'), limit: 2200, links: false, colour: '#c77deb' },
 ];
 export const packNetworkById = Object.fromEntries(PACK_NETWORKS.map((n) => [n.id, n]));
 
@@ -435,7 +436,7 @@ export function migratePack(pk = {}) {
   return {
     id: String(pk.id ?? ''), title: str(pk.title, 160) || 'Social pack', intro: str(pk.intro, 600),
     cover: img(pk.cover), coverAlt: str(pk.coverAlt, 200), link: httpsOr(pk.link),
-    hashtags: list(pk.hashtags).map((t) => t.replace(/^#+/, '').replace(/\s+/g, '')).filter(Boolean).slice(0, 8),
+    hashtags: list(pk.hashtags).map((tt) => tt.replace(/^#+/, '').replace(/\s+/g, '')).filter(Boolean).slice(0, 8),
     posts, fromPost: typeof pk.fromPost === 'string' ? pk.fromPost : null,
     createdAt: pk.createdAt ?? null, updatedAt: pk.updatedAt ?? null,
   };
@@ -455,7 +456,7 @@ export function charCount(text) {
 export function packPost(pack, network, { link = pack.link } = {}) {
   const n = packNetworkById[network];
   let text = String(pack.posts?.[network] ?? '').trim();
-  const tags = pack.hashtags.map((t) => `#${t}`).filter((t) => !text.toLowerCase().includes(t.toLowerCase())).join(' ');
+  const tags = pack.hashtags.map((tt) => `#${tt}`).filter((tt) => !text.toLowerCase().includes(tt.toLowerCase())).join(' ');
   if (tags) text += `${text ? '\n\n' : ''}${tags}`;
   if (n?.links && link && !text.includes(link)) text += `${text ? '\n\n' : ''}${link}`;
   const count = charCount(text);
@@ -473,10 +474,10 @@ export const packNetworks = (pack) => PACK_NETWORKS.filter((n) => String(pack.po
 export function shareLinks(url, text = '') {
   const both = [text, url].filter(Boolean).join(' ');
   return [
-    { id: 'bluesky', label: 'Bluesky', href: `https://bsky.app/intent/compose?text=${enc(both)}` },
-    { id: 'linkedin', label: 'LinkedIn', href: `https://www.linkedin.com/sharing/share-offsite/?url=${enc(url)}` },
-    { id: 'facebook', label: 'Facebook', href: `https://www.facebook.com/sharer/sharer.php?u=${enc(url)}` },
-    { id: 'email', label: 'Email', href: `mailto:?subject=${enc(text || url)}&body=${enc(both)}` },
+    { id: 'bluesky', label: t('web.resources.bluesky'), href: `https://bsky.app/intent/compose?text=${enc(both)}` },
+    { id: 'linkedin', label: t('web.resources.linkedin'), href: `https://www.linkedin.com/sharing/share-offsite/?url=${enc(url)}` },
+    { id: 'facebook', label: t('web.resources.facebook'), href: `https://www.facebook.com/sharer/sharer.php?u=${enc(url)}` },
+    { id: 'email', label: t('web.resources.email'), href: `mailto:?subject=${enc(text || url)}&body=${enc(both)}` },
   ];
 }
 
@@ -530,7 +531,7 @@ export function resourceMeta(pub, params = {}) {
   const d = pub?.resources;
   if (!d) return null;
   const org = pub.org?.name ?? '';
-  const boxBySlug = (slug) => Object.values(d.toolboxes ?? {}).find((t) => t.slug === slug);
+  const boxBySlug = (slug) => Object.values(d.toolboxes ?? {}).find((tt) => tt.slug === slug);
   if (params.res) {
     const r = d.items?.[params.res];
     if (!r || !d.toolboxes?.[r.toolboxId]) return null;

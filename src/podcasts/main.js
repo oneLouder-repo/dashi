@@ -168,7 +168,7 @@ function render() {
       ...recentSessions().map((p) => ({ label: p.title, sub: projectLength(p) ? clock(projectLength(p), { tenths: false }) : t('listen.main.empty'), icon: 'waveform', href: `#studio/${p.id}`, on: r.projectId === p.id })),
     ] },
     { title: t('listen.main.series'), action: { label: t('listen.main.newSeries'), onclick: newSeries }, items: [
-      ...showsInOrder(doc()).map((p) => ({ label: p.title, sub: [countsOf(p.id).line, p.featured && 'featured'].filter(Boolean).join(' · '), lead: Cover(p, 28, 'side-cover'), href: `#series/${p.id}`, on: r.seriesId === p.id })),
+      ...showsInOrder(doc()).map((p) => ({ label: p.title, sub: [countsOf(p.id).line, p.featured && t('listen.main.featuredLower')].filter(Boolean).join(' · '), lead: Cover(p, 28, 'side-cover'), href: `#series/${p.id}`, on: r.seriesId === p.id })),
       { label: t('listen.main.newSeries'), sub: t('listen.main.aNameIsAllIt'), icon: 'plus', onclick: newSeries },
     ] },
   ] }));
@@ -693,10 +693,10 @@ function PodcastsHome(r) {
       h('div', { class: 'ph-col' },
         hero,
         h('div', { class: 'ph-stats' },
-          stat(live.length, 'published', '#episodes'),
-          stat(coming.filter((e) => stateOf(e) === 'coming').length, 'scheduled', '#episodes'),
-          stat(coming.filter((e) => stateOf(e) === 'draft').length, 'drafts', '#episodes'),
-          stat(shows.length, shows.length === 1 ? 'series' : 'series', '#station'),
+          stat(live.length, t('listen.stat.published', { n: live.length }), '#episodes'),
+          stat(coming.filter((e) => stateOf(e) === 'coming').length, t('listen.stat.scheduled', { n: coming.filter((e) => stateOf(e) === 'coming').length }), '#episodes'),
+          stat(coming.filter((e) => stateOf(e) === 'draft').length, t('listen.stat.drafts', { n: coming.filter((e) => stateOf(e) === 'draft').length }), '#episodes'),
+          stat(shows.length, t('listen.stat.series'), '#station'),
           stat(sessions.length, sessions.length === 1 ? t('listen.main.studioSession') : t('listen.main.studioSessions'), '#studio')),
         h('section', { class: 'ph-panel' },
           panelHead(t('listen.main.yourSeries'), { label: t('listen.main.stationLineUp'), href: '#station' }),
