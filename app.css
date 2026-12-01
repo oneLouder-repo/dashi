@@ -3952,7 +3952,7 @@ body.site-page.tpl-field { background: color-mix(in oklab, var(--color-primary) 
 .lang-picker { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
 .org-languages .org-lang-list { border: 0; padding: 0; margin: 0 0 10px; display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .org-languages legend { margin-bottom: 4px; }
-.org-languages .org-lang-row { gap: 6px; justify-content: flex-start; }
+.org-languages .org-lang-row { gap: 6px; justify-content: flex-start; color: var(--ink, #1f2328); }
 .cc-lang-list { display: grid; gap: 6px; margin: 4px 0 12px; }
 .cc-lang-row { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; font-size: 13px; }
 /* On a phone the switch shows only the other language, one tap away. */
