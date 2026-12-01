@@ -7,6 +7,7 @@ import { verify, SEATS } from '../rhizome/neuro.js';
 import { loadDoc } from '../platform/storage.js';
 import { compileRules } from './rulecheck.js';
 import { heldOf } from './proxy.js';
+import { t } from '../i18n/index.js';
 
 /**
  * The NS AI Lab (testing and dev, after alpha 0.7): weaveAI in the AI plugin (a Home tab until 2026-11-30), where a question runs through the rack's neuro-symbolic
@@ -35,27 +36,27 @@ const keep = (s) => { try { localStorage.setItem(STORE, JSON.stringify(s)); } ca
 
 /** The tools, in the order a question flows through them. `chain` tools pass findings on; the others read beside the chain. */
 export const SANDBOX_TOOLS = [
-  { id: 'translator', label: 'Translator', chain: true, always: true, blurb: 'Your question in plain words becomes a small rack patch, run on your facts.' },
-  { id: 'concept', label: 'Concept lens', chain: true, blurb: 'Keeps what sits close to a concept by meaning, not by ties.', params: { seed: 'food security', cut: 0.3 } },
-  { id: 'narrator', label: 'Narrator', chain: true, blurb: 'Turns findings into a short summary; every sentence cites what it rests on.', params: { audience: 'board', imagination: 0.2 } },
-  { id: 'verifier', label: 'Verifier', chain: true, blurb: 'Checks names and ties against your facts; only what checks out goes on.' },
-  { id: 'guardrail', label: 'Guardrail', chain: true, blurb: 'Holds back what isn’t right for the audience.', params: { audience: 'team' } },
-  { id: 'roundtable', label: 'Round table', blurb: 'The same findings through several people’s eyes.', params: { seats: Object.keys(SEATS) } },
-  { id: 'critic', label: 'Critic', blurb: 'Reads the whole chain like a reviewer: what’s missing or too strict.' },
-  { id: 'tutor', label: 'Tutor', blurb: 'Asks instead of answers: predict, notice, why, what if.' },
-  { id: 'muse', label: 'Muse', blurb: 'Plays what-if with the chain and runs each variation.' },
+  { id: 'translator', label: t('ai.sandbox.translator'), chain: true, always: true, blurb: t('ai.sandbox.yourQuestionInPlainWords') },
+  { id: 'concept', label: t('ai.sandbox.conceptLens'), chain: true, blurb: t('ai.sandbox.keepsWhatSitsCloseTo'), params: { seed: 'food security', cut: 0.3 } },
+  { id: 'narrator', label: t('ai.sandbox.narrator'), chain: true, blurb: t('ai.sandbox.turnsFindingsIntoAShort'), params: { audience: 'board', imagination: 0.2 } },
+  { id: 'verifier', label: t('ai.pipes.verifier'), chain: true, blurb: t('ai.sandbox.checksNamesAndTiesAgainst') },
+  { id: 'guardrail', label: t('ai.sandbox.guardrail'), chain: true, blurb: t('ai.sandbox.holdsBackWhatIsntRight'), params: { audience: 'team' } },
+  { id: 'roundtable', label: t('ai.sandbox.roundTable'), blurb: t('ai.sandbox.theSameFindingsThroughSeveral'), params: { seats: Object.keys(SEATS) } },
+  { id: 'critic', label: t('ai.muse.critic'), blurb: t('ai.sandbox.readsTheWholeChainLike') },
+  { id: 'tutor', label: t('ai.sandbox.tutor'), blurb: t('ai.sandbox.asksInsteadOfAnswersPredict') },
+  { id: 'muse', label: t('ai.main.muse'), blurb: t('ai.sandbox.playsWhatIfWithThe') },
 ];
 const DEFAULT_ON = { translator: true, narrator: true, verifier: true };
 
 /** Build the patch the sandbox runs: the chain in order, Claude at the end, the side tools beside it. Pure, so it can be tested. */
 export function sandboxPatch(question, tools) {
-  const p = blankPatch('NS AI sandbox');
+  const p = blankPatch(t('ai.sandbox.nsAiSandbox'));
   const on = (id) => id === 'translator' || !!tools[id]?.on;
-  const params = (id) => ({ ...(SANDBOX_TOOLS.find((t) => t.id === id)?.params ?? {}), ...(tools[id]?.params ?? {}) });
+  const params = (id) => ({ ...(SANDBOX_TOOLS.find((tt2) => tt2.id === id)?.params ?? {}), ...(tools[id]?.params ?? {}) });
   const ids = {};
-  const t = addModule(p, 'translator', { q: question });
-  ids.translator = t.id;
-  let tail = { m: t.id, port: 'out' };
+  const tt2 = addModule(p, 'translator', { q: question });
+  ids.translator = tt2.id;
+  let tail = { m: tt2.id, port: 'out' };
   const step = (id, inPort, outPort) => {
     if (!on(id)) return;
     const m = addModule(p, id, params(id));
@@ -100,7 +101,7 @@ export function factsKit(ctx) {
     const run = runPatch(built.patch, c);
     return linesOf(run.signals[built.tail.m]?.[built.tail.port]).slice(0, 20);
   }
-  const check = (lines) => (rctx ? verify(lines.map((t) => ({ text: t, rows: [] })), rctx) : null);
+  const check = (lines) => (rctx ? verify(lines.map((tt2) => ({ text: tt2, rows: [] })), rctx) : null);
   return { context, facts, verify: check };
 }
 
@@ -112,13 +113,13 @@ export function NsLab({ ctx, profile = '', orgId = 'org', onSide = () => {}, tab
   const saved = load();
   const st = {
     question: saved.question ?? '', tab: tab || saved.tab || (profile ? 'bench' : 'tools'),
-    tools: Object.fromEntries(SANDBOX_TOOLS.map((t) => [t.id, { on: saved.tools?.[t.id]?.on ?? !!DEFAULT_ON[t.id], params: { ...(t.params ?? {}), ...(saved.tools?.[t.id]?.params ?? {}) } }])),
+    tools: Object.fromEntries(SANDBOX_TOOLS.map((tt2) => [tt2.id, { on: saved.tools?.[tt2.id]?.on ?? !!DEFAULT_ON[tt2.id], params: { ...(tt2.params ?? {}), ...(saved.tools?.[tt2.id]?.params ?? {}) } }])),
   };
   const save = () => keep({ question: st.question, tools: st.tools, tab: st.tab });
   const kit = factsKit(ctx);
   let rctx = null, run = null, built = null;
 
-  const qBox = h('textarea', { class: 'textarea textarea-sm nsx-q', rows: 2, placeholder: CLAUDE_QUESTION, 'aria-label': 'Your question', oninput: (e) => { st.question = e.target.value; save(); } }, st.question);
+  const qBox = h('textarea', { class: 'textarea textarea-sm nsx-q', rows: 2, placeholder: CLAUDE_QUESTION, 'aria-label': t('ai.sandbox.yourQuestion'), oninput: (e) => { st.question = e.target.value; save(); } }, st.question);
   const results = h('div', { class: 'nsx-results', 'aria-live': 'polite' });
   const claudeBox = h('div', { class: 'nsx-claude' });
   const toolsBox = h('div', { class: 'nsx-tools' });
@@ -133,25 +134,25 @@ export function NsLab({ ctx, profile = '', orgId = 'org', onSide = () => {}, tab
   }
 
   function drawResults(hasFacts) {
-    if (!hasFacts) { results.replaceChildren(h('p', { class: 'nsx-note' }, 'Switch on Rhizome for this organisation to give the tools your facts. Claude still works with the question alone.')); return; }
+    if (!hasFacts) { results.replaceChildren(h('p', { class: 'nsx-note' }, t('ai.sandbox.switchOnRhizomeForThis'))); return; }
     const tr = run.traces, sig = run.signals, id = built.ids;
     const block = (tid, title, body) => (id[tid] ? h('section', { class: 'nsx-out' }, h('h4', {}, title), body) : null);
-    const list = (xs, empty = 'Nothing comes out here.') => (xs.length ? h('ol', {}, xs.slice(0, 8).map((x) => h('li', {}, x))) : h('p', { class: 'nsx-note' }, empty));
+    const list = (xs, empty = t('ai.sandbox.nothingComesOutHere')) => (xs.length ? h('ol', {}, xs.slice(0, 8).map((x) => h('li', {}, x))) : h('p', { class: 'nsx-note' }, empty));
     const tt = tr[id.translator] ?? {};
     results.replaceChildren(
-      block('translator', `Translator · ${Math.round((tt.confidence ?? 0) * 100)}% sure`, h('div', {},
-        list(tt.steps ?? [], 'No steps.'),
-        tt.unknown?.length ? h('p', { class: 'nsx-note' }, `No word for: ${tt.unknown.join(', ')}`) : null,
+      block('translator', t('ai.tpl.translatorSure', { pct: Math.round((tt.confidence ?? 0) * 100) }), h('div', {},
+        list(tt.steps ?? [], t('ai.sandbox.noSteps')),
+        tt.unknown?.length ? h('p', { class: 'nsx-note' }, t('ai.sandbox.noWordFor', { list: tt.unknown.join(', ') })) : null,
         tt.clarify ? h('p', { class: 'nsx-note' }, `? ${tt.clarify}`) : null,
-        h('p', { class: 'nsx-note' }, `${linesOf(sig[id.translator]?.out).length} things came out.`))),
-      block('concept', 'Concept lens', list((tr[id.concept]?.ranked ?? []).map((x) => `${x.name} · ${x.sim.toFixed(2)}`))),
-      block('narrator', 'Narrator', list(linesOf(sig[id.narrator]?.out))),
-      block('verifier', 'Verifier', h('div', {}, h('p', { class: 'nsx-note' }, `${linesOf(sig[id.verifier]?.ok).length} checked out · ${linesOf(sig[id.verifier]?.flag).length} flagged`), list(linesOf(sig[id.verifier]?.flag), 'Nothing flagged.'))),
-      block('guardrail', 'Guardrail', h('div', {}, h('p', { class: 'nsx-note' }, `${linesOf(sig[id.guardrail]?.pass).length} pass · ${linesOf(sig[id.guardrail]?.hold).length} held`), list((sig[id.guardrail]?.hold?.findings ?? []).map((f) => `${f.text} (${(f.held ?? [])[0] ?? 'held'})`), 'Nothing held.'))),
-      block('roundtable', 'Round table', list(linesOf(sig[id.roundtable]?.out))),
-      block('critic', 'Critic', list(linesOf(sig[id.critic]?.out), 'Nothing to add.')),
-      block('tutor', 'Tutor', list(linesOf(sig[id.tutor]?.out))),
-      block('muse', 'Muse', list(linesOf(sig[id.muse]?.out))));
+        h('p', { class: 'nsx-note' }, t('ai.tpl.thingsCameOut', { n: linesOf(sig[id.translator]?.out).length })))),
+      block('concept', t('ai.sandbox.conceptLens'), list((tr[id.concept]?.ranked ?? []).map((x) => `${x.name} · ${x.sim.toFixed(2)}`))),
+      block('narrator', t('ai.sandbox.narrator'), list(linesOf(sig[id.narrator]?.out))),
+      block('verifier', t('ai.pipes.verifier'), h('div', {}, h('p', { class: 'nsx-note' }, t('ai.tpl.verifierCounts', { ok: linesOf(sig[id.verifier]?.ok).length, flag: linesOf(sig[id.verifier]?.flag).length })), list(linesOf(sig[id.verifier]?.flag), t('ai.sandbox.nothingFlagged')))),
+      block('guardrail', t('ai.sandbox.guardrail'), h('div', {}, h('p', { class: 'nsx-note' }, t('ai.tpl.guardCounts', { pass: linesOf(sig[id.guardrail]?.pass).length, hold: linesOf(sig[id.guardrail]?.hold).length })), list((sig[id.guardrail]?.hold?.findings ?? []).map((f) => `${f.text} (${(f.held ?? [])[0] ?? t('ai.tpl.held')})`), t('ai.sandbox.nothingHeld')))),
+      block('roundtable', t('ai.sandbox.roundTable'), list(linesOf(sig[id.roundtable]?.out))),
+      block('critic', t('ai.muse.critic'), list(linesOf(sig[id.critic]?.out), t('ai.sandbox.nothingToAdd'))),
+      block('tutor', t('ai.sandbox.tutor'), list(linesOf(sig[id.tutor]?.out))),
+      block('muse', t('ai.main.muse'), list(linesOf(sig[id.muse]?.out))));
   }
 
   function drawClaude(question) {
@@ -159,38 +160,38 @@ export function NsLab({ ctx, profile = '', orgId = 'org', onSide = () => {}, tab
     const prompt = claudePrompt(question, into);
     const checked = h('div', { class: 'nsx-checked' });
     claudeBox.replaceChildren(
-      h('h4', {}, 'Claude, through Dashi’s proxy'),
-      h('details', {}, h('summary', {}, `The prompt (${linesOf(into).length} items from the chain)`), h('pre', { class: 'nsx-prompt' }, prompt)),
-      AskClaude({ prompt, purpose: `NS AI Lab: ${question.slice(0, 80)}`, plugin: 'sandbox', task: 'sandbox', label: 'Ask Claude',
+      h('h4', {}, t('ai.sandbox.claudeThroughDashisProxy')),
+      h('details', {}, h('summary', {}, t('ai.sandbox.thePromptItemsFromThe', { n: linesOf(into).length })), h('pre', { class: 'nsx-prompt' }, prompt)),
+      AskClaude({ prompt, purpose: t('ai.sandbox.nsAiLab2', { slice: question.slice(0, 80) }), plugin: 'sandbox', task: 'sandbox', label: t('ai.bench.askClaude'),
         onAnswer: (text) => {
           // Neural back to symbolic: Claude's answer goes through the Verifier against your facts.
-          if (!rctx) { checked.replaceChildren(h('p', { class: 'nsx-note' }, 'No facts to check the answer against.')); return; }
+          if (!rctx) { checked.replaceChildren(h('p', { class: 'nsx-note' }, t('ai.sandbox.noFactsToCheckThe'))); return; }
           const lines = String(text).split(/\n+/).map((x) => x.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim()).filter(Boolean).slice(0, 20);
-          const res = verify(lines.map((t) => ({ text: t, rows: [] })), rctx);
-          checked.replaceChildren(h('h4', {}, 'Claude’s answer, checked against your facts'),
-            h('ol', {}, lines.map((t, i) => h('li', { class: res[i].ok ? 'ok' : 'flag' }, t, res[i].problems.length ? h('small', {}, ` · ${res[i].problems.join('; ')}`) : null))));
+          const res = verify(lines.map((tt2) => ({ text: tt2, rows: [] })), rctx);
+          checked.replaceChildren(h('h4', {}, t('ai.sandbox.claudesAnswerCheckedAgainstYour')),
+            h('ol', {}, lines.map((tt2, i) => h('li', { class: res[i].ok ? 'ok' : 'flag' }, tt2, res[i].problems.length ? h('small', {}, ` · ${res[i].problems.join('; ')}`) : null))));
         } }),
       checked);
   }
 
   function drawTools() {
-    toolsBox.replaceChildren(...SANDBOX_TOOLS.map((t) => {
-      const s = st.tools[t.id];
+    toolsBox.replaceChildren(...SANDBOX_TOOLS.map((tt2) => {
+      const s = st.tools[tt2.id];
       const set = (patch) => { Object.assign(s.params, patch); save(); };
-      const controls = !s.on && !t.always ? null
-        : t.id === 'concept' ? h('div', { class: 'nsx-ctl' },
-          h('input', { class: 'input input-xs', value: s.params.seed, 'aria-label': 'Concept', onchange: (e) => set({ seed: e.target.value.trim() }) }),
+      const controls = !s.on && !tt2.always ? null
+        : tt2.id === 'concept' ? h('div', { class: 'nsx-ctl' },
+          h('input', { class: 'input input-xs', value: s.params.seed, 'aria-label': t('ai.sandbox.concept'), onchange: (e) => set({ seed: e.target.value.trim() }) }),
           Range('cut', s.params.cut, (v) => set({ cut: v })))
-          : t.id === 'narrator' ? h('div', { class: 'nsx-ctl' }, Pick(['team', 'board', 'public'], s.params.audience, (v) => set({ audience: v }), 'Audience'), Range('imagination', s.params.imagination, (v) => set({ imagination: v })))
-            : t.id === 'guardrail' ? h('div', { class: 'nsx-ctl' }, Pick(['team', 'board', 'public'], s.params.audience, (v) => set({ audience: v }), 'Audience'))
-              : t.id === 'roundtable' ? h('div', { class: 'nsx-ctl nsx-seats' }, Object.entries(SEATS).map(([k, seat]) => h('label', {},
+          : tt2.id === 'narrator' ? h('div', { class: 'nsx-ctl' }, Pick(['team', 'board', 'public'], s.params.audience, (v) => set({ audience: v }), t('ai.sandbox.audience')), Range('imagination', s.params.imagination, (v) => set({ imagination: v })))
+            : tt2.id === 'guardrail' ? h('div', { class: 'nsx-ctl' }, Pick(['team', 'board', 'public'], s.params.audience, (v) => set({ audience: v }), t('ai.sandbox.audience')))
+              : tt2.id === 'roundtable' ? h('div', { class: 'nsx-ctl nsx-seats' }, Object.entries(SEATS).map(([k, seat]) => h('label', {},
                 h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', checked: s.params.seats.includes(k), onchange: (e) => set({ seats: e.target.checked ? [...s.params.seats, k] : s.params.seats.filter((x) => x !== k) }) }), seat.label)))
                 : null;
-      return h('div', { class: `nsx-tool${s.on || t.always ? ' on' : ''}${t.chain ? ' chain' : ''}` },
-        h('label', { class: 'nsx-tool-head', title: t.blurb },
-          h('input', { type: 'checkbox', class: 'toggle toggle-xs', checked: s.on || !!t.always, disabled: !!t.always, onchange: (e) => { s.on = e.target.checked; save(); drawTools(); } }),
-          h('strong', {}, t.label), h('small', {}, t.chain ? 'chain' : 'beside')),
-        h('p', { class: 'nsx-note' }, t.blurb),
+      return h('div', { class: `nsx-tool${s.on || tt2.always ? ' on' : ''}${tt2.chain ? ' chain' : ''}` },
+        h('label', { class: 'nsx-tool-head', title: tt2.blurb },
+          h('input', { type: 'checkbox', class: 'toggle toggle-xs', checked: s.on || !!tt2.always, disabled: !!tt2.always, onchange: (e) => { s.on = e.target.checked; save(); drawTools(); } }),
+          h('strong', {}, tt2.label), h('small', {}, tt2.chain ? 'chain' : 'beside')),
+        h('p', { class: 'nsx-note' }, tt2.blurb),
         controls);
     }));
   }
@@ -202,14 +203,14 @@ export function NsLab({ ctx, profile = '', orgId = 'org', onSide = () => {}, tab
     return h('select', { class: 'select select-xs', 'aria-label': label, onchange: (e) => on(e.target.value) }, options.map((o) => h('option', { value: o, selected: o === value }, o)));
   }
 
-  const toolsPane = h('div', { class: 'nsx-pane', role: 'tabpanel', 'aria-label': 'NS AI tools' },
-    h('div', { class: 'nsx-actions' }, h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: () => runTools() }, icon('play', 13), 'Run the tools')),
-    h('details', { class: 'nsx-tools-wrap', open: true }, h('summary', {}, 'Tools'), toolsBox),
+  const toolsPane = h('div', { class: 'nsx-pane', role: 'tabpanel', 'aria-label': t('ai.sandbox.nsAiTools') },
+    h('div', { class: 'nsx-actions' }, h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: () => runTools() }, icon('play', 13), t('ai.sandbox.runTheTools'))),
+    h('details', { class: 'nsx-tools-wrap', open: true }, h('summary', {}, t('ai.pipesUi.tools')), toolsBox),
     results,
     claudeBox);
-  const benchPane = h('div', { class: 'nsx-pane', role: 'tabpanel', 'aria-label': 'Ontology bench' });
-  const pipesPane = h('div', { class: 'nsx-pane', role: 'tabpanel', 'aria-label': 'Pipes' });
-  const musePane = h('div', { class: 'nsx-pane', role: 'tabpanel', 'aria-label': 'Muse' });
+  const benchPane = h('div', { class: 'nsx-pane', role: 'tabpanel', 'aria-label': t('ai.main.ontologyBench') });
+  const pipesPane = h('div', { class: 'nsx-pane', role: 'tabpanel', 'aria-label': t('ai.main.pipes') });
+  const musePane = h('div', { class: 'nsx-pane', role: 'tabpanel', 'aria-label': t('ai.main.muse') });
   let bench = null, pipes = null, muse = null, ranTools = false;
   async function showBench() {
     if (bench) return;
@@ -232,8 +233,8 @@ export function NsLab({ ctx, profile = '', orgId = 'org', onSide = () => {}, tab
     kit.context();
     if (set === 'muse') { muse = canvas; musePane.append(canvas.el); } else { pipes = canvas; pipesPane.append(canvas.el); }
   }
-  const tabs = [['tools', 'NS AI tools'], ['bench', 'Ontology bench'], ['pipes', 'Pipes'], ['muse', 'Muse']];
-  const tabBar = h('div', { class: 'nsx-tabs', role: 'tablist', 'aria-label': 'NS AI Lab' }, tabs.map(([id, label]) => h('button', { type: 'button', role: 'tab', 'data-tab': id, onclick: () => setTab(id) }, label)));
+  const tabs = [['tools', t('ai.sandbox.nsAiTools')], ['bench', t('ai.main.ontologyBench')], ['pipes', t('ai.main.pipes')], ['muse', t('ai.main.muse')]];
+  const tabBar = h('div', { class: 'nsx-tabs', role: 'tablist', 'aria-label': t('ai.sandbox.nsAiLab') }, tabs.map(([id, label]) => h('button', { type: 'button', role: 'tab', 'data-tab': id, onclick: () => setTab(id) }, label)));
   function setTab(id) {
     st.tab = id; save();
     for (const b of tabBar.children) b.setAttribute('aria-selected', String(b.dataset.tab === id));
@@ -250,7 +251,7 @@ export function NsLab({ ctx, profile = '', orgId = 'org', onSide = () => {}, tab
   }
 
   const el = h('div', { class: `nsx-lab${bare ? ' bare' : ''}` },
-    !bare && h('div', { class: 'nsx-lab-head' }, tabBar, h('small', {}, 'testing and dev')),
+    !bare && h('div', { class: 'nsx-lab-head' }, tabBar, h('small', {}, t('ai.sandbox.testingAndDev'))),
     qBox,
     toolsPane,
     benchPane,

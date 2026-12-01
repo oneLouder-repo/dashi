@@ -27,15 +27,16 @@
 import { runPipes, flowOrder, BLOCKS } from './pipes.js';
 import { redact } from './literacy.js';
 import { weaveHash } from './weaveGate.js';
+import { t } from '../i18n/index.js';
 
 export { helperOf, matchHelper, usable, weaveIntents } from './weaveGate.js';
 export { weaveHash, isSigned, RUN_CAP_DEFAULT, LEARNER_NOTICE, isOpenCourse, courseAi, teachGate, weaveIssues, weaveForLyceum } from './weaveGate.js';
 
 const ASKERS = new Set(['claude', 'agree']);
 /** A pipe as a new weave (a copy: later changes to the canvas don't touch it). */
-export function makeWeave(patch, { id = `wv-${Date.now().toString(36)}`, name = 'Untitled weave', purpose = '', by = null, at = new Date().toISOString() } = {}) {
+export function makeWeave(patch, { id = `wv-${Date.now().toString(36)}`, name = t('ai.weaves.untitledWeave'), purpose = '', by = null, at = new Date().toISOString() } = {}) {
   const clean = { blocks: structuredClone(patch?.blocks ?? []), pipes: structuredClone(patch?.pipes ?? []) };
-  return { id, name: String(name).trim() || 'Untitled weave', purpose: String(purpose).trim(), patch: clean, hash: weaveHash(clean), by, at, signedBy: null, signedAt: null, signedHash: null, helper: false, rack: false };
+  return { id, name: String(name).trim() || t('ai.weaves.untitledWeave'), purpose: String(purpose).trim(), patch: clean, hash: weaveHash(clean), by, at, signedBy: null, signedAt: null, signedHash: null, helper: false, rack: false };
 }
 
 /** Put a new version of the pipe in a weave. Its sign-off stops counting until someone signs again. */
@@ -72,7 +73,7 @@ export function withInput(w, text) {
  */
 export async function runWeave(w, text, { ask, env = {}, mask = true, purpose = '', plugin = 'ai', task = 'weave' }) {
   const input = mask ? redact(text) : String(text ?? '');
-  if (!input.trim()) return { status: 'empty', answer: null, flags: [], notes: [], asked: 0, note: 'Nothing to send yet.' };
+  if (!input.trim()) return { status: 'empty', answer: null, flags: [], notes: [], asked: 0, note: t('ai.weaves.nothingToSendYet') };
   const patch = withInput(w, input);
   const answers = {};
   let asked = 0;
@@ -85,14 +86,14 @@ export async function runWeave(w, text, { ask, env = {}, mask = true, purpose = 
     const n = b.type === 'agree' ? Math.min(5, Math.max(2, Number(b.params?.n) || 3)) : 1;
     const texts = [];
     for (let i = 0; i < n; i++) {
-      const { request } = await ask({ prompt: p.prompt, purpose: purpose || `Weave “${w.name}”`, plugin, task });
+      const { request } = await ask({ prompt: p.prompt, purpose: purpose || t('ai.weaves.weave', { name: w.name }), plugin, task });
       asked++;
-      if (request.status !== 'answered') return { status: request.status ?? 'failed', answer: null, flags: [], notes: p.notes, asked, note: request.status === 'held' ? 'A person will look at it before it goes to Claude.' : request.status === 'blocked' ? 'Dashi’s checks stopped this.' : (request.note ?? 'Claude couldn’t answer. Try again in a minute.') };
+      if (request.status !== 'answered') return { status: request.status ?? 'failed', answer: null, flags: [], notes: p.notes, asked, note: request.status === 'held' ? t('ai.weaves.aPersonWillLookAt') : request.status === 'blocked' ? t('ai.weaves.dashisChecksStoppedThis') : (request.note ?? t('ai.pipesUi.claudeCouldntAnswerTryAgain')) };
       texts.push(request.reply ?? '');
     }
     answers[next] = { prompt: p.prompt, text: texts[0], texts, status: 'answered' };
   }
-  return { status: 'failed', answer: null, flags: [], notes: [], asked, note: 'The weave went round too many times.' };
+  return { status: 'failed', answer: null, flags: [], notes: [], asked, note: t('ai.weaves.theWeaveWentRoundToo') };
 }
 
 /** The packet a person reads: the first Answer block's, else the last block with an answer. */
@@ -103,7 +104,7 @@ function finish(r, patch, asked, stopped) {
   const p = last ? r.out[last] : null;
   if (stopped || !p) {
     const all = Object.values(r.out);
-    return { status: stopped || all.some((x) => x.stopped) ? 'stopped' : 'empty', answer: null, flags: [], notes: all.flatMap((x) => x.notes).filter((n) => n.level === 'stop' || n.level === 'mask'), asked, note: stopped ? 'A block in the weave stopped this before it went to Claude.' : 'The weave has no Claude block.' };
+    return { status: stopped || all.some((x) => x.stopped) ? 'stopped' : 'empty', answer: null, flags: [], notes: all.flatMap((x) => x.notes).filter((n) => n.level === 'stop' || n.level === 'mask'), asked, note: stopped ? t('ai.weaves.aBlockInTheWeave') : t('ai.weaves.theWeaveHasNoClaude') };
   }
   return { status: 'answered', answer: p.answer, flags: p.flags, notes: p.notes, asked, note: '' };
 }

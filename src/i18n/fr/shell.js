@@ -201,5 +201,7 @@ export default {
   'shell.title.lti': 'Cours Dashi',
   'shell.title.lyceum': 'Lycéum · Dashi',
   'shell.title.teach': 'Enseigner · Dashi',
+  'shell.title.ai': 'IA · Dashi',
+  'shell.title.social': 'Médias sociaux · Dashi',
   'shell.tabs': 'onglets',
 };

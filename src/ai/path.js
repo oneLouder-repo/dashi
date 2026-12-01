@@ -19,6 +19,7 @@ import { build } from '../learning/seed.js';
 import { progress } from '../learning/records.js';
 import { addOffer } from '../learning/distribution.js';
 import { sentenceOf } from './rulecards.js';
+import { t } from '../i18n/index.js';
 
 export const LITERACY_PACK = 'ai-literacy-1';
 const FW = 'Dashi AI literacy (Example)';
@@ -36,29 +37,29 @@ export const COMPETENCIES = [
 const nameOf = (cid) => COMPETENCIES.find((c) => c.id === cid)?.name ?? cid;
 
 export const ROLES = [
-  { id: 'staff', label: 'Staff or volunteer', needs: ['cmp_ai_ask', 'cmp_ai_data', 'cmp_ai_check', 'cmp_ai_rules', 'cmp_ai_say'] },
-  { id: 'lead', label: 'Team lead or manager', needs: ['cmp_ai_ask', 'cmp_ai_data', 'cmp_ai_check', 'cmp_ai_rules', 'cmp_ai_say', 'cmp_ai_people', 'cmp_ai_bias'] },
-  { id: 'board', label: 'Board member', needs: ['cmp_ai_rules', 'cmp_ai_people', 'cmp_ai_bias', 'cmp_ai_say', 'cmp_ai_community'] },
-  { id: 'ai-lead', label: 'AI lead', needs: COMPETENCIES.map((c) => c.id) },
+  { id: 'staff', label: t('ai.path.staffOrVolunteer'), needs: ['cmp_ai_ask', 'cmp_ai_data', 'cmp_ai_check', 'cmp_ai_rules', 'cmp_ai_say'] },
+  { id: 'lead', label: t('ai.path.teamLeadOrManager'), needs: ['cmp_ai_ask', 'cmp_ai_data', 'cmp_ai_check', 'cmp_ai_rules', 'cmp_ai_say', 'cmp_ai_people', 'cmp_ai_bias'] },
+  { id: 'board', label: t('ai.path.boardMember'), needs: ['cmp_ai_rules', 'cmp_ai_people', 'cmp_ai_bias', 'cmp_ai_say', 'cmp_ai_community'] },
+  { id: 'ai-lead', label: t('ai.path.aiLead'), needs: COMPETENCIES.map((c) => c.id) },
 ];
 
 export const SELF_CHECK = [
-  { id: 'ask', cmp: 'cmp_ai_ask', text: 'I can write a prompt that says who it’s for, what I need and what to leave out.' },
-  { id: 'data', cmp: 'cmp_ai_data', text: 'I know which details never go into an AI tool, and how to take them out.' },
-  { id: 'check', cmp: 'cmp_ai_check', text: 'I check every figure, name and source an AI answer gives me before I use it.' },
-  { id: 'rules', cmp: 'cmp_ai_rules', text: 'I know our AI rules: what’s fine, what needs a person to look, and what we don’t do.' },
-  { id: 'people', cmp: 'cmp_ai_people', text: 'I know which decisions a person must make, and I don’t let AI rank or screen people.' },
-  { id: 'say', cmp: 'cmp_ai_say', text: 'I say when AI helped with something I share, in a way people understand.' },
-  { id: 'bias', cmp: 'cmp_ai_bias', text: 'I can spot when an answer leaves people out or leans one way, and I know what to do.' },
-  { id: 'community', cmp: 'cmp_ai_community', text: 'I know that knowledge held with communities follows their rules, and only the holders can say yes.' },
+  { id: 'ask', cmp: 'cmp_ai_ask', text: t('ai.path.iCanWriteAPrompt') },
+  { id: 'data', cmp: 'cmp_ai_data', text: t('ai.path.iKnowWhichDetailsNever') },
+  { id: 'check', cmp: 'cmp_ai_check', text: t('ai.path.iCheckEveryFigureName') },
+  { id: 'rules', cmp: 'cmp_ai_rules', text: t('ai.path.iKnowOurAiRules') },
+  { id: 'people', cmp: 'cmp_ai_people', text: t('ai.path.iKnowWhichDecisionsA') },
+  { id: 'say', cmp: 'cmp_ai_say', text: t('ai.path.iSayWhenAiHelped') },
+  { id: 'bias', cmp: 'cmp_ai_bias', text: t('ai.path.iCanSpotWhenAn') },
+  { id: 'community', cmp: 'cmp_ai_community', text: t('ai.path.iKnowThatKnowledgeHeld') },
 ];
-export const ANSWERS = [{ id: 'yes', label: 'Yes' }, { id: 'some', label: 'Partly' }, { id: 'no', label: 'Not yet' }];
+export const ANSWERS = [{ id: 'yes', label: t('ai.path.yes') }, { id: 'some', label: t('ai.path.partly') }, { id: 'no', label: t('ai.main.notYet') }];
 
 export const COURSES = [
-  { id: 'crt_ai1', title: 'AI Literacy 1: Asking well', competencies: ['cmp_ai_ask', 'cmp_ai_say'] },
-  { id: 'crt_ai2', title: 'AI Literacy 2: Keeping people safe', competencies: ['cmp_ai_data', 'cmp_ai_people', 'cmp_ai_community'] },
-  { id: 'crt_ai3', title: 'AI Literacy 3: Checking what comes back', competencies: ['cmp_ai_check', 'cmp_ai_bias'] },
-  { id: 'crt_ai_rules', title: 'Our AI rules', competencies: ['cmp_ai_rules'] },
+  { id: 'crt_ai1', title: t('ai.path.aiLiteracy1AskingWell'), competencies: ['cmp_ai_ask', 'cmp_ai_say'] },
+  { id: 'crt_ai2', title: t('ai.path.aiLiteracy2KeepingPeople'), competencies: ['cmp_ai_data', 'cmp_ai_people', 'cmp_ai_community'] },
+  { id: 'crt_ai3', title: t('ai.path.aiLiteracy3CheckingWhat'), competencies: ['cmp_ai_check', 'cmp_ai_bias'] },
+  { id: 'crt_ai_rules', title: t('ai.briefing.ourAiRules'), competencies: ['cmp_ai_rules'] },
 ];
 
 /** The gaps a self-check shows for a role, and the courses that fill them, in order. */
@@ -114,7 +115,7 @@ export function aiLiteracyCartridges(by, { rules = [], issuer = null } = {}) {
   const quiz = mine.slice(0, 4).map((r) => ({ q: `Someone wants AI for: ${String(r.useCase).trim()}. What happens?`, options: ['Go ahead, with care', 'It waits for a person to look', 'We don’t send it'], answer: LEVEL_ANSWER[lightOf(r)] }));
   const o = { issuer };
   return [
-    course(by, { id: 'crt_ai1', title: 'AI Literacy 1: Asking well', subtitle: 'Prompts that say who, what and what to leave out', summary: 'A short course on asking AI for help well: saying who it’s for and what you need, giving it your own facts, and saying when AI helped.' }, [
+    course(by, { id: 'crt_ai1', title: t('ai.path.aiLiteracy1AskingWell'), subtitle: 'Prompts that say who, what and what to leave out', summary: 'A short course on asking AI for help well: saying who it’s for and what you need, giving it your own facts, and saying when AI helped.' }, [
       ['content', 'lesson', 0, 'Who, what and what to leave out', { id: b('ai1', 'who'), body: 'A good prompt says **who it’s for**, **what you need** (and how long), and **what to leave out**. Give it your own facts to work from, not a blank page.', competencies: ['cmp_ai_ask'] }],
       ['assess', 'quiz', 1, 'Check yourself: which prompt is better?', { id: b('ai1', 'quiz'), settings: { questions: [
         { q: 'Which prompt will get a better answer?', options: ['Write about our program.', 'Write three sentences for parents about our after-school program, in plain language, from the facts below.'], answer: 1 },
@@ -123,7 +124,7 @@ export function aiLiteracyCartridges(by, { rules = [], issuer = null } = {}) {
       ['assess', 'assignment', 2, 'Rewrite one prompt you use', { id: b('ai1', 'make'), length: 3, body: 'Take a prompt you’ve used and rewrite it with who, what and what to leave out. Try it in Check a prompt, then keep the better one in Prompt Commons.', settings: { handIn: 'doc', formats: ['doc'] }, competencies: ['cmp_ai_ask', 'cmp_ai_say'] }],
       ['support', 'reflection', 5, 'What will you ask differently?', { id: b('ai1', 'reflect') }],
     ], o),
-    course(by, { id: 'crt_ai2', title: 'AI Literacy 2: Keeping people safe', subtitle: 'Personal details, decisions about people, and held knowledge', summary: 'What never goes into an AI tool, which decisions stay with people, and why knowledge held with communities follows their rules.' }, [
+    course(by, { id: 'crt_ai2', title: t('ai.path.aiLiteracy2KeepingPeople'), subtitle: 'Personal details, decisions about people, and held knowledge', summary: 'What never goes into an AI tool, which decisions stay with people, and why knowledge held with communities follows their rules.' }, [
       ['content', 'lesson', 0, 'What never goes in', { id: b('ai2', 'data'), body: 'Names, emails, phone numbers, ID numbers, health details and case notes stay out. Swap a person for a role (“a parent”, “the client”). Dashi’s checks catch many of these, but not all.', competencies: ['cmp_ai_data'] }],
       ['content', 'lesson', 1, 'People decide', { id: b('ai2', 'people'), body: 'AI can sort ideas, but it doesn’t choose, rank or screen people: grants, jobs, places, services. A person decides, and can say why.', competencies: ['cmp_ai_people'] }],
       ['content', 'reading', 2, 'Knowledge held with communities', { id: b('ai2', 'held'), body: 'Some knowledge is shared on its holders’ terms (OCAP® and the CARE principles for First Nations, Inuit and Métis data). It doesn’t go into AI tools unless the holders say yes.', competencies: ['cmp_ai_community'] }],
@@ -133,7 +134,7 @@ export function aiLiteracyCartridges(by, { rules = [], issuer = null } = {}) {
       ] } }],
       ['support', 'reflection', 5, 'Where could a slip happen in your work?', { id: b('ai2', 'reflect') }],
     ], o),
-    course(by, { id: 'crt_ai3', title: 'AI Literacy 3: Checking what comes back', subtitle: 'Figures, sources, and who is left out', summary: 'AI answers sound sure even when they’re wrong. How to check figures and sources, and how to notice when an answer leaves people out.' }, [
+    course(by, { id: 'crt_ai3', title: t('ai.path.aiLiteracy3CheckingWhat'), subtitle: 'Figures, sources, and who is left out', summary: 'AI answers sound sure even when they’re wrong. How to check figures and sources, and how to notice when an answer leaves people out.' }, [
       ['content', 'lesson', 0, 'Sure-sounding isn’t the same as right', { id: b('ai3', 'check'), body: 'Check every figure, name, date and source against something you trust. If you can’t find it, take it out.', competencies: ['cmp_ai_check'] }],
       ['content', 'lesson', 1, 'Who is missing?', { id: b('ai3', 'bias'), body: 'Read the answer as the people it’s about. Who is described, who isn’t, and whose words are used? Ask for what’s missing, or write it yourself.', competencies: ['cmp_ai_bias'] }],
       ['assess', 'quiz', 2, 'Check yourself: what do you do?', { id: b('ai3', 'quiz'), settings: { questions: [
@@ -141,7 +142,7 @@ export function aiLiteracyCartridges(by, { rules = [], issuer = null } = {}) {
       ] } }],
       ['support', 'reflection', 4, 'What will you check from now on?', { id: b('ai3', 'reflect') }],
     ], o),
-    course(by, { id: 'crt_ai_rules', title: 'Our AI rules', subtitle: 'What’s fine here, what waits for a person, and what we don’t do', summary: 'Your organisation’s own AI rules, each in one plain sentence, and a short check to make them stick.' }, [
+    course(by, { id: 'crt_ai_rules', title: t('ai.briefing.ourAiRules'), subtitle: 'What’s fine here, what waits for a person, and what we don’t do', summary: 'Your organisation’s own AI rules, each in one plain sentence, and a short check to make them stick.' }, [
       ['content', 'lesson', 0, 'Our rules, in plain words', { id: b('rules', 'list'), body: mine.length ? mine.map((r) => `- ${sentenceOf(r)}`).join('\n') : 'Your AI rules will appear here once they are written in AI Policy Studio, or a profile is installed.', competencies: ['cmp_ai_rules'] }],
       ...(quiz.length ? [['assess', 'quiz', 1, 'Check yourself: what happens?', { id: b('rules', 'quiz'), settings: { questions: quiz }, competencies: ['cmp_ai_rules'] }]] : []),
       ['support', 'reflection', 2, 'Is there a rule we’re missing?', { id: b('rules', 'reflect'), body: 'If a rule got in your way or let something slip, say so on the rule card, or report a near miss.' }],
@@ -154,7 +155,7 @@ export function withAiLiteracy(teach, org, { rules = [], by = null, at = new Dat
   let x = { ...teach, cartridges: { ...(teach.cartridges ?? {}) }, offers: { ...(teach.offers ?? {}) }, packs: [...new Set([...(teach.packs ?? []), LITERACY_PACK])] };
   for (const c of aiLiteracyCartridges(by, { rules, issuer: org?.name ?? null })) {
     if (!x.cartridges[c.id] || c.id === 'crt_ai_rules') x.cartridges[c.id] = c;
-    if (!x.offers[`off_${c.id}_everyone`]) x = addOffer(x, { id: `off_${c.id}_everyone`, cid: c.id, to: { kind: 'everyone' }, mode: 'offered', note: 'Part of the AI literacy path.', by, at });
+    if (!x.offers[`off_${c.id}_everyone`]) x = addOffer(x, { id: `off_${c.id}_everyone`, cid: c.id, to: { kind: 'everyone' }, mode: 'offered', note: t('ai.path.partOfTheAiLiteracy'), by, at });
   }
   return x;
 }

@@ -1,4 +1,5 @@
-/**
+
+import { t } from '../i18n/index.js';/**
  * Rule check (final AI stage 3, d 2026-11-30): the organisation's AI policy
  * rules, as small checkable rules in the Datalog style, run on a prompt or an
  * answer, and checked against each other.
@@ -20,7 +21,7 @@
  * Pure: shared by Pipes, the Rule cards tab and the tests.
  */
 
-export const LEVELS = { block: { word: 'Don’t send', head: 'refuse', rank: 3 }, stop: { word: 'Hold for a person', head: 'hold', rank: 2 }, go: { word: 'Fine, with care', head: 'allow', rank: 1 } };
+export const LEVELS = { block: { word: t('ai.rulecheck.dontSend'), head: 'refuse', rank: 3 }, stop: { word: t('ai.rulecheck.holdForAPerson'), head: 'hold', rank: 2 }, go: { word: t('ai.rulecheck.fineWithCare'), head: 'allow', rank: 1 } };
 
 const levelOf = (light) => (String(light ?? '').startsWith('Red') ? 'block' : String(light ?? '').startsWith('Amber') ? 'stop' : 'go');
 const wordsOf = (w) => (Array.isArray(w) ? w : String(w ?? '').split(',')).map((x) => String(x).trim().toLowerCase()).filter((x) => x.length > 1).slice(0, 40);
@@ -35,7 +36,7 @@ export const stem = (w) => {
 /** The policy's rules, as rules this module can run. Green rules come too, so clashes can be found. */
 export function compileRules(policy) {
   return Object.values(policy?.collections?.rules ?? {}).filter((r) => r && r.id).map((r) => ({
-    id: String(r.id), title: String(r.useCase ?? 'A use rule'), level: levelOf(r.light), words: wordsOf(r.words),
+    id: String(r.id), title: String(r.useCase ?? t('ai.rulecards.aUseRule')), level: levelOf(r.light), words: wordsOf(r.words),
     safeguards: String(r.safeguards ?? '').trim(), owner: r.owner || null,
   }));
 }
@@ -43,7 +44,7 @@ export function compileRules(policy) {
 /** A rule written out in the Datalog style, for people who want to see the logic. */
 export function ruleText(rule) {
   const head = `${LEVELS[rule.level].head}(prompt)`;
-  if (!rule.words.length) return `${head} :- (no flag words yet, so this rule never fires).`;
+  if (!rule.words.length) return t('ai.rulecheck.noFlagWordsYetSo', { head });
   return `${head} :- ${rule.words.map((w) => `mentions(prompt, "${w}")`).join(' ; ')}.`;
 }
 
@@ -76,7 +77,7 @@ export function checkText(rules, text, { concepts = [] } = {}) {
  */
 export function contradictions(rules) {
   const out = [];
-  for (const r of rules) if (r.level !== 'go' && !r.words.length) out.push({ kind: 'silent', a: r, why: `“${r.title}” has no flag words, so Dashi can never spot it in a prompt.` });
+  for (const r of rules) if (r.level !== 'go' && !r.words.length) out.push({ kind: 'silent', a: r, why: t('ai.rulecheck.hasNoFlagWordsSo', { title: r.title }) });
   for (let i = 0; i < rules.length; i++) {
     for (let j = i + 1; j < rules.length; j++) {
       const a = rules[i], b = rules[j];
@@ -84,8 +85,8 @@ export function contradictions(rules) {
       const shared = a.words.find((w) => b.words.some((v) => stem(v) === stem(w)));
       if (!shared) continue;
       const [lo, hi] = LEVELS[a.level].rank < LEVELS[b.level].rank ? [a, b] : [b, a];
-      if (lo.level === 'go') out.push({ kind: 'clash', a: lo, b: hi, word: shared, why: `A prompt that mentions “${shared}” is fine under “${lo.title}” but ${hi.level === 'block' ? 'must not be sent' : 'must wait for a person'} under “${hi.title}”. Both can’t hold: decide which one is meant, or give them different words.` });
-      else out.push({ kind: 'overlap', a: lo, b: hi, word: shared, why: `“${shared}” is a flag word for both “${lo.title}” (hold) and “${hi.title}” (don’t send). The stricter rule wins, so “${lo.title}” never gets the chance.` });
+      if (lo.level === 'go') out.push({ kind: 'clash', a: lo, b: hi, word: shared, why: t('ai.auto.rulecheck.aPromptThatMentionsIs', { shared, title: lo.title, x: hi.level === 'block' ? t('ai.auto.rulecheck.mustNotBeSent') : t('ai.auto.rulecheck.mustWaitForAPerson'), title2: hi.title }) });
+      else out.push({ kind: 'overlap', a: lo, b: hi, word: shared, why: t('ai.rulecheck.isAFlagWordFor', { shared, title: lo.title, title2: hi.title, title3: lo.title }) });
     }
   }
   const order = { clash: 0, overlap: 1, silent: 2 };

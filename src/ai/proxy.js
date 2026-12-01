@@ -1,4 +1,5 @@
 import { checkPrompt } from './literacy.js';
+import { t } from '../i18n/index.js';
 
 /**
  * The Claude proxy (alpha 0.7): the pure parts, shared by the server
@@ -48,31 +49,31 @@ export function policyRules(doc) {
     const level = light.startsWith('Red') ? 'block' : light.startsWith('Amber') ? 'stop' : null;
     const words = (Array.isArray(r?.words) ? r.words : String(r?.words ?? '').split(','))
       .map((w) => String(w).trim()).filter((w) => w.length > 1).slice(0, 40);
-    return level && words.length ? [{ id: String(r.id ?? ''), level, useCase: String(r.useCase ?? 'A use in your AI policy'), safeguards: String(r.safeguards ?? ''), words }] : [];
+    return level && words.length ? [{ id: String(r.id ?? ''), level, useCase: String(r.useCase ?? t('ai.proxy.aUseInYourAi')), safeguards: String(r.safeguards ?? ''), words }] : [];
   });
 }
 
 /** Which policy rules a prompt (and its purpose) touches. Words match whole, across spaces and line breaks. */
 export function policyHits(text, rules = []) {
-  const t = String(text ?? '');
-  return rules.map((r) => ({ ...r, hits: r.words.filter((w) => new RegExp(`(?<![\\w])${w.split(/\s+/).map(escape).join('\\s+')}(?![\\w])`, 'i').test(t)) }))
+  const tt = String(text ?? '');
+  return rules.map((r) => ({ ...r, hits: r.words.filter((w) => new RegExp(`(?<![\\w])${w.split(/\s+/).map(escape).join('\\s+')}(?![\\w])`, 'i').test(tt)) }))
     .filter((r) => r.hits.length);
 }
 
 export function scanPrompt(text, { staffNames = [], held = [], policy = [], purpose = '' } = {}) {
   const r = checkPrompt(text, { staffNames });
-  const t = String(text ?? '');
+  const tt = String(text ?? '');
   // Red (block) rules first, the widest match first; a rule at the same level whose words are all
   // covered by one already shown (an org's own rule beside a profile's, say) adds nothing, so it is left out.
   const shown = [];
-  for (const p of policyHits(`${purpose}\n${t}`, policy).sort((a, b) => Number(b.level === 'block') - Number(a.level === 'block') || b.hits.length - a.hits.length)) {
+  for (const p of policyHits(`${purpose}\n${tt}`, policy).sort((a, b) => Number(b.level === 'block') - Number(a.level === 'block') || b.hits.length - a.hits.length)) {
     if (!shown.some((k) => k.level === p.level && p.hits.every((w) => k.hits.includes(w)))) shown.push(p);
   }
   // unshift puts the last one first, so walk them backwards.
   for (const p of shown.reverse()) {
     const safe = p.safeguards.trim().replace(/\.$/, '');
     r.findings.unshift({
-      id: `policy-${p.id}`, level: p.level, title: `Your AI policy: ${p.useCase}`,
+      id: `policy-${p.id}`, level: p.level, title: t('ai.proxy.yourAiPolicy', { useCase: p.useCase }),
       note: p.level === 'block'
         ? `Your organisation’s AI policy says this use is not for AI here${safe ? ` (${safe})` : ''}, so Dashi won’t send it.`
         : `Your organisation’s AI policy says this use needs care${safe ? `: ${safe}` : ''}. A person who looks after AI here reviews it first.`,
@@ -80,11 +81,11 @@ export function scanPrompt(text, { staffNames = [], held = [], policy = [], purp
     });
     r.level = 'stop';
   }
-  const named = held.filter((k) => new RegExp(`\\b${escape(k.title)}\\b`, 'i').test(t));
+  const named = held.filter((k) => new RegExp(`\\b${escape(k.title)}\\b`, 'i').test(tt));
   if (named.length) {
     r.findings.unshift({
-      id: 'held', level: 'block', title: 'Knowledge held by its holders',
-      note: 'This names community knowledge shared on its holders’ terms (OCAP®). It goes to an AI only if they say so, so Dashi won’t send it.',
+      id: 'held', level: 'block', title: t('ai.proxy.knowledgeHeldByItsHolders'),
+      note: t('ai.proxy.thisNamesCommunityKnowledgeShared'),
       hits: named.map((k) => k.title).slice(0, 4),
     });
     r.level = 'stop';
@@ -107,9 +108,9 @@ export function decide(scan, review = REVIEW_DEFAULT) {
  */
 export const CLAUDE_MODEL = 'claude-opus-5-5';
 export const PRICES = {
-  'claude-opus-5-5': { label: 'Claude Opus 5.5', in: 4, out: 20 },
-  'claude-sonnet-5-5': { label: 'Claude Sonnet 5.5', in: 2, out: 10 },
-  'claude-haiku-5-5': { label: 'Claude Haiku 5.5', in: 0.1, out: 0.5 },
+  'claude-opus-5-5': { label: t('ai.proxy.claudeOpus55'), in: 4, out: 20 },
+  'claude-sonnet-5-5': { label: t('ai.proxy.claudeSonnet55'), in: 2, out: 10 },
+  'claude-haiku-5-5': { label: t('ai.proxy.claudeHaiku55'), in: 0.1, out: 0.5 },
 };
 /** What tokens would cost on a model, in US dollars. */
 export function costOf(inTok, outTok, model = CLAUDE_MODEL) {
@@ -127,10 +128,10 @@ export function costOf(inTok, outTok, model = CLAUDE_MODEL) {
 export function allowanceOf({ used = 0, allowanceK, source }) {
   if (source !== 'platform' || allowanceK == null) return { capped: false, used, allowance: null, pct: null, level: 'ok', why: '' };
   const allowance = Math.max(0, allowanceK) * 1000;
-  if (!allowance) return { capped: true, used, allowance, pct: 100, level: 'stop', why: 'Your plan doesn’t include AI on Dashi’s key. An upgrade, or a turnkey key, switches it on.' };
+  if (!allowance) return { capped: true, used, allowance, pct: 100, level: 'stop', why: t('ai.proxy.yourPlanDoesntIncludeAi') };
   const pct = Math.min(100, Math.round((used / allowance) * 100));
-  if (used >= allowance) return { capped: true, used, allowance, pct, level: 'stop', why: 'This month’s AI allowance is used up. It starts again on the 1st, or ask about more.' };
-  return { capped: true, used, allowance, pct, level: pct >= 80 ? 'warn' : 'ok', why: pct >= 80 ? `${pct}% of this month’s AI allowance is used.` : '' };
+  if (used >= allowance) return { capped: true, used, allowance, pct, level: 'stop', why: t('ai.proxy.thisMonthsAiAllowanceIs') };
+  return { capped: true, used, allowance, pct, level: pct >= 80 ? 'warn' : 'ok', why: pct >= 80 ? t('ai.proxy.ofThisMonthsAiAllowance', { pct }) : '' };
 }
 
 /** A rough count: four characters a token. */
@@ -153,16 +154,16 @@ const SHAPES = [
 export const ENGINES = {
   mock: {
     id: 'mock',
-    label: 'Claude (mocked)',
+    label: t('ai.askUi.claudeMocked'),
     mocked: true,
     /** @param {string} prompt @param {{ task?: string, purpose?: string }} [opts] */
     async reply(prompt, { task = 'ask', purpose = '' } = {}) {
       const words = (String(prompt).match(/\S+/g) ?? []).length;
       const shape = SHAPES.find(([re]) => re.test(prompt))?.[1] ?? 'a few paragraphs';
       const text = [
-        'Mocked reply: no AI was called, and nothing left Dashi.',
+        t('ai.proxy.mockedReplyNoAiWas'),
         `A real answer would come back here as ${shape}${purpose ? `, for “${purpose.slice(0, 80)}”` : ''}, written from your ${words}-word prompt${task !== 'ask' ? ` (${task})` : ''}.`,
-        'Whatever comes back, a person reads it, checks every figure and name, and decides what to use.',
+        t('ai.proxy.whateverComesBackAPerson'),
       ].join('\n\n');
       return { text, model: 'mock', inTok: tokensOf(prompt), outTok: tokensOf(text) };
     },
@@ -186,12 +187,12 @@ export const engineFor = (real = null) => real ?? ENGINES.mock;
  *   off       no AI for this org
  */
 export const KEY_MODES = [
-  { id: 'platform', label: 'Platform key', about: 'Dashi’s shared key, inside the plan’s AI allowance.' },
-  { id: 'turnkey', label: 'Turnkey', about: 'A Claude workspace and key Dashi runs for this client alone, billed on to them.' },
-  { id: 'own', label: 'Their own key', about: 'The client’s own Claude key, on their own bill.' },
-  { id: 'off', label: 'AI off', about: 'No prompts go to any AI for this organisation.' },
+  { id: 'platform', label: t('ai.proxy.platformKey'), about: t('ai.proxy.dashisSharedKeyInsideThe') },
+  { id: 'turnkey', label: t('ai.proxy.turnkey'), about: t('ai.proxy.aClaudeWorkspaceAndKey') },
+  { id: 'own', label: t('ai.proxy.theirOwnKey'), about: t('ai.proxy.theClientsOwnClaudeKey') },
+  { id: 'off', label: t('ai.proxy.aiOff'), about: t('ai.proxy.noPromptsGoToAny') },
 ];
-export const keyModeLabel = (id) => KEY_MODES.find((m) => m.id === id)?.label ?? 'Platform key';
+export const keyModeLabel = (id) => KEY_MODES.find((m) => m.id === id)?.label ?? t('ai.proxy.platformKey');
 /** Plans whose clients can have a turnkey or their own key. */
 export const OWN_KEY_PLANS = ['network', 'custom'];
 export const mayHaveOwnKey = (planId) => OWN_KEY_PLANS.includes(planId);
@@ -207,16 +208,16 @@ export const hintOf = (k) => String(k ?? '').trim().slice(-4);
  * @returns {{ ok: boolean, source: 'platform' | 'turnkey' | 'own' | null, why: string }}
  */
 export function resolveKey({ platformOn = true, platformKey = false, mode = 'platform', orgKey = false }) {
-  if (mode === 'off') return { ok: false, source: null, why: 'AI is switched off for this organisation.' };
+  if (mode === 'off') return { ok: false, source: null, why: t('ai.proxy.aiIsSwitchedOffFor') };
   if (mode === 'turnkey' || mode === 'own') {
     // Without its key yet, the org still gets the mock: nothing would go to Claude anyway.
-    return { ok: true, source: mode, why: orgKey ? '' : 'No key added yet, so the mock answers.' };
+    return { ok: true, source: mode, why: orgKey ? '' : t('ai.proxy.noKeyAddedYetSo') };
   }
-  if (!platformOn) return { ok: false, source: null, why: 'AI is paused across Dashi for now.' };
-  return { ok: true, source: 'platform', why: platformKey ? '' : 'No platform key yet, so the mock answers.' };
+  if (!platformOn) return { ok: false, source: null, why: t('ai.proxy.aiIsPausedAcrossDashi') };
+  return { ok: true, source: 'platform', why: platformKey ? '' : t('ai.proxy.noPlatformKeyYetSo') };
 }
 
 /** How a request's status reads. */
 export const STATUS_LABELS = {
-  answered: 'Answered', held: 'Waiting for review', declined: 'Declined', blocked: 'Not sent', failed: 'Claude couldn’t answer',
+  answered: t('ai.main.answered'), held: t('ai.askUi.waitingForReview'), declined: t('ai.main.declined'), blocked: t('ai.askUi.notSent'), failed: t('ai.askUi.claudeCouldntAnswer'),
 };
