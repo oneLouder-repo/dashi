@@ -4,6 +4,16 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 
 
+## Unreleased: translation, stage 3 (Plan, the mapper and Assets in French)
+
+- **Plan in French**: the Plan plugin, Planning Studio (SOAR board, Assemble, theory of change, results) and the plan designer, with plan levels, task statuses, quadrants, theory-of-change lanes and the people picker. About 950 strings.
+- **Ecosystem mapper in French**: the board, tools, inspector, layers, loops, power and interest, then and now, live facilitation and the file menu. About 360 strings. Lens and zone names (Micro / méso / macro, the iceberg, leverage points…) come from a small data dictionary keyed by the English text (src/i18n/fr/data.js, read through `dataText()`), so the lens files stay as they are.
+- **Assets in French**: the asset manager, the asset map, the Rhizome tray, the source list, ABCD types, card kinds and file sizes (Ko, Mo). About 345 strings.
+- **Fix: "Move to its own layer"** in the mapper's group inspector now shows what it did: the new layer becomes active and pulses, the details dialog closes, and a note says where the group went. Pressing it again on a group that already has its own layer pulses that layer instead of making another one.
+- Page titles for Plan, Studio, the mapper, Assets and the plan designer follow the language.
+- New tests: every lens text has French and every French entry still matches a lens; no translated file hides `t()` behind a local `t` (that hid the mapper's Actor and Agent labels).
+- Known gaps: the asset manager's activity feed keeps the English it was written in (each entry is stored as a sentence); a plan's own content (titles, seed examples) stays as written; quarter ticks on the road (Q1, Q2) are still English.
+
 ## Unreleased: translation, stage 2 (the frame in French)
 
 French can now be switched on and used for the parts of Dashi every page shares. Plugins follow in stages 3 to 6; until then their screens stay in English inside a French frame.
