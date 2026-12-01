@@ -15,6 +15,8 @@
  * Every document belongs to an org, so nothing leaks between them.
  */
 import { applyRegistry } from '../plugins.js';
+import { sessionReady } from './sessionFetch.js';
+import { t } from '../i18n/index.js';
 import { setLocalMode } from '../ui/netlight.js'; // Wraps fetch first, so the header's save light sees every call.
 
 // Bump the version when the example data changes shape, so everyone starts fresh.
@@ -24,15 +26,8 @@ export const REGISTRY_KEY = `${ROOT}registry`;
 const inBrowser = typeof window !== 'undefined' && typeof location !== 'undefined';
 
 /** The server's answer to "who am I, and where am I?", or null when running locally. */
-let hosted = null;
-if (inBrowser && location.protocol.startsWith('http')) {
-  try {
-    const res = await fetch('/api/session', { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(5000) });
-    if (res.ok && res.headers.get('content-type')?.includes('application/json')) hosted = await res.json();
-  } catch {
-    // No server here: run locally.
-  }
-}
+// No server here (null): run locally. The fetch is shared with i18n/index.js (platform/sessionFetch.js).
+const hosted = await sessionReady;
 if (inBrowser) setLocalMode(!hosted);
 // The platform admin's plugin registry: names, looks, statuses and installed plugins.
 applyRegistry(hosted?.plugins);
@@ -67,9 +62,9 @@ function notAMember({ org, user, orgs }) {
   box.className = 'not-member';
   box.style.cssText = 'max-width:520px;margin:12vh auto;padding:24px;font-family:system-ui,sans-serif;line-height:1.5';
   const title = document.createElement('h1');
-  title.textContent = `You’re not on ${org.name}’s staff`;
+  title.textContent = t('core.notMember.title', { org: org.name });
   const p = document.createElement('p');
-  p.textContent = `You’re signed in as ${user.email}. Ask ${org.name}’s admin to add you under Organisation → People, or open one of your own organisations.`;
+  p.textContent = t('core.notMember.body', { org: org.name, email: user.email });
   const list = document.createElement('ul');
   for (const o of orgs ?? []) {
     const li = document.createElement('li');

@@ -13,6 +13,7 @@ import { short } from '../strategy/dates.js';
 import { coverArt } from '../ui/standIn.js';
 import { toClock } from '../platform/podcasts.js';
 import { uiAlert } from '../ui/dialog.js';
+import { locale } from '../i18n/index.js';
 
 /**
  * The public podcast station: its pages (station home, a show, an
@@ -152,7 +153,7 @@ export function stationMasthead(st, site) {
 }
 
 const plural = (k, word) => `${k} ${word}${k === 1 ? '' : 's'}`;
-const monthName = (iso) => new Date(`${iso.slice(0, 7)}-15T12:00:00Z`).toLocaleDateString('en', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const monthName = (iso) => new Date(`${iso.slice(0, 7)}-15T12:00:00Z`).toLocaleDateString(locale(), { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 /**
  * The archive, in one of three layouts (station look `archive`):

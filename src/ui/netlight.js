@@ -1,4 +1,5 @@
 import { h } from './dom.js';
+import { locale } from '../i18n/index.js';
 
 /**
  * The save light: a small dash-light in the header that shows every call
@@ -111,7 +112,7 @@ function view() {
   if (state.error) return { kind: 'error', label: /reach/.test(state.error) ? 'Offline' : 'Not saved', hint: `${state.error}. Changes are kept on this page and retried.` };
   if (state.busyReads > 0) return { kind: 'busy', label: 'Loading…', hint: 'Fetching from the server.' };
   if (state.local) return { kind: 'local', label: 'Saved here', hint: 'No server: your work is kept in this browser.' };
-  return { kind: 'ok', label: 'Saved', hint: state.lastOk ? `Everything is on the server. Last saved ${state.lastOk.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.` : 'Everything is on the server.' };
+  return { kind: 'ok', label: 'Saved', hint: state.lastOk ? `Everything is on the server. Last saved ${state.lastOk.toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit' })}.` : 'Everything is on the server.' };
 }
 
 function paint(el) {

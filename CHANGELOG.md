@@ -4,6 +4,17 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 
 
+## Unreleased: translation, stage 1 (groundwork)
+
+Alpha 0.9 makes Dashi usable in Canadian French. This first stage lays the groundwork; nothing changes on screen yet, because French can't be picked until stage 2. Plan: docs/I18N.md.
+
+- **`t()` for interface text** (src/i18n/): one catalogue file per area and language, `{slot}` filling, plurals by `Intl.PluralRules` (French counts 0 as singular), and English as the fallback for any missing string.
+- **Language modules** (src/i18n/languages.js): each language's name, direction, region and status. French is listed as `building`, so nobody can pick it yet.
+- **Choosing the language**: the person's own pick (kept with their account, `PUT /api/me/language`), then the org's default, then the browser's language if the org allows it, then English. The page's `lang` and `dir` follow it, for screen readers.
+- **Dates and numbers follow the page's locale**: 118 `toLocaleString` calls in 59 files now use `locale()` (en-CA today, fr-CA in French) instead of a fixed `en-CA` or the browser's default. In a US-English browser, a few times now read "3:00 p.m." in the Canadian style. `fmt` offers date, time, number, money, percent, relative time and lists.
+- **One session request per page**: platform/sessionFetch.js shares `/api/session` between storage.js and i18n.
+- **Guards**: tests that every key used in code exists in English, that every language has English's keys, slots and plural forms, and that no file hard-codes a locale; a lint rule (scripts/eslint-i18n.js) that refuses inline text in files listed as translated in src/i18n/done.js.
+
 ## Unreleased: media in a bucket
 
 - **Uploaded files can live in a bucket** (Tigris on Fly, or any S3-compatible store) instead of the volume: `MEDIA_STORAGE=bucket`, using the bucket Litestream already has. The database stays on the volume. See DEPLOY.md, "Media in a bucket".

@@ -26,6 +26,7 @@ import {
   collectionTree, tagCounts, searchCards, prettySize, migrateAssets, keyOf, homeOf,
 } from '../platform/assetHub.js';
 import { AssetMapView } from './AssetMap.js';
+import { locale } from '../i18n/index.js';
 
 /**
  * The Asset manager: everything the organisation has to work with, in one
@@ -113,7 +114,7 @@ const ago = (iso) => {
   if (s < 3600) return `${Math.round(s / 60)} min ago`;
   if (s < 86400) return `${Math.round(s / 3600)} h ago`;
   if (s < 86400 * 30) return `${Math.round(s / 86400)} d ago`;
-  return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  return new Date(iso).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' });
 };
 
 /* ------------------------------------------------------------------ layout */

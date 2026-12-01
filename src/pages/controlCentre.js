@@ -2,6 +2,7 @@ import { h, options } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { uiAlert, uiConfirm, uiPrompt } from '../ui/dialog.js';
 import { taxInsideOf } from '../platform/plans.js';
+import { locale } from '../i18n/index.js';
 
 /**
  * The platform admin's control centre: one place to run the hosted
@@ -20,8 +21,8 @@ import { taxInsideOf } from '../platform/plans.js';
  * them on the server and shows only their last four. A Fly secret wins.
  */
 const size = (n) => (n == null ? '—' : n > 1073741824 ? `${(n / 1073741824).toFixed(1)} GB` : n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.ceil(n / 1024)} KB`);
-const when = (iso) => (iso ? new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '—');
-const day = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { dateStyle: 'medium' }) : '—');
+const when = (iso) => (iso ? new Date(iso).toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' }) : '—');
+const day = (iso) => (iso ? new Date(iso).toLocaleDateString(locale(), { dateStyle: 'medium' }) : '—');
 const ago = (sec) => (sec < 3600 ? `${Math.round(sec / 60)} min` : sec < 172800 ? `${Math.round(sec / 3600)} h` : `${Math.round(sec / 86400)} days`);
 
 /** A light: ok (green), warn (amber), off (grey) or bad (red), with a label. */
@@ -112,7 +113,7 @@ export function Data({ call, orgs }) {
             ? h('ul', { class: 'backup-list' }, backups.slice(0, 6).map((b) => h('li', {}, h('span', {}, when(b.at)), h('span', { class: 'muted' }, size(b.size)))))
             : h('p', { class: 'empty' }, 'No snapshots yet.'),
           h('p', { class: 'muted small' }, `Kept for ${x.backups.keepDays} days (BACKUP_DAYS), in the data folder’s backups.`), h('div', {}, now)),
-        card('Disk', kv([['Used', x.disk ? `${size(x.disk.total - x.disk.free)} of ${size(x.disk.total)}` : 'Unknown'], ['Database', size(x.database.size)], ['Organisations’ files', `${total.toLocaleString()} MB`]]),
+        card('Disk', kv([['Used', x.disk ? `${size(x.disk.total - x.disk.free)} of ${size(x.disk.total)}` : 'Unknown'], ['Database', size(x.database.size)], ['Organisations’ files', `${total.toLocaleString(locale())} MB`]]),
           h('p', { class: 'muted small' }, 'Grow the volume with ', h('code', {}, 'fly volumes extend'), ' before it passes 80%.'))),
       h('section', { class: 'cc-card' },
         h('h3', {}, 'Each organisation'),
@@ -122,7 +123,7 @@ export function Data({ call, orgs }) {
           h('tbody', {}, orgs.slice().sort((a, b) => (b.usage?.storageMb ?? 0) - (a.usage?.storageMb ?? 0)).map((o) => {
             const max = o.limits?.limits?.storageMb ?? null;
             return h('tr', {}, h('td', {}, h('strong', {}, o.name)), h('td', {}, o.plan), h('td', {}, String(o.members ?? 0)),
-              h('td', {}, `${(o.usage?.storageMb ?? 0).toLocaleString()} MB`, max ? h('span', { class: 'muted small' }, ` of ${max.toLocaleString()}`) : null),
+              h('td', {}, `${(o.usage?.storageMb ?? 0).toLocaleString(locale())} MB`, max ? h('span', { class: 'muted small' }, ` of ${max.toLocaleString(locale())}`) : null),
               h('td', {}, h('a', { class: 'btn btn-xs', href: `/api/admin/orgs/${o.id}/export`, download: '' }, icon('download', 12), 'Export')));
           }))))),
       h('section', { class: 'cc-card' },

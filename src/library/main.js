@@ -26,6 +26,7 @@ import { parseMarkdown, toHtml } from '../core/markdown.js';
 import { dashiToolbarItems } from './DashiTools.js';
 import { uiAlert, uiConfirm, uiForm, uiPrompt } from '../ui/dialog.js';
 import { linkTo } from '../plugins.js';
+import { locale } from '../i18n/index.js';
 
 /**
  * The document library.
@@ -774,7 +775,7 @@ function AnnotationCard(bib, item) {
       h('div', { class: 'word-box' }, meter, count),
       TagInput(a.tags ?? [], (tags) => { save({ tags }); render(); }, { label: 'Tags', allowed: allowedTags(bib), suggestions: [...new Set([...allTags(bib), ...libraryTags(lib()).map((t) => t.tag)])] }),
       SuggestChips(bib, { title: item.meta.title, abstract: item.meta.abstract, text: a.text }, a.tags ?? [], (tag) => { save({ tags: [...(a.tags ?? []), tag] }); render(); }),
-      a.updatedAt && h('span', { class: 'muted small' }, author ? Avatar(author, 18) : null, ` ${author ? author.name.split(' ')[0] : ''} · ${new Date(a.updatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} · week ${weekKey(new Date(a.updatedAt)).split('-W')[1]}`)));
+      a.updatedAt && h('span', { class: 'muted small' }, author ? Avatar(author, 18) : null, ` ${author ? author.name.split(' ')[0] : ''} · ${new Date(a.updatedAt).toLocaleDateString(locale(), { month: 'short', day: 'numeric' })} · week ${weekKey(new Date(a.updatedAt)).split('-W')[1]}`)));
 }
 
 /** The lexicon: a fixed vocabulary of terms in facets, scored against each source. */

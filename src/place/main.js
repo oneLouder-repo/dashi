@@ -18,6 +18,7 @@ import { addPlaceFacts } from './facts.js';
 import { PLACE_KINDS, kindById, kindLabel, LAYERS, geoOfPin, onTheMap, pinsAt, placesWithin, placeTrail, newPlaceId, boundsOf, formatGeo, migratePlace, featuresFromCsv, featuresFromGeoJSON, featureName, pointsOfFeatures, newDataId, DATA_COLOURS, MAX_FEATURES } from './model.js';
 import { BASEMAPS, basemapsFor, baseStyle } from './basemaps.js';
 import { PLACE_HELP, PLACE_HELP_ID } from './help.js';
+import { locale } from '../i18n/index.js';
 
 /**
  * Place (stages 1 and 2, experimental): Dashi's work on a real map, for
@@ -117,7 +118,7 @@ const route = () => {
   return i < 0 ? [raw, ''] : [raw.slice(0, i), decodeURIComponent(raw.slice(i + 1))];
 };
 const onMap = (view) => ['map', 'pin', 'show', 'data'].includes(view);
-const n = (count, word, plural = `${word}s`) => `${count.toLocaleString()} ${count === 1 ? word : plural}`;
+const n = (count, word, plural = `${word}s`) => `${count.toLocaleString(locale())} ${count === 1 ? word : plural}`;
 
 function render() {
   const [view, arg] = route();
@@ -819,7 +820,7 @@ async function bringIn(file) {
   const used = new Set(Object.values(doc.data ?? {}).map((l) => l.colour));
   const colour = DATA_COLOURS.find((c) => !used.has(c)) ?? DATA_COLOURS[Object.keys(doc.data ?? {}).length % DATA_COLOURS.length];
   doc.data = { ...(doc.data ?? {}), [id]: { id, name: (file.name.replace(/\.[a-z]+$/i, '').replace(/[-_]+/g, ' ').trim() || 'Data').replace(/^./, (c) => c.toUpperCase()), colour, on: true, source: csv ? 'csv' : 'geojson', features: r.features, addedAt: new Date().toISOString(), ...(r.nameCol ? { nameCol: r.nameCol } : {}) } };
-  const skipped = r.skipped ? ` ${n(r.skipped, 'row')} couldn’t be placed${r.features.length >= MAX_FEATURES ? ` (a layer holds up to ${MAX_FEATURES.toLocaleString()})` : ''}.` : '';
+  const skipped = r.skipped ? ` ${n(r.skipped, 'row')} couldn’t be placed${r.features.length >= MAX_FEATURES ? ` (a layer holds up to ${MAX_FEATURES.toLocaleString(locale())})` : ''}.` : '';
   save(`${n(r.features.length, 'feature')} brought in.${skipped}`);
   location.hash = `#data/${encodeURIComponent(id)}`;
 }
@@ -913,7 +914,7 @@ function DataTray(l) {
   const shown = l.features.slice(0, 200);
   return h('div', { class: 'pl-tray-in' },
     h('header', { class: 'pl-tray-head' }, h('div', {}, h('small', { class: 'pl-eyebrow' }, l.source === 'drawing' ? 'Drawn here' : `Data layer · ${l.source === 'csv' ? 'CSV' : 'GeoJSON'}`), h('h2', {}, l.name)), closeBtn()),
-    h('p', { class: 'pl-desc' }, Object.entries(kinds).filter(([, c]) => c).map(([k, c]) => n(c, k.toLowerCase())).join(' · ') || 'Empty', l.addedAt ? ` · added ${new Date(l.addedAt).toLocaleDateString()}` : ''),
+    h('p', { class: 'pl-desc' }, Object.entries(kinds).filter(([, c]) => c).map(([k, c]) => n(c, k.toLowerCase())).join(' · ') || 'Empty', l.addedAt ? ` · added ${new Date(l.addedAt).toLocaleDateString(locale())}` : ''),
     canEdit && h('section', { class: 'pl-data-edit' },
       h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, 'Name'), h('input', { class: 'input input-sm w-full', value: l.name, onchange: (e) => { if (e.target.value.trim()) setL({ name: e.target.value.trim() }, 'Renamed.'); } })),
       h('div', { class: 'pl-data-colours', role: 'radiogroup', 'aria-label': 'Colour' }, DATA_COLOURS.map((c) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(l.colour === c), 'aria-label': c, title: c, class: l.colour === c ? 'on' : '', style: `--c:${hex(c)}`, onclick: () => setL({ colour: c }) })))),
@@ -984,7 +985,7 @@ function Places() {
     all.length > 6 && h('label', { class: 'pl-search' }, icon('search', 14), h('input', { type: 'search', class: 'input input-sm', placeholder: 'Find a place', value: placeFilter, 'aria-label': 'Find a place', oninput: (e) => { placeFilter = e.target.value; draw(); } })),
     results);
 }
-const Stat = (v, label) => h('div', { class: 'pl-stat' }, h('strong', {}, v.toLocaleString()), h('span', {}, label));
+const Stat = (v, label) => h('div', { class: 'pl-stat' }, h('strong', {}, v.toLocaleString(locale())), h('span', {}, label));
 
 /* ------------------------------------------------------------ about */
 

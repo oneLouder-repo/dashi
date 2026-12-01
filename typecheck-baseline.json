@@ -1,7 +1,7 @@
 {
-  "total": 516,
+  "total": 513,
   "files": {
-    "server/app.js": 13,
+    "server/app.js": 11,
     "server/audit.js": 2,
     "server/backup.js": 1,
     "server/billing.js": 1,
@@ -13,7 +13,6 @@
     "server/social.js": 6,
     "server/tips-cli.js": 1,
     "server/trialShows.js": 4,
-    "server/uploads.js": 1,
     "src/assets/main.js": 7,
     "src/charts/CalculatorView.js": 1,
     "src/charts/DashboardView.js": 2,

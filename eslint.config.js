@@ -4,6 +4,8 @@
 // branches), not style; formatting is left to the code's own conventions.
 import js from '@eslint/js';
 import globals from 'globals';
+import i18n from './scripts/eslint-i18n.js';
+import { I18N_DONE } from './src/i18n/done.js';
 
 export default [
   { ignores: ['vendor/**', 'node_modules/**', 'data/**', 'data-clients/**', 'media/**', 'docs/**', 'shots/**', 'coverage/**'] },
@@ -30,6 +32,8 @@ export default [
     files: ['server/**/*.js', 'server.js', 'clients.js', 'test/**/*.js', 'eslint.config.js', 'scripts/**/*.js'],
     languageOptions: { globals: { ...globals.node } },
   },
+  // Alpha 0.9: files whose text is translated may not type interface text inline (src/i18n/done.js).
+  ...(I18N_DONE.length ? [{ files: I18N_DONE, plugins: { i18n }, rules: { 'i18n/no-literal-text': 'error' } }] : []),
   // Tests also import browser modules, which may touch browser names behind checks.
   {
     files: ['test/**/*.js'],

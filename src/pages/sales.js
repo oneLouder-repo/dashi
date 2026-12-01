@@ -6,6 +6,7 @@ import { siteContent } from '../platform/salesSite.js';
 import { Markdown } from '../ui/markdown.js';
 import { LEGAL_KINDS, LEGAL_DEFAULTS, fillLegal } from '../platform/legal.js';
 import { Commons } from './commons.js';
+import { locale } from '../i18n/index.js';
 
 /**
  * Dashi's own public site, on the root domain: the home page (for anyone
@@ -150,7 +151,7 @@ function Pricing({ plans, site }) {
       h('p', { class: 'lede' }, currency === 'usd' ? String(site.pricingNote).replace(/Canadian dollars/i, 'US dollars') : site.pricingNote),
       CurrencyPicker(),
       cards,
-      h('p', { class: 'plan-grass-note' }, icon('spark', 15), ` The grassroots rate: ${GRASSROOTS.percent}% off Community and Organization for organisations with a yearly budget under ${currency === 'usd' ? `US$${GRASSROOTS.budgetUsd.toLocaleString()}` : `C$${GRASSROOTS.budgetCad.toLocaleString()}`}. Tick a box when you sign up; we take your word for it.`)),
+      h('p', { class: 'plan-grass-note' }, icon('spark', 15), ` The grassroots rate: ${GRASSROOTS.percent}% off Community and Organization for organisations with a yearly budget under ${currency === 'usd' ? `US$${GRASSROOTS.budgetUsd.toLocaleString(locale())}` : `C$${GRASSROOTS.budgetCad.toLocaleString(locale())}`}. Tick a box when you sign up; we take your word for it.`)),
     h('section', { class: 'sales-section' },
       h('h2', {}, 'Everything in each plan'),
       h('div', { class: 'table-scroll' }, h('table', { class: 'compare-table' },
@@ -220,7 +221,7 @@ function Signup({ plans, signup, baseDomain }, user) {
     !user && [field('Your name', f.name), field('Email', f.email, 'You’ll sign in with this.'), field('Password', f.password, 'At least 10 characters; a short sentence works well.')],
     user && h('p', { class: 'muted' }, `You’re signed in as ${user.email}; you’ll be the new organisation’s admin.`),
     field('Plan', f.plan, 'Every organisation starts on Seed, free. If you choose a paid plan, we’ll set it up with you.'),
-    h('label', { class: 'check signup-accept' }, grassroots, h('span', {}, `Our yearly budget is under C$${GRASSROOTS.budgetCad.toLocaleString()} (US$${GRASSROOTS.budgetUsd.toLocaleString()}). That gives you the grassroots rate, ${GRASSROOTS.percent}% off Community and Organization.`)),
+    h('label', { class: 'check signup-accept' }, grassroots, h('span', {}, `Our yearly budget is under C$${GRASSROOTS.budgetCad.toLocaleString(locale())} (US$${GRASSROOTS.budgetUsd.toLocaleString(locale())}). That gives you the grassroots rate, ${GRASSROOTS.percent}% off Community and Organization.`)),
     f.website,
     h('label', { class: 'check signup-accept' }, accept, h('span', {}, 'I agree to the ', h('a', { href: '/legal.html?doc=terms', target: '_blank' }, 'Terms of service'), ' and the ', h('a', { href: '/legal.html?doc=privacy', target: '_blank' }, 'Privacy policy'), '.')),
     msg,
@@ -265,7 +266,7 @@ function Legal() {
   const meta = h('p', { class: 'muted small' });
   fetch(`/api/legal/${kind.id}${params.get('v') ? `?v=${encodeURIComponent(params.get('v'))}` : ''}`).then((r) => (r.ok ? r.json() : Promise.reject())).catch(() => ({ body: fillLegal(LEGAL_DEFAULTS[kind.id]), v: 1, latest: 1, versions: [] })).then((d) => {
     document.title = `${kind.label} · Dashi`;
-    meta.replaceChildren(`Version ${d.v}${d.at ? `, ${new Date(d.at).toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric' })}` : ''}`,
+    meta.replaceChildren(`Version ${d.v}${d.at ? `, ${new Date(d.at).toLocaleDateString(locale(), { year: 'numeric', month: 'long', day: 'numeric' })}` : ''}`,
       d.v !== d.latest ? [' · an earlier version. ', h('a', { href: `?doc=${kind.id}` }, 'See the current one')] : '',
       d.versions?.length > 1 ? [' · ', h('details', { class: 'legal-versions' }, h('summary', {}, 'Earlier versions'), h('ul', {}, d.versions.slice().reverse().map((x) => h('li', {}, h('a', { href: `?doc=${kind.id}&v=${x.v}` }, `Version ${x.v}`), x.at ? ` · ${x.at.slice(0, 10)}` : '', x.note ? ` · ${x.note}` : ''))))] : '');
     body.replaceChildren(Markdown(d.body));

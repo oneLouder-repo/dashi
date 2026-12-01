@@ -61,6 +61,7 @@ import { sendMail, letter } from './mail.js';
 import { zipStream, zipSize } from '../src/core/zip.js';
 import { showArchive } from '../src/platform/showArchive.js';
 import { blankOrg, migrateOrg } from '../src/platform/org.js';
+import { languageOf } from '../src/i18n/languages.js';
 import { planFor, allPlans, overLimit, usageOf, PLAN_IDS, GRASSROOTS, ALPHA_SUPPORTER } from '../src/platform/plans.js';
 /** Plans an org can pay for through Stripe. */
 const PAID_PLANS = ['basic', 'standard', 'network', 'custom'];
@@ -200,6 +201,11 @@ export function createApp(db, options = {}) {
     return { docs, modes };
   }
 
+  /** An org's language settings (src/i18n/languages.js) and region, for the session: safe for visitors too. */
+  const orgLanguageJson = (orgId) => {
+    const doc = readDoc(orgId, 'org');
+    return { languages: doc?.languages ?? null, region: doc?.region ?? null };
+  };
   const readDoc = (orgId, name) => {
     const row = q('SELECT json FROM docs WHERE org_id = ? AND name = ?').get(orgId, name);
     return row ? withPlatform(orgId, name, JSON.parse(row.json)) : null;
@@ -417,7 +423,7 @@ export function createApp(db, options = {}) {
     };
   }
 
-  const userJson = (u) => u && { id: u.id, email: u.email, name: u.name, isSuper: !!u.is_super };
+  const userJson = (u) => u && { id: u.id, email: u.email, name: u.name, isSuper: !!u.is_super, lang: u.lang ?? null };
   function orgsFor(user) {
     if (!user) return [];
     const rows = user.is_super
@@ -725,7 +731,7 @@ export function createApp(db, options = {}) {
       const { docs, modes } = a.org ? docsFor(a) : { docs: {}, modes: {} };
       return json(res, 200, {
         user: userJson(a.user),
-        org: a.org && { id: a.org.id, slug: a.org.slug, name: a.org.name, plan: a.org.plan, status: a.org.status },
+        org: a.org && { id: a.org.id, slug: a.org.slug, name: a.org.name, plan: a.org.plan, status: a.org.status, ...orgLanguageJson(a.org.id) },
         role: a.role, staffId: a.staffId, member: a.member, canEdit: a.canEdit, canAdmin: a.canAdmin,
         canViewAs: a.member && (a.isSuper || config.devLogin),
         canEditHelp: a.isSuper,
@@ -746,6 +752,15 @@ export function createApp(db, options = {}) {
         plugins: registryView(registry(), { includeDrafts: !!a.isSuper }),
         docs,
       });
+    }
+
+    // Alpha 0.9 (i18n): a person's interface language, kept with their account (src/i18n/index.js setLanguage).
+    if (path === '/api/me/language' && method === 'PUT') {
+      if (!a.user) throw new HttpError(401, 'Sign in first');
+      const { lang } = await readJson(req);
+      if (lang !== null && !languageOf(lang)) throw new HttpError(400, 'Unknown language');
+      q('UPDATE users SET lang = ? WHERE id = ?').run(lang, a.user.id);
+      return json(res, 200, { ok: true, lang });
     }
 
     if (path.startsWith('/api/tickets') && (await support.handle(req, res, a, path)) !== false) return;

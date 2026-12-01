@@ -38,6 +38,7 @@ import { PublicMap } from '../site/publicMap.js';
 import { WHEEL } from '../ui/wheel.js';
 import { migrateResources } from '../platform/resources.js';
 import { ResourcesPage, ResourcesEmbed, resourcesOn, RESOURCES_VIEW } from '../site/resources.js';
+import { locale } from '../i18n/index.js';
 
 /**
  * A sample public site: site.html?site=<id>, with its own pages:
@@ -352,7 +353,7 @@ function AtAGlance(dashes) {
   const ids = [...new Set(dashes.flatMap((d) => d.widgets.filter((w) => w.type === 'kpi').map((w) => w.measureId)))].slice(0, 4);
   const facts = ids.map((id) => ({ m: index[id], f: index[id] && measureFacts(index[id], seriesOf(id, docs.data)) })).filter((x) => x.f);
   if (!facts.length) return null;
-  const fmt = (v, unit = '') => (unit.startsWith('%') ? `${(+v).toFixed(v % 1 ? 1 : 0)}%` : Math.abs(v) >= 10000 ? `${(v / 1000).toFixed(v >= 100000 ? 0 : 1)}K` : Number(v).toLocaleString('en-CA'));
+  const fmt = (v, unit = '') => (unit.startsWith('%') ? `${(+v).toFixed(v % 1 ? 1 : 0)}%` : Math.abs(v) >= 10000 ? `${(v / 1000).toFixed(v >= 100000 ? 0 : 1)}K` : Number(v).toLocaleString(locale()));
   return h('section', { class: 'site-glance', 'aria-label': 'At a glance' },
     facts.map(({ m, f }) => h('div', { class: 'glance' },
       h('strong', {}, fmt(f.value, m.unit), !m.unit.startsWith('%') && h('small', {}, m.unit.replace(/\s*\/\s*(yr|y)$/, ' a year').replace(/\s*\/\s*mo(nth)?$/, ' a month'))),
@@ -426,7 +427,7 @@ function boardDocs() {
   const of = (tag) => items.filter((it) => it.tags.includes(tag));
   return { all: items, governance: of('governance'), minutes: of('minutes'), finance: of('finance') };
 }
-const dateWords = (issued) => (/^\d{4}-\d\d-\d\d$/.test(issued ?? '') ? new Date(`${issued}T12:00:00Z`).toLocaleDateString('en-CA', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : issued || '');
+const dateWords = (issued) => (/^\d{4}-\d\d-\d\d$/.test(issued ?? '') ? new Date(`${issued}T12:00:00Z`).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : issued || '');
 const docHref = (it) => (it.kind === 'link' || it.kind === 'gdoc' ? it.url : it.file?.url ?? it.url ?? null);
 
 function DocRow(it) {
@@ -552,7 +553,7 @@ function CommunityPage(site, pl) {
     peers.length > 0 && h('section', { class: 'community-peers' },
       h('h2', {}, 'Peers nearest by'),
       h('p', { class: 'muted' }, 'Communities in the same networks, nearest first: people to call.'),
-      h('ul', {}, peers.map(({ q, km }) => h('li', {}, h('a', { href: link({ place: q.id }) }, q.name), h('small', { class: 'muted' }, ` ${km < 10 ? 'close by' : `${Math.round(km).toLocaleString('en-CA')} km`}`))))),
+      h('ul', {}, peers.map(({ q, km }) => h('li', {}, h('a', { href: link({ place: q.id }) }, q.name), h('small', { class: 'muted' }, ` ${km < 10 ? 'close by' : `${Math.round(km).toLocaleString(locale())} km`}`))))),
     Forms(site.id, 'community'));
 }
 

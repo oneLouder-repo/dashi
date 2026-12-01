@@ -35,6 +35,7 @@ import { seedTeach, seedLearn } from '../../learning/seed.js';
 import { withTriageTeach, withTriageLearn, withStreamDemo } from '../../learning/triage.js';
 import { seedKestrelPlace } from '../../place/kestrel.js';
 import { seedKestrelEco } from '../../eoviz/kestrel.js';
+import { locale } from '../../i18n/index.js';
 
 export const KESTREL_SPEC = {
   id: 'org-kestrel', slug: 'kestrel', name: 'Kestrel Bay Community Foundation', plan: 'custom', sector: 'foundation',
@@ -154,7 +155,7 @@ const MEETINGS = [
 
 function boardDocs(staff) {
   const names = Object.values(staff).filter((s) => s.roleId === 'board' || s.roleId === 'lead').map((s) => s.name).slice(0, 8);
-  const longDate = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-CA', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const longDate = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   const doc = (id, title, issued, tags, body, abstract = '') => [id, { id, kind: 'doc', folderId: 'f-board', tags, body, createdBy: null, createdAt: Date.parse(`${issued}T15:00:00Z`), updatedAt: Date.parse(`${issued}T15:00:00Z`),
     meta: blankMeta({ type: 'document', title, creators: [{ role: 'author', literal: 'Board secretary' }], issued, publisher: KESTREL_SPEC.name, abstract, keywords: tags }) }];
   const out = MEETINGS.map(([date, items, decisions], i) => doc(`board-min-${date}`, `Board meeting minutes, ${longDate(date)}`, date, ['board', 'minutes'],

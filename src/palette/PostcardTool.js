@@ -4,6 +4,7 @@ import { measureIndex } from '../platform/strategy.js';
 import { applyTheme } from '../platform/themes.js';
 import { monthLabel } from '../strategy/dates.js';
 import { measureFacts } from '../platform/data.js';
+import { locale } from '../i18n/index.js';
 
 /**
  * Data postcards: turn one measure into a picture to share in a newsletter,
@@ -16,7 +17,7 @@ const SIZES = [
 ];
 const STYLES = [{ id: 'bold', label: 'Bold' }, { id: 'light', label: 'Light' }];
 
-const num = (v) => (Math.abs(v) >= 100000 ? new Intl.NumberFormat('en-CA', { notation: 'compact', maximumFractionDigits: 1 }).format(v) : v.toLocaleString('en-CA', { maximumFractionDigits: 1 }));
+const num = (v) => (Math.abs(v) >= 100000 ? new Intl.NumberFormat('en-CA', { notation: 'compact', maximumFractionDigits: 1 }).format(v) : v.toLocaleString(locale(), { maximumFractionDigits: 1 }));
 const withUnit = (v, unit) => (unit === '%' ? `${num(v)}%` : num(v));
 
 export function PostcardTool(ctx) {

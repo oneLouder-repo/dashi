@@ -2,6 +2,7 @@ import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { isHosted, canWriteDoc } from '../platform/storage.js';
 import { mapDocName } from '../platform/maps.js';
+import { locale } from '../i18n/index.js';
 
 /**
  * The Facilitate section of the mapper's side nav (alpha 0.9, stage 5).
@@ -11,7 +12,7 @@ import { mapDocName } from '../platform/maps.js';
  */
 export function FacilitatePanel(el, ctx, live) {
   el.classList.add('facilitate-panel');
-  const at = (iso) => new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  const at = (iso) => new Date(iso).toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit' });
   let minutes = 5, addOnly = false, anonymous = false;
 
   function render() {

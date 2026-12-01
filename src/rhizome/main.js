@@ -29,6 +29,7 @@ import { loadTips, saveTips } from '../platform/tipsLibrary.js';
 import { can } from '../platform/session.js';
 import { harvest, mergeHarvest, knownTexts, approve, reject, needsRewrite, sourceLabel, readingFor } from './harvest.js';
 import { HARVEST_SOURCES, harvestSourceById, resourcesFor } from './harvestSources.js';
+import { locale } from '../i18n/index.js';
 
 /**
  * Rhizome (Rhizome stage 1, experimental): a systems analysis toolbox.
@@ -85,7 +86,7 @@ if (!doc.setup?.switchOn && canSet) { runStep(doc, 'switchOn', { docs, plugins }
 // Once set up, keep a daily snapshot so the home page can show change since the baseline.
 if (setupDone(doc) && canSet && !(doc.snapshots ?? []).some((s) => s.at.slice(0, 10) === today)) { snapshot(doc, facts, m); save(); }
 
-const n = (count, word, plural = `${word}s`) => `${count.toLocaleString()} ${count === 1 ? word : plural}`;
+const n = (count, word, plural = `${word}s`) => `${count.toLocaleString(locale())} ${count === 1 ? word : plural}`;
 const route = () => {
   // Alpha 0.4: Output became Report; old #output links still land there.
   const raw = (location.hash.slice(1) || 'home').replace(/^output\b/, 'report');
@@ -175,7 +176,7 @@ function Home() {
     Coming());
 }
 
-const Stat = (v, label, delta = 0) => h('div', { class: 'rz-stat' }, h('strong', {}, v.toLocaleString()), h('span', {}, label),
+const Stat = (v, label, delta = 0) => h('div', { class: 'rz-stat' }, h('strong', {}, v.toLocaleString(locale())), h('span', {}, label),
   delta ? h('em', { class: delta > 0 ? 'up' : 'down' }, `${delta > 0 ? '+' : ''}${delta} since baseline`) : null);
 
 /** One signal: a count, why it matters, and the first few things in it. */
@@ -193,7 +194,7 @@ function Signal(s, delta) {
   });
   return h('section', { class: `rz-signal${items.length ? '' : ' quiet'}`, style: `--src:${src?.id === 'mapper' ? '#3e8fa6' : src?.id === 'strategy' ? '#7b2fe8' : src?.id === 'assets' ? '#2c4fa3' : '#b05bd8'}` },
     h('header', {},
-      h('span', { class: 'rz-signal-count' }, items.length.toLocaleString()),
+      h('span', { class: 'rz-signal-count' }, items.length.toLocaleString(locale())),
       h('div', {}, h('h3', {}, s.label), h('small', {}, icon(src?.icon ?? 'dots', 12), src?.label, delta ? ` · ${delta > 0 ? '+' : ''}${delta} since baseline` : ''))),
     h('p', {}, s.why),
     items.length ? h('ul', { class: 'rz-rows' }, rows, items.length > 5 && h('li', { class: 'rz-more' }, `and ${items.length - 5} more`)) : h('p', { class: 'rz-none' }, 'Nothing here right now.'));
@@ -627,7 +628,7 @@ function Facts(arg) {
   const search = h('input', { class: 'input input-bordered input-sm rz-search', type: 'search', placeholder: 'Find a thing by name or tag', value: factQuery, oninput: (e) => { factQuery = e.target.value; fill(); } });
   return h('div', { class: 'rz-page' }, tabs('facts'),
     h('div', { class: 'rz-sources-strip' }, FACT_SOURCES.filter((s) => fc.sources[s.id]).map((s) => h('div', { class: 'rz-stat' },
-      h('strong', {}, fc.sources[s.id].entities.toLocaleString()), h('span', {}, icon(s.icon, 13), ' ', s.label), h('em', {}, n(fc.sources[s.id].relations, 'tie'))))),
+      h('strong', {}, fc.sources[s.id].entities.toLocaleString(locale())), h('span', {}, icon(s.icon, 13), ' ', s.label), h('em', {}, n(fc.sources[s.id].relations, 'tie'))))),
     h('div', { class: 'rz-chips' },
       h('button', { class: `rz-chip${factType ? '' : ' on'}`, onclick: () => { factType = null; render(); } }, `All ${fc.entities}`),
       types.map((t) => h('button', { class: `rz-chip${factType === t ? ' on' : ''}`, onclick: () => { factType = t; render(); } }, `${typeLabel(t, 2)} ${fc.types[t]}`))),

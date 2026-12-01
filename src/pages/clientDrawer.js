@@ -6,6 +6,7 @@ import { amount } from '../platform/plans.js';
 import { CLIENT_STAGES, stageLabel, daysToRenewal, billingLine, BILLING_LABELS } from '../platform/clientRecord.js';
 import { uiAlert, uiConfirm } from '../ui/dialog.js';
 import { ClientAi } from './aiAdmin.js';
+import { locale } from '../i18n/index.js';
 
 /**
  * The client record (alpha 0.6): one drawer per organisation for the
@@ -30,8 +31,8 @@ const TABS = [
 const NOTE_KINDS = [{ id: 'note', label: 'Note' }, { id: 'call', label: 'Call' }, { id: 'email', label: 'Email' }, { id: 'meeting', label: 'Meeting' }];
 const STAGE_BAR = { trial: '#4f86c6', pilot: '#7a5bb5', paying: '#2f7d4f', comp: '#c7902a', paused: '#8a8f98', leaving: '#b5483b', example: '#b9bec7' };
 
-const fmtDay = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '—');
-const fmtWhen = (iso) => (iso ? new Date(iso).toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—');
+const fmtDay = (iso) => (iso ? new Date(iso).toLocaleDateString(locale(), { year: 'numeric', month: 'short', day: 'numeric' }) : '—');
+const fmtWhen = (iso) => (iso ? new Date(iso).toLocaleString(locale(), { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—');
 const chip = (text, bar = '#c9ced6') => h('span', { class: 'cr-chip', style: `--bar:${bar}` }, text);
 
 /** "Renews in 12 days" / "Renewal was 3 days ago". */
@@ -258,7 +259,7 @@ export async function ClientDrawer({ orgId, call, open = (o) => o.url, onChange 
             h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', checked: s.done, disabled: !!s.auto,
               'aria-label': s.label, onchange: (e) => save(() => call('POST', `/api/admin/domains/${d.host}/steps`, { step: s.id, done: e.target.checked }), () => show()) }),
             h('span', {}, s.label, s.optional ? h('em', {}, ' (if needed)') : null)),
-          h('small', { class: 'muted' }, s.auto ? 'Dashi' : s.done ? [s.by, s.at ? new Date(s.at).toLocaleDateString() : ''].filter(Boolean).join(' · ') : s.who),
+          h('small', { class: 'muted' }, s.auto ? 'Dashi' : s.done ? [s.by, s.at ? new Date(s.at).toLocaleDateString(locale()) : ''].filter(Boolean).join(' · ') : s.who),
           s.help && c.next === s.id ? h('p', { class: 'small muted' }, s.help) : null))));
     }
     function WebDomains(web) {

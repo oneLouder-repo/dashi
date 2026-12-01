@@ -3,6 +3,7 @@ import { artUrl } from '../ui/art.js';
 import { textOf, headlineMeasures, defaultText, docPaletteById, fontById, SCALES, layoutOf, allMeasures, logoPlace } from '../platform/plandocs.js';
 import { PHOTOS, photoUrl, photoCredit } from '../platform/photos.js';
 import { cleanHtml, isPlain, textOfHtml } from './richText.js';
+import { locale } from '../i18n/index.js';
 
 /**
  * Draw a strategic plan document as pages, in its template and colours.
@@ -70,7 +71,7 @@ function rotate(c, deg) {
   const f = (n) => { const k = (n + hh / 30) % 12; const a = sat * Math.min(L, 1 - L); return Math.round((L - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))) * 255); };
   return `#${[f(0), f(8), f(4)].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
 }
-const fmt = (v, unit) => (v == null || v === '' ? '' : unit === '%' ? `${Math.round(v)}%` : Number(v).toLocaleString('en-CA', { maximumFractionDigits: 1 }));
+const fmt = (v, unit) => (v == null || v === '' ? '' : unit === '%' ? `${Math.round(v)}%` : Number(v).toLocaleString(locale(), { maximumFractionDigits: 1 }));
 const yearOf = (d) => (d ? String(d).slice(0, 4) : '');
 
 const NATURE = PHOTOS.filter((p) => p.group === 'nature');
@@ -267,7 +268,7 @@ export function PlanDocument(pd, snap, { editable = false, onText, onImage, onPa
         h('div', { class: 'pd-kmb-stats' }, stats.map(([v, l], i) => h('div', { class: 'pd-kmb-stat', style: `--hue:var(--pd-c${i % 3})` }, h('b', {}, String(v)), h('span', {}, l)))),
         h('div', { class: `pd-kmb-cols${full ? '' : ' one'}` },
           list('What we shared', cap(p.shared, 3).map((x) => h('li', {}, h('b', {}, x.title), ` (${x.kind.toLowerCase()})`, x.for.length ? `, for ${x.for.join(', ').toLowerCase()}` : ''))),
-          list('What came back', cap(p.heard.filter((x) => x.kind !== 'count' || full), 3).map((x) => h('li', {}, x.text, x.n ? ` (${Number(x.n).toLocaleString()})` : ''))),
+          list('What came back', cap(p.heard.filter((x) => x.kind !== 'count' || full), 3).map((x) => h('li', {}, x.text, x.n ? ` (${Number(x.n).toLocaleString(locale())})` : ''))),
           list('What changed', cap(p.changed, 2).map((x) => h('li', {}, h('b', {}, `${x.level}: `), x.text))),
           full && list('What the plan learned', cap(p.learned, 1).map((t) => h('li', {}, t))),
           full && list('Academic stream', cap(p.academic, 1).map((c) => h('li', {}, h('b', {}, c.title), ` · ${c.status.toLowerCase()}${c.host ? `, ${c.host}` : ''}`))),

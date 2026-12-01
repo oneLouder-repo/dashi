@@ -19,6 +19,7 @@
  * Nothing is composed by hand: change the relationships and the music changes.
  */
 import { labMeasures, predictTies } from './labAlgo.js';
+import { locale } from '../i18n/index.js';
 
 export const STEPS = 32; // two bars of sixteenths
 /** D minor pentatonic across the octaves, as MIDI notes. */
@@ -88,7 +89,7 @@ export function scoreOf(facts, g, { snapshots = [], loops = 6, perLoop = 12, gho
   const now = facts.relations?.length ?? ties;
   const past = { snapshots: snaps.length, since: then?.at?.slice(0, 10) ?? null, ratio: then && now ? Math.min(1, then.relations / now) : 0, crackle: Math.min(0.5, 0.12 + snaps.length * 0.04) };
 
-  const madeOf = `Made of ${linked.length.toLocaleString()} connected things and ${Math.round(ties).toLocaleString()} ties: ${groups.length < allGroups ? `the ${groups.length} biggest of its ${allGroups} communities` : `${groups.length} ${groups.length === 1 ? 'community' : 'communities'}`} as loops`
+  const madeOf = `Made of ${linked.length.toLocaleString(locale())} connected things and ${Math.round(ties).toLocaleString(locale())} ties: ${groups.length < allGroups ? `the ${groups.length} biggest of its ${allGroups} communities` : `${groups.length} ${groups.length === 1 ? 'community' : 'communities'}`} as loops`
     + `${edges ? `, ${edges} ${edges === 1 ? 'member' : 'members'} on the edge heard as bells` : ''}`
     + `${projected.length ? `, ${projected.length} guessed ties as ghost notes` : ''}`
     + `${snaps.length ? `, and ${snaps.length} saved ${snaps.length === 1 ? 'snapshot' : 'snapshots'} as the past` : ''}.`

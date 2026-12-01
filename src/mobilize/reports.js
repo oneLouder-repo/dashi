@@ -11,6 +11,7 @@
  */
 import { AUDIENCES, OUTPUTS, LEVELS, PRACTICE, audienceLabel, outputById, readiness, signalOf } from './model.js';
 import { callKindById, callStatusById } from './academic.js';
+import { locale } from '../i18n/index.js';
 
 const day = (v) => (v ? String(v).slice(0, 10) : null);
 const addDays = (iso, n) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
@@ -434,7 +435,7 @@ export function rollupMarkdown(r, { org = '', staffName = () => null } = {}) {
   if (r.shared.length) for (const s of r.shared) bullet(`**${s.output.title || outputById[s.output.kind]?.label}** (${outputById[s.output.kind]?.label ?? s.output.kind}), from “${s.object.title}”${s.audiences.length ? `, for ${s.audiences.map(audienceLabel).join(', ').toLowerCase()}` : ''}`);
   else lines.push('Nothing went out this quarter.');
   lines.push('', '## What came back', '');
-  lines.push(`${r.heard.length} ${r.heard.length === 1 ? 'thing' : 'things'} came back${r.reach ? `, with ${r.reach.toLocaleString()} counted views, plays or responses` : ''}.`, '');
+  lines.push(`${r.heard.length} ${r.heard.length === 1 ? 'thing' : 'things'} came back${r.reach ? `, with ${r.reach.toLocaleString(locale())} counted views, plays or responses` : ''}.`, '');
   for (const x of r.heard.filter((h) => h.uptake.kind !== 'count')) bullet(`${x.uptake.text} (${x.object.title})`);
   lines.push('', '## What changed', '');
   if (r.changed.length) for (const x of r.changed) bullet(`${LEVELS.find((l) => l.id === x.level)?.label}: ${x.uptake.text}`);

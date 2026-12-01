@@ -164,6 +164,8 @@ const SCHEMA = [
   ...COMMONS_SCHEMA,
   // Media storage: where each file is kept, 'disk' (data/media) or 'bucket' (server/media.js).
   "ALTER TABLE media ADD COLUMN stored TEXT NOT NULL DEFAULT 'disk';",
+  // Alpha 0.9 (i18n): each person's chosen interface language ('en', 'fr'), kept with their account. NULL = not chosen.
+  'ALTER TABLE users ADD COLUMN lang TEXT;',
 ];
 
 export function openDb(dataDir) {

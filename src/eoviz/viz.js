@@ -1,4 +1,5 @@
 import { paramById, toDisplay, judge, groupRecords, FLAGS } from './model.js';
+import { locale } from '../i18n/index.js';
 
 /**
  * The viz finder (stage 1): read a dataset's shape, suggest the viz types
@@ -54,7 +55,7 @@ export function shapeOf(ds) {
   const pairs = params.size >= 2 && sites.size >= 1;
   const cadence = stepHours < 1.01 ? `every ${Math.round(stepHours * 60)} minutes` : stepHours < 30 ? `every ${Math.round(stepHours)} hours` : stepHours < 24 * 10 ? `every ${Math.round(stepHours / 24)} days` : `about monthly`;
   return { kind, nSeries: series.length, points: n, sites: sites.size, params: params.size, paramIds: [...params], spanDays, stepHours, dense: stepHours > 0 && stepHours <= 3, long: spanDays >= 300, pairs,
-    about: `${n.toLocaleString()} readings: ${params.size} parameter${params.size === 1 ? '' : 's'} at ${sites.size} site${sites.size === 1 ? '' : 's'}, over ${Math.max(1, Math.round(spanDays))} days, ${cadence}.` };
+    about: `${n.toLocaleString(locale())} readings: ${params.size} parameter${params.size === 1 ? '' : 's'} at ${sites.size} site${sites.size === 1 ? '' : 's'}, over ${Math.max(1, Math.round(spanDays))} days, ${cadence}.` };
 }
 
 /** Suggestions for a shape, best first. */

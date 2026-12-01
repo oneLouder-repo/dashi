@@ -23,6 +23,7 @@ import { LAB_EXPERIMENTS } from './labList.js';
 import { scoreOf } from './labSound.js';
 import { createPlayer } from './labPlayer.js';
 import { runCommand, sayOf, FIELDS, VERBS, SOURCES, PATCH_PACKS, installPack, exportPack, readPack } from './labConsole.js';
+import { locale } from '../i18n/index.js';
 
 
 const nameOf = (facts, id) => facts.entities[id]?.name ?? id;
@@ -58,7 +59,7 @@ function Home(ctx, g) {
   return h('div', { class: 'lab-home' },
     h('div', { class: 'rz-intro' },
       h('h2', {}, 'The Lab'),
-      h('p', {}, `Experiments with your network: ${g.size.toLocaleString()} connected things, ${lab.communities.filter((c) => c.ids.length > 1).length} communities. Methods from current network science, run in your browser. Nothing here changes your facts, and nothing leaves the page.`)),
+      h('p', {}, `Experiments with your network: ${g.size.toLocaleString(locale())} connected things, ${lab.communities.filter((c) => c.ids.length > 1).length} communities. Methods from current network science, run in your browser. Nothing here changes your facts, and nothing leaves the page.`)),
     h('div', { class: 'rz-grid' }, LAB_EXPERIMENTS.map((x) => h('a', { class: `rz-panel lab-card${x.soon ? ' soon' : ''}`, href: x.href ?? `#lab/${x.id}` },
       h('h3', {}, icon(x.icon, 16), ' ', x.name, x.soon ? h('span', { class: 'lab-soon' }, 'Coming') : null),
       h('p', { class: 'rz-note' }, x.line)))));
