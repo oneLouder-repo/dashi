@@ -6,6 +6,7 @@ import { seriesOf, calcMeasure, monthRange } from '../platform/data.js';
 import { widget } from '../platform/dashboards.js';
 import { renderWidget, SERIES_MAX } from '../charts/widgets.js';
 import { monthLabel } from '../strategy/dates.js';
+import { t } from '../i18n/index.js';
 
 /**
  * Design a chart from program data, see it as visitors will, and use it:
@@ -19,23 +20,23 @@ import { monthLabel } from '../strategy/dates.js';
  * charts), a fixed colour order, labels on the lines, a table for every chart.
  */
 const KINDS = [
-  { id: 'line', label: 'Line', hint: 'How one measure changed over time', multi: false },
-  { id: 'bar', label: 'Columns', hint: 'Monthly amounts, to compare month with month', multi: false },
-  { id: 'compare', label: 'Compare', hint: `Up to ${SERIES_MAX} measures together`, multi: true },
-  { id: 'kpi', label: 'Headline number', hint: 'One number, with progress to its target', multi: false },
+  { id: 'line', label: t('dashboards.auto.chartDesigner.line'), hint: t('dashboards.auto.chartDesigner.howOneMeasureChangedOver'), multi: false },
+  { id: 'bar', label: t('dashboards.auto.chartDesigner.columns'), hint: t('dashboards.auto.chartDesigner.monthlyAmountsToCompareMonth'), multi: false },
+  { id: 'compare', label: t('dashboards.auto.chartDesigner.compare'), hint: t('dashboards.auto.chartDesigner.upToMeasuresTogether', { SERIES_MAX }), multi: true },
+  { id: 'kpi', label: t('dashboards.auto.chartDesigner.headlineNumber'), hint: t('dashboards.auto.chartDesigner.oneNumberWithProgressTo'), multi: false },
 ];
-const PERIODS = [{ id: '6', label: 'Last 6 months' }, { id: '12', label: 'Last 12 months' }, { id: '24', label: 'Last 24 months' }, { id: 'all', label: 'Every month' }];
+const PERIODS = [{ id: '6', label: t('dashboards.auto.chartDesigner.last6Months') }, { id: '12', label: t('dashboards.auto.chartDesigner.last12Months') }, { id: '24', label: t('dashboards.auto.chartDesigner.last24Months') }, { id: 'all', label: t('dashboards.auto.chartDesigner.everyMonth') }];
 const SHAPES = [
-  { id: 'wide', label: 'Report or dashboard', w: 900, h: 520 },
-  { id: 'slide', label: 'Slide (16:9)', w: 1280, h: 720 },
-  { id: 'square', label: 'Social post (square)', w: 1080, h: 1080 },
+  { id: 'wide', label: t('dashboards.auto.chartDesigner.reportOrDashboard'), w: 900, h: 520 },
+  { id: 'slide', label: t('dashboards.auto.chartDesigner.slide169'), w: 1280, h: 720 },
+  { id: 'square', label: t('dashboards.auto.chartDesigner.socialPostSquare'), w: 1080, h: 1080 },
 ];
 
 export function ChartDesigner(ctx) {
   const { data, dashboards, org } = ctx;
   const index = measureIndex(ctx.strategy);
   const measures = [...Object.values(index), ...Object.values(data.doc.calcs ?? {}).map(calcMeasure)];
-  if (!measures.length) return h('p', { class: 'empty' }, 'Add measures to objectives or goals in Plan first.');
+  if (!measures.length) return h('p', { class: 'empty' }, t('dashboards.auto.chartDesigner.addMeasuresToObjectivesOr'));
   const d = (ctx.design ??= { kind: 'line', ids: [measures[0].id], period: '12', shape: 'wide', title: '', note: '' });
   d.ids = d.ids.filter((id) => measures.some((m) => m.id === id));
   if (!d.ids.length) d.ids = [measures[0].id];
@@ -57,7 +58,7 @@ export function ChartDesigner(ctx) {
   const w = { id: 'designer', type: d.kind, size: 'full', title: d.title || undefined, ...(kind.multi ? { measureIds: d.ids } : { measureId: d.ids[0] }) };
   const chart = renderWidget(w, { strategy: ctx.strategy, data: trimmed, asOf: '9999', months: d.kind === 'kpi' ? [] : months });
   const shape = SHAPES.find((s) => s.id === d.shape);
-  const source = `Source: ${org.name} program data${months.length ? `, ${monthLabel(months[0])} to ${monthLabel(months.at(-1))}` : ''}.`;
+  const source = t('dashboards.auto.chartDesigner.sourceProgramData', { name: org.name, x: months.length ? t('dashboards.auto.chartDesigner.to', { monthLabel: monthLabel(months[0]), monthLabel2: monthLabel(months.at(-1)) }) : '' });
   const card = h('div', { class: `design-card shape-${shape.id}`, style: `aspect-ratio:${shape.w} / ${shape.h}` },
     h('div', { class: 'design-org' }, org.name),
     chart,
@@ -66,36 +67,36 @@ export function ChartDesigner(ctx) {
 
   /* Controls. */
   const picker = kind.multi
-    ? h('fieldset', { class: 'design-measures' }, h('legend', {}, `Measures (up to ${SERIES_MAX})`),
+    ? h('fieldset', { class: 'design-measures' }, h('legend', {}, t('dashboards.auto.chartDesigner.measuresUpTo', { SERIES_MAX })),
         measures.map((m) => h('label', { class: 'check-row' },
           h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', checked: d.ids.includes(m.id), disabled: !d.ids.includes(m.id) && d.ids.length >= SERIES_MAX,
             onchange: (e) => set({ ids: e.target.checked ? [...d.ids, m.id] : d.ids.filter((x) => x !== m.id) }) }),
           m.name, h('small', { class: 'muted' }, ` ${m.unit || ''}`))))
-    : h('label', { class: 'field' }, 'Measure',
+    : h('label', { class: 'field' }, t('dashboards.auto.chartDesigner.measure'),
         h('select', { class: 'select select-sm', onchange: (e) => set({ ids: [e.target.value] }) },
           Object.entries(Object.groupBy(measures, (m) => m.nodeTitle)).map(([g, ms]) => h('optgroup', { label: g }, options(ms.map((m) => ({ id: m.id, label: m.name })), d.ids[0])))));
   const mixed = kind.multi && new Set(d.ids.map((id) => measures.find((m) => m.id === id)?.unit ?? '')).size > 1;
 
   const dashList = Object.values(dashboards.doc.dashboards);
-  const target = h('select', { class: 'select select-sm', 'aria-label': 'Dashboard' }, dashList.map((x) => h('option', { value: x.id }, `${x.title} (${x.visibility})`)));
+  const target = h('select', { class: 'select select-sm', 'aria-label': t('dashboards.auto.chartDesigner.dashboard') }, dashList.map((x) => h('option', { value: x.id }, `${x.title} (${x.visibility})`)));
   // Said once, after the redraw that adding causes.
   const done = d.added && dashboards.doc.dashboards[d.added];
   d.added = null;
-  const added = h('span', { class: 'muted small', role: 'status' }, done ? ['Added to ', h('a', { href: `#${done.id}` }, done.title), done.visibility === 'public' ? ', which is public.' : '.'] : '');
+  const added = h('span', { class: 'muted small', role: 'status' }, done ? [`${t('dashboards.auto.chartDesigner.addedTo')} `, h('a', { href: `#${done.id}` }, done.title), done.visibility === 'public' ? t('dashboards.auto.chartDesigner.whichIsPublic') : '.'] : '');
 
   const controls = h('div', { class: 'design-controls' },
-    h('div', { class: 'kind-picker', role: 'radiogroup', 'aria-label': 'Kind of chart' }, KINDS.map((k) =>
+    h('div', { class: 'kind-picker', role: 'radiogroup', 'aria-label': t('dashboards.auto.chartDesigner.kindOfChart') }, KINDS.map((k) =>
       h('button', { class: `kind ${k.id === d.kind ? 'on' : ''}`, role: 'radio', 'aria-checked': String(k.id === d.kind), title: k.hint, onclick: () => set({ kind: k.id }) },
         KindIcon(k.id), h('span', {}, k.label)))),
     h('p', { class: 'muted small' }, kind.hint + '.'),
     picker,
-    mixed && h('p', { class: 'note small' }, 'These measures are in different units, so each gets its own chart side by side. Sharing one scale would make them look related when they aren’t.'),
-    d.kind !== 'kpi' && h('label', { class: 'field' }, 'Months', h('select', { class: 'select select-sm', onchange: (e) => set({ period: e.target.value }) }, options(PERIODS, d.period))),
-    h('label', { class: 'field' }, 'Title', h('input', { class: 'input input-sm', name: 'design-title', value: d.title, placeholder: kind.multi ? d.ids.map(nameOf).join(' and ') : nameOf(d.ids[0]), onchange: (e) => set({ title: e.target.value }) })),
-    h('label', { class: 'field' }, 'What it shows', h('textarea', { class: 'textarea textarea-sm', name: 'design-note', rows: 2, placeholder: 'One sentence on what readers should take away, e.g. “Meals rose by a third after the second kitchen opened.”', onchange: (e) => set({ note: e.target.value }) }, d.note)),
-    h('label', { class: 'field' }, 'Shape', h('select', { class: 'select select-sm', onchange: (e) => set({ shape: e.target.value }) }, options(SHAPES, d.shape))),
+    mixed && h('p', { class: 'note small' }, t('dashboards.auto.chartDesigner.theseMeasuresAreInDifferent')),
+    d.kind !== 'kpi' && h('label', { class: 'field' }, t('dashboards.auto.chartDesigner.months'), h('select', { class: 'select select-sm', onchange: (e) => set({ period: e.target.value }) }, options(PERIODS, d.period))),
+    h('label', { class: 'field' }, t('dashboards.auto.chartDesigner.title'), h('input', { class: 'input input-sm', name: 'design-title', value: d.title, placeholder: kind.multi ? d.ids.map(nameOf).join(' and ') : nameOf(d.ids[0]), onchange: (e) => set({ title: e.target.value }) })),
+    h('label', { class: 'field' }, t('dashboards.auto.chartDesigner.whatItShows'), h('textarea', { class: 'textarea textarea-sm', name: 'design-note', rows: 2, placeholder: t('dashboards.auto.chartDesigner.oneSentenceOnWhatReaders'), onchange: (e) => set({ note: e.target.value }) }, d.note)),
+    h('label', { class: 'field' }, t('dashboards.auto.chartDesigner.shape'), h('select', { class: 'select select-sm', onchange: (e) => set({ shape: e.target.value }) }, options(SHAPES, d.shape))),
     h('div', { class: 'design-actions' },
-      h('h3', {}, 'Use it'),
+      h('h3', {}, t('dashboards.auto.chartDesigner.useIt')),
       dashList.length
         ? h('div', { class: 'inline-form' }, target,
             h('button', { class: 'btn btn-sm btn-primary', onclick: () => {
@@ -103,12 +104,12 @@ export function ChartDesigner(ctx) {
               const { id: _id, size: _size, ...rest } = w;
               d.added = dash.id;
               dashboards.apply(col.update('dashboards', dash.id, { widgets: [...dash.widgets, widget(d.kind, { ...rest, size: d.kind === 'kpi' ? 'small' : 'wide' })] }));
-            } }, icon('plus', 14), 'Add to dashboard'), added)
-        : h('p', { class: 'muted small' }, 'Make a dashboard first to add charts to it.'),
-      h('p', { class: 'muted small' }, 'On a dashboard the chart shows every month, with the player to step through them.'),
+            } }, icon('plus', 14), t('dashboards.auto.chartDesigner.addToDashboard')), added)
+        : h('p', { class: 'muted small' }, t('dashboards.auto.chartDesigner.makeADashboardFirstTo')),
+      h('p', { class: 'muted small' }, t('dashboards.auto.chartDesigner.onADashboardTheChart')),
       h('div', { class: 'inline-form' },
-        h('button', { class: 'btn btn-sm', onclick: () => exportImage(card, shape, 'png', fileName(d, nameOf)) }, icon('download', 14), 'Picture (PNG)'),
-        h('button', { class: 'btn btn-sm', onclick: () => exportImage(card, shape, 'svg', fileName(d, nameOf)) }, icon('download', 14), 'Scalable (SVG)'))));
+        h('button', { class: 'btn btn-sm', onclick: () => exportImage(card, shape, 'png', fileName(d, nameOf)) }, icon('download', 14), t('dashboards.auto.chartDesigner.picturePng')),
+        h('button', { class: 'btn btn-sm', onclick: () => exportImage(card, shape, 'svg', fileName(d, nameOf)) }, icon('download', 14), t('dashboards.auto.chartDesigner.scalableSvg')))));
 
   return h('div', { class: 'designer' }, controls, h('div', { class: 'design-stage' }, card));
 }

@@ -4,6 +4,17 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 
 
+## Unreleased: translation, stage 6c (Hub, dashboards, Library, Graph and the command box in French)
+
+- **Hub in French** (Carrefour): overview, offices, brand, plan framework, campaigns, billing and the about page. About 160 strings.
+- **The Data Workbench in French** (Atelier de données): dashboards and their widgets, program data, data postcards, the impact calculator, data stories, feedback forms, funder reports and the chart and palette tools. About 660 strings.
+- **Library in French** (Bibliothèque): documents, files, links and references, bibliographies, tags, folders, the reader, quick add, the lexicon, the weekly brief and the newsletter text. About 530 strings.
+- **Graph in French** (Graphe): graph search, loops, insights, ontology, export and the read-only API. The graph search now answers French questions too («CIFAR vers Apple», «les plus connectés», «ponts», «grappes», «îlots», «personnes»), and the legend and node kinds follow the language. About 170 strings.
+- **The command box understands French**: «Qu’est-ce qui m’attend?», «Qui nous finance?», «nouvelle tâche», «Où en sommes-nous sur la portée?» and the other intents work alongside the English ones.
+- **Shared tools in French**: search, commons, plugin pages, the plugin table views (AI rules, prompt library, data register) and leftover shared pieces (palette builder, sunburst, map help). In the AI table views the stored values stay English, so rules and filters keep working, and only what shows is translated.
+- Fixes found along the way: the three steps on the Hub's "not yet in a federation" page showed as empty boxes in every language; the Library's quick-add row no longer squeezes its text on a phone; dashboard badges say Public or Private in the reader's language.
+- Known gaps: help guides are still English, so French help search finds little until the help refresh; seeded dashboards, grants, forms and measure names stay English until stage 8, so a French question about a measure named in English needs the English word; APA citations and reference month names stay English; library rule keywords and Lab console commands stay English because they are the language; page titles in the browser tab still come from the HTML and stay English for Hub, Library, Data Workbench, Graph, Commons and plugin pages until the stage 10 sweep.
+
 ## Unreleased: translation, stage 6b (Rhizome, EoViz, Place and Mobilize in French)
 
 - **Rhizome in French**: home and setup, the canned analyses and every rule, findings (*constats*), the graph, facts, the report, tips, measures, the rack (modules, conduits, montages, the critical AI visualiser) and the Lab (console, patch packs, communities, brokers, ties worth making, shape checks, hive plot, sound). About 1,280 strings.

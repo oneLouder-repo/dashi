@@ -19,8 +19,8 @@ export function EmptyState({ icon: glyph = 'sparkle', title, text = null, steps 
     text && h('p', { class: 'empty-state-text' }, text),
     steps.length > 0 && h('ol', { class: 'empty-state-steps' }, steps.map((s, i) => h('li', {},
       h('span', { class: 'empty-state-n' }, String(i + 1)),
-      h('div', { class: 'empty-state-step' }, h('strong', {}, s.title), s.text && h('span', {}, s.text)),
-      s.action ?? null))),
+      h('div', { class: 'empty-state-step' }, h('strong', {}, typeof s === 'string' ? s : s.title), typeof s !== 'string' && s.text && h('span', {}, s.text)),
+      typeof s === 'string' ? null : s.action ?? null))),
     extra,
     actions.filter(Boolean).length > 0 && h('div', { class: 'empty-state-actions' }, actions),
     note && h('p', { class: 'empty-state-note' }, note));

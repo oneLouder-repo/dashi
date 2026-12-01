@@ -8,6 +8,7 @@ import { RoadSvg, currentPlan, fitWindow } from '../strategy/Road.js';
 import { loadDoc } from '../platform/storage.js';
 import { migrateFeedback } from '../platform/feedback.js';
 import { linkTo } from '../plugins.js';
+import { t } from '../i18n/index.js';
 
 /** The Workbench's front page: what is here, and a way into each mini-tool. */
 export function HomeTool(ctx) {
@@ -24,31 +25,31 @@ export function HomeTool(ctx) {
 
   return h('div', {},
     PluginHeader('palette', {
-      blurb: 'Tools for showing, exploring and playing with your data, and for bringing staff, partners and the public into the conversation about it.',
-      actions: h('button', { class: 'btn btn-sm btn-primary', onclick: () => ctx.create() }, icon('plus', 14), 'New dashboard'),
+      blurb: t('dashboards.auto.homeTool.toolsForShowingExploringAnd'),
+      actions: h('button', { class: 'btn btn-sm btn-primary', onclick: () => ctx.create() }, icon('plus', 14), t('dashboards.auto.homeTool.newDashboard')),
     }),
     h('div', { class: 'stat-tiles' },
-      stat('Dashboards', dashes.length, `${dashes.filter((d) => d.visibility === 'public' && d.siteId).length} on a public site`),
-      stat('Measures', measures.length, 'from Plan'),
-      stat('Latest data', months.length ? monthLabel(months.at(-1)) : 'None yet', `${months.length} months recorded`),
-      stat('Feedback', answers, `answers to ${Object.keys(ctx.dashboards.doc.forms ?? {}).length} forms`),
-      stat('Funder reports', reports.length, `${reports.filter((r) => r.status === 'sent').length} sent`)),
+      stat(t('dashboards.auto.dashboardsTool.dashboards'), dashes.length, t('dashboards.auto.homeTool.onAPublicSite', { length: dashes.filter((d) => d.visibility === 'public' && d.siteId).length })),
+      stat(t('dashboards.auto.homeTool.measures'), measures.length, t('dashboards.auto.homeTool.fromPlan')),
+      stat(t('dashboards.auto.homeTool.latestData'), months.length ? monthLabel(months.at(-1)) : t('dashboards.auto.homeTool.noneYet'), t('dashboards.auto.homeTool.monthsRecorded', { length: months.length })),
+      stat(t('dashboards.auto.feedbackTool.feedback'), answers, t('dashboards.auto.homeTool.answersToForms', { length: Object.keys(ctx.dashboards.doc.forms ?? {}).length })),
+      stat(t('dashboards.auto.funderReportsTool.funderReports'), reports.length, t('dashboards.auto.homeTool.sent', { length: reports.filter((r) => r.status === 'sent').length }))),
     road && h('section', { class: 'wb-strategic card' },
       h('div', {},
-        h('h2', {}, 'Your strategy, in public'),
-        h('p', {}, 'The roadmap, the goals’ traffic lights and the next milestones can sit on any dashboard, next to your measures, for the board or for the public. Open a dashboard and add them from “From your strategy”.'),
-        h('p', { class: 'muted small' }, usesStrategy.length ? `In use on ${usesStrategy.map((d) => d.title).join(', ')}.` : 'Not on a dashboard yet.'),
+        h('h2', {}, t('dashboards.auto.homeTool.yourStrategyInPublic')),
+        h('p', {}, t('dashboards.auto.homeTool.theRoadmapTheGoalsTraffic')),
+        h('p', { class: 'muted small' }, usesStrategy.length ? t('dashboards.auto.homeTool.inUseOn', { join: usesStrategy.map((d) => d.title).join(', ') }) : t('dashboards.auto.homeTool.notOnADashboardYet')),
         h('div', { class: 'stat-line' },
-          h('a', { class: 'btn btn-sm btn-primary', href: `#${usesStrategy[0]?.id ?? 'dashboards'}` }, icon('chart', 14), usesStrategy.length ? `Open ${usesStrategy[0].title}` : 'Pick a dashboard'),
+          h('a', { class: 'btn btn-sm btn-primary', href: `#${usesStrategy[0]?.id ?? 'dashboards'}` }, icon('chart', 14), usesStrategy.length ? t('dashboards.auto.homeTool.open', { title: usesStrategy[0].title }) : t('dashboards.auto.homeTool.pickADashboard')),
           // The roadmap itself lives in Plan: only for people who have it.
-          linkTo('strategy', '#roadmap') && h('a', { class: 'btn btn-sm btn-ghost', href: linkTo('strategy', '#roadmap') }, 'The full roadmap'))),
+          linkTo('strategy', '#roadmap') && h('a', { class: 'btn btn-sm btn-ghost', href: linkTo('strategy', '#roadmap') }, t('dashboards.auto.homeTool.theFullRoadmap')))),
       h('div', { class: 'wb-road' }, road.el)),
-    h('h2', {}, 'Mini-tools'),
-    h('div', { class: 'cards' }, ctx.tools.filter((t) => t.id !== 'home').map((t) =>
-      h('a', { class: 'card tool-card', href: `#${t.id}` },
-        h('h3', {}, icon(t.icon, 22), t.name),
-        h('p', {}, t.about ?? t.blurb),
-        t.isNew && h('div', { class: 'stat-line' }, h('span', { class: 'badge badge-sm badge-primary' }, 'New'))))),
-    ctx.coming.length > 0 && h('h2', {}, 'Ideas in the works'),
-    ctx.coming.length > 0 && h('ul', { class: 'idea-list' }, ctx.coming.map((t) => h('li', {}, h('strong', {}, t.name), ' ', h('span', { class: 'muted' }, t.blurb)))));
+    h('h2', {}, t('dashboards.auto.homeTool.miniTools')),
+    h('div', { class: 'cards' }, ctx.tools.filter((tx) => tx.id !== 'home').map((tx) =>
+      h('a', { class: 'card tool-card', href: `#${tx.id}` },
+        h('h3', {}, icon(tx.icon, 22), tx.name),
+        h('p', {}, tx.about ?? tx.blurb),
+        tx.isNew && h('div', { class: 'stat-line' }, h('span', { class: 'badge badge-sm badge-primary' }, t('dashboards.auto.homeTool.new')))))),
+    ctx.coming.length > 0 && h('h2', {}, t('dashboards.auto.homeTool.ideasInTheWorks')),
+    ctx.coming.length > 0 && h('ul', { class: 'idea-list' }, ctx.coming.map((tx) => h('li', {}, h('strong', {}, tx.name), ' ', h('span', { class: 'muted' }, tx.blurb)))));
 }

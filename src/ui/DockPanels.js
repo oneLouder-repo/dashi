@@ -1,5 +1,6 @@
 import { h } from './dom.js';
 import { icon } from './icons.js';
+import { t } from '../i18n/index.js';
 
 /**
  * Floating tool panels over a board, a little like Photoshop's: each panel
@@ -27,13 +28,13 @@ export function DockPanels(host, panels, { key = 'dashi.panels', onchange } = {}
   host.append(columns.left, columns.right);
 
   for (const p of panels) {
-    const foldBtn = h('button', { class: 'dock-btn', type: 'button', title: 'Fold', 'aria-label': `Fold ${p.title}`, onclick: () => set(p.id, { folded: !state[p.id].folded }) }, icon('chevronDown', 14));
-    const head = h('header', { class: 'dock-head', title: 'Drag to move. Drop at the left or right edge to dock it. Double-click to fold.' },
+    const foldBtn = h('button', { class: 'dock-btn', type: 'button', title: t('tools.auto.dockPanels.fold'), 'aria-label': t('tools.auto.dockPanels.fold2', { title: p.title }), onclick: () => set(p.id, { folded: !state[p.id].folded }) }, icon('chevronDown', 14));
+    const head = h('header', { class: 'dock-head', title: t('tools.auto.dockPanels.dragToMoveDropAt') },
       h('span', { class: 'dock-grip', 'aria-hidden': 'true' }, '⋮⋮'),
       h('span', { class: 'dock-title' }, p.title),
       p.action && h('button', { class: 'dock-btn', type: 'button', title: p.action.label, 'aria-label': p.action.label, onclick: p.action.onclick }, icon(p.action.icon ?? 'plus', 14)),
       foldBtn,
-      p.closable !== false && h('button', { class: 'dock-btn', type: 'button', title: 'Hide this panel (show it again from Panels)', 'aria-label': `Hide ${p.title}`, onclick: () => set(p.id, { hidden: true }) }, icon('close', 13)));
+      p.closable !== false && h('button', { class: 'dock-btn', type: 'button', title: t('tools.auto.dockPanels.hideThisPanelShowIt'), 'aria-label': t('tools.auto.dockPanels.hide', { title: p.title }), onclick: () => set(p.id, { hidden: true }) }, icon('close', 13)));
     const el = h('section', { class: `dock-panel${p.compact ? ' compact' : ''}`, 'data-panel': p.id, style: p.width ? `--dock-w:${p.width}px` : null, 'aria-label': p.title },
       head, h('div', { class: 'dock-body' }, p.body));
     head.addEventListener('pointerdown', (e) => startDrag(e, p.id, el));
@@ -76,7 +77,7 @@ export function DockPanels(host, panels, { key = 'dashi.panels', onchange } = {}
       const s = state[p.id];
       el.classList.toggle('folded', s.folded);
       el.classList.toggle('floating', s.dock === 'float');
-      foldBtn.title = s.folded ? 'Unfold' : 'Fold';
+      foldBtn.title = s.folded ? t('tools.auto.dockPanels.unfold') : t('tools.auto.dockPanels.fold');
       if (s.hidden) el.remove();
       else if (s.dock === 'float') {
         const r = host.getBoundingClientRect();
@@ -110,7 +111,7 @@ export function DockPanels(host, panels, { key = 'dashi.panels', onchange } = {}
       el.style.left = `${ev.clientX - hostRect.left - off.x}px`;
       el.style.top = `${ev.clientY - hostRect.top - off.y}px`;
       const side = edge(ev.clientX);
-      hint.className = `dock-hint${side ? ` show ${side}` : ''}`;
+      hint.className = `dock-hint${side ? ` ${t('tools.auto.dockPanels.show', { side })}` : ''}`;
     };
     const up = (ev) => {
       document.removeEventListener('pointermove', move);

@@ -1,6 +1,7 @@
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { suggestTagsFor, WHY } from '../platform/tagSuggest.js';
+import { t } from '../i18n/index.js';
 
 /**
  * Suggested tags as one-click chips (platform/tagSuggest.js), under any tag field.
@@ -21,7 +22,7 @@ export function TagSuggest({ text, have = [], vocab = null, onAdd, limit = 6, ex
     list.push(x);
   }
   if (!list.length) return null;
-  return h('div', { class: 'tag-suggest', role: 'group', 'aria-label': 'Suggested tags' },
-    h('span', { class: 'tag-suggest-label' }, icon('sparkle', 12), 'Suggested'),
+  return h('div', { class: 'tag-suggest', role: 'group', 'aria-label': t('tools.auto.tagSuggest.suggestedTags') },
+    h('span', { class: 'tag-suggest-label' }, icon('sparkle', 12), t('tools.auto.tagSuggest.suggested')),
     list.map((x) => h('button', { type: 'button', class: `tag-suggest-chip why-${x.why}`, title: x.title ?? WHY[x.why] ?? '', onclick: () => onAdd(x.tag) }, '+ ', x.tag)));
 }

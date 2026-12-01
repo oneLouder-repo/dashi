@@ -19,24 +19,24 @@
  */
 import { measuresUnder, rootOf } from './strategy.js';
 import { seriesOf } from './data.js';
-import { locale } from '../i18n/index.js';
+import { t, locale } from '../i18n/index.js';
 
 export const CADENCES = [
-  { id: 'quarterly', label: 'Every quarter', months: 3 },
-  { id: 'half', label: 'Twice a year', months: 6 },
-  { id: 'yearly', label: 'Once a year', months: 12 },
-  { id: 'final', label: 'A final report only', months: 0 },
+  { id: 'quarterly', label: t('dashboards.auto.reportTrack.everyQuarter'), months: 3 },
+  { id: 'half', label: t('dashboards.auto.reportTrack.twiceAYear'), months: 6 },
+  { id: 'yearly', label: t('dashboards.auto.reportTrack.onceAYear'), months: 12 },
+  { id: 'final', label: t('dashboards.auto.reportTrack.aFinalReportOnly'), months: 0 },
 ];
 
 /** The on-ramp: what to do, and how many days before the due date. */
 export const RAMP = [
-  { id: 'heads', offset: -42, label: 'Heads up', hint: 'Tell the owner and the program lead the report is coming. Book the review.' },
-  { id: 'data', offset: -35, label: 'Check the data', hint: 'Fill missing months and update stale numbers for the measures the funder cares about.' },
-  { id: 'evidence', offset: -28, label: 'Gather the evidence', hint: 'Pick data stories, photos, quotes and episodes that show the work.' },
-  { id: 'brief', offset: -21, label: 'Read up on the funder', hint: 'Their current priorities, latest annual report and any changes to the report form.', optional: true },
-  { id: 'draft', offset: -14, label: 'Write the draft', hint: 'Dashi writes a first draft from the period, the measures, the workplans and the stories.' },
-  { id: 'review', offset: -7, label: 'Review and sign off', hint: 'The ED or a board member reads it and signs off.' },
-  { id: 'send', offset: 0, label: 'Send it', hint: 'Send it through the funder’s portal or by email, then mark it sent.' },
+  { id: 'heads', offset: -42, label: t('dashboards.auto.reportTrack.headsUp'), hint: t('dashboards.auto.reportTrack.tellTheOwnerAndThe') },
+  { id: 'data', offset: -35, label: t('dashboards.auto.reportTrack.checkTheData'), hint: t('dashboards.auto.reportTrack.fillMissingMonthsAndUpdate') },
+  { id: 'evidence', offset: -28, label: t('dashboards.auto.reportTrack.gatherTheEvidence'), hint: t('dashboards.auto.reportTrack.pickDataStoriesPhotosQuotes') },
+  { id: 'brief', offset: -21, label: t('dashboards.auto.reportTrack.readUpOnTheFunder'), hint: t('dashboards.auto.reportTrack.theirCurrentPrioritiesLatestAnnual'), optional: true },
+  { id: 'draft', offset: -14, label: t('dashboards.auto.funderReportsTool.writeTheDraft'), hint: t('dashboards.auto.reportTrack.dashiWritesAFirstDraft') },
+  { id: 'review', offset: -7, label: t('dashboards.auto.reportTrack.reviewAndSignOff'), hint: t('dashboards.auto.reportTrack.theEdOrABoard') },
+  { id: 'send', offset: 0, label: t('dashboards.auto.reportTrack.sendIt'), hint: t('dashboards.auto.reportTrack.sendItThroughTheFunders') },
 ];
 export const RAMP_DAYS = -RAMP[0].offset;
 
@@ -54,7 +54,7 @@ const monthEnd = (d) => addDays(addMonths(d, 1), -1);
 
 /** A new grant with sensible defaults. */
 export function blankGrant({ id, funder = '', title = '', amount = 0, from, to, cadence = 'half', nodeIds = [], measureIds = [], ownerId = null } = {}) {
-  return { id: id ?? `grant-${Math.random().toString(36).slice(2, 9)}`, funder, title: title || (funder ? `${funder} grant` : 'New grant'), amount, from, to, cadence, nodeIds, measureIds, ownerId, notes: '', dues: {} };
+  return { id: id ?? `grant-${Math.random().toString(36).slice(2, 9)}`, funder, title: title || (funder ? t('dashboards.auto.reportTrack.grant', { funder }) : t('dashboards.auto.reportTrack.newGrant')), amount, from, to, cadence, nodeIds, measureIds, ownerId, notes: '', dues: {} };
 }
 
 /**
@@ -212,11 +212,11 @@ export function evidenceFor({ grant, due, strategy, dashboards = {}, podcasts = 
 
   const stories = Object.values(dashboards.stories ?? {}).map((s) => ({ s, hit: (s.steps ?? []).some((st) => measures.has(st.measureId)) }))
     .sort((a, b) => b.hit - a.hit || a.s.title.localeCompare(b.s.title))
-    .map(({ s, hit }) => ({ key: `story:${s.id}`, kind: 'story', title: s.title, sub: hit ? 'Uses this grant’s measures' : (s.summary ?? '').slice(0, 80) }));
-  const assets = [...under].flatMap((id) => (nodes[id].assets ?? []).filter((a) => ['media', 'document', 'link', 'literature'].includes(a.kind)).map((a) => ({ key: `asset:${id}/${a.id}`, kind: 'asset', title: a.label, sub: `${a.kind === 'media' ? 'Photo or media' : a.kind === 'document' ? 'Document' : a.kind === 'link' ? 'Link' : 'Reading'} · ${nodes[id].title}`, url: a.url ?? null })));
+    .map(({ s, hit }) => ({ key: `story:${s.id}`, kind: 'story', title: s.title, sub: hit ? t('dashboards.auto.reportTrack.usesThisGrantsMeasures') : (s.summary ?? '').slice(0, 80) }));
+  const assets = [...under].flatMap((id) => (nodes[id].assets ?? []).filter((a) => ['media', 'document', 'link', 'literature'].includes(a.kind)).map((a) => ({ key: `asset:${id}/${a.id}`, kind: 'asset', title: a.label, sub: `${a.kind === 'media' ? t('dashboards.auto.reportTrack.photoOrMedia') : a.kind === 'document' ? t('dashboards.auto.reportTrack.document') : a.kind === 'link' ? t('dashboards.auto.reportTrack.link') : t('dashboards.auto.reportTrack.reading')} · ${nodes[id].title}`, url: a.url ?? null })));
   const episodes = Object.values(podcasts?.episodes ?? {}).filter((e) => e.status === 'published' && inPeriod(e.publishedAt))
     .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
-    .map((e) => ({ key: `episode:${e.id}`, kind: 'episode', title: e.title, sub: `${podcasts.podcasts?.[e.podcastId]?.title ?? 'Listen'} · ${e.publishedAt.slice(0, 10)}` }));
+    .map((e) => ({ key: `episode:${e.id}`, kind: 'episode', title: e.title, sub: `${podcasts.podcasts?.[e.podcastId]?.title ?? t('dashboards.auto.reportTrack.listen')} · ${e.publishedAt.slice(0, 10)}` }));
   const courses = Object.values(teach?.cartridges ?? {}).filter((c) => c.status === 'published').map((c) => {
     let joined = 0, finished = 0;
     for (const p of Object.values(learn?.people ?? {})) {
@@ -227,7 +227,7 @@ export function evidenceFor({ grant, due, strategy, dashboards = {}, podcasts = 
       const last = req.map((b) => e.done?.[b.id]).filter(Boolean).sort().at(-1);
       if (req.length && req.every((b) => e.done?.[b.id]) && inPeriod(last)) finished++;
     }
-    return { key: `course:${c.id}`, kind: 'course', title: c.title, sub: `${joined} joined and ${finished} finished in the period`, joined, finished };
+    return { key: `course:${c.id}`, kind: 'course', title: c.title, sub: t('dashboards.auto.reportTrack.joinedAndFinishedInThe', { joined, finished }), joined, finished };
   });
   return { stories, assets, episodes, courses };
 }
@@ -239,8 +239,8 @@ export function evidenceMarkdown(evidence, picked = []) {
   if (!items.length) return '';
   const lines = ['## Evidence', ''];
   const group = (kind, heading, line) => { const xs = items.filter((x) => x.kind === kind); if (xs.length) lines.push(`**${heading}**`, '', ...xs.map(line), ''); };
-  group('course', 'Learning', (x) => `- ${x.title}: ${x.joined} ${x.joined === 1 ? 'person' : 'people'} joined and ${x.finished} finished in the period.`);
-  group('episode', 'Episodes', (x) => `- _${x.title}_ (${x.sub})`);
-  group('asset', 'Photos, documents and links', (x) => `- ${x.url ? `[${x.title}](${x.url})` : x.title} (${x.sub.split(' · ')[0].toLowerCase()})`);
+  group('course', t('dashboards.auto.reportTrack.learning'), (x) => t('dashboards.auto.reportTrack.joinedAndFinishedInThe2', { title: x.title, n: x.joined, finished: x.finished }));
+  group('episode', t('dashboards.auto.reportTrack.episodes'), (x) => `- _${x.title}_ (${x.sub})`);
+  group('asset', t('dashboards.auto.reportTrack.photosDocumentsAndLinks'), (x) => `- ${x.url ? `[${x.title}](${x.url})` : x.title} (${x.sub.split(' · ')[0].toLowerCase()})`);
   return lines.join('\n');
 }

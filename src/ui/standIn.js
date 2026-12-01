@@ -10,6 +10,7 @@
  *   SCENES.length                      -> how many kinds of scene
  *   coverArt(show, { label })          -> square podcast cover art
  */
+import { t } from '../i18n/index.js';
 function hash(str) {
   let h = 2166136261;
   for (const ch of String(str)) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); }
@@ -163,7 +164,7 @@ export function coverArt(show, { label = '', seed, tones } = {}) {
   const tone = toneOf(show?.accent, key, tones);
   const k = `${key}|${tone}|${show?.title}|${label}`;
   if (covers.has(k)) return covers.get(k);
-  const ls = lines(show?.title || 'Untitled');
+  const ls = lines(show?.title || t('tools.auto.assetChooser.untitled'));
   const longest = Math.max(...ls.map((l) => l.length));
   const size = Math.round(Math.max(24, Math.min(40, 272 / (longest * 0.6))));
   const y0 = 300 - (ls.length - 1) * (size * 1.08) - (label ? 18 : 0);

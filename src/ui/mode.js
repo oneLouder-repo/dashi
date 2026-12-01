@@ -1,5 +1,6 @@
 import { h } from './dom.js';
 import { icon } from './icons.js';
+import { t } from '../i18n/index.js';
 
 /**
  * The header's light/dark switch. The choice is saved per person in this
@@ -25,7 +26,7 @@ export function ModeToggle() {
     const dark = currentMode() === 'dark';
     btn.replaceChildren(icon(dark ? 'sun' : 'moon', 19));
     btn.setAttribute('aria-label', dark ? 'Switch to light' : 'Switch to dark');
-    btn.dataset.tip = dark ? 'Light mode' : 'Dark mode';
+    btn.dataset.tip = dark ? t('tools.auto.mode.lightMode') : t('tools.auto.mode.darkMode');
     btn.setAttribute('aria-pressed', String(dark));
   };
   btn.addEventListener('click', () => { setMode(currentMode() === 'dark' ? 'light' : 'dark'); draw(); });

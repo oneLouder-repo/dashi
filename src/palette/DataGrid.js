@@ -6,7 +6,7 @@ import { measureIndex } from '../platform/strategy.js';
 import { dataMonths, monthRange, calcSeries, calcMeasure } from '../platform/data.js';
 import { formulaText, formulaStore } from '../core/formula.js';
 import { monthLabel } from '../strategy/dates.js';
-import { locale } from '../i18n/index.js';
+import { t, locale } from '../i18n/index.js';
 
 /**
  * Program data as a spreadsheet: a row for every month, a column for every
@@ -21,7 +21,7 @@ import { locale } from '../i18n/index.js';
  * Below the grid, each column's latest value, change on a year earlier,
  * average, range and progress to target. Unusual values are flagged.
  */
-const PERIODS = [{ id: '12', label: 'Last 12 months' }, { id: '24', label: 'Last 24 months' }, { id: 'all', label: 'All months' }];
+const PERIODS = [{ id: '12', label: t('dashboards.auto.chartDesigner.last12Months') }, { id: '24', label: t('dashboards.auto.chartDesigner.last24Months') }, { id: 'all', label: t('dashboards.auto.dataGrid.allMonths') }];
 const today = () => new Date().toISOString().slice(0, 8) + '01';
 
 /** "1,234", "$1 234.50", "45%" → a number, or null. */
@@ -48,7 +48,7 @@ export function DataGrid(ctx) {
   // A message from the last change (pasted, imported), shown once after the redraw it causes.
   let pending = st.msg ?? null;
   st.msg = null;
-  if (!cols.length) return h('p', { class: 'empty' }, 'Add measures to objectives or goals in Plan first.');
+  if (!cols.length) return h('p', { class: 'empty' }, t('dashboards.auto.chartDesigner.addMeasuresToObjectivesOr'));
 
   // Months: from the first with data to this month (or the last with data, if later).
   const known = dataMonths(doc);
@@ -95,16 +95,16 @@ export function DataGrid(ctx) {
     }))));
   const statsRows = stats(cols, months, value);
   const head = h('thead', {},
-    h('tr', {}, h('th', { class: 'corner' }, 'Month'), cols.map((c) => h('th', { scope: 'col', class: c.calc ? 'calc' : '' },
+    h('tr', {}, h('th', { class: 'corner' }, t('dashboards.auto.dataGrid.month')), cols.map((c) => h('th', { scope: 'col', class: c.calc ? 'calc' : '' },
       c.calc
-        ? h('button', { class: 'link-button col-name', title: `Calculated: ${formulaText(c.calc.expr, nameOf)}. Click to change.`, onclick: () => { st.calc = c.calc.id; ctx.render(); } }, h('span', { class: 'fx' }, 'ƒ'), c.m.name)
+        ? h('button', { class: 'link-button col-name', title: t('dashboards.auto.dataGrid.calculatedClickToChange', { formulaText: formulaText(c.calc.expr, nameOf) }), onclick: () => { st.calc = c.calc.id; ctx.render(); } }, h('span', { class: 'fx' }, 'ƒ'), c.m.name)
         : h('span', { class: 'col-name', title: `${c.m.name} (${c.m.nodeTitle})` }, c.m.name),
-      h('small', {}, [c.m.unit, c.m.target && `target ${c.m.target}`].filter(Boolean).join(' · ') || ' '),
+      h('small', {}, [c.m.unit, c.m.target && t('dashboards.auto.dataGrid.target', { target: c.m.target })].filter(Boolean).join(' · ') || ' '),
       spark(months.map((d) => value(c, d)))))));
   const table = h('table', { class: 'sheet' }, head, body, h('tfoot', {}, statsRows));
-  const grid = h('div', { class: 'sheet-wrap', tabindex: 0, role: 'grid', 'aria-label': 'Program data, a month per row and a measure per column. Arrow keys move, type to change a value.' }, table);
+  const grid = h('div', { class: 'sheet-wrap', tabindex: 0, role: 'grid', 'aria-label': t('dashboards.auto.dataGrid.programDataAMonthPer') }, table);
 
-  const editor = h('input', { class: 'cell-editor', inputmode: 'decimal', 'aria-label': 'Value' });
+  const editor = h('input', { class: 'cell-editor', inputmode: 'decimal', 'aria-label': t('dashboards.auto.dataGrid.value') });
   let editing = false;
   function paint() {
     for (const row of cells) for (const td of row) td.classList.remove('active', 'sel');
@@ -114,7 +114,7 @@ export function DataGrid(ctx) {
     if (!td) return;
     td.classList.add('active');
     grid.setAttribute('aria-activedescendant', '');
-    if (pending) { status.textContent = pending; pending = null; } else status.textContent = `${cols[st.c].m.name}, ${monthLabel(months[st.r])}: ${td.textContent || 'empty'}${cols[st.c].calc ? ' (calculated)' : ''}`;
+    if (pending) { status.textContent = pending; pending = null; } else status.textContent = `${cols[st.c].m.name}, ${monthLabel(months[st.r])}: ${td.textContent || 'empty'}${cols[st.c].calc ? ` ${t('dashboards.auto.dataGrid.calculated')}` : ''}`;
     td.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   function move(dr, dc, extend = false) {
@@ -124,7 +124,7 @@ export function DataGrid(ctx) {
     paint();
   }
   function startEdit(initial) {
-    if (cols[st.c].calc) { status.textContent = `${cols[st.c].m.name} is calculated from other measures. Click its name to change the formula.`; return; }
+    if (cols[st.c].calc) { status.textContent = t('dashboards.auto.dataGrid.isCalculatedFromOtherMeasures', { name: cols[st.c].m.name }); return; }
     const td = cells[st.r][st.c];
     editing = true;
     editor.value = initial ?? (value(cols[st.c], months[st.r]) ?? '');
@@ -137,7 +137,7 @@ export function DataGrid(ctx) {
     editing = false;
     const text = editor.value;
     const v = parseNumber(text);
-    if (text.trim() && v == null) { status.textContent = `“${text}” isn’t a number.`; }
+    if (text.trim() && v == null) { status.textContent = t('dashboards.auto.dataGrid.isntANumber', { text }); }
     const ch = { id: cols[st.c].id, date: months[st.r], value: v };
     st.r = Math.max(0, Math.min(months.length - 1, st.r + dr));
     st.c = Math.max(0, Math.min(cols.length - 1, st.c + dc));
@@ -251,16 +251,16 @@ export function DataGrid(ctx) {
     write(cols.filter((c) => !c.calc).slice(0, 1).map((c) => ({ id: c.id, date: next, value: value(c, allMonths.at(-1)) ?? 0 })));
   };
   const toolbar = h('div', { class: 'sheet-tools' },
-    h('select', { class: 'select select-sm', 'aria-label': 'Measures to show', onchange: (e) => { st.group = e.target.value; ctx.render(); } },
-      h('option', { value: '' }, 'Every measure'), groups.map(([id, title]) => h('option', { value: id, selected: st.group === id }, title))),
-    h('select', { class: 'select select-sm', 'aria-label': 'Months to show', onchange: (e) => { st.period = e.target.value; ctx.render(); } },
+    h('select', { class: 'select select-sm', 'aria-label': t('dashboards.auto.dataGrid.measuresToShow'), onchange: (e) => { st.group = e.target.value; ctx.render(); } },
+      h('option', { value: '' }, t('dashboards.auto.dataGrid.everyMeasure')), groups.map(([id, title]) => h('option', { value: id, selected: st.group === id }, title))),
+    h('select', { class: 'select select-sm', 'aria-label': t('dashboards.auto.dataGrid.monthsToShow'), onchange: (e) => { st.period = e.target.value; ctx.render(); } },
       PERIODS.map((p) => h('option', { value: p.id, selected: st.period === p.id }, p.label))),
     h('span', { class: 'spacer' }),
-    h('button', { class: 'btn btn-sm', onclick: () => { st.calc = 'new'; ctx.render(); } }, h('span', { class: 'fx' }, 'ƒ'), 'Calculated measure'),
-    h('button', { class: 'btn btn-sm', onclick: addMonth, title: `Add ${monthLabel(monthRange(allMonths.at(-1), '9999-12-01')[1])}` }, icon('plus', 14), 'Month'),
-    h('label', { class: 'btn btn-sm', title: 'A CSV with a Month column and a column per measure (as Export gives)' }, icon('upload', 14), 'Import',
+    h('button', { class: 'btn btn-sm', onclick: () => { st.calc = 'new'; ctx.render(); } }, h('span', { class: 'fx' }, 'ƒ'), t('dashboards.auto.dataGrid.calculatedMeasure')),
+    h('button', { class: 'btn btn-sm', onclick: addMonth, title: t('dashboards.auto.dataGrid.add', { monthLabel: monthLabel(monthRange(allMonths.at(-1), '9999-12-01')[1]) }) }, icon('plus', 14), t('dashboards.auto.dataGrid.month')),
+    h('label', { class: 'btn btn-sm', title: t('dashboards.auto.dataGrid.aCsvWithAMonth') }, icon('upload', 14), t('dashboards.auto.dataGrid.import'),
       h('input', { type: 'file', accept: '.csv,text/csv', hidden: true, onchange: async (e) => { const f = e.target.files[0]; if (f) importCsv(await f.text()); } })),
-    h('button', { class: 'btn btn-sm', onclick: () => download(`program-data-${today().slice(0, 7)}.csv`, toCsv(cols, allMonths, value)) }, icon('download', 14), 'Export'));
+    h('button', { class: 'btn btn-sm', onclick: () => download(`program-data-${today().slice(0, 7)}.csv`, toCsv(cols, allMonths, value)) }, icon('download', 14), t('dashboards.auto.dataGrid.export')));
 
   function importCsv(text) {
     const rows = parseCsv(text);
@@ -274,7 +274,7 @@ export function DataGrid(ctx) {
       row.slice(1).forEach((cell, j) => { const c = map[j + 1]; const v = parseNumber(cell); if (c && v != null) changes.push({ id: c.id, date, value: v }); });
     }
     const unknown = head.slice(1).filter((n, i) => !map[i + 1] && n.trim());
-    say(`Imported ${changes.length} values.${unknown.length ? ` No measure called ${unknown.map((n) => `“${n}”`).join(', ')}.` : ''}`);
+    say(t('dashboards.auto.dataGrid.importedValues', { length: changes.length, x: unknown.length ? ` ${t('dashboards.auto.dataGrid.noMeasureCalled', { join: unknown.map((n) => `“${n}”`).join(', ') })}` : '' }));
     write(changes);
   }
 
@@ -283,8 +283,8 @@ export function DataGrid(ctx) {
     st.calc && CalcEditor(ctx, st, index, nameOf),
     grid, status,
     h('p', { class: 'muted small sheet-help' },
-      'Type to change a value; Enter or Tab to move on. Shift with the arrows (or a drag) selects; Delete clears. Paste a block straight from Excel or Google Sheets; Ctrl+D fills down; Ctrl+Z undoes. ',
-      h('span', { class: 'flag-key odd' }), ' unusual for that measure, worth a check.'));
+      t('dashboards.grid.help'),
+      h('span', { class: 'flag-key odd' }), ` ${t('dashboards.auto.dataGrid.unusualForThatMeasureWorth')}`));
   paint();
   if (ctx.gridFocus) { ctx.gridFocus = false; queueMicrotask(() => { grid.focus({ preventScroll: true }); cells[st.r]?.[st.c]?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }); }
   return out;
@@ -297,10 +297,10 @@ function CalcEditor(ctx, st, index, nameOf) {
   const measures = Object.values(index);
   const resolve = (name) => measures.find((m) => m.name.toLowerCase() === name.toLowerCase())?.id ?? null;
   const f = {
-    name: h('input', { class: 'input input-sm', placeholder: 'Name, e.g. Meals per box', value: existing?.name ?? '' }),
-    unit: h('input', { class: 'input input-sm', placeholder: 'Unit, e.g. %', value: existing?.unit ?? '', style: 'width:110px' }),
-    target: h('input', { class: 'input input-sm', placeholder: 'Target', value: existing?.target ?? '', style: 'width:90px' }),
-    expr: h('input', { class: 'input input-sm formula', placeholder: '[Meals served] / [Good food boxes]', value: existing ? formulaText(existing.expr, nameOf) : '' }),
+    name: h('input', { class: 'input input-sm', placeholder: t('dashboards.grid.namePh'), value: existing?.name ?? '' }),
+    unit: h('input', { class: 'input input-sm', placeholder: t('dashboards.grid.unitPh'), value: existing?.unit ?? '', style: 'width:110px' }),
+    target: h('input', { class: 'input input-sm', placeholder: t('dashboards.grid.targetPh'), value: existing?.target ?? '', style: 'width:90px' }),
+    expr: h('input', { class: 'input input-sm formula', placeholder: t('dashboards.auto.dataGrid.mealsServedGoodFoodBoxes'), value: existing ? formulaText(existing.expr, nameOf) : '' }),
   };
   const preview = h('p', { class: 'muted small' });
   const check = () => {
@@ -308,7 +308,7 @@ function CalcEditor(ctx, st, index, nameOf) {
       const expr = formulaStore(f.expr.value, resolve);
       const s = calcSeries({ id: 'x', expr }, data.doc);
       preview.className = 'small';
-      preview.textContent = s.points.length ? `Latest: ${s.points.slice(-3).map((p) => `${monthLabel(p.date)} ${show(p.value)}`).join(', ')}` : 'No months have all the numbers this needs yet.';
+      preview.textContent = s.points.length ? t('dashboards.auto.dataGrid.latest', { join: s.points.slice(-3).map((p) => `${monthLabel(p.date)} ${show(p.value)}`).join(', ') }) : t('dashboards.auto.dataGrid.noMonthsHaveAllThe');
       return expr;
     } catch (err) {
       preview.className = 'small error-text';
@@ -327,8 +327,8 @@ function CalcEditor(ctx, st, index, nameOf) {
   if (existing) queueMicrotask(check);
   const close = () => { st.calc = null; ctx.render(); };
   return h('section', { class: 'calc-editor' },
-    h('h3', {}, existing ? `Change “${existing.name}”` : 'New calculated measure'),
-    h('p', { class: 'muted small' }, 'Worked out each month from other measures, like a spreadsheet formula. Use + − × ÷ as + - * /, and functions: prev([x]) for last month, ago([x], 12) for a year earlier, avg3([x]) for a three-month average.'),
+    h('h3', {}, existing ? t('dashboards.auto.dataGrid.change', { name: existing.name }) : t('dashboards.auto.dataGrid.newCalculatedMeasure')),
+    h('p', { class: 'muted small' }, t('dashboards.auto.dataGrid.workedOutEachMonthFrom')),
     h('div', { class: 'inline-form' }, f.name, f.unit, f.target),
     f.expr,
     h('div', { class: 'measure-chips' }, measures.map((m) => h('button', { type: 'button', class: 'btn btn-xs', onclick: () => insert(`[${m.name}]`) }, m.name)),
@@ -338,20 +338,20 @@ function CalcEditor(ctx, st, index, nameOf) {
       h('button', { class: 'btn btn-sm btn-primary', onclick: () => {
         const expr = check();
         if (!expr) return;
-        if (!f.name.value.trim()) { preview.textContent = 'Give it a name.'; return; }
+        if (!f.name.value.trim()) { preview.textContent = t('dashboards.auto.dataGrid.giveItAName'); return; }
         const rec = { name: f.name.value.trim(), unit: f.unit.value.trim(), target: f.target.value.trim(), expr };
         st.calc = null;
         data.apply(existing ? col.update('calcs', existing.id, rec) : col.add('calcs', { id: `calc-${Math.random().toString(36).slice(2, 8)}`, ...rec }));
-      } }, existing ? 'Save' : 'Add column'),
-      h('button', { class: 'btn btn-sm btn-ghost', onclick: close }, 'Cancel'),
-      existing && h('button', { class: 'btn btn-sm btn-ghost btn-error', onclick: () => { st.calc = null; data.apply(col.remove('calcs', existing.id)); } }, 'Remove')));
+      } }, existing ? t('dashboards.auto.dataGrid.save') : t('dashboards.auto.dataGrid.addColumn')),
+      h('button', { class: 'btn btn-sm btn-ghost', onclick: close }, t('dashboards.auto.dataGrid.cancel')),
+      existing && h('button', { class: 'btn btn-sm btn-ghost btn-error', onclick: () => { st.calc = null; data.apply(col.remove('calcs', existing.id)); } }, t('dashboards.auto.dashboardsTool.remove'))));
 }
 
 /* Column statistics, below the grid. */
 function stats(cols, months, value) {
   const rows = [
-    ['Latest', (c, vals) => { const last = [...vals].reverse().find((v) => v != null); return show(last); }],
-    ['vs a year before', (c) => {
+    [t('dashboards.auto.dataGrid.latest2'), (c, vals) => { const last = [...vals].reverse().find((v) => v != null); return show(last); }],
+    [t('dashboards.auto.dataGrid.vsAYearBefore'), (c) => {
       const pts = c.series?.points ?? [];
       const last = pts.at(-1);
       if (!last) return '';
@@ -360,9 +360,9 @@ function stats(cols, months, value) {
       const pct = Math.round(((last.value - before.value) / Math.abs(before.value)) * 100);
       return `${pct > 0 ? '▲' : pct < 0 ? '▼' : ''} ${Math.abs(pct)}%`;
     }],
-    ['Average', (c, vals) => { const v = vals.filter((x) => x != null); return v.length ? show(v.reduce((s, x) => s + x, 0) / v.length) : ''; }],
-    ['Lowest – highest', (c, vals) => { const v = vals.filter((x) => x != null); return v.length ? `${show(Math.min(...v))} – ${show(Math.max(...v))}` : ''; }],
-    ['Of target', (c, vals) => { const t = parseFloat(c.m.target); const last = [...vals].reverse().find((v) => v != null); return t && last != null ? `${Math.round((last / t) * 100)}%` : ''; }],
+    [t('dashboards.auto.dataGrid.average'), (c, vals) => { const v = vals.filter((x) => x != null); return v.length ? show(v.reduce((s, x) => s + x, 0) / v.length) : ''; }],
+    [t('dashboards.auto.dataGrid.lowestHighest'), (c, vals) => { const v = vals.filter((x) => x != null); return v.length ? `${show(Math.min(...v))} – ${show(Math.max(...v))}` : ''; }],
+    [t('dashboards.auto.dataGrid.ofTarget'), (c, vals) => { const t = parseFloat(c.m.target); const last = [...vals].reverse().find((v) => v != null); return t && last != null ? `${Math.round((last / t) * 100)}%` : ''; }],
   ];
   return rows.map(([label, fn]) => h('tr', {}, h('th', { scope: 'row' }, label), cols.map((c) => h('td', {}, fn(c, months.map((d) => value(c, d)))))));
 }
@@ -377,7 +377,7 @@ function flag(c, v) {
   const sd = Math.sqrt(vals.reduce((s, x) => s + (x - mean) ** 2, 0) / vals.length);
   return sd && Math.abs(v - mean) > 3 * sd ? 'odd' : '';
 }
-const flagText = (c, v) => (flag(c, v) ? 'Unusual for this measure: worth checking' : null);
+const flagText = (c, v) => (flag(c, v) ? t('dashboards.auto.dataGrid.unusualForThisMeasureWorth') : null);
 
 function spark(vals) {
   const pts = vals.map((v, i) => [i, v]).filter(([, v]) => v != null);
@@ -394,7 +394,7 @@ function spark(vals) {
 /* CSV in and out. */
 function toCsv(cols, months, value) {
   const q = (s) => (/[",\n]/.test(String(s)) ? `"${String(s).replace(/"/g, '""')}"` : String(s));
-  return [['Month', ...cols.map((c) => c.m.name)], ...months.map((d) => [d.slice(0, 7), ...cols.map((c) => value(c, d) ?? '')])].map((r) => r.map(q).join(',')).join('\n') + '\n';
+  return [[t('dashboards.auto.dataGrid.month'), ...cols.map((c) => c.m.name)], ...months.map((d) => [d.slice(0, 7), ...cols.map((c) => value(c, d) ?? '')])].map((r) => r.map(q).join(',')).join('\n') + '\n';
 }
 export function parseCsv(text) {
   const rows = [];

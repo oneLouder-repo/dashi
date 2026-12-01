@@ -5,6 +5,7 @@ import { uid } from '../core/ops.js';
 import { mediaUrl } from '../platform/media.js';
 import { runsToText, runsToHtml } from '../platform/library.js';
 import { download, fileName } from './exports.js';
+import { t } from '../i18n/index.js';
 
 /**
  * Read a PDF in the library, with pdf.js (vendor/pdfjs): select text to
@@ -19,10 +20,10 @@ import { download, fileName } from './exports.js';
  * n(), setNotes(item, notes) and addToAnnotation(bib, item, text).
  */
 const COLORS = [
-  { id: 'yellow', label: 'Yellow', hex: '#f5cf3d' },
-  { id: 'green', label: 'Green', hex: '#5cc489' },
-  { id: 'blue', label: 'Blue', hex: '#6aa7f0' },
-  { id: 'pink', label: 'Pink', hex: '#ef7fb0' },
+  { id: 'yellow', label: t('library.auto.reader.yellow'), hex: '#f5cf3d' },
+  { id: 'green', label: t('library.auto.reader.green'), hex: '#5cc489' },
+  { id: 'blue', label: t('library.auto.reader.blue'), hex: '#6aa7f0' },
+  { id: 'pink', label: t('library.auto.reader.pink'), hex: '#ef7fb0' },
 ];
 const colorOf = (id) => COLORS.find((c) => c.id === id) ?? COLORS[0];
 
@@ -52,40 +53,40 @@ export function Reader(item, ctx) {
   const pageEls = [];
   const rendered = new Map(); // page number -> scale it was drawn at
 
-  const pagesEl = h('div', { class: 'reader-pages', tabindex: 0, 'aria-label': 'Document pages' }, h('p', { class: 'reader-loading' }, 'Opening the PDF…'));
+  const pagesEl = h('div', { class: 'reader-pages', tabindex: 0, 'aria-label': t('library.auto.reader.documentPages') }, h('p', { class: 'reader-loading' }, t('library.auto.reader.openingThePdf')));
   const notesEl = h('div', { class: 'reader-notes-list' });
-  const pageInput = h('input', { class: 'input input-xs reader-page', type: 'number', min: 1, value: 1, 'aria-label': 'Page', onchange: (e) => goTo(+e.target.value) });
+  const pageInput = h('input', { class: 'input input-xs reader-page', type: 'number', min: 1, value: 1, 'aria-label': t('library.auto.reader.page'), onchange: (e) => goTo(+e.target.value) });
   const pageCount = h('span', { class: 'muted small' }, '');
   const zoomLabel = h('span', { class: 'reader-zoom muted small' }, '');
-  const pop = h('div', { class: 'reader-pop', hidden: true, role: 'toolbar', 'aria-label': 'Highlight the selection' });
+  const pop = h('div', { class: 'reader-pop', hidden: true, role: 'toolbar', 'aria-label': t('library.auto.reader.highlightTheSelection') });
   const st = ctx.style();
 
   const el = h('div', { class: 'reader' },
     h('div', { class: 'reader-bar' },
-      h('a', { class: 'btn btn-sm btn-ghost', href: `#item/${item.id}`, title: 'Back to the item' }, icon('chevronLeft', 15), h('span', { class: 'reader-title' }, item.meta.title || 'Untitled')),
+      h('a', { class: 'btn btn-sm btn-ghost', href: `#item/${item.id}`, title: t('library.auto.reader.backToTheItem') }, icon('chevronLeft', 15), h('span', { class: 'reader-title' }, item.meta.title || t('library.auto.reader.untitled'))),
       h('span', { class: 'spacer' }),
-      h('button', { class: 'btn btn-xs btn-ghost btn-square', title: 'Previous page', 'aria-label': 'Previous page', onclick: () => goTo(current - 1) }, icon('chevronUp', 15)),
+      h('button', { class: 'btn btn-xs btn-ghost btn-square', title: t('library.auto.reader.previousPage'), 'aria-label': t('library.auto.reader.previousPage'), onclick: () => goTo(current - 1) }, icon('chevronUp', 15)),
       pageInput, pageCount,
-      h('button', { class: 'btn btn-xs btn-ghost btn-square', title: 'Next page', 'aria-label': 'Next page', onclick: () => goTo(current + 1) }, icon('chevronDown', 15)),
+      h('button', { class: 'btn btn-xs btn-ghost btn-square', title: t('library.auto.reader.nextPage'), 'aria-label': t('library.auto.reader.nextPage'), onclick: () => goTo(current + 1) }, icon('chevronDown', 15)),
       h('span', { class: 'reader-sep' }),
-      h('button', { class: 'btn btn-xs btn-ghost btn-square', title: 'Zoom out', 'aria-label': 'Zoom out', onclick: () => zoom(scale / 1.15) }, icon('zoomOut', 15)),
+      h('button', { class: 'btn btn-xs btn-ghost btn-square', title: t('library.auto.reader.zoomOut'), 'aria-label': t('library.auto.reader.zoomOut'), onclick: () => zoom(scale / 1.15) }, icon('zoomOut', 15)),
       zoomLabel,
-      h('button', { class: 'btn btn-xs btn-ghost btn-square', title: 'Zoom in', 'aria-label': 'Zoom in', onclick: () => zoom(scale * 1.15) }, icon('zoomIn', 15)),
-      h('button', { class: 'btn btn-xs btn-ghost', title: 'Fit the page width', onclick: () => zoom(fitScale()) }, 'Fit')),
+      h('button', { class: 'btn btn-xs btn-ghost btn-square', title: t('library.auto.reader.zoomIn'), 'aria-label': t('library.auto.reader.zoomIn'), onclick: () => zoom(scale * 1.15) }, icon('zoomIn', 15)),
+      h('button', { class: 'btn btn-xs btn-ghost', title: t('library.auto.reader.fitThePageWidth'), onclick: () => zoom(fitScale()) }, t('library.auto.reader.fit'))),
     h('div', { class: 'reader-body' },
       pagesEl,
-      h('aside', { class: 'reader-notes', 'aria-label': 'Notes' },
+      h('aside', { class: 'reader-notes', 'aria-label': t('library.auto.reader.notes') },
         h('div', { class: 'reader-notes-head' },
-          h('h3', {}, 'Notes'),
+          h('h3', {}, t('library.auto.reader.notes')),
           h('span', { class: 'spacer' }),
           ctx.StylePicker()),
         h('p', { class: 'reader-cite', innerHTML: runsToHtml(st.reference(item.meta)) }),
-        h('p', { class: 'muted small reader-hint' }, 'Select text on a page to highlight it or add a note. Notes are cited with their page.'),
-        h('button', { class: 'btn btn-xs', onclick: () => addNote({ page: current, quote: '', rects: [] }, true) }, icon('plus', 13), 'Note on this page'),
+        h('p', { class: 'muted small reader-hint' }, t('library.auto.reader.selectTextOnAPage')),
+        h('button', { class: 'btn btn-xs', onclick: () => addNote({ page: current, quote: '', rects: [] }, true) }, icon('plus', 13), t('library.auto.reader.noteOnThisPage')),
         notesEl,
         h('div', { class: 'reader-notes-foot' },
-          h('button', { class: 'btn btn-xs', onclick: () => navigator.clipboard?.writeText(markdown()).then(() => toast('Notes copied as Markdown'), () => {}) }, 'Copy as Markdown'),
-          h('button', { class: 'btn btn-xs', onclick: () => download(markdown(), fileName(`${item.meta.title || 'notes'} notes`, 'md'), 'text/markdown') }, icon('download', 13), '.md'),
+          h('button', { class: 'btn btn-xs', onclick: () => navigator.clipboard?.writeText(markdown()).then(() => toast(t('library.auto.reader.notesCopiedAsMarkdown')), () => {}) }, t('library.auto.reader.copyAsMarkdown')),
+          h('button', { class: 'btn btn-xs', onclick: () => download(markdown(), fileName(t('library.auto.reader.notes2', { x: item.meta.title || 'notes' }), 'md'), 'text/markdown') }, icon('download', 13), t('library.reader.md')),
           AnnotationMenu()))),
     pop);
 
@@ -104,21 +105,21 @@ export function Reader(item, ctx) {
     const list = notes();
     notesEl.replaceChildren(...(list.length ? list.map((x) => h('article', { class: 'rnote', 'data-note': x.id, style: `--hl:${colorOf(x.color).hex}` },
       h('div', { class: 'rnote-head' },
-        h('button', { type: 'button', class: 'rnote-page', title: 'Go to the page', onclick: () => goTo(x.page, x.rects?.[0]?.[1]) }, `p. ${x.page}`),
-        h('span', { class: 'rnote-colors' }, COLORS.map((c) => h('button', { type: 'button', class: `rnote-dot${c.id === x.color ? ' on' : ''}`, style: `--c:${c.hex}`, title: c.label, 'aria-label': `${c.label} highlight`, onclick: () => update(x.id, { color: c.id }) }))),
+        h('button', { type: 'button', class: 'rnote-page', title: t('library.auto.reader.goToThePage'), onclick: () => goTo(x.page, x.rects?.[0]?.[1]) }, `p. ${x.page}`),
+        h('span', { class: 'rnote-colors' }, COLORS.map((c) => h('button', { type: 'button', class: `rnote-dot${c.id === x.color ? ' on' : ''}`, style: `--c:${c.hex}`, title: c.label, 'aria-label': t('library.auto.reader.highlight', { label: c.label }), onclick: () => update(x.id, { color: c.id }) }))),
         h('span', { class: 'spacer' }),
-        h('button', { type: 'button', class: 'rnote-x', title: 'Delete the note', 'aria-label': 'Delete the note', onclick: () => remove(x.id) }, '×')),
+        h('button', { type: 'button', class: 'rnote-x', title: t('library.auto.reader.deleteTheNote'), 'aria-label': t('library.auto.reader.deleteTheNote'), onclick: () => remove(x.id) }, '×')),
       x.quote && h('blockquote', {}, x.quote),
-      h('textarea', { class: 'textarea textarea-xs w-full', rows: x.text ? 3 : 2, placeholder: x.quote ? 'Your thoughts on this passage' : `A note on page ${x.page}`, value: x.text ?? '', onchange: (e) => update(x.id, { text: e.target.value.slice(0, 8000) }) }),
+      h('textarea', { class: 'textarea textarea-xs w-full', rows: x.text ? 3 : 2, placeholder: x.quote ? t('library.auto.reader.yourThoughtsOnThisPassage') : t('library.auto.reader.aNoteOnPage', { page: x.page }), value: x.text ?? '', onchange: (e) => update(x.id, { text: e.target.value.slice(0, 8000) }) }),
       h('small', { class: 'rnote-cite' }, citeFor(x))))
-      : [h('p', { class: 'muted small' }, 'No notes yet.')]));
+      : [h('p', { class: 'muted small' }, t('library.auto.reader.noNotesYet'))]));
   }
 
   function markdown() {
     const list = notes();
     const ref = runsToText(ctx.style().reference(item.meta));
-    return [`# Notes on ${item.meta.title || 'Untitled'}`, '', ref, '',
-      ...list.flatMap((x) => [x.quote ? `> “${x.quote}” ${citeFor(x)}` : `**Page ${x.page}** ${citeFor(x)}`, ...(x.text ? ['', x.text] : []), '']),
+    return [`# Notes on ${item.meta.title || t('library.auto.reader.untitled')}`, '', ref, '',
+      ...list.flatMap((x) => [x.quote ? `> “${x.quote}” ${citeFor(x)}` : t('library.auto.reader.page2', { page: x.page, citeFor: citeFor(x) }), ...(x.text ? ['', x.text] : []), '']),
     ].join('\n');
   }
 
@@ -127,12 +128,12 @@ export function Reader(item, ctx) {
     if (!bibs.length) return null;
     const send = (bib) => {
       const list = notes().filter((x) => x.text || x.quote);
-      if (!list.length) { toast('Write a note first'); return; }
+      if (!list.length) { toast(t('library.auto.reader.writeANoteFirst')); return; }
       ctx.addToAnnotation(bib, fresh(), list.map((x) => `${x.quote ? `“${x.quote}” ${citeFor(x)}` : citeFor(x)}${x.text ? ` ${x.text}` : ''}`).join('\n\n'));
-      toast(`Added to the annotation in “${bib.title}”`);
+      toast(t('library.auto.reader.addedToTheAnnotationIn', { title: bib.title }));
     };
-    if (bibs.length === 1) return h('button', { class: 'btn btn-xs', title: `Add the notes to this source's annotation in “${bibs[0].title}”`, onclick: () => send(bibs[0]) }, 'Add to annotation');
-    return h('details', { class: 'dropdown dropdown-top dropdown-end' }, h('summary', { class: 'btn btn-xs' }, 'Add to annotation'),
+    if (bibs.length === 1) return h('button', { class: 'btn btn-xs', title: t('library.auto.reader.addTheNotesToThis', { title: bibs[0].title }), onclick: () => send(bibs[0]) }, t('library.auto.reader.addToAnnotation'));
+    return h('details', { class: 'dropdown dropdown-top dropdown-end' }, h('summary', { class: 'btn btn-xs' }, t('library.auto.reader.addToAnnotation')),
       h('ul', { class: 'menu dropdown-content lib-menu' }, bibs.map((b) => h('li', {}, h('button', { onclick: (e) => { e.target.closest('details').open = false; send(b); } }, b.title)))));
   }
 
@@ -248,9 +249,9 @@ export function Reader(item, ctx) {
     if (!s) { pop.hidden = true; return; }
     const keep = (color, focus) => { addNote({ ...s, color }, focus); window.getSelection()?.removeAllRanges(); pop.hidden = true; };
     pop.replaceChildren(
-      ...COLORS.map((c) => h('button', { type: 'button', class: 'rnote-dot', style: `--c:${c.hex}`, title: `Highlight ${c.label.toLowerCase()}`, 'aria-label': `Highlight ${c.label.toLowerCase()}`, onclick: () => keep(c.id, false) })),
-      h('button', { type: 'button', class: 'btn btn-xs btn-primary', onclick: () => keep('yellow', true) }, icon('notePencil', 13), 'Note'),
-      h('button', { type: 'button', class: 'btn btn-xs btn-ghost', title: 'Copy with its citation', onclick: () => { navigator.clipboard?.writeText(`“${s.quote}” ${citeFor(s)}`).then(() => toast('Quote copied with its citation'), () => {}); pop.hidden = true; } }, 'Copy cited'));
+      ...COLORS.map((c) => h('button', { type: 'button', class: 'rnote-dot', style: `--c:${c.hex}`, title: t('library.reader.highlight', { toLowerCase: c.label.toLowerCase() }), 'aria-label': t('library.reader.highlight', { toLowerCase: c.label.toLowerCase() }), onclick: () => keep(c.id, false) })),
+      h('button', { type: 'button', class: 'btn btn-xs btn-primary', onclick: () => keep('yellow', true) }, icon('notePencil', 13), t('library.reader.note')),
+      h('button', { type: 'button', class: 'btn btn-xs btn-ghost', title: t('library.reader.copyWithCitation'), onclick: () => { navigator.clipboard?.writeText(`“${s.quote}” ${citeFor(s)}`).then(() => toast(t('library.reader.quoteCopied')), () => {}); pop.hidden = true; } }, t('library.reader.copyCited')));
     pop.hidden = false;
     const w = 300;
     pop.style.left = `${Math.min(window.innerWidth - w - 12, Math.max(12, s.at.x - w / 2))}px`;
@@ -265,7 +266,7 @@ export function Reader(item, ctx) {
       const lib = await loadPdfjs();
       if (cache.mediaId !== item.file.mediaId) {
         const url = await mediaUrl(item.file.mediaId);
-        if (!url) throw new Error('The file is no longer stored.');
+        if (!url) throw new Error(t('library.auto.reader.theFileIsNoLonger'));
         cache = { mediaId: item.file.mediaId, pdf: await lib.getDocument({ url, isEvalSupported: false }).promise };
       }
       pdf = cache.pdf;
@@ -273,7 +274,7 @@ export function Reader(item, ctx) {
       base = { w: first.width, h: first.height };
       if (!el.isConnected) await new Promise((r) => requestAnimationFrame(r));
       scale ??= fitScale();
-      pageCount.textContent = `of ${pdf.numPages}`;
+      pageCount.textContent = t('library.auto.reader.of', { numPages: pdf.numPages });
       pageInput.max = pdf.numPages;
       pagesEl.replaceChildren(...Array.from({ length: pdf.numPages }, (_, i) => {
         const p = h('div', { class: 'pdf-page', 'data-page': i + 1 });
@@ -283,7 +284,7 @@ export function Reader(item, ctx) {
       layout();
       if (remembered.scroll) pagesEl.scrollTop = remembered.scroll;
     } catch (err) {
-      pagesEl.replaceChildren(h('div', { class: 'reader-error' }, icon('warn', 28), h('p', {}, `Couldn’t open this PDF: ${err.message}`), h('a', { class: 'btn btn-sm', href: `#item/${item.id}` }, 'Back to the item')));
+      pagesEl.replaceChildren(h('div', { class: 'reader-error' }, icon('warn', 28), h('p', {}, t('library.auto.reader.couldntOpenThisPdf', { message: err.message })), h('a', { class: 'btn btn-sm', href: `#item/${item.id}` }, t('library.auto.reader.backToTheItem'))));
     }
   })();
   return el;
