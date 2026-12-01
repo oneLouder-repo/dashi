@@ -60,7 +60,7 @@ function render() {
         h('h2', {}, t('tools.auto.plugin.about')),
         h('p', { class: 'muted small' }, m.blurb || t('tools.auto.plugin.noDescriptionYet')),
         h('p', { class: 'small' }, t('tools.auto.plugin.featureOn', { n: features, x2: m.category ?? t('tools.auto.index.other') })),
-        h('p', { class: 'muted small' }, TOOL_VIEWS[id] ? t('tools.auto.plugin.theTablesShowEveryRecord') : 'This page is generated from the plugin’s data model. A plugin can ship its own page later; the records kept here stay.')))));
+        h('p', { class: 'muted small' }, TOOL_VIEWS[id] ? t('tools.auto.plugin.theTablesShowEveryRecord') : t('tools.semi.thisPageIsGenerated'))))));
 }
 
 /** What a plugin's own tool view works with: its first document's records, and the forms below. */

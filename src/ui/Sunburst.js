@@ -163,7 +163,7 @@ function draw(d3, wrap, { data, color, edge, hatched, onLeaf, caption, size, lab
   const PAD = 12; // room on the right for the pointer at three o'clock
   const svg = d3.create('svg').attr('viewBox', [-size / 2 - PAD, -size / 2 - PAD, size + 2 * PAD, size + 2 * PAD]).attr('class', 'sunburst-svg').attr('role', 'group').attr('aria-label', label);
   const defs = svg.append('defs');
-  defs.append('pattern').attr('id', t('tools.auto.sunburst.hatch', { id })).attr('patternUnits', 'userSpaceOnUse').attr('width', 7).attr('height', 7).attr('patternTransform', 'rotate(45)')
+  defs.append('pattern').attr('id', `${id}-hatch`).attr('patternUnits', 'userSpaceOnUse').attr('width', 7).attr('height', 7).attr('patternTransform', 'rotate(45)')
     .append('rect').attr('width', 3).attr('height', 7).attr('fill', 'rgba(255,255,255,.5)');
   const g = svg.append('g');
   const nodes = root.descendants().slice(1);

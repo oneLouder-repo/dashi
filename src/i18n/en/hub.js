@@ -160,4 +160,6 @@ export default {
   'hub.count.moreOffice': { one: '{n} more office', other: '{n} more offices' },
   'hub.count.office': { one: '{n} office', other: '{n} offices' },
   'hub.count.thing': { one: '{n} thing', other: '{n} things' },
+  'hub.semi.aFederationIsA': 'A federation is a national office and the regions and branches under it. Each stays its own organisation, with its own people and documents. The hub sends down a brand, a plan framework and campaigns; each branch adopts them and keeps its local touches.',
+  'hub.semi.officesThatShareTheir': 'Offices that share their plan measures show on the hub’s roll-up, against each national objective. Counts add up; percentages are averaged.',
 };

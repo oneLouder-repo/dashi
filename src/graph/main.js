@@ -309,7 +309,7 @@ async function drawGraph(stage, result) {
       const a = angle.get(d.iri);
       const left = Math.cos(a) < 0;
       const deg = (a * 180) / Math.PI + (left ? 180 : 0);
-      tx.attr('class', t('graph.auto.main.gxLabelRadial')).style('text-anchor', left ? 'end' : 'start').attr('dy', '0.32em')
+      tx.attr('class', 'gx-label radial').style('text-anchor', left ? 'end' : 'start').attr('dy', '0.32em')
         .attr('transform', `rotate(${deg}) translate(${(left ? -1 : 1) * (radius(d) + 5)},0)`).text(cut(d.label, 20));
     } else tx.attr('dy', radius(d) + 11).text(cut(d.label, d.iri === result?.focus ? 34 : 22));
   });
@@ -402,7 +402,7 @@ function Insights() {
       Stat(g.triples.length, 'facts'), Stat(Object.keys(g.nodes).length, 'things'), Stat(g.edges.filter((e) => !e.weak).length, t('graph.auto.main.linksThatSaySomething')), Stat(clusters.length, 'clusters')),
     h('div', { class: 'gi-grid' },
       Card(t('graph.auto.main.mostConnected2'), t('graph.auto.main.linkedToManyThingsOr'), bars(central, pr), exploreHref(t('graph.auto.main.mostConnected'))),
-      Card(t('graph.auto.main.whoBridgesGroups'), 'They sit on the shortest way between others (betweenness). Lose one and two groups drift apart; invite one and two groups meet.', bars(bridges, bc), exploreHref('bridges')),
+      Card(t('graph.auto.main.whoBridgesGroups'), t('graph.semi.theySitOnThe'), bars(bridges, bc), exploreHref('bridges')),
       Card(t('graph.auto.main.clusters'), t('graph.auto.main.ofThingsMoreLinkedTo', { x: n(clusters.length, 'group') }), h('ul', { class: 'gi-clusters' }, clusters.slice(0, 7).map((c, i) => h('li', {},
         h('span', { class: 'gx-dot', style: `--c:${GROUP_COLOURS[i % GROUP_COLOURS.length]}` }),
         h('span', {}, c.slice(0, 3).map((k) => g.nodes[k].label).join(', '), c.length > 3 && h('small', {}, ` ${t('graph.auto.main.andMore', { x: c.length - 3 })}`))))), exploreHref('clusters')),

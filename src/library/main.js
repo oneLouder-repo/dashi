@@ -134,11 +134,11 @@ function drawSide(view, a) {
       { label: t('library.auto.main.ecosystemMaps'), sub: n(count(isMapFile), 'map file'), icon: 'mapper', href: '#files/maps', on: view === 'files' && a === 'maps' },
       { label: t('library.auto.main.tags'), sub: n(libraryTags(lib()).length, 'tag'), icon: 'tag', href: '#tags', on: view === 'tags' || view === 'tag' },
     ] },
-    { title: t('library.auto.main.folders'), action: { label: 'New folder', onclick: newFolder }, items: [
+    { title: t('library.auto.main.folders'), action: { label: t('library.main.newFolder'), onclick: newFolder }, items: [
       ...folders.map((f) => ({ label: f.name, sub: n(count((i) => i.folderId === f.id), 'item'), icon: 'doc', href: `#files/${f.id}`, on: view === 'files' && a === f.id })),
       { label: t('library.auto.main.notInAFolder'), sub: n(count((i) => !i.folderId || !lib().folders[i.folderId]), 'item'), icon: 'doc', href: '#files/unfiled', on: view === 'files' && a === 'unfiled' },
     ] },
-    { title: t('library.auto.main.bibliographies'), action: bibsAllowed && { label: 'New bibliography', onclick: newBib }, items: bibsAllowed ? [
+    { title: t('library.auto.main.bibliographies'), action: bibsAllowed && { label: t('library.auto.main.newBibliography'), onclick: newBib }, items: bibsAllowed ? [
       ...Object.values(lib().bibs).sort((x, y) => x.title.localeCompare(y.title)).map((bib) => ({ label: bib.title, sub: `${n(bib.itemIds.length, 'source')} · ${n(Object.values(bib.annotations).filter((x) => x.text?.trim()).length, 'annotation')}`, icon: 'news', href: `#bib/${bib.id}`, on: view === 'bib' && a === bib.id })),
       { label: t('library.auto.main.allBibliographies'), sub: t('library.auto.main.annotatedWithWeeklyBriefs'), icon: 'news', href: '#bibs', on: view === 'bibs' },
     ] : [{ label: t('library.auto.main.annotatedBibliographies'), sub: t('library.auto.main.standardAndCustomPlans'), icon: 'lock', href: '#bibs', on: view === 'bibs' }] },
@@ -205,7 +205,7 @@ function Files(scope) {
       h('input', { class: 'input input-sm lib-search', type: 'search', placeholder: t('library.auto.main.searchTitlesAuthorsTagsAbstracts'), value: search, 'aria-label': t('library.auto.main.searchTheLibrary'), oninput: (e) => { search = e.target.value; draw(); } }),
       h('select', { class: 'select select-sm', 'aria-label': t('library.auto.main.sortBy'), onchange: (e) => { sort = e.target.value; draw(); } },
         options([{ id: 'updated', label: t('library.auto.main.newestChanges') }, { id: 'title', label: t('library.auto.main.title') }, { id: 'author', label: t('library.auto.main.author') }, { id: 'year', label: t('library.auto.main.year') }], sort)),
-      ExportRefs(() => searchItems(lib(), search).filter(inScope), title, { label: 'Export', cls: 'btn btn-sm btn-ghost' })),
+      ExportRefs(() => searchItems(lib(), search).filter(inScope), title, { label: t('library.auto.main.export'), cls: 'btn btn-sm btn-ghost' })),
     (() => {
       const cloud = !folder && scope === 'all' ? MiniCloud() : null;
       const body = h('div', { class: 'lib-main-col' },
@@ -1044,7 +1044,7 @@ function MiniCloud() {
 function TagsPage() {
   const tags = libraryTags(lib());
   return h('div', {},
-    PluginHeader('library', { title: t('library.auto.main.tags'), blurb: 'Every tag in the library: on items, in annotations, and keywords. Bigger means more items. Pick one to see its items; rename or merge tags to keep your vocabulary tidy.' }),
+    PluginHeader('library', { title: t('library.auto.main.tags'), blurb: t('library.main.tagsBlurb') }),
     tags.length ? [
       h('section', { class: 'card' }, Cloud(tags)),
       h('table', { class: 'lib-table' }, h('thead', {}, h('tr', {}, h('th', {}, t('library.auto.main.tag')), h('th', { class: 'num' }, t('library.auto.main.items')), h('th', {}, ''))),

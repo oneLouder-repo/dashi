@@ -77,7 +77,16 @@ function PlainWords(ctx) {
 }
 
 /* ------------------------------------------------------------------ AI Policy Studio */
-const LIGHTS = [[t('tools.auto.index.greenGoAhead'), 'green', t('tools.auto.index.goAhead')], [t('tools.auto.index.amberWithCare'), 'amber', t('tools.auto.index.withCare')], [t('tools.auto.index.redNotHere'), 'red', t('tools.auto.index.notHere')]];
+const LIGHTS = [['Green: go ahead', 'green', t('tools.auto.index.goAhead')], ['Amber: with care', 'amber', t('tools.auto.index.withCare')], ['Red: not here', 'red', t('tools.auto.index.notHere')]];
+/** What a stored value shows as: the data keeps English option names; the page shows them in the reader's language. */
+const SHOWN = {
+  'Green: go ahead': t('tools.auto.index.greenGoAhead'), 'Amber: with care': t('tools.auto.index.amberWithCare'), 'Red: not here': t('tools.auto.index.redNotHere'),
+  Low: t('tools.auto.index.low'), Medium: t('tools.auto.mapInfo.medium'), High: t('tools.auto.index.high'),
+  Public: t('tools.auto.addToToolbox.public'), Internal: t('tools.auto.index.internal'), Personal: t('tools.auto.index.personal'), Restricted: t('tools.auto.index.restricted'),
+  Summarise: t('tools.auto.index.summarise'), Draft: t('tools.auto.index.draft'), 'Plain language': t('tools.auto.index.plainLanguage'), Translate: t('tools.views.translate'), Brainstorm: t('tools.auto.index.brainstorm'), 'Analyse data': t('tools.auto.index.analyseData'), Other: t('tools.auto.index.other'),
+  'Public data only': t('tools.auto.index.publicDataOnly'), 'Internal data': t('tools.auto.index.internalData'), 'No data: general use': t('tools.auto.index.noDataGeneralUse'),
+};
+const shown = (v) => SHOWN[v] ?? v;
 const STARTER_PRINCIPLES = [
   [t('tools.auto.index.careFirst'), t('tools.auto.index.weUseAiWhereIt')],
   [t('tools.auto.index.consentAndPrivacy'), t('tools.auto.index.weNeverPutPersonalHealth')],
@@ -87,13 +96,13 @@ const STARTER_PRINCIPLES = [
   [t('tools.auto.index.openToAll'), t('tools.auto.index.wePreferFreeAccessibleTools')],
 ];
 const STARTER_RULES = [
-  [t('tools.auto.index.draftingAFirstVersionOf'), t('tools.auto.index.greenGoAhead'), t('tools.auto.index.publicInformationOnlyAPerson')],
-  [t('tools.auto.index.plainLanguageRewritesOfOur'), t('tools.auto.index.greenGoAhead'), t('tools.auto.index.checkTheMeaningStayedThe')],
-  [t('tools.auto.index.summarisingALongPublicReport'), t('tools.auto.index.greenGoAhead'), t('tools.auto.index.readThePartsYouQuote')],
-  [t('tools.auto.index.summarisingNotesFromAMeeting'), t('tools.auto.index.amberWithCare'), t('tools.auto.index.removeNamesFirstAndAsk'), [t('tools.auto.index.meetingNotes'), 'minutes']],
-  [t('tools.auto.index.analysingSurveyAnswers'), t('tools.auto.index.amberWithCare'), t('tools.auto.index.onlyAnonymousAnswersCheckThemes'), [t('tools.auto.index.surveyAnswers'), t('tools.auto.index.surveyResponses')]],
-  [t('tools.auto.index.anythingWithYouthParticipantsPersonal'), t('tools.auto.index.redNotHere'), t('tools.auto.index.neverUseOurOwnSystems'), [t('tools.auto.index.youthParticipant'), t('tools.auto.index.youthParticipants'), t('tools.auto.index.dateOfBirth')]],
-  [t('tools.auto.index.decisionsAboutFundingHiringOr'), t('tools.auto.index.redNotHere'), t('tools.auto.index.peopleDecideWithReasonsThey'), [t('tools.auto.index.jobApplicant'), t('tools.auto.index.jobApplicants'), t('tools.auto.index.whoGetsFunded'), t('tools.auto.index.hiringDecision')]],
+  [t('tools.auto.index.draftingAFirstVersionOf'), 'Green: go ahead', t('tools.auto.index.publicInformationOnlyAPerson')],
+  [t('tools.auto.index.plainLanguageRewritesOfOur'), 'Green: go ahead', t('tools.auto.index.checkTheMeaningStayedThe')],
+  [t('tools.auto.index.summarisingALongPublicReport'), 'Green: go ahead', t('tools.auto.index.readThePartsYouQuote')],
+  [t('tools.auto.index.summarisingNotesFromAMeeting'), 'Amber: with care', t('tools.auto.index.removeNamesFirstAndAsk'), ['meeting notes', 'minutes']],
+  [t('tools.auto.index.analysingSurveyAnswers'), 'Amber: with care', t('tools.auto.index.onlyAnonymousAnswersCheckThemes'), ['survey answers', 'survey responses']],
+  [t('tools.auto.index.anythingWithYouthParticipantsPersonal'), 'Red: not here', t('tools.auto.index.neverUseOurOwnSystems'), ['youth participant', 'youth participants', 'date of birth']],
+  [t('tools.auto.index.decisionsAboutFundingHiringOr'), 'Red: not here', t('tools.auto.index.peopleDecideWithReasonsThey'), ['job applicant', 'job applicants', 'who gets funded', 'hiring decision']],
 ];
 const words = (r) => (Array.isArray(r.words) ? r.words : String(r.words ?? '').split(',')).map((w) => String(w).trim()).filter(Boolean);
 function AiPolicy(ctx) {
@@ -149,8 +158,8 @@ function AiRegister(ctx) {
   const tools = ctx.records('tools');
   const uses = ctx.records('uses');
   const cost = tools.reduce((n, tx) => n + (Number(tx.cost) || 0), 0);
-  const risks = [t('tools.auto.index.low'), t('tools.auto.mapInfo.medium'), t('tools.auto.index.high')];
-  const kinds = [t('tools.auto.addToToolbox.public'), t('tools.auto.index.internal'), t('tools.auto.index.personal'), t('tools.auto.index.restricted')];
+  const risks = ['Low', 'Medium', 'High'];
+  const kinds = ['Public', 'Internal', 'Personal', 'Restricted'];
   const cell = (k, r) => uses.filter((u) => u.data === k && u.risk === r).length;
   const worry = uses.filter((u) => u.risk === 'High' || u.data === 'Personal' || u.data === 'Restricted');
   const summary = t('tools.views.aiSummary', { n: tools.length, approved: tools.filter((x) => x.status === 'Approved').length, cost: cost.toLocaleString(locale(), { style: 'currency', currency: 'CAD', maximumFractionDigits: 0 }), uses: uses.length, worry: worry.length });
@@ -160,12 +169,12 @@ function AiRegister(ctx) {
       h('div', { class: 'ar-actions' },
         ctx.canEdit && h('button', { class: 'btn btn-sm btn-primary', onclick: () => ctx.edit('uses', { date: new Date().toISOString().slice(0, 10), person: ctx.me?.id ?? '' }) }, icon('plus', 14), t('tools.auto.index.logAUse')),
         ctx.canEdit && h('button', { class: 'btn btn-sm', onclick: () => ctx.edit('tools') }, icon('plus', 14), t('tools.auto.index.addATool')),
-        h('button', { class: 'btn btn-sm btn-ghost', onclick: () => copy(t('tools.auto.index.aiUseAtToolsNeeds', { name: ctx.org.name, summary, join: tools.map((tl) => `- ${tl.name}${tl.status ? ` (${tl.status})` : ''}${tl.dataHome ? t('tools.auto.index.dataGoesTo', { dataHome: tl.dataHome }) : ''}`).join('\n'), x: worry.map((u) => t('tools.auto.index.dataRisk', { tool: u.tool, x: u.purpose ?? '', x2: u.data ?? '?', x3: u.risk ?? '?' })).join('\n') || t('tools.views.dashNothing') }), t('tools.auto.index.theBoardSummaryIsCopied')) }, icon('copy', 14), t('tools.auto.index.boardSummary')))),
+        h('button', { class: 'btn btn-sm btn-ghost', onclick: () => copy(t('tools.auto.index.aiUseAtToolsNeeds', { name: ctx.org.name, summary, join: tools.map((tl) => `- ${tl.name}${tl.status ? ` (${tl.status})` : ''}${tl.dataHome ? t('tools.auto.index.dataGoesTo', { dataHome: tl.dataHome }) : ''}`).join('\n'), x: worry.map((u) => t('tools.auto.index.dataRisk', { tool: u.tool, x: u.purpose ?? '', x2: u.data ? shown(u.data) : '?', x3: u.risk ? shown(u.risk) : '?' })).join('\n') || t('tools.views.dashNothing') }), t('tools.auto.index.theBoardSummaryIsCopied')) }, icon('copy', 14), t('tools.auto.index.boardSummary')))),
     h('section', { class: 'panel' }, h('h2', {}, t('tools.auto.index.riskByKindOfData')),
       h('p', { class: 'muted small' }, t('tools.views.eachSquare')),
       h('div', { class: 'ar-grid', style: `--cols:${risks.length}` },
-        h('span', {}), risks.map((r) => h('b', { class: 'ar-head' }, t('tools.auto.index.risk', { r }))),
-        kinds.flatMap((k, i) => [h('b', { class: 'ar-row' }, k), ...risks.map((r, j) => { const n = cell(k, r); return h('span', { class: `ar-cell s${Math.min(4, i + j)}${n ? '' : ' empty'}` }, n ? String(n) : '·'); })]))),
+        h('span', {}), risks.map((r) => h('b', { class: 'ar-head' }, t('tools.auto.index.risk', { r: shown(r) }))),
+        kinds.flatMap((k, i) => [h('b', { class: 'ar-row' }, shown(k)), ...risks.map((r, j) => { const n = cell(k, r); return h('span', { class: `ar-cell s${Math.min(4, i + j)}${n ? '' : ' empty'}` }, n ? String(n) : '·'); })]))),
     h('section', { class: 'panel' }, h('h2', {}, t('tools.auto.index.toolsInUse')),
       tools.length ? h('div', { class: 'pv-cards' }, tools.map((tx) => h('article', { class: 'pv-card' },
         h('h3', {}, tx.name, tx.status && h('span', { class: `badge badge-sm ${tx.status === 'Approved' ? 'badge-success' : tx.status === 'Trial' ? 'badge-warning' : 'badge-error'} badge-soft` }, tx.status)),
@@ -177,12 +186,12 @@ function AiRegister(ctx) {
 
 /* ------------------------------------------------------------------ Prompt Commons */
 const STARTER_PROMPTS = [
-  [t('tools.auto.index.plainLanguageRewrite'), t('tools.auto.index.plainLanguage'), t('tools.auto.index.rewriteTheTextBelowFor'), t('tools.auto.index.publicDataOnly')],
-  [t('tools.auto.index.meetingNotesToActions'), t('tools.auto.index.summarise'), t('tools.auto.index.fromTheseNotesListThe'), t('tools.auto.index.internalData')],
-  [t('tools.auto.index.altTextForAPicture'), t('tools.auto.index.draft'), t('tools.auto.index.writeAltTextForThis'), t('tools.auto.index.publicDataOnly')],
-  [t('tools.auto.index.themesInSurveyAnswers'), t('tools.auto.index.analyseData'), t('tools.auto.index.hereAreAnonymousAnswersTo'), t('tools.auto.index.internalData')],
-  [t('tools.auto.index.grantOutcomeFirstDraft'), t('tools.auto.index.draft'), t('tools.auto.index.draftA150WordOutcome'), t('tools.auto.index.internalData')],
-  [t('tools.auto.index.questionsToAskAPartner'), t('tools.auto.index.brainstorm'), t('tools.auto.index.suggestTenOpenQuestionsFor'), t('tools.auto.index.noDataGeneralUse')],
+  [t('tools.auto.index.plainLanguageRewrite'), 'Plain language', t('tools.auto.index.rewriteTheTextBelowFor'), 'Public data only'],
+  [t('tools.auto.index.meetingNotesToActions'), 'Summarise', t('tools.auto.index.fromTheseNotesListThe'), 'Internal data'],
+  [t('tools.auto.index.altTextForAPicture'), 'Draft', t('tools.auto.index.writeAltTextForThis'), 'Public data only'],
+  [t('tools.auto.index.themesInSurveyAnswers'), 'Analyse data', t('tools.auto.index.hereAreAnonymousAnswersTo'), 'Internal data'],
+  [t('tools.auto.index.grantOutcomeFirstDraft'), 'Draft', t('tools.auto.index.draftA150WordOutcome'), 'Internal data'],
+  [t('tools.auto.index.questionsToAskAPartner'), 'Brainstorm', t('tools.auto.index.suggestTenOpenQuestionsFor'), 'No data: general use'],
 ];
 const pc = { task: 'all' };
 function PromptCommons(ctx) {
@@ -193,16 +202,16 @@ function PromptCommons(ctx) {
     prompts.length === 0 && ctx.canEdit && h('div', { class: 'pv-starter' }, h('p', {}, t('tools.auto.index.beginWithSixRecipesThat')),
       h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: () => { for (const [title, task, prompt, dataOk] of STARTER_PROMPTS) ctx.put('prompts', { title, task, prompt, dataOk, tested: false, tried: [] }, { quiet: true }); ctx.render(); } }, icon('sparkle', 14), t('tools.auto.index.addTheStarterRecipes'))),
     h('div', { class: 'pc-bar' },
-      h('div', { class: 'pd-chips' }, tasks.map((tx) => h('button', { type: 'button', class: `pd-chip${pc.task === tx ? ' on' : ''}`, onclick: () => { pc.task = tx; ctx.render(); } }, tx === 'all' ? t('tools.auto.photoRow.all') : tx))),
+      h('div', { class: 'pd-chips' }, tasks.map((tx) => h('button', { type: 'button', class: `pd-chip${pc.task === tx ? ' on' : ''}`, onclick: () => { pc.task = tx; ctx.render(); } }, tx === 'all' ? t('tools.auto.photoRow.all') : shown(tx)))),
       h('span', { class: 'spacer' }),
       ctx.canEdit && h('button', { class: 'btn btn-sm btn-primary', onclick: () => ctx.edit('prompts') }, icon('plus', 14), t('tools.auto.index.newRecipe'))),
     h('div', { class: 'pc-grid' }, shown.map((p) => {
       const tried = p.tried ?? [];
       const mine = ctx.me && tried.includes(ctx.me.id);
       return h('article', { class: 'pc-card' },
-        h('header', {}, h('span', { class: 'badge badge-sm badge-ghost' }, p.task ?? t('tools.auto.index.other')), h('h3', {}, p.title)),
+        h('header', {}, h('span', { class: 'badge badge-sm badge-ghost' }, shown(p.task ?? 'Other')), h('h3', {}, p.title)),
         h('pre', { class: 'pc-prompt' }, p.prompt),
-        h('p', { class: 'muted small' }, icon('shield', 12), ` ${t('tools.auto.index.fineWith', { x: p.dataOk ?? t('tools.auto.index.checkTheAiPolicy') })}`, p.tool ? ` ${t('tools.auto.index.testedIn', { tool: p.tool })}` : ''),
+        h('p', { class: 'muted small' }, icon('shield', 12), ` ${t('tools.auto.index.fineWith', { x: p.dataOk ? shown(p.dataOk) : t('tools.auto.index.checkTheAiPolicy') })}`, p.tool ? ` ${t('tools.auto.index.testedIn', { tool: p.tool })}` : ''),
         h('footer', {},
           h('button', { class: 'btn btn-xs btn-primary', onclick: () => copy(p.prompt, t('tools.auto.index.recipeCopied')) }, icon('copy', 12), t('tools.auto.index.copy')),
           h('button', { class: `btn btn-xs ${mine ? 'btn-active' : 'btn-ghost'}`, disabled: !ctx.me, title: t('tools.auto.index.itWorkedForMe'), onclick: () => ctx.put('prompts', { ...p, tried: mine ? tried.filter((x) => x !== ctx.me.id) : [...tried, ctx.me.id] }) }, icon('check', 12), t('tools.auto.index.workedForMe', { x: tried.length ? ` · ${tried.length}` : '' })),

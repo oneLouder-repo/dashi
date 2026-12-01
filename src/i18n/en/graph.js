@@ -31,7 +31,6 @@ export default {
   'graph.auto.main.thisThingsNameInThe': 'This thing’s name in the graph',
   'graph.auto.main.graph2': 'Graph: {title}',
   'graph.auto.main.theAssetGraph': 'The asset graph',
-  'graph.auto.main.gxLabelRadial': 'gx-label radial',
   'graph.auto.main.assetsTakeTheirAbcdColour': 'Assets take their ABCD colour',
   'graph.auto.main.zoomIn': 'Zoom in',
   'graph.auto.main.zoomOut': 'Zoom out',
@@ -130,4 +129,5 @@ export default {
   'graph.count.link': { one: '{n} link', other: '{n} links' },
   'graph.count.thing': { one: '{n} thing', other: '{n} things' },
   'graph.main.loopsOnMaps': { one: 'loop on your maps', other: 'loops on your maps' },
+  'graph.semi.theySitOnThe': 'They sit on the shortest way between others (betweenness). Lose one and two groups drift apart; invite one and two groups meet.',
 };

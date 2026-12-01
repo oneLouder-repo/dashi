@@ -246,7 +246,7 @@ function compare(w, ctx) {
   const title = w.title ?? items.map((x) => x.m.name).join(' and ');
   const sameUnit = items.every((x) => (x.m.unit ?? '') === (items[0].m.unit ?? ''));
   if (!sameUnit || items.length === 1) {
-    return figure(w, t('dashboards.auto.widgets.compareWidgetMultiples'), title,
+    return figure(w, 'compare-widget multiples', title,
       h('div', { class: 'small-multiples' }, items.map((x, i) => {
         const fig = line({ id: `${w.id}-${i}`, type: 'line', size: 'small', measureId: x.id }, { ...ctx, months: ctx.months.length ? ctx.months : [] });
         fig.classList.add(`series-${i + 1}`);

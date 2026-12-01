@@ -67,3 +67,18 @@ test('an intent whose plugin is off says so, and searches instead', () => {
   assert.equal(a.cards[0].title, 'Not on for you');
   assert.ok(!JSON.stringify(a.cards).includes('Core grant'));
 });
+
+test('the box understands the same questions in French', () => {
+  const id = (q) => readIntent(q)?.intent.id;
+  assert.equal(id('Qu’est-ce qui m’attend?'), 'due');
+  assert.equal(readIntent('Mes tâches en retard')?.args.late, true);
+  assert.equal(id('Où en sommes-nous sur la portée?'), 'measure');
+  assert.equal(readIntent('Comment allons-nous avec les repas?')?.args.topic, 'repas');
+  assert.equal(id('Qui nous finance?'), 'funds');
+  assert.equal(id('Notre écosystème'), 'ecosystem');
+  assert.equal(readIntent('Comment partager un tableau de bord?')?.args.topic, 'partager un tableau de bord');
+  assert.equal(readIntent('Ajouter une tâche')?.args.what, 'tache');
+  assert.equal(readIntent('Près de Halifax')?.args.where, 'halifax');
+  assert.equal(readIntent('Qui est Amara')?.args.name, 'amara');
+  assert.equal(id('what needs me?'), 'due');
+});

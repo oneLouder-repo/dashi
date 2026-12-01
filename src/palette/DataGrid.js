@@ -311,7 +311,7 @@ function CalcEditor(ctx, st, index, nameOf) {
       preview.textContent = s.points.length ? t('dashboards.auto.dataGrid.latest', { join: s.points.slice(-3).map((p) => `${monthLabel(p.date)} ${show(p.value)}`).join(', ') }) : t('dashboards.auto.dataGrid.noMonthsHaveAllThe');
       return expr;
     } catch (err) {
-      preview.className = t('dashboards.auto.dataGrid.smallErrorText');
+      preview.className = 'small error-text';
       preview.textContent = err.message;
       return null;
     }

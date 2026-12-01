@@ -139,7 +139,7 @@ export function PaletteBuilder(opts) {
     sliders.sample.replaceChildren(partner
       ? h('span', { style: `background:${v};color:${textOn}` }, t('tools.auto.paletteBuilder.textOnThisColour'))
       : h('span', { style: `background:${textOn};color:${v}` }, picked === 'base-content' ? t('tools.auto.paletteBuilder.bodyTextOnThePage') : t('tools.auto.paletteBuilder.thisColourOnThePage')));
-    sliders.read.className = t('tools.auto.paletteBuilder.pbReadSmall', { x: r.ok ? 'ok' : 'bad' });
+    sliders.read.className = `pb-read small ${r.ok ? 'ok' : 'bad'}`;
     sliders.read.replaceChildren(icon(r.ok ? 'check' : 'alert', 12), `${r.ratio}:1, ${r.level === 'AAA' || r.level === 'AA' ? t('tools.auto.paletteBuilder.easyToRead', { level: r.level }) : r.level.toLowerCase()}`);
     for (const c of root.querySelectorAll('.pb-chip')) {
       const val = colours()[c.dataset.key];
@@ -167,7 +167,7 @@ export function measure(id) {
   const cs = getComputedStyle(probe);
   const out = {};
   for (const k of [...EDITABLE.map((e) => e.key), ...Object.values(PAIRS), 'base-200', 'base-300']) {
-    const raw = cs.getPropertyValue(t('tools.auto.paletteBuilder.color', { k })).trim();
+    const raw = cs.getPropertyValue(`--color-${k}`).trim();
     if (!raw) continue;
     ink.clearRect(0, 0, 1, 1);
     ink.fillStyle = '#000';

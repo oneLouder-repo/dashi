@@ -32,24 +32,26 @@ const plural = (n, one, _many = null) => t(`tools.count.${one.replace(/ (\w)/g, 
 const SHORT = { month: 'short', day: 'numeric' };
 const short = (d) => (d ? new Date(`${d}T12:00:00`).toLocaleDateString(locale(), SHORT) : '');
 /** Words that carry no meaning for matching names: "the", "our", "a". */
-const STOP = new Set(['the', 'a', 'an', 'our', 'my', 'we', 'us', 'on', 'of', 'for', 'to', 'in', 'is', 'are', 'with', 'about', 'do', 'does', 'it', 'and', 'what', 'how', 'who']);
+const STOP = new Set(['the', 'a', 'an', 'our', 'my', 'we', 'us', 'on', 'of', 'for', 'to', 'in', 'is', 'are', 'with', 'about', 'do', 'does', 'it', 'and', 'what', 'how', 'who',
+  // French (folded): the box understands questions in French too.
+  'le', 'la', 'les', "l'", 'un', 'une', 'des', 'du', 'de', "d'", 'notre', 'nos', 'mon', 'ma', 'mes', 'nous', 'sur', 'pour', 'au', 'aux', 'en', 'dans', 'est', 'sont', 'avec', 'et', 'quoi', 'comment', 'qui', 'que']);
 export const keywords = (s) => fold(s).replace(/[^\p{L}\p{N}' -]/gu, ' ').split(' ').filter((w) => w && !STOP.has(w));
 
 /* ------------------------------------------------------------- creating */
 
 /** "new plan", "add an actor", "record an episode": what each word starts. */
 export const CREATE = [
-  { words: ['task', 'todo', 'to-do'], plugin: 'strategy', label: t('tools.auto.intents.addATask'), sub: t('tools.auto.intents.inAWorkplan'), icon: 'checklist', href: () => linkTo('strategy', '#workplans') },
-  { words: ['plan', 'objective', 'goal', 'workplan'], plugin: 'strategy', label: t('tools.auto.intents.addToThePlan'), sub: t('tools.auto.intents.anObjectiveGoalOrWorkplan'), icon: 'target', href: () => linkTo('strategy') },
-  { words: ['map', 'actor', 'agent', 'link', 'ecosystem'], plugin: 'mapper', label: t('tools.auto.intents.mapTheEcosystem'), sub: t('tools.auto.intents.addActorsAndLinks'), icon: 'sec-mapper', href: () => linkTo('mapper') },
-  { words: ['episode', 'podcast', 'recording', 'show'], plugin: 'podcasts', label: t('tools.auto.intents.newEpisode'), sub: t('tools.auto.intents.recordUploadOrLink'), icon: 'mic', href: () => linkTo('podcasts') },
-  { words: ['post', 'tweet', 'social'], plugin: 'social', label: t('tools.auto.intents.createAPost'), sub: t('tools.auto.intents.forEveryNetworkAtOnce'), icon: 'share', href: () => linkTo('social', '#compose') },
-  { words: ['reading', 'paper', 'reference', 'source', 'article', 'doc'], plugin: 'library', label: t('tools.auto.intents.addAReading'), sub: t('tools.auto.intents.aPaperReportOrLink'), icon: 'books', href: () => linkTo('library', '#files/all') },
-  { words: ['asset', 'file', 'photo', 'image', 'upload', 'video'], plugin: 'assets', label: t('tools.auto.intents.uploadAssets'), sub: t('tools.auto.intents.filesPhotosAudio'), icon: 'cloudUpload', href: () => linkTo('assets') },
-  { words: ['page', 'site', 'news'], plugin: 'pages', label: t('tools.auto.intents.writeAPage'), sub: t('tools.auto.intents.forYourPublicSite'), icon: 'fileText', href: () => linkTo('pages') },
-  { words: ['course', 'module', 'lesson', 'cartridge'], plugin: 'teach', label: t('tools.auto.intents.startACourse'), sub: t('tools.auto.intents.aNewCartridgeInTeach'), icon: 'sec-teach', href: () => linkTo('teach', '#new') },
-  { words: ['place', 'pin', 'location'], plugin: 'place', label: t('tools.auto.intents.addAPlace'), sub: t('tools.auto.intents.onYourMapOfPlaces'), icon: 'pin', href: () => linkTo('place', '#map') },
-  { words: ['output', 'knowledge', 'finding', 'brief'], plugin: 'mobilize', label: t('tools.auto.intents.shareWhatWeKnow'), sub: t('tools.auto.intents.aKnowledgeObjectAndIts'), icon: 'sec-mobilize', href: () => linkTo('mobilize') },
+  { words: ['task', 'todo', 'to-do', 'tache'], plugin: 'strategy', label: t('tools.auto.intents.addATask'), sub: t('tools.auto.intents.inAWorkplan'), icon: 'checklist', href: () => linkTo('strategy', '#workplans') },
+  { words: ['plan', 'objective', 'goal', 'workplan', 'objectif', 'but'], plugin: 'strategy', label: t('tools.auto.intents.addToThePlan'), sub: t('tools.auto.intents.anObjectiveGoalOrWorkplan'), icon: 'target', href: () => linkTo('strategy') },
+  { words: ['map', 'actor', 'agent', 'link', 'ecosystem', 'carte', 'acteur', 'lien', 'ecosysteme'], plugin: 'mapper', label: t('tools.auto.intents.mapTheEcosystem'), sub: t('tools.auto.intents.addActorsAndLinks'), icon: 'sec-mapper', href: () => linkTo('mapper') },
+  { words: ['episode', 'podcast', 'recording', 'show', 'balado', 'enregistrement', 'emission'], plugin: 'podcasts', label: t('tools.auto.intents.newEpisode'), sub: t('tools.auto.intents.recordUploadOrLink'), icon: 'mic', href: () => linkTo('podcasts') },
+  { words: ['post', 'tweet', 'social', 'publication'], plugin: 'social', label: t('tools.auto.intents.createAPost'), sub: t('tools.auto.intents.forEveryNetworkAtOnce'), icon: 'share', href: () => linkTo('social', '#compose') },
+  { words: ['reading', 'paper', 'reference', 'source', 'article', 'doc', 'lecture', 'document'], plugin: 'library', label: t('tools.auto.intents.addAReading'), sub: t('tools.auto.intents.aPaperReportOrLink'), icon: 'books', href: () => linkTo('library', '#files/all') },
+  { words: ['asset', 'file', 'photo', 'image', 'upload', 'video', 'atout', 'fichier'], plugin: 'assets', label: t('tools.auto.intents.uploadAssets'), sub: t('tools.auto.intents.filesPhotosAudio'), icon: 'cloudUpload', href: () => linkTo('assets') },
+  { words: ['page', 'site', 'news', 'nouvelle', 'nouvelles'], plugin: 'pages', label: t('tools.auto.intents.writeAPage'), sub: t('tools.auto.intents.forYourPublicSite'), icon: 'fileText', href: () => linkTo('pages') },
+  { words: ['course', 'module', 'lesson', 'cartridge', 'cours', 'lecon', 'cartouche'], plugin: 'teach', label: t('tools.auto.intents.startACourse'), sub: t('tools.auto.intents.aNewCartridgeInTeach'), icon: 'sec-teach', href: () => linkTo('teach', '#new') },
+  { words: ['place', 'pin', 'location', 'lieu', 'epingle'], plugin: 'place', label: t('tools.auto.intents.addAPlace'), sub: t('tools.auto.intents.onYourMapOfPlaces'), icon: 'pin', href: () => linkTo('place', '#map') },
+  { words: ['output', 'knowledge', 'finding', 'brief', 'savoir', 'savoirs', 'constat', 'note'], plugin: 'mobilize', label: t('tools.auto.intents.shareWhatWeKnow'), sub: t('tools.auto.intents.aKnowledgeObjectAndIts'), icon: 'sec-mobilize', href: () => linkTo('mobilize') },
 ];
 
 /* -------------------------------------------------------------- intents */
@@ -77,6 +79,20 @@ export const INTENTS = [
   { id: 'person', label: t('tools.auto.intents.people'), icon: 'person',
     test: (q) => { const m = q.match(/^(?:who is|who's|find|contact)\s+(.+)$/); return m ? { name: m[1].replace(/\?$/, '') } : null; } },
 ];
+/**
+ * The same intents asked in French. Questions are folded first (lower case,
+ * no accents), so these match "Qu’est-ce qui m’attend?" as well as "qu'est-ce qui m'attend".
+ */
+const FR_TESTS = {
+  due: (q) => (/\bqu'est-ce qui (m'|nous |t'|vous )?attend\b|\bce qui (m'|nous )attend\b|\b(mes|nos) taches\b|\bmon travail\b|\ben retard\b|\ba faire\b|\b(echeances?|echu)\b/.test(q) ? { late: /\bretard\b/.test(q) } : null),
+  help: (q) => { const m = q.match(/^(comment(?! (?:allons|va |vont|avance|avancent|se porte))|ou (?:puis-je|peut-on) (?:apprendre|trouver|lire)|apprends?-moi|aide(?:-moi)?(?: avec| sur| pour)?|apprendre(?: sur| a)?|qu'est-ce que|qu'est-ce qu'|c'est quoi)\s*(.*)$/); return m ? { topic: m[2] } : null; },
+  funds: (q) => { const m = q.match(/\bqui (?:nous |me )?(?:finance|paie|soutient|appuie|donne a)\s*(.*)$/) ?? q.match(/\b(?:bailleurs? de fonds|financements?|financeurs?|flux d'argent)\b(?: (?:de|du|des|pour|a))?\s*(.*)$/); return m ? { target: m[1].replace(/\?$/, '') } : null; },
+  ecosystem: (q) => (/\b(notre|mon|l'|le|la) ?(ecosysteme|reseau|carte)s?\b|^ecosysteme\b|\bqui est autour\b/.test(q) ? {} : null),
+  create: (q) => { const m = q.match(/^(nouveau|nouvel|nouvelle|ajouter|ajoute|creer|cree|commencer|demarrer|enregistrer|televerser|ecrire|rediger|publier|consigner)\b\s*(?:un |une |le |la |l'|des |du )?(.*)$/); return m ? { verb: m[1], what: m[2] } : null; },
+  measure: (q) => { const m = q.match(/^(?:comment (?:allons-nous|va|vont|avance|avancent|se porte)|ou en (?:sommes-nous|est|sont))\b\s*(?:(?:avec|sur|pour|des|du|de|les|la|le|l'|notre|nos)\b\s*)*(.*)$|\bprogres (?:sur|pour|de|du|avec)\s*(.*)$|^(?:mesures|indicateurs|resultats)\b\s*(?:pour|sur|de)?\s*(.*)$/); return m ? { topic: (m[1] ?? m[2] ?? m[3] ?? '').replace(/\?$/, '') } : null; },
+  place: (q) => { const m = q.match(/^(?:pres de|autour de|lieux? (?:a|en|pres de|autour de)|ou est|ou se trouve|carte de|qu'y a-t-il a)\s+(.+)$/); return m ? { where: m[1].replace(/\?$/, '') } : null; },
+  person: (q) => { const m = q.match(/^(?:qui est|trouver|joindre|contacter)\s+(.+)$/); return m ? { name: m[1].replace(/\?$/, '') } : null; },
+};
 export const intentById = Object.fromEntries(INTENTS.map((i) => [i.id, i]));
 
 /** The intent a question fits, with its arguments: { intent, args } or null for a plain search. */
@@ -84,7 +100,7 @@ export function readIntent(q, { extra = [] } = {}) {
   const f = fold(q).replace(/[?!.]+$/, '').trim();
   if (!f) return null;
   for (const intent of [...extra, ...INTENTS]) {
-    const args = intent.test(f, q);
+    const args = intent.test(f, q) ?? FR_TESTS[intent.id]?.(f, q) ?? null;
     if (args) return { intent, args };
   }
   return null;
@@ -173,7 +189,7 @@ function funds(ctx, { target }) {
   if (!flows.length) return [{ type: 'text', title: t('tools.auto.intents.noFundingLinksYet'), text: t('tools.auto.intents.drawAResourceFlowLink'), href: linkTo('mapper') }];
   const hit = (a) => { const hay = fold(a.label); return want.every((w) => hay.includes(w)); };
   const shown = want.length ? flows.filter((f) => hit(f.to) || hit(f.from)) : flows;
-  if (!shown.length) return [{ type: 'text', title: t('tools.auto.intents.noMatch'), text: t('tools.auto.intents.noResourceFlowLinkTouches', { target, plural: plural(flows.length, t('tools.auto.intents.fundingLink')) }) }];
+  if (!shown.length) return [{ type: 'text', title: t('tools.auto.intents.noMatch'), text: t('tools.auto.intents.noResourceFlowLinkTouches', { target, plural: plural(flows.length, 'funding link') }) }];
   const byFunder = new Map();
   for (const f of shown) byFunder.set(f.from.label, [...(byFunder.get(f.from.label) ?? []), f]);
   const items = [...byFunder.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])).map(([name, fs]) => ({

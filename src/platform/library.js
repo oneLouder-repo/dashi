@@ -108,7 +108,7 @@ export const FILE_KINDS = {
   pptx: { label: t('library.auto.library.powerpoint'), icon: 'story', tone: '#c4622d' }, ppt: { label: t('library.auto.library.powerpoint'), icon: 'story', tone: '#c4622d' }, odp: { label: t('library.auto.library.opendocumentSlides'), icon: 'story', tone: '#c4622d' },
   png: { label: t('library.auto.library.image'), icon: 'media', tone: '#e35a2c' }, jpg: { label: t('library.auto.library.image'), icon: 'media', tone: '#e35a2c' }, jpeg: { label: t('library.auto.library.image'), icon: 'media', tone: '#e35a2c' }, gif: { label: t('library.auto.library.image'), icon: 'media', tone: '#e35a2c' }, webp: { label: t('library.auto.library.image'), icon: 'media', tone: '#e35a2c' },
   txt: { label: t('library.auto.library.text'), icon: 'doc', tone: '#555' }, md: { label: t('library.auto.exports.markdown'), icon: 'doc', tone: '#555' }, json: { label: 'JSON', icon: 'doc', tone: '#555' }, bib: { label: t('library.auto.main.bibtex'), icon: 'book', tone: '#555' }, ris: { label: 'RIS', icon: 'book', tone: '#555' },
-  epub: { label: 'E-book', icon: 'book', tone: '#e35a2c' }, zip: { label: t('library.auto.library.zip'), icon: 'download', tone: '#555' },
+  epub: { label: t('library.kind.ebook'), icon: 'book', tone: '#e35a2c' }, zip: { label: t('library.auto.library.zip'), icon: 'download', tone: '#555' },
 };
 export const ACCEPT = Object.keys(FILE_KINDS).map((e) => `.${e}`).join(',');
 
@@ -830,7 +830,7 @@ export function groupItems(lib, bib) {
     out.push({ ...g, itemIds: list });
   }
   const rest = ids.filter((id) => !placed.has(id));
-  if (rest.length || !out.length) out.push({ id: 'rest', name: out.length ? 'Everything else' : 'All items', rule: '', itemIds: rest });
+  if (rest.length || !out.length) out.push({ id: 'rest', name: out.length ? t('library.groups.rest') : t('library.groups.all'), rule: '', itemIds: rest });
   return out;
 }
 

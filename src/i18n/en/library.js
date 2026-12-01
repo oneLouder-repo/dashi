@@ -521,4 +521,9 @@ export default {
   'library.kind.ref': 'Reference',
   'library.fw.mmm': 'Micro / Meso / Macro',
   'library.fw.water': 'Water of Systems Change',
+  'library.groups.rest': 'Everything else',
+  'library.groups.all': 'All items',
+  'library.main.newFolder': 'New folder',
+  'library.kind.ebook': 'E-book',
+  'library.main.tagsBlurb': 'Every tag in the library: on items, in annotations, and keywords. Bigger means more items. Pick one to see its items; rename or merge tags to keep your vocabulary tidy.',
 };

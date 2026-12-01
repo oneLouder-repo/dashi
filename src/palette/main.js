@@ -32,14 +32,14 @@ import { t } from '../i18n/index.js';
  * Web; podcast publishing is in Listen, and each site chooses what it shows in the Portal.)
  */
 const MINI_TOOLS = [
-  { id: 'home', name: 'Overview', blurb: t('dashboards.auto.main.everythingInTheDataWorkbench'), icon: 'workbench', render: HomeTool },
-  { id: 'dashboards', name: 'Dashboards', blurb: t('dashboards.auto.main.designPrivateAndPublicDashboards'), about: t('dashboards.auto.main.buildDashboardsFromYourStrategy'), icon: 'chart', render: DashboardsTool },
-  { id: 'data', name: 'Program data', blurb: t('dashboards.auto.main.theNumbersBehindTheMeasures'), about: t('dashboards.auto.main.keepTheMonthlyNumbersBehind'), icon: 'timeline', render: DataTool },
-  { id: 'postcards', name: 'Data postcards', blurb: t('dashboards.auto.main.shareOneNumberBeautifully'), about: t('dashboards.auto.main.turnAMeasureIntoA'), icon: 'media', render: PostcardTool },
-  { id: 'impact', name: 'Impact calculator', blurb: t('dashboards.auto.impactTool.whatAGiftMakesPossible'), about: t('dashboards.auto.main.aSliderForYourSite'), icon: 'gift', render: ImpactTool },
-  { id: 'stories', name: 'Data stories', blurb: t('dashboards.auto.main.wordsChartsAndVoices'), about: t('dashboards.auto.main.tellWhatTheNumbersMean'), icon: 'story', render: StoriesTool },
-  { id: 'feedback', name: 'Feedback forms', blurb: t('dashboards.auto.main.askReadersWhatTheyMake'), about: t('dashboards.auto.main.aFewShortQuestionsUnder'), icon: 'chats', render: FeedbackTool, isNew: true },
-  { id: 'reports', name: 'Funder reports', blurb: t('dashboards.auto.main.aFirstDraftFromYour'), about: t('dashboards.auto.main.pickAFunderAPeriod'), icon: 'handshake', render: FunderReportsTool, isNew: true },
+  { id: 'home', name: t('dashboards.tool.name.home'), blurb: t('dashboards.auto.main.everythingInTheDataWorkbench'), icon: 'workbench', render: HomeTool },
+  { id: 'dashboards', name: t('dashboards.tool.name.dashboards'), blurb: t('dashboards.auto.main.designPrivateAndPublicDashboards'), about: t('dashboards.auto.main.buildDashboardsFromYourStrategy'), icon: 'chart', render: DashboardsTool },
+  { id: 'data', name: t('dashboards.tool.name.data'), blurb: t('dashboards.auto.main.theNumbersBehindTheMeasures'), about: t('dashboards.auto.main.keepTheMonthlyNumbersBehind'), icon: 'timeline', render: DataTool },
+  { id: 'postcards', name: t('dashboards.tool.name.postcards'), blurb: t('dashboards.auto.main.shareOneNumberBeautifully'), about: t('dashboards.auto.main.turnAMeasureIntoA'), icon: 'media', render: PostcardTool },
+  { id: 'impact', name: t('dashboards.tool.name.impact'), blurb: t('dashboards.auto.impactTool.whatAGiftMakesPossible'), about: t('dashboards.auto.main.aSliderForYourSite'), icon: 'gift', render: ImpactTool },
+  { id: 'stories', name: t('dashboards.tool.name.stories'), blurb: t('dashboards.auto.main.wordsChartsAndVoices'), about: t('dashboards.auto.main.tellWhatTheNumbersMean'), icon: 'story', render: StoriesTool },
+  { id: 'feedback', name: t('dashboards.tool.name.feedback'), blurb: t('dashboards.auto.main.askReadersWhatTheyMake'), about: t('dashboards.auto.main.aFewShortQuestionsUnder'), icon: 'chats', render: FeedbackTool, isNew: true },
+  { id: 'reports', name: t('dashboards.tool.name.reports'), blurb: t('dashboards.auto.main.aFirstDraftFromYour'), about: t('dashboards.auto.main.pickAFunderAPeriod'), icon: 'handshake', render: FunderReportsTool, isNew: true },
 ];
 const COMING = [];
 
@@ -100,11 +100,11 @@ function render() {
       { label: t('dashboards.auto.main.lookAndFeel'), sub: t('dashboards.auto.main.coloursAndShapes'), icon: 'palette', href: 'pages.html#look' },
     ] },
     { title: t('dashboards.auto.main.data'), items: [
-      ...tools.map((tx) => ({ label: tx.name, sub: tx.blurb, icon: tx.icon, href: `#${tx.id}`, on: tx === tool, badge: tx.isNew ? t('dashboards.auto.homeTool.new') : null, badgeClass: t('dashboards.auto.main.badgePrimaryBadgeSoft') })),
+      ...tools.map((tx) => ({ label: tx.name, sub: tx.blurb, icon: tx.icon, href: `#${tx.id}`, on: tx === tool, badge: tx.isNew ? t('dashboards.auto.homeTool.new') : null, badgeClass: 'badge-primary badge-soft' })),
       ...COMING.map((tx) => ({ label: tx.name, sub: t('dashboards.auto.main.comingSoon'), icon: 'plus', disabled: true, title: tx.blurb })),
     ] },
-    { title: t('dashboards.auto.dashboardsTool.dashboards'), action: { label: 'New dashboard', onclick: () => ctx.create() }, items: dashList.map((d) => ({
-      label: d.title, href: `#${d.id}`, on: route === d.id, badge: d.visibility, badgeClass: d.visibility === 'public' ? t('dashboards.auto.main.badgeSuccessBadgeSoft') : 'badge-ghost',
+    { title: t('dashboards.auto.dashboardsTool.dashboards'), action: { label: t('dashboards.tool.newDashboard'), onclick: () => ctx.create() }, items: dashList.map((d) => ({
+      label: d.title, href: `#${d.id}`, on: route === d.id, badge: d.visibility, badgeClass: d.visibility === 'public' ? 'badge-success badge-soft' : 'badge-ghost',
     })) },
   ] });
   side = swapSide(side, next);

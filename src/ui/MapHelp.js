@@ -7,7 +7,7 @@ export function MapHelp(ctx) {
   const entry = ctx.index.maps[ctx.mapId] ?? {};
   const regions = (lens.regions ?? []).filter((r) => r.label);
   const tips = [
-    [t('tools.auto.assetChooser.add'), 'Click Actor or Agent in Tools to add one, or drag it onto the board. A adds one where the pointer is; double-click empty board adds one there.'],
+    [t('tools.auto.assetChooser.add'), t('tools.semi.clickActorOrAgent')],
     [t('tools.auto.mapHelp.connect'), t('tools.auto.mapHelp.dragFromTheSmallBox')],
     [t('tools.auto.mapHelp.details'), t('tools.auto.mapHelp.doubleClickAnActorAgent')],
     [t('tools.auto.mapHelp.select'), t('tools.auto.mapHelp.dragABoxOnEmpty')],

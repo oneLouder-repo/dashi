@@ -130,7 +130,7 @@ function DueBody(ctx, grantId, dueId, close, redraw) {
     h('h3', {}, icon('gauge', 14), t('dashboards.auto.reportTrack.isTheDataReady')),
     h('ul', {}, checks.map((c) => h('li', { class: c.ok ? 'ok' : 'warn' },
       h('span', { class: 'rt-light', 'aria-hidden': 'true' }),
-      h('span', {}, h('b', {}, c.name), h('small', {}, [c.last ? t('dashboards.auto.reportTrack.lastValue', { short: short(c.last) }) : t('dashboards.auto.reportTrack.noDataYet'), c.stale ? 'stale' : null, c.missing ? t('dashboards.auto.reportTrack.monthMissingInThePeriod', { missing: c.missing, x: c.missing === 1 ? '' : 's' }) : null, c.noTarget ? t('dashboards.auto.reportTrack.noTarget') : null].filter(Boolean).join(' · ')))))),
+      h('span', {}, h('b', {}, c.name), h('small', {}, [c.last ? t('dashboards.auto.reportTrack.lastValue', { short: short(c.last) }) : t('dashboards.auto.reportTrack.noDataYet'), c.stale ? 'stale' : null, c.missing ? t('dashboards.auto.reportTrack.monthMissingInThePeriod', { n: c.missing }) : null, c.noTarget ? t('dashboards.auto.reportTrack.noTarget') : null].filter(Boolean).join(' · ')))))),
     h('a', { class: 'btn btn-xs btn-ghost', href: '#data' }, icon('table', 13), t('dashboards.auto.reportTrack.openTheData')));
 
   const groups = [['stories', t('dashboards.auto.reportTrack.dataStories'), 'story'], ['assets', t('dashboards.auto.reportTrack.photosDocumentsAndLinksFrom'), 'image'], ['episodes', t('dashboards.auto.reportTrack.episodesFromThePeriod'), 'mic'], ['courses', t('dashboards.auto.reportTrack.coursesInLearn'), 'graduation']];

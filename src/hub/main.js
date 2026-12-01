@@ -166,7 +166,7 @@ function Waiting() {
 
 function NotYet() {
   return EmptyState({ icon: 'sec-hub', title: t('hub.auto.main.notPartOfAFederation'),
-    text: 'A federation is a national office and the regions and branches under it. Each stays its own organisation, with its own people and documents. The hub sends down a brand, a plan framework and campaigns; each branch adopts them and keeps its local touches.',
+    text: t('hub.semi.aFederationIsA'),
     steps: [t('hub.auto.main.linkYourOrganisationsOrganisationNetwork'), t('hub.auto.main.theHubNamesItsLevels'), t('hub.auto.main.branchesAdoptWhatTheHub')],
     actions: [h('a', { class: 'btn btn-sm', href: 'org.html#network' }, t('hub.auto.main.organisationNetwork')), h('a', { class: 'btn btn-sm btn-ghost', href: '#about' }, t('hub.auto.main.howItWorks'))] });
 }
@@ -432,7 +432,7 @@ function About() {
       [t('hub.auto.main.offices'), t('hub.auto.main.aNationalOfficeItsRegions')],
       [t('hub.auto.main.sentDown2'), t('hub.auto.main.theHubSendsABrand')],
       [t('hub.auto.main.sharedUp'), t('hub.auto.main.eachOfficeChoosesWhatIts')],
-      [t('hub.auto.main.rollUp'), 'Offices that share their plan measures show on the hub’s roll-up, against each national objective. Counts add up; percentages are averaged.'],
+      [t('hub.auto.main.rollUp'), t('hub.semi.officesThatShareTheir')],
       [t('hub.auto.main.groupings'), t('hub.auto.main.aLevelCanBeA')],
     ]),
     ref(t('hub.auto.main.whoPays'), COST_SHARE_MODES.map((m) => [m.id === 'hub' ? t('hub.auto.main.theHub') : m.id === 'branch' ? t('hub.auto.main.eachOffice') : t('hub.auto.main.shared'), m.label])),
