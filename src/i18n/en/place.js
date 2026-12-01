@@ -272,4 +272,7 @@ export default {
   'place.count.point': { one: '{n} point', other: '{n} points' },
   'place.count.line': { one: '{n} line', other: '{n} lines' },
   'place.count.area': { one: '{n} area', other: '{n} areas' },
+  'place.shape.point': 'point',
+  'place.shape.line': 'line',
+  'place.shape.area': 'area',
 };

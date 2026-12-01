@@ -834,7 +834,7 @@ function exportLayer(l) {
 }
 
 /* Drawing: click to add points, double-click (or Finish) to end a line or an area, Esc to stop. */
-const SHAPE_WORD = { point: 'point', line: 'line', area: 'area' };
+const SHAPE_WORD = { point: t('place.shape.point'), line: t('place.shape.line'), area: t('place.shape.area') };
 function startDraw(shape) {
   if (!map) return;
   setPicking({ kind: 'draw', shape, coords: [] });
