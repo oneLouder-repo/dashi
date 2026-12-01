@@ -1769,6 +1769,12 @@ select.plan-select { min-width: 112px; padding-inline-end: 28px; background-posi
 .me-workplans { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 10px; }
 .me-workplans li { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line-soft); }
 .me-wp-title { font-weight: 700; color: var(--ink); text-decoration: none; } .me-wp-title:hover { color: var(--accent); }
+/* theme.css colours every .page link with the org's accent, which can be too light to read as text (a11y);
+   My work's lists keep ink, with the accent on hover only. */
+.page .me-task-text a:not(.btn), .page .me-links a:not(.btn), .page .me-area-text a:not(.btn), .page a.me-wp-title:not(.btn) { color: var(--ink); }
+.page .me-task-text a:not(.btn):hover, .page .me-links a:not(.btn):hover, .page .me-area-text a:not(.btn):hover, .page a.me-wp-title:not(.btn):hover { color: var(--accent); }
+.me-hero-actions .btn-primary { background: color-mix(in oklab, var(--color-primary) 78%, black); border-color: transparent; }
+.me-when.overdue { color: color-mix(in oklab, var(--color-error) 78%, black); }
 .me-wp-bar { display: flex; align-items: center; gap: 8px; margin-top: 4px; } .me-wp-bar progress { flex: 1; height: 6px; } .me-wp-bar span { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
 .me-about p { margin: 0 0 6px; font-size: 14px; line-height: 1.55; white-space: pre-line; }
 .me-areas, .me-links, .me-pick { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
