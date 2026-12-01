@@ -17,7 +17,7 @@
  * parent and is only usable when the parent is.
  */
 import { chosenBy, orgHas, canUse, usable } from './platform/access.js';
-import { t } from './i18n/index.js';
+import { t, currentLanguage } from './i18n/index.js';
 
 const count = (o) => Object.keys(o ?? {}).length;
 /**
@@ -29,6 +29,20 @@ const st = (...parts) => parts.map((p) => (Array.isArray(p) ? t(`plugins.stat.${
 
 /** The built-in plugins' tones before the alpha 0.3 colour wheel. */
 const LEGACY_TONES = new Set(['#13897a', '#0f7f9c', '#3d63dd', '#7a4cc4', '#c25a14', '#c03a64', '#7a5a2f', '#2f6f8f', '#3a8a3f']);
+
+
+/**
+ * A plugin's name, short name or blurb in the page's language (alpha 0.9). English
+ * keeps what the code or the platform's registry says; other languages use the
+ * catalogue's `plugins.<kind>.<id>` where there is one.
+ */
+const translated = currentLanguage() !== 'en';
+const local = (kind, id, fallback) => {
+  if (!translated) return fallback;
+  const key = `plugins.${kind}.${id}`;
+  const text = t(key);
+  return text === key ? fallback : text;
+};
 
 export const PLUGINS = [
   {
@@ -391,6 +405,8 @@ export const BUILT_IN_PLUGINS = PLUGINS.map((p) => ({ ...p }));
  * PLUGINS in place, so every page that reads it follows.
  */
 let registry = {};
+for (const p of PLUGINS) Object.assign(p, { name: local('name', p.id, p.name), short: local('short', p.id, p.short) });
+
 export function applyRegistry(view) {
   if (!view || typeof view !== 'object') return;
   registry = view;
@@ -404,7 +420,9 @@ export function applyRegistry(view) {
       PLUGINS.splice(at < 0 ? PLUGINS.length : at, 0, p);
     }
     Object.assign(p, {
-      name: m.name ?? p.name, short: m.short ?? p.short, blurb: m.blurb ?? p.blurb,
+      name: local('name', m.id, m.name ?? p.name), short: local('short', m.id, m.short ?? p.short),
+      // Built-in blurbs are already in the page's language; the registry's are English.
+      blurb: translated && !p.installed && p.blurb ? p.blurb : local('blurb', m.id, m.blurb ?? p.blurb),
       // Tones saved before the alpha 0.3 colour wheel give way to the built-in plugin's new one.
       tone: (m.builtIn || !p.installed) && LEGACY_TONES.has(String(m.tone).toLowerCase()) ? p.tone : m.tone ?? p.tone, icon: m.icon ?? p.icon, version: m.version, category: m.category,
       platformOff: !p.core && m.status !== 'installed',
