@@ -21,6 +21,7 @@
  *   Tip       { id, theme, source, text, visibility: 'public' | 'private', approvedAt, approvedBy? }
  */
 import { HARVEST_SOURCES, harvestSourceById, HARVEST_REGISTRY_VERSION } from './harvestSources.js';
+import { t } from '../i18n/index.js';
 
 export const blankTips = () => ({ version: 1, queue: [], approved: [], rejected: [], runs: [] });
 
@@ -66,8 +67,8 @@ export function sentences(text) {
   for (const para of String(text ?? '').split('\n')) {
     if (para.split(' ').length < 8) continue; // menus, headings, captions
     for (const s of para.match(/[^.!?]+[.!?]+(?=\s|$)/g) ?? []) {
-      const t = s.trim();
-      if (t.length >= 50 && t.length <= 260 && /^[A-Z“"‘']/.test(t)) out.push(t);
+      const tt = s.trim();
+      if (tt.length >= 50 && tt.length <= 260 && /^[A-Z“"‘']/.test(tt)) out.push(tt);
     }
   }
   return out;
@@ -78,9 +79,9 @@ export function sentences(text) {
 const has = (text, w) => text.includes(w);
 /** 0 to 1: how much a sentence looks like a usable tip for a theme. */
 export function scoreSentence(s, theme) {
-  const t = ` ${s.toLowerCase()} `;
-  const themeHits = (THEME_WORDS[theme] ?? []).filter((w) => has(t, w)).length;
-  const actionHits = ACTION_WORDS.filter((w) => new RegExp(`\\b${w}`).test(t)).length;
+  const tt = ` ${s.toLowerCase()} `;
+  const themeHits = (THEME_WORDS[theme] ?? []).filter((w) => has(tt, w)).length;
+  const actionHits = ACTION_WORDS.filter((w) => new RegExp(`\\b${w}`).test(tt)).length;
   let score = Math.min(0.5, themeHits * 0.15) + Math.min(0.3, actionHits * 0.1);
   const len = s.length;
   score += len >= 70 && len <= 200 ? 0.2 : 0.05;
@@ -158,7 +159,7 @@ export function harvest({ sources = HARVEST_SOURCES, texts = {}, known = [], rej
 
 /** Everything a harvest should not offer again: the library's words, the queue, and the approved tips. */
 export function knownTexts(doc, builtIn = []) {
-  return [...builtIn.map((t) => t.text.replace(/\{\w+\}/g, '')), ...(doc?.queue ?? []).map((c) => c.text), ...(doc?.approved ?? []).map((t) => t.text)];
+  return [...builtIn.map((tt) => tt.text.replace(/\{\w+\}/g, '')), ...(doc?.queue ?? []).map((c) => c.text), ...(doc?.approved ?? []).map((tt) => tt.text)];
 }
 
 /** Add a harvest to the tips document: new candidates to the queue, and a line in the run log (the last 20). */
@@ -180,7 +181,7 @@ export function approve(doc, id, { text = null, visibility = 'public', by = null
   if (!c) return null;
   const words = String(text ?? c.text).trim();
   if (!words) return null;
-  if (needsRewrite(c, words)) throw new Error('Put this one in your own words first: it is still too close to the source.');
+  if (needsRewrite(c, words)) throw new Error(t('rhizome.harvest.putThisOneInYour'));
   const tip = { id: c.id, theme: c.theme, source: c.source, text: words, visibility: visibility === 'private' ? 'private' : 'public', approvedAt: now, approvedBy: by };
   doc.queue = doc.queue.filter((x) => x.id !== id);
   doc.approved = [tip, ...(doc.approved ?? [])];

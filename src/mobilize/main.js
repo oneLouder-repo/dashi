@@ -24,7 +24,7 @@ import { starterFor } from './starters.js';
 import { PathwayPage, DeliverablesPage, ConnectionsPage, UptakePage, StoriesPage, RollupPage } from './stage2.js';
 import { AcademicPage, CallPage } from './academicPage.js';
 import { academicTally } from './academic.js';
-import { locale } from '../i18n/index.js';
+import { locale, t } from '../i18n/index.js';
 
 /**
  * Mobilize (alpha 0.5, stage 1, experimental): knowledge mobilization.
@@ -70,13 +70,13 @@ function save(note) {
 }
 const put = (o, note) => { doc.objects[o.id] = { ...o, updatedAt: new Date().toISOString() }; save(note); };
 
-const n = (count, word, plural = `${word}s`) => `${Number(count).toLocaleString(locale())} ${count === 1 ? word : plural}`;
+const n = (count, word, _plural = null) => t(`mobilize.count.${word.replace(/ (\w)/g, (_, c) => c.toUpperCase())}`, { n: count });
 const when = (iso) => (iso ? new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso).toLocaleDateString(locale(), { year: 'numeric', month: 'short', day: 'numeric' }) : '');
 const kindOf = (id) => KINDS.find((k) => k.id === id) ?? KINDS[0];
 const staffName = (id) => org.staff?.[id]?.name ?? null;
 const node = (id) => strategy?.nodes?.[id] ?? null;
 const source = (id) => library?.items?.[id] ?? null;
-const pluginName = (id) => (id === 'plandoc' ? 'the Plan designer' : PLUGINS.find((p) => p.id === id)?.name ?? id);
+const pluginName = (id) => (id === 'plandoc' ? t('mobilize.auto.main.thePlanDesigner') : PLUGINS.find((p) => p.id === id)?.name ?? id);
 
 /** The ecosystem map reach points at (settings.mapId), when the org has the Mapper. */
 let mapCache;
@@ -91,7 +91,7 @@ function reachMap() {
 /** What the stage 2 pages need (stage2.js). Each page writes to doc, then calls save. */
 const ctx = () => ({
   doc, org, canEdit, today: today(), page, Panel, chip, n, when, staffName, form, text, area, pick, staffOptions, map: reachMap(),
-  planTitle: (id) => node(id)?.title ?? 'Plan item', sourceTitle: (id) => source(id)?.meta?.title ?? 'Source', save,
+  planTitle: (id) => node(id)?.title ?? t('mobilize.auto.main.planItem'), sourceTitle: (id) => source(id)?.meta?.title ?? t('mobilize.auto.main.source'), save,
 });
 
 /* ------------------------------------------------------------ routes */
@@ -128,45 +128,45 @@ function render() {
 addEventListener('hashchange', render);
 
 const TABS = [
-  { id: 'objects', label: 'Objects', icon: 'lightbulb' },
-  { id: 'pathway', label: 'Pathway', icon: 'calendar' },
-  { id: 'deliverables', label: 'Deliverables', icon: 'fileText' },
-  { id: 'connections', label: 'Connections', icon: 'connect' },
-  { id: 'uptake', label: 'Uptake', icon: 'chart' },
-  { id: 'stories', label: 'Stories', icon: 'quotes' },
-  { id: 'rollup', label: 'Roll-up', icon: 'notePencil' },
-  { id: 'academic', label: 'Academic', icon: 'graduation' },
-  { id: 'loop', label: 'Loop', icon: 'refresh' },
-  { id: 'about', label: 'About', icon: 'help', more: true },
+  { id: 'objects', label: t('mobilize.main.objects'), icon: 'lightbulb' },
+  { id: 'pathway', label: t('mobilize.main.pathway'), icon: 'calendar' },
+  { id: 'deliverables', label: t('mobilize.main.deliverables'), icon: 'fileText' },
+  { id: 'connections', label: t('mobilize.main.connections'), icon: 'connect' },
+  { id: 'uptake', label: t('mobilize.main.uptake'), icon: 'chart' },
+  { id: 'stories', label: t('mobilize.main.stories'), icon: 'quotes' },
+  { id: 'rollup', label: t('mobilize.main.rollUp'), icon: 'notePencil' },
+  { id: 'academic', label: t('mobilize.main.academic'), icon: 'graduation' },
+  { id: 'loop', label: t('mobilize.main.loop'), icon: 'refresh' },
+  { id: 'about', label: t('mobilize.main.about'), icon: 'help', more: true },
 ];
-const newButton = () => canEdit && h('button', { class: 'btn btn-sm btn-primary', onclick: () => editObject(null) }, icon('plus', 15), 'New knowledge object');
+const newButton = () => canEdit && h('button', { class: 'btn btn-sm btn-primary', onclick: () => editObject(null) }, icon('plus', 15), t('mobilize.main.newKnowledgeObject'));
 const page = (current, ...children) => h('div', { class: 'mb-page' }, PluginHeader('mobilize', { tabs: TABS, current, actions: current === 'objects' ? newButton() : null }), ...children);
 
 /* ------------------------------------------------------------ side nav */
 
 function drawSide(view, arg) {
-  const t = tally(doc, today());
+  const tt = tally(doc, today());
   const s2 = stage2Tally(doc, today());
   const ac = academicTally(doc, today());
   const recent = Object.values(doc.objects).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt))).slice(0, 6);
-  side = swapSide(side, SideNav({ label: 'Mobilize', sections: [
-    { title: 'Mobilize · experimental', items: [
-      { label: 'Objects', sub: `${n(t.objects, 'knowledge object')} · ${t.out} out`, icon: 'lightbulb', href: '#objects', on: view === 'objects' || (!view) },
-      { label: 'Loop', sub: t.due ? `${n(t.due, 'review')} due` : 'Nothing due', icon: 'refresh', href: '#loop', on: view === 'loop' },
-      { label: 'About', sub: 'Quick reference and guides', icon: 'help', href: '#about', on: view === 'about' },
+  side = swapSide(side, SideNav({ label: t('mobilize.main.mobilize'), sections: [
+    { title: t('mobilize.main.mobilizeExperimental'), items: [
+      { label: t('mobilize.main.objects'), sub: t('mobilize.auto.main.out', { x: n(tt.objects, 'knowledge object'), out: tt.out }), icon: 'lightbulb', href: '#objects', on: view === 'objects' || (!view) },
+      { label: t('mobilize.main.loop'), sub: tt.due ? t('mobilize.auto.main.due', { x: n(tt.due, 'review') }) : t('mobilize.main.nothingDue'), icon: 'refresh', href: '#loop', on: view === 'loop' },
+      { label: t('mobilize.main.about'), sub: t('mobilize.main.quickReferenceAndGuides'), icon: 'help', href: '#about', on: view === 'about' },
     ] },
-    { title: 'Two-year strategy', items: [
-      { label: 'Pathway', sub: s2.practice ? `Timeline and ${n(s2.practice, 'rhythm')}` : 'Timeline and practice rhythm', icon: 'calendar', href: '#pathway', on: view === 'pathway' },
-      { label: 'Deliverables', sub: s2.deliverables ? `${n(s2.deliverables, 'deliverable')}${s2.flagged ? ` · ${s2.flagged} need a look` : ''}` : 'None yet', icon: 'fileText', href: '#deliverables', on: view === 'deliverables' },
-      { label: 'Connections', sub: 'Constellation, matrix, reach', icon: 'connect', href: '#connections', on: view === 'connections' },
-      { label: 'Uptake', sub: 'Quarters, levels, impact pathways', icon: 'chart', href: '#uptake', on: view === 'uptake' },
-      { label: 'Stories', sub: n(s2.stories, 'story', 'stories'), icon: 'quotes', href: '#stories', on: view === 'stories' },
-      { label: 'Roll-up', sub: 'Quarterly funder pack', icon: 'notePencil', href: '#rollup', on: view === 'rollup' },
+    { title: t('mobilize.main.twoYearStrategy'), items: [
+      { label: t('mobilize.main.pathway'), sub: s2.practice ? t('mobilize.auto.main.timelineAnd', { x: n(s2.practice, 'rhythm') }) : t('mobilize.main.timelineAndPracticeRhythm'), icon: 'calendar', href: '#pathway', on: view === 'pathway' },
+      { label: t('mobilize.main.deliverables'), sub: s2.deliverables ? `${n(s2.deliverables, 'deliverable')}${s2.flagged ? ` ${t('mobilize.auto.main.needALook', { flagged: s2.flagged })}` : ''}` : t('mobilize.main.noneYet'), icon: 'fileText', href: '#deliverables', on: view === 'deliverables' },
+      { label: t('mobilize.main.connections'), sub: t('mobilize.main.constellationMatrixReach'), icon: 'connect', href: '#connections', on: view === 'connections' },
+      { label: t('mobilize.main.uptake'), sub: t('mobilize.main.quartersLevelsImpactPathways'), icon: 'chart', href: '#uptake', on: view === 'uptake' },
+      { label: t('mobilize.main.stories'), sub: n(s2.stories, 'story', 'stories'), icon: 'quotes', href: '#stories', on: view === 'stories' },
+      { label: t('mobilize.main.rollUp'), sub: t('mobilize.main.quarterlyFunderPack'), icon: 'notePencil', href: '#rollup', on: view === 'rollup' },
     ] },
-    { title: 'Academic stream', items: [
-      { label: 'Calls', sub: ac.open ? `${n(ac.open, 'open call')}${ac.next ? ` · next ${ac.next.when.label.toLowerCase()}` : ''}` : 'Conferences, journals, books', icon: 'graduation', href: '#academic', on: view === 'academic' || view === 'call' },
+    { title: t('mobilize.academicPage.academicStream'), items: [
+      { label: t('mobilize.main.calls'), sub: ac.open ? `${n(ac.open, 'open call')}${ac.next ? ` ${t('mobilize.auto.main.next', { toLowerCase: ac.next.when.label.toLowerCase() })}` : ''}` : t('mobilize.main.conferencesJournalsBooks'), icon: 'graduation', href: '#academic', on: view === 'academic' || view === 'call' },
     ] },
-    { title: 'Recently changed', items: recent.length ? recent.map((o) => ({ label: o.title || 'Untitled', sub: `${kindOf(o.kind).label} · ${stageById[o.stage].label}`, icon: kindOf(o.kind).icon, href: `#object/${o.id}`, on: view === 'object' && arg === o.id })) : [{ label: 'No objects yet', sub: 'Start with one finding', icon: 'info' }] },
+    { title: t('mobilize.main.recentlyChanged'), items: recent.length ? recent.map((o) => ({ label: o.title || t('mobilize.main.untitled'), sub: `${kindOf(o.kind).label} · ${stageById[o.stage].label}`, icon: kindOf(o.kind).icon, href: `#object/${o.id}`, on: view === 'object' && arg === o.id })) : [{ label: t('mobilize.main.noObjectsYet'), sub: t('mobilize.main.startWithOneFinding'), icon: 'info' }] },
   ] }));
   side.classList.add('mb-side');
 }
@@ -176,15 +176,15 @@ function drawSide(view, arg) {
 const chip = (text, { ic = null, cls = '', title = null } = {}) => h('span', { class: `mb-chip ${cls}`, title }, ic && icon(ic, 12), text);
 const shareChip = (o) => chip(SHARES[o.consent.share].label, { ic: SHARES[o.consent.share].icon, cls: `mb-share-${o.consent.share}`, title: SHARES[o.consent.share].about });
 const signalChip = (o) => { const s = signalOf(o, today()); return s ? chip(SIGNALS[s].label, { ic: SIGNALS[s].icon, cls: `mb-sig-${s}` }) : null; };
-const meter = (r) => h('span', { class: 'mb-meter', title: `${r.done} of ${r.checks.length} readiness checks` }, r.checks.map((c) => h('i', { class: c.ok ? 'on' : '' })), h('small', {}, `${r.done}/${r.checks.length}`));
+const meter = (r) => h('span', { class: 'mb-meter', title: t('mobilize.main.ofReadinessChecks', { done: r.done, n: r.checks.length }) }, r.checks.map((c) => h('i', { class: c.ok ? 'on' : '' })), h('small', {}, `${r.done}/${r.checks.length}`));
 
 /* ------------------------------------------------------------ board */
 
 const COLUMNS = [
-  { id: 'make', label: 'Making', stages: ['draft', 'revised'], about: 'Being shaped' },
-  { id: 'ready', label: 'Ready to share', stages: ['ready'], about: 'Checked and signed off' },
-  { id: 'out', label: 'Out in the world', stages: ['out'], about: 'Listening for what happens' },
-  { id: 'reviewed', label: 'Reviewed', stages: ['reviewed'], about: 'Looked back on' },
+  { id: 'make', label: t('mobilize.main.making'), stages: ['draft', 'revised'], about: t('mobilize.auto.main.beingShaped') },
+  { id: 'ready', label: t('mobilize.main.readyToShare'), stages: ['ready'], about: t('mobilize.auto.main.checkedAndSignedOff') },
+  { id: 'out', label: t('mobilize.main.outInTheWorld'), stages: ['out'], about: t('mobilize.auto.main.listeningForWhatHappens') },
+  { id: 'reviewed', label: t('mobilize.main.reviewed'), stages: ['reviewed'], about: t('mobilize.auto.main.lookedBackOn') },
 ];
 
 function Board(stream) {
@@ -195,24 +195,24 @@ function Board(stream) {
   return page('objects',
     doc.settings.note && h('p', { class: 'mb-seed-note' }, icon('info', 14), doc.settings.note),
     h('div', { class: 'mb-row mb-filters' },
-      h('span', { class: 'mb-note' }, 'Stream'),
-      [{ id: '', label: 'All' }, ...STREAMS.filter((s) => s.id !== 'both')].map((s) => h('a', { class: `btn btn-xs ${stream === s.id || (!stream && !s.id) ? 'btn-primary' : 'btn-ghost'}`, href: s.id ? `#objects/${s.id}` : '#objects' }, s.label)),
-      h('span', { class: 'mb-note mb-push' }, `${n(dueReviews(doc, today()).length, 'review')} due · ${n(planProposals(doc).length, 'proposal')} for the plan`)),
+      h('span', { class: 'mb-note' }, t('mobilize.main.stream')),
+      [{ id: '', label: t('mobilize.main.all') }, ...STREAMS.filter((s) => s.id !== 'both')].map((s) => h('a', { class: `btn btn-xs ${stream === s.id || (!stream && !s.id) ? 'btn-primary' : 'btn-ghost'}`, href: s.id ? `#objects/${s.id}` : '#objects' }, s.label)),
+      h('span', { class: 'mb-note mb-push' }, t('mobilize.main.dueForThePlan', { num: n(dueReviews(doc, today()).length, 'review'), num2: n(planProposals(doc).length, 'proposal') }))),
     h('div', { class: 'mb-board' }, COLUMNS.map((c) => {
       const items = list.filter((o) => c.stages.includes(o.stage));
       return h('section', { class: `mb-col mb-col-${c.id}` },
         h('header', {}, h('strong', {}, c.label), h('span', { class: 'mb-note' }, `${items.length} · ${c.about}`)),
-        items.length ? items.map(Card) : h('p', { class: 'mb-note mb-empty' }, 'None here yet'));
+        items.length ? items.map(Card) : h('p', { class: 'mb-note mb-empty' }, t('mobilize.main.noneHereYet')));
     })),
-    retired.length > 0 && h('details', { class: 'mb-panel' }, h('summary', {}, `Retired (${retired.length})`), h('div', { class: 'mb-retired' }, retired.map(Card))));
+    retired.length > 0 && h('details', { class: 'mb-panel' }, h('summary', {}, t('mobilize.main.retired', { n: retired.length })), h('div', { class: 'mb-retired' }, retired.map(Card))));
 }
 
 function Card(o) {
   const r = readiness(o);
   const k = kindOf(o.kind);
   return h('a', { class: `mb-card mb-kind-${o.kind}`, href: `#object/${o.id}` },
-    h('header', {}, h('span', { class: 'mb-kind' }, icon(k.icon, 14), k.label), o.stream !== 'practice' && chip(o.stream === 'academic' ? 'Academic' : 'Both streams', { ic: 'graduation' })),
-    h('strong', {}, o.title || 'Untitled'),
+    h('header', {}, h('span', { class: 'mb-kind' }, icon(k.icon, 14), k.label), o.stream !== 'practice' && chip(o.stream === 'academic' ? t('mobilize.main.academic') : t('mobilize.auto.main.bothStreams'), { ic: 'graduation' })),
+    h('strong', {}, o.title || t('mobilize.main.untitled')),
     o.message && h('p', {}, o.message),
     h('footer', {},
       ['draft', 'revised'].includes(o.stage) ? meter(r) : signalChip(o),
@@ -223,12 +223,12 @@ function Card(o) {
 }
 
 function firstRun() {
-  return EmptyState({ icon: 'sec-mobilize', title: 'Start with one thing worth sharing',
-    text: 'A knowledge object holds one finding, practice, lesson, resource or open question, and the loop around it: who it is for, who carries it, what is made from it and what comes back.',
+  return EmptyState({ icon: 'sec-mobilize', title: t('mobilize.main.startWithOneThingWorth'),
+    text: t('mobilize.main.aKnowledgeObjectHoldsOne'),
     steps: [
-      { title: 'Write the message', text: 'The finding in one plain sentence someone outside the team would understand.' },
-      { title: 'Answer the five questions', text: 'What, to whom, by whom, how, and with what effect.' },
-      { title: 'Share, listen, review', text: 'Log what comes back, look back on a date, and change what you do.' },
+      { title: t('mobilize.main.writeTheMessage'), text: t('mobilize.main.theFindingInOnePlain') },
+      { title: t('mobilize.main.answerTheFiveQuestions'), text: t('mobilize.main.whatToWhomByWhom') },
+      { title: t('mobilize.main.shareListenReview'), text: t('mobilize.main.logWhatComesBackLook') },
     ],
     actions: [newButton()] });
 }
@@ -237,7 +237,7 @@ function firstRun() {
 
 function ObjectPage(id) {
   const o = doc.objects[id];
-  if (!o) return page('objects', EmptyState({ icon: 'warn', title: 'That knowledge object isn’t here', text: 'It may have been removed.', actions: [h('a', { class: 'btn btn-sm', href: '#objects' }, 'All objects')] }));
+  if (!o) return page('objects', EmptyState({ icon: 'warn', title: t('mobilize.main.thatKnowledgeObjectIsntHere'), text: t('mobilize.academicPage.itMayHaveBeenRemoved'), actions: [h('a', { class: 'btn btn-sm', href: '#objects' }, t('mobilize.main.allObjects'))] }));
   // The side nav already names the open object in the crumbs.
   setCrumbs([]);
   const k = kindOf(o.kind);
@@ -246,24 +246,24 @@ function ObjectPage(id) {
   return page('objects',
     h('section', { class: `mb-intro mb-kind-${o.kind}` },
       h('div', { class: 'mb-row' }, h('span', { class: 'mb-kind' }, icon(k.icon, 14), k.label), chip(stageById[o.stage].label, { cls: 'mb-stage' }), chip(strength.label, { title: strength.about }), shareChip(o), signalChip(o),
-        canEdit && h('button', { class: 'btn btn-xs mb-push', onclick: () => editObject(o) }, icon('pencil', 13), 'Edit')),
-      h('h2', {}, o.title || 'Untitled'),
+        canEdit && h('button', { class: 'btn btn-xs mb-push', onclick: () => editObject(o) }, icon('pencil', 13), t('mobilize.main.edit'))),
+      h('h2', {}, o.title || t('mobilize.main.untitled')),
       o.message && h('p', { class: 'mb-message' }, o.message),
       o.summary && h('p', { class: 'mb-note' }, o.summary)),
     h('div', { class: 'mb-two' },
       h('div', { class: 'mb-stack' },
-        Panel('To whom?', 'Who needs it, and what each would do with it', o.audiences.length ? h('ul', { class: 'mb-list' }, o.audiences.map((a) => h('li', {},
+        Panel(t('mobilize.main.toWhom'), t('mobilize.auto.main.whoNeedsItAndWhat'), o.audiences.length ? h('ul', { class: 'mb-list' }, o.audiences.map((a) => h('li', {},
           h('div', {}, h('strong', {}, a.who || audienceLabel(a.group)), h('span', { class: 'mb-note' }, ` · ${audienceLabel(a.group)}`), a.use && h('p', { class: 'mb-note' }, a.use)),
-          remove(o, 'audiences', a.id)))) : h('p', { class: 'mb-note' }, 'No audiences yet.'),
-        canEdit && h('button', { class: 'btn btn-xs', onclick: () => addAudience(o) }, icon('plus', 13), 'Add an audience')),
-        Panel('By whom?', 'The messengers each audience trusts', o.messengers.length ? h('ul', { class: 'mb-list' }, o.messengers.map((m) => h('li', {},
-          h('div', {}, h('strong', {}, m.staffId ? staffName(m.staffId) ?? m.name : m.name), m.for?.length > 0 && h('span', { class: 'mb-note' }, ` · for ${m.for.map((f) => o.audiences.find((a) => a.id === f)?.who ?? '').filter(Boolean).join(', ')}`)),
-          remove(o, 'messengers', m.id)))) : h('p', { class: 'mb-note' }, 'No messengers yet.'),
-        canEdit && h('button', { class: 'btn btn-xs', onclick: () => addMessenger(o) }, icon('plus', 13), 'Add a messenger')),
-        Panel('How?', 'What is made from it, and where', o.outputs.length ? h('ul', { class: 'mb-list' }, o.outputs.map((x) => OutputRow(o, x))) : h('p', { class: 'mb-note' }, 'No outputs planned yet.'),
-          canEdit && h('button', { class: 'btn btn-xs', onclick: () => addOutput(o) }, icon('plus', 13), 'Plan an output')),
-        Panel('With what effect?', 'The change hoped for, and how we would know', h('dl', { class: 'mb-ref' },
-          h('dt', {}, 'Hoped for'), h('dd', {}, o.effect.hoped || '–'), h('dt', {}, 'Signs to watch'), h('dd', {}, o.effect.signs || '–'))),
+          remove(o, 'audiences', a.id)))) : h('p', { class: 'mb-note' }, t('mobilize.main.noAudiencesYet')),
+        canEdit && h('button', { class: 'btn btn-xs', onclick: () => addAudience(o) }, icon('plus', 13), t('mobilize.main.addAnAudience'))),
+        Panel(t('mobilize.auto.main.byWhom'), t('mobilize.auto.main.theMessengersEachAudienceTrusts'), o.messengers.length ? h('ul', { class: 'mb-list' }, o.messengers.map((m) => h('li', {},
+          h('div', {}, h('strong', {}, m.staffId ? staffName(m.staffId) ?? m.name : m.name), m.for?.length > 0 && h('span', { class: 'mb-note' }, ` ${t('mobilize.auto.main.for', { join: m.for.map((f) => o.audiences.find((a) => a.id === f)?.who ?? '').filter(Boolean).join(', ') })}`)),
+          remove(o, 'messengers', m.id)))) : h('p', { class: 'mb-note' }, t('mobilize.main.noMessengersYet')),
+        canEdit && h('button', { class: 'btn btn-xs', onclick: () => addMessenger(o) }, icon('plus', 13), t('mobilize.main.addAMessenger'))),
+        Panel(t('mobilize.auto.main.how'), t('mobilize.auto.main.whatIsMadeFromIt'), o.outputs.length ? h('ul', { class: 'mb-list' }, o.outputs.map((x) => OutputRow(o, x))) : h('p', { class: 'mb-note' }, t('mobilize.main.noOutputsPlannedYet')),
+          canEdit && h('button', { class: 'btn btn-xs', onclick: () => addOutput(o) }, icon('plus', 13), t('mobilize.main.planAnOutput'))),
+        Panel(t('mobilize.auto.main.withWhatEffect'), t('mobilize.auto.main.theChangeHopedForAnd'), h('dl', { class: 'mb-ref' },
+          h('dt', {}, t('mobilize.main.hopedFor')), h('dd', {}, o.effect.hoped || '–'), h('dt', {}, t('mobilize.main.signsToWatch')), h('dd', {}, o.effect.signs || '–'))),
         Listening(o),
         Reviews(o)),
       h('div', { class: 'mb-stack' },
@@ -276,7 +276,7 @@ function ObjectPage(id) {
 const Panel = (title, sub, ...children) => h('section', { class: 'mb-panel' }, h('header', { class: 'mb-panel-head' }, h('h3', {}, title), sub && h('span', { class: 'mb-note' }, sub)), ...children);
 
 function remove(o, key, itemId) {
-  return canEdit && h('button', { class: 'btn btn-ghost btn-xs btn-square', 'aria-label': 'Remove', title: 'Remove', onclick: () => put({ ...o, [key]: o[key].filter((x) => x.id !== itemId) }) }, icon('close', 12));
+  return canEdit && h('button', { class: 'btn btn-ghost btn-xs btn-square', 'aria-label': t('mobilize.main.remove'), title: t('mobilize.main.remove'), onclick: () => put({ ...o, [key]: o[key].filter((x) => x.id !== itemId) }) }, icon('close', 12));
 }
 
 function OutputRow(o, x) {
@@ -286,11 +286,11 @@ function OutputRow(o, x) {
     h('span', { class: 'mb-out-icon' }, icon(kind?.icon ?? 'fileText', 15)),
     h('div', {},
       h('strong', {}, x.title || kind?.label),
-      h('p', { class: 'mb-note' }, kind?.label, kind?.plugin ? ' · made in ' : '', kind?.plugin ? (href ? h('a', { href }, pluginName(kind.plugin)) : h('span', { title: 'Someone with this plugin can make it' }, pluginName(kind.plugin))) : '',
-        x.audienceIds?.length ? ` · for ${x.audienceIds.map((a) => o.audiences.find((y) => y.id === a)?.who).filter(Boolean).join(', ')}` : '',
-        x.at ? ` · out ${when(x.at)}` : x.due ? ` · planned ${when(x.due)}` : ''),
-      h('button', { class: 'btn btn-ghost btn-xs mb-draft-btn', onclick: () => draftOutput(o, x) }, icon('notePencil', 12), x.draft ? 'Draft' : 'Start a draft')),
-    canEdit ? h('select', { class: 'select select-xs', 'aria-label': 'Output status', onchange: (e) => put({ ...o, outputs: o.outputs.map((y) => (y.id === x.id ? { ...y, status: e.target.value } : y)) }) },
+      h('p', { class: 'mb-note' }, kind?.label, kind?.plugin ? t('mobilize.main.madeIn') : '', kind?.plugin ? (href ? h('a', { href }, pluginName(kind.plugin)) : h('span', { title: t('mobilize.main.someoneWithThisPluginCan') }, pluginName(kind.plugin))) : '',
+        x.audienceIds?.length ? ` ${t('mobilize.auto.main.for', { join: x.audienceIds.map((a) => o.audiences.find((y) => y.id === a)?.who).filter(Boolean).join(', ') })}` : '',
+        x.at ? ` ${t('mobilize.auto.main.out2', { when: when(x.at) })}` : x.due ? ` ${t('mobilize.auto.main.planned', { when: when(x.due) })}` : ''),
+      h('button', { class: 'btn btn-ghost btn-xs mb-draft-btn', onclick: () => draftOutput(o, x) }, icon('notePencil', 12), x.draft ? t('mobilize.main.draft') : t('mobilize.main.startADraft'))),
+    canEdit ? h('select', { class: 'select select-xs', 'aria-label': t('mobilize.main.outputStatus'), onchange: (e) => put({ ...o, outputs: o.outputs.map((y) => (y.id === x.id ? { ...y, status: e.target.value } : y)) }) },
       Object.entries(OUTPUT_STATUS).map(([id, label]) => h('option', { value: id, selected: x.status === id }, label))) : chip(OUTPUT_STATUS[x.status] ?? x.status),
     remove(o, 'outputs', x.id));
 }
@@ -298,69 +298,69 @@ function OutputRow(o, x) {
 function Readiness(o, r) {
   const moves = canEdit ? nextStages(o) : [];
   return h('section', { class: `mb-panel ${r.ready ? 'mb-ready' : ''}` },
-    h('header', { class: 'mb-panel-head' }, h('h3', {}, 'Ready to share?'), meter(r)),
+    h('header', { class: 'mb-panel-head' }, h('h3', {}, t('mobilize.main.readyToShare2')), meter(r)),
     h('ul', { class: 'mb-checks' }, r.checks.map((c) => h('li', { class: c.ok ? 'ok' : '' }, icon(c.ok ? 'check' : 'alert', 14), h('div', {}, h('strong', {}, c.q), ' ', c.label, !c.ok && h('p', { class: 'mb-note' }, c.hint))))),
     h('div', { class: 'mb-row' },
-      h('span', { class: 'mb-note' }, `Stage: ${stageById[o.stage].label}.`),
+      h('span', { class: 'mb-note' }, t('mobilize.main.stage', { label: stageById[o.stage].label })),
       moves.map((s) => h('button', { class: `btn btn-xs ${s === 'ready' || s === 'out' ? 'btn-primary' : ''}`, onclick: () => put(moveTo(o, s), `Moved to ${stageById[s].label}`) }, stageById[s].label)),
-      !moves.length && o.stage === 'draft' && h('span', { class: 'mb-note' }, 'Finish the checks to make it ready.')));
+      !moves.length && o.stage === 'draft' && h('span', { class: 'mb-note' }, t('mobilize.main.finishTheChecksToMake'))));
 }
 
 function PlanLinks(o) {
-  return Panel('In the plan', 'The objectives, goals and workplans it serves',
-    !strategy ? h('p', { class: 'mb-note' }, 'Switch on Plan to link objects to your strategy.')
+  return Panel(t('mobilize.auto.main.inThePlan'), t('mobilize.auto.main.theObjectivesGoalsAndWorkplans'),
+    !strategy ? h('p', { class: 'mb-note' }, t('mobilize.main.switchOnPlanToLink'))
       : o.links.plan.length ? h('ul', { class: 'mb-list' }, o.links.plan.map((pid) => {
         const nd = node(pid);
         const href = nd ? linkTo('strategy', `#${pid}`) : null;
-        return h('li', {}, h('span', { class: 'mb-glyph' }, NODE_TYPES[nd?.type]?.glyph ?? '·'), h('div', {}, nd ? (href ? h('a', { href }, nd.title) : h('strong', {}, nd.title)) : h('span', { class: 'mb-note' }, 'Removed from the plan'), nd && h('p', { class: 'mb-note' }, NODE_TYPES[nd.type]?.label)));
-      })) : h('p', { class: 'mb-note' }, 'Not linked to the plan yet.'),
-    canEdit && strategy && h('button', { class: 'btn btn-xs', onclick: () => pickPlan(o) }, icon('pencil', 13), 'Choose plan items'));
+        return h('li', {}, h('span', { class: 'mb-glyph' }, NODE_TYPES[nd?.type]?.glyph ?? '·'), h('div', {}, nd ? (href ? h('a', { href }, nd.title) : h('strong', {}, nd.title)) : h('span', { class: 'mb-note' }, t('mobilize.main.removedFromThePlan')), nd && h('p', { class: 'mb-note' }, NODE_TYPES[nd.type]?.label)));
+      })) : h('p', { class: 'mb-note' }, t('mobilize.main.notLinkedToThePlan')),
+    canEdit && strategy && h('button', { class: 'btn btn-xs', onclick: () => pickPlan(o) }, icon('pencil', 13), t('mobilize.main.choosePlanItems')));
 }
 
 function Evidence(o) {
-  return Panel('Evidence', `How strong: ${STRENGTHS.find((s) => s.id === o.strength).label.toLowerCase()}`,
-    o.evidence.from && h('p', {}, h('strong', {}, 'From: '), o.evidence.from),
+  return Panel(t('mobilize.auto.main.evidence'), t('mobilize.auto.main.howStrong', { toLowerCase: STRENGTHS.find((s) => s.id === o.strength).label.toLowerCase() }),
+    o.evidence.from && h('p', {}, h('strong', {}, t('mobilize.main.from')), o.evidence.from),
     o.evidence.sources.length > 0 && h('ul', { class: 'mb-list' }, o.evidence.sources.map((sid) => {
       const it = source(sid);
       const href = it ? linkTo('library', `#item/${sid}`) : null;
-      return h('li', {}, icon('book', 14), h('div', {}, it ? (href ? h('a', { href }, it.meta?.title ?? sid) : it.meta?.title ?? sid) : h('span', { class: 'mb-note' }, library ? 'Not in the library any more' : 'A library source'), it?.meta?.issued && h('span', { class: 'mb-note' }, ` · ${String(it.meta.issued).slice(0, 4)}`)));
+      return h('li', {}, icon('book', 14), h('div', {}, it ? (href ? h('a', { href }, it.meta?.title ?? sid) : it.meta?.title ?? sid) : h('span', { class: 'mb-note' }, library ? t('mobilize.main.notInTheLibraryAny') : t('mobilize.main.aLibrarySource')), it?.meta?.issued && h('span', { class: 'mb-note' }, ` · ${String(it.meta.issued).slice(0, 4)}`)));
     })),
     o.evidence.notes && h('p', { class: 'mb-note' }, o.evidence.notes),
-    canEdit && library && h('button', { class: 'btn btn-xs', onclick: () => pickSources(o) }, icon('pencil', 13), 'Choose sources'));
+    canEdit && library && h('button', { class: 'btn btn-xs', onclick: () => pickSources(o) }, icon('pencil', 13), t('mobilize.main.chooseSources')));
 }
 
 function Consent(o) {
   const c = o.consent;
-  return Panel('Consent', 'Whose knowledge this is, and how far it may go', h('dl', { class: 'mb-ref' },
-    h('dt', {}, 'Sharing'), h('dd', {}, shareChip(o), ' ', SHARES[c.share].about),
-    c.holders && [h('dt', {}, 'Holders'), h('dd', {}, c.holders)],
-    c.terms && [h('dt', {}, 'Terms'), h('dd', {}, c.terms)],
-    (c.ocap || c.share === 'held') && [h('dt', {}, 'Sign-off'), h('dd', {}, c.signedOff ? `Holders signed off ${when(c.signedOff)}` : h('span', { class: 'mb-warn' }, 'Waiting for the holders'))]),
-  c.ocap && h('p', { class: 'mb-note' }, icon('shield', 13), ' OCAP: the communities own, control, access and possess this knowledge.'),
-  canEdit && (c.ocap || c.share === 'held') && !c.signedOff && h('button', { class: 'btn btn-xs', onclick: () => recordSignOff(o) }, icon('check', 13), 'Record the holders’ sign-off'));
+  return Panel(t('mobilize.auto.main.consent'), t('mobilize.auto.main.whoseKnowledgeThisIsAnd'), h('dl', { class: 'mb-ref' },
+    h('dt', {}, t('mobilize.main.sharing')), h('dd', {}, shareChip(o), ' ', SHARES[c.share].about),
+    c.holders && [h('dt', {}, t('mobilize.main.holders')), h('dd', {}, c.holders)],
+    c.terms && [h('dt', {}, t('mobilize.main.terms')), h('dd', {}, c.terms)],
+    (c.ocap || c.share === 'held') && [h('dt', {}, t('mobilize.main.signOff')), h('dd', {}, c.signedOff ? t('mobilize.auto.main.holdersSignedOff', { when: when(c.signedOff) }) : h('span', { class: 'mb-warn' }, t('mobilize.main.waitingForTheHolders')))]),
+  c.ocap && h('p', { class: 'mb-note' }, icon('shield', 13), t('mobilize.main.ocapTheCommunitiesOwnControl')),
+  canEdit && (c.ocap || c.share === 'held') && !c.signedOff && h('button', { class: 'btn btn-xs', onclick: () => recordSignOff(o) }, icon('check', 13), t('mobilize.main.recordTheHoldersSignOff')));
 }
 
 function Listening(o) {
   const list = [...o.uptake].sort((a, b) => String(b.at).localeCompare(String(a.at)));
-  return Panel('Listen', 'What came back',
+  return Panel(t('mobilize.model.listen'), t('mobilize.auto.main.whatCameBack'),
     list.length ? h('ul', { class: 'mb-list mb-uptake' }, list.map((u) => {
       const kind = UPTAKE.find((k) => k.id === u.kind);
       const output = o.outputs.find((x) => x.id === u.outputId);
-      return h('li', {}, icon(kind?.icon ?? 'chats', 14), h('div', {}, u.n != null && h('b', {}, `${u.n.toLocaleString(locale())} `), u.text, h('p', { class: 'mb-note' }, `${kind?.label ?? ''} · ${when(u.at)}${output ? ` · from ${output.title}` : ''}`)), remove(o, 'uptake', u.id));
-    })) : h('p', { class: 'mb-note' }, o.stage === 'out' ? 'Nothing back yet. Ask: “What did you do differently after this?”' : 'Once it is out, log what comes back here.'),
-    canEdit && h('button', { class: 'btn btn-xs', onclick: () => logUptake(o) }, icon('plus', 13), 'Log what came back'));
+      return h('li', {}, icon(kind?.icon ?? 'chats', 14), h('div', {}, u.n != null && h('b', {}, `${u.n.toLocaleString(locale())} `), u.text, h('p', { class: 'mb-note' }, `${kind?.label ?? ''} · ${when(u.at)}${output ? ` ${t('mobilize.stage2.from', { title: output.title })}` : ''}`)), remove(o, 'uptake', u.id));
+    })) : h('p', { class: 'mb-note' }, o.stage === 'out' ? t('mobilize.main.nothingBackYetAskWhat') : t('mobilize.main.onceItIsOutLog')),
+    canEdit && h('button', { class: 'btn btn-xs', onclick: () => logUptake(o) }, icon('plus', 13), t('mobilize.main.logWhatCameBack')));
 }
 
 function Reviews(o) {
   const due = o.nextReview && o.nextReview <= today();
-  return Panel('Reviews', o.nextReview ? `Next review ${when(o.nextReview)}` : 'No review date yet',
-    due && h('p', { class: 'mb-warn' }, icon('alert', 13), ' This review is due.'),
+  return Panel(t('mobilize.auto.main.reviews'), o.nextReview ? t('mobilize.auto.main.nextReview', { when: when(o.nextReview) }) : t('mobilize.auto.main.noReviewDateYet'),
+    due && h('p', { class: 'mb-warn' }, icon('alert', 13), t('mobilize.main.thisReviewIsDue')),
     o.reviews.length ? h('ol', { class: 'mb-reviews' }, [...o.reviews].reverse().map((rv) => h('li', { class: rv.loop === 'double' ? 'double' : '' },
-      h('p', { class: 'mb-note' }, `${when(rv.at)} · ${staffName(rv.by) ?? 'Someone'} · ${rv.loop === 'double' ? 'double loop' : 'single loop'}`),
-      h('p', {}, h('strong', {}, 'Heard: '), rv.heard),
-      h('p', {}, h('strong', {}, 'Change: '), rv.change),
-      rv.planChange && h('p', { class: 'mb-plan-change' }, icon('strategy', 13), h('strong', {}, ' Proposed for the plan: '), rv.planChange)))) : h('p', { class: 'mb-note' }, 'No reviews yet.'),
-    canEdit && h('button', { class: `btn btn-xs ${due ? 'btn-primary' : ''}`, onclick: () => reviewNow(o) }, icon('refresh', 13), 'Review now'));
+      h('p', { class: 'mb-note' }, `${when(rv.at)} · ${staffName(rv.by) ?? t('mobilize.auto.main.someone')} · ${rv.loop === 'double' ? t('mobilize.auto.main.doubleLoop') : t('mobilize.auto.main.singleLoop')}`),
+      h('p', {}, h('strong', {}, t('mobilize.main.heard')), rv.heard),
+      h('p', {}, h('strong', {}, t('mobilize.main.change')), rv.change),
+      rv.planChange && h('p', { class: 'mb-plan-change' }, icon('strategy', 13), h('strong', {}, t('mobilize.main.proposedForThePlan')), rv.planChange)))) : h('p', { class: 'mb-note' }, t('mobilize.main.noReviewsYet')),
+    canEdit && h('button', { class: `btn btn-xs ${due ? 'btn-primary' : ''}`, onclick: () => reviewNow(o) }, icon('refresh', 13), t('mobilize.main.reviewNow')));
 }
 
 /* ------------------------------------------------------------ drawers */
@@ -369,15 +369,15 @@ const field = (label, control, hint) => h('label', { class: 'fieldset' }, h('spa
 const text = (value, props = {}) => h('input', { class: 'input input-sm w-full', value: value ?? '', ...props });
 const area = (value, rows = 3, props = {}) => h('textarea', { class: 'textarea textarea-sm w-full', rows, ...props }, value ?? '');
 const pick = (items, selected, props = {}) => h('select', { class: 'select select-sm w-full', ...props }, items.map(({ id, label }) => h('option', { value: id, selected: id === selected }, label)));
-const staffOptions = () => [{ id: '', label: 'No one yet' }, ...Object.values(org.staff ?? {}).map((s) => ({ id: s.id, label: s.name }))];
+const staffOptions = () => [{ id: '', label: t('mobilize.main.noOneYet') }, ...Object.values(org.staff ?? {}).map((s) => ({ id: s.id, label: s.name }))];
 
 /** @param {any[]} fields  @param {(v: (k: string) => any) => any} onSave  @param {{ title: string, sub?: any, saveLabel?: string, wide?: boolean }} opts */
-function form(fields, onSave, { title, sub = null, saveLabel = 'Save', wide = false }) {
+function form(fields, onSave, { title, sub = null, saveLabel = t('mobilize.main.save'), wide = false }) {
   const els = {};
   const body = h('div', { class: 'mb-form' }, fields.map(([key, label, el, hint]) => { if (key) els[key] = el; return field(label, el, hint); }));
   const val = (k) => { const el = els[k]; return el?.type === 'checkbox' ? el.checked : el?.value?.trim() ?? ''; };
   const d = Drawer({ title, sub, body, wide, actions: [
-    h('button', { class: 'btn btn-sm btn-ghost', onclick: () => d.close() }, 'Cancel'),
+    h('button', { class: 'btn btn-sm btn-ghost', onclick: () => d.close() }, t('mobilize.main.cancel')),
     h('button', { class: 'btn btn-sm btn-primary', onclick: () => { if (onSave(val) !== false) d.close(); } }, saveLabel),
   ] });
   return d;
@@ -386,107 +386,107 @@ function form(fields, onSave, { title, sub = null, saveLabel = 'Save', wide = fa
 function editObject(o) {
   const ob = o ?? blankObject({ ownerId: me() });
   form([
-    ['title', 'Title', text(ob.title, { placeholder: 'Youth are ahead of their teachers on AI confidence' })],
-    ['kind', 'Kind', pick(KINDS, ob.kind)],
-    ['message', 'Message (what?)', area(ob.message, 3, { placeholder: 'The finding in one plain sentence' }), 'Plain words someone outside the team would understand.'],
-    ['summary', 'Summary', area(ob.summary, 4)],
-    ['strength', 'How strong is the evidence?', pick(STRENGTHS, ob.strength)],
-    ['stream', 'Stream', pick(STREAMS, ob.stream)],
-    ['hoped', 'Hoped-for change (with what effect?)', area(ob.effect.hoped, 2)],
-    ['signs', 'Signs to watch', area(ob.effect.signs, 2), 'The lightest way to notice the change.'],
-    ['from', 'Where it comes from', text(ob.evidence.from, { placeholder: 'A project, a survey, a practice' })],
-    ['notes', 'Evidence notes', area(ob.evidence.notes, 2)],
-    ['share', 'Sharing', pick(Object.entries(SHARES).map(([id, s]) => ({ id, label: `${s.label}: ${s.about}` })), ob.consent.share)],
-    ['holders', 'Whose knowledge is it?', text(ob.consent.holders)],
-    ['terms', 'Terms', area(ob.consent.terms, 2)],
-    ['ocap', 'Community or Indigenous knowledge (OCAP)', h('input', { type: 'checkbox', class: 'checkbox checkbox-sm', checked: !!ob.consent.ocap }), 'Needs the holders’ sign-off before it can be shared.'],
-    ['ownerId', 'Owner', pick(staffOptions(), ob.ownerId ?? '')],
-    ['nextReview', 'Next review', text(ob.nextReview, { type: 'date' })],
-    ['tags', 'Tags', text(ob.tags.join(', '), { placeholder: 'educators, ai literacy' })],
+    ['title', t('mobilize.auto.main.title'), text(ob.title, { placeholder: t('mobilize.main.youthAreAheadOfTheir') })],
+    ['kind', t('mobilize.auto.academicPage.kind'), pick(KINDS, ob.kind)],
+    ['message', t('mobilize.auto.main.messageWhat'), area(ob.message, 3, { placeholder: t('mobilize.main.theFindingInOnePlain2') }), t('mobilize.auto.main.plainWordsSomeoneOutsideThe')],
+    ['summary', t('mobilize.auto.main.summary'), area(ob.summary, 4)],
+    ['strength', t('mobilize.auto.main.howStrongIsTheEvidence'), pick(STRENGTHS, ob.strength)],
+    ['stream', t('mobilize.main.stream'), pick(STREAMS, ob.stream)],
+    ['hoped', t('mobilize.auto.main.hopedForChangeWithWhat'), area(ob.effect.hoped, 2)],
+    ['signs', t('mobilize.main.signsToWatch'), area(ob.effect.signs, 2), t('mobilize.auto.main.theLightestWayToNotice')],
+    ['from', t('mobilize.model.whereItComesFrom'), text(ob.evidence.from, { placeholder: t('mobilize.main.aProjectASurveyA') })],
+    ['notes', t('mobilize.auto.main.evidenceNotes'), area(ob.evidence.notes, 2)],
+    ['share', t('mobilize.main.sharing'), pick(Object.entries(SHARES).map(([id, s]) => ({ id, label: `${s.label}: ${s.about}` })), ob.consent.share)],
+    ['holders', t('mobilize.auto.main.whoseKnowledgeIsIt'), text(ob.consent.holders)],
+    ['terms', t('mobilize.main.terms'), area(ob.consent.terms, 2)],
+    ['ocap', t('mobilize.auto.main.communityOrIndigenousKnowledgeOcap'), h('input', { type: 'checkbox', class: 'checkbox checkbox-sm', checked: !!ob.consent.ocap }), t('mobilize.auto.main.needsTheHoldersSignOff')],
+    ['ownerId', t('mobilize.auto.main.owner'), pick(staffOptions(), ob.ownerId ?? '')],
+    ['nextReview', t('mobilize.auto.main.nextReview2'), text(ob.nextReview, { type: 'date' })],
+    ['tags', t('mobilize.auto.main.tags'), text(ob.tags.join(', '), { placeholder: t('mobilize.main.educatorsAiLiteracy') })],
   ], (v) => {
-    if (!v('title')) { toast('Give it a title'); return false; }
+    if (!v('title')) { toast(t('mobilize.main.giveItATitle')); return false; }
     const next = { ...ob, title: v('title'), kind: v('kind'), message: v('message'), summary: v('summary'), strength: v('strength'), stream: v('stream'),
       effect: { hoped: v('hoped'), signs: v('signs') }, evidence: { ...ob.evidence, from: v('from'), notes: v('notes') },
       consent: { ...ob.consent, share: v('share'), holders: v('holders'), terms: v('terms'), ocap: v('ocap') },
-      ownerId: v('ownerId') || null, nextReview: v('nextReview') || null, tags: v('tags').split(',').map((t) => t.trim().toLowerCase()).filter(Boolean) };
+      ownerId: v('ownerId') || null, nextReview: v('nextReview') || null, tags: v('tags').split(',').map((tt) => tt.trim().toLowerCase()).filter(Boolean) };
     put(next, o ? 'Saved' : 'Knowledge object made');
     if (!o) location.hash = `#object/${next.id}`;
-  }, { title: o ? 'Edit knowledge object' : 'New knowledge object', sub: 'Lavis’s five questions: what, to whom, by whom, how, with what effect', wide: true });
+  }, { title: o ? t('mobilize.main.editKnowledgeObject') : t('mobilize.main.newKnowledgeObject'), sub: t('mobilize.main.lavissFiveQuestionsWhatTo'), wide: true });
 }
 
 function addAudience(o) {
   form([
-    ['group', 'Audience', pick(AUDIENCES, 'educators')],
-    ['who', 'Who exactly', text('', { placeholder: 'K-12 teachers and school leaders' })],
-    ['use', 'What would they do with it?', area('', 2), 'One action. If you can’t name one, they may not be the audience.'],
-  ], (v) => put({ ...o, audiences: [...o.audiences, { id: mid('a'), group: v('group'), who: v('who') || audienceLabel(v('group')), use: v('use') }] }, 'Audience added'), { title: 'Add an audience', sub: 'To whom?' });
+    ['group', t('mobilize.stage2.audience'), pick(AUDIENCES, 'educators')],
+    ['who', t('mobilize.auto.main.whoExactly'), text('', { placeholder: t('mobilize.main.k12TeachersAndSchool') })],
+    ['use', t('mobilize.auto.main.whatWouldTheyDoWith'), area('', 2), t('mobilize.auto.main.oneActionIfYouCant')],
+  ], (v) => put({ ...o, audiences: [...o.audiences, { id: mid('a'), group: v('group'), who: v('who') || audienceLabel(v('group')), use: v('use') }] }, 'Audience added'), { title: t('mobilize.main.addAnAudience'), sub: t('mobilize.main.toWhom') });
 }
 
 function addMessenger(o) {
   form([
-    ['staffId', 'Someone on the team', pick([{ id: '', label: 'Someone outside the team' }, ...Object.values(org.staff ?? {}).map((s) => ({ id: s.id, label: s.name }))], '')],
-    ['name', 'Or name them', text('', { placeholder: 'A teacher from the community of practice' })],
-    ['for', 'For which audience', pick([{ id: '', label: 'Every audience' }, ...o.audiences.map((a) => ({ id: a.id, label: a.who }))], '')],
+    ['staffId', t('mobilize.auto.academicPage.someoneOnTheTeam'), pick([{ id: '', label: t('mobilize.academicPage.someoneOutsideTheTeam') }, ...Object.values(org.staff ?? {}).map((s) => ({ id: s.id, label: s.name }))], '')],
+    ['name', t('mobilize.auto.main.orNameThem'), text('', { placeholder: t('mobilize.main.aTeacherFromTheCommunity') })],
+    ['for', t('mobilize.auto.main.forWhichAudience'), pick([{ id: '', label: t('mobilize.main.everyAudience') }, ...o.audiences.map((a) => ({ id: a.id, label: a.who }))], '')],
   ], (v) => {
     const name = v('name') || staffName(v('staffId'));
-    if (!name) { toast('Name the messenger'); return false; }
+    if (!name) { toast(t('mobilize.main.nameTheMessenger')); return false; }
     put({ ...o, messengers: [...o.messengers, { id: mid('m'), name, staffId: v('staffId') || null, for: v('for') ? [v('for')] : [] }] }, 'Messenger added');
-  }, { title: 'Add a messenger', sub: 'By whom? Often not the person who did the work.' });
+  }, { title: t('mobilize.main.addAMessenger'), sub: t('mobilize.main.byWhomOftenNotThe') });
 }
 
 function addOutput(o) {
   form([
-    ['kind', 'Output', pick(OUTPUTS.map((x) => ({ id: x.id, label: `${x.label}${x.plugin ? ` · ${pluginName(x.plugin)}` : ''}` })), 'brief')],
-    ['title', 'Working title', text('')],
-    ['for', 'For which audience', pick([{ id: '', label: 'Every audience' }, ...o.audiences.map((a) => ({ id: a.id, label: a.who }))], '')],
-    ['due', 'Planned for', text('', { type: 'date' }), 'Puts it on the pathway timeline.'],
+    ['kind', t('mobilize.auto.main.output'), pick(OUTPUTS.map((x) => ({ id: x.id, label: `${x.label}${x.plugin ? ` · ${pluginName(x.plugin)}` : ''}` })), 'brief')],
+    ['title', t('mobilize.auto.main.workingTitle'), text('')],
+    ['for', t('mobilize.auto.main.forWhichAudience'), pick([{ id: '', label: t('mobilize.main.everyAudience') }, ...o.audiences.map((a) => ({ id: a.id, label: a.who }))], '')],
+    ['due', t('mobilize.auto.main.plannedFor'), text('', { type: 'date' }), t('mobilize.auto.main.putsItOnThePathway')],
   ], (v) => put({ ...o, outputs: [...o.outputs, { id: mid('o'), kind: v('kind'), title: v('title') || outputById[v('kind')].label, status: 'idea', audienceIds: v('for') ? [v('for')] : [], note: '', due: v('due') || null }] }, 'Output planned'),
-  { title: 'Plan an output', sub: 'How? Each output is made in the plugin that does that job.' });
+  { title: t('mobilize.main.planAnOutput'), sub: t('mobilize.main.howEachOutputIsMade') });
 }
 
 /** The output starter: a first draft from the object, kept on the output, finished in its plugin. */
 function draftOutput(o, x) {
   const kind = outputById[x.kind];
   const fresh = () => starterFor(o, x, { sourceTitle: (id) => source(id)?.meta?.title ?? null, staffName, org: org.name });
-  const box = area(x.draft ?? fresh(), 18, { class: 'textarea textarea-sm w-full mb-draft', readOnly: !canEdit, 'aria-label': 'Draft' });
+  const box = area(x.draft ?? fresh(), 18, { class: 'textarea textarea-sm w-full mb-draft', readOnly: !canEdit, 'aria-label': t('mobilize.main.draft') });
   const href = kind?.plugin ? linkTo(kind.plugin) : null;
-  const d = Drawer({ title: x.title || kind?.label, sub: `${kind?.label ?? ''} starter${kind?.plugin ? `, to finish in ${pluginName(kind.plugin)}` : ''}`, wide: true,
-    body: h('div', { class: 'mb-form' }, h('p', { class: 'mb-note' }, 'Built from the object’s own words. Cut it down, then copy it into the plugin that makes it. Mobilize keeps this draft with the output.'), box),
+  const d = Drawer({ title: x.title || kind?.label, sub: t('mobilize.auto.main.starter', { x: kind?.label ?? '', x2: kind?.plugin ? t('mobilize.auto.main.toFinishIn', { pluginName: pluginName(kind.plugin) }) : '' }), wide: true,
+    body: h('div', { class: 'mb-form' }, h('p', { class: 'mb-note' }, t('mobilize.main.builtFromTheObjectsOwn')), box),
     actions: [
-      canEdit && h('button', { class: 'btn btn-sm btn-ghost', onclick: () => { box.value = fresh(); } }, icon('refresh', 13), 'Start over'),
-      h('button', { class: 'btn btn-sm', onclick: () => navigator.clipboard?.writeText(box.value).then(() => toast('Copied'), () => toast('Couldn’t copy')) }, icon('copy', 13), 'Copy'),
-      href && h('a', { class: 'btn btn-sm', href, target: '_blank', rel: 'noopener' }, icon('link', 13), `Open ${pluginName(kind.plugin)}`),
-      canEdit && h('button', { class: 'btn btn-sm btn-primary', onclick: () => { d.close(); put({ ...o, outputs: o.outputs.map((y) => (y.id === x.id ? { ...y, draft: box.value, status: y.status === 'idea' ? 'drafting' : y.status } : y)) }, 'Draft saved'); } }, 'Save draft'),
+      canEdit && h('button', { class: 'btn btn-sm btn-ghost', onclick: () => { box.value = fresh(); } }, icon('refresh', 13), t('mobilize.main.startOver')),
+      h('button', { class: 'btn btn-sm', onclick: () => navigator.clipboard?.writeText(box.value).then(() => toast(t('mobilize.main.copied')), () => toast(t('mobilize.academicPage.couldntCopy'))) }, icon('copy', 13), t('mobilize.academicPage.copy')),
+      href && h('a', { class: 'btn btn-sm', href, target: '_blank', rel: 'noopener' }, icon('link', 13), t('mobilize.main.open', { pluginName: pluginName(kind.plugin) })),
+      canEdit && h('button', { class: 'btn btn-sm btn-primary', onclick: () => { d.close(); put({ ...o, outputs: o.outputs.map((y) => (y.id === x.id ? { ...y, draft: box.value, status: y.status === 'idea' ? 'drafting' : y.status } : y)) }, 'Draft saved'); } }, t('mobilize.main.saveDraft')),
     ] });
 }
 
 function logUptake(o) {
   form([
-    ['kind', 'What came back', pick(UPTAKE.map((u) => ({ id: u.id, label: `${u.label}: ${u.about}` })), 'story')],
-    ['text', 'What happened', area('', 3, { placeholder: 'A member used the brief to open a board meeting…' })],
-    ['n', 'A number, for counts', text('', { type: 'number', min: '0' })],
-    ['outputId', 'From which output', pick([{ id: '', label: 'Not one in particular' }, ...o.outputs.map((x) => ({ id: x.id, label: x.title }))], '')],
+    ['kind', t('mobilize.auto.main.whatCameBack'), pick(UPTAKE.map((u) => ({ id: u.id, label: `${u.label}: ${u.about}` })), 'story')],
+    ['text', t('mobilize.auto.main.whatHappened'), area('', 3, { placeholder: t('mobilize.main.aMemberUsedTheBrief') })],
+    ['n', t('mobilize.auto.main.aNumberForCounts'), text('', { type: 'number', min: '0' })],
+    ['outputId', t('mobilize.auto.main.fromWhichOutput'), pick([{ id: '', label: t('mobilize.main.notOneInParticular') }, ...o.outputs.map((x) => ({ id: x.id, label: x.title }))], '')],
   ], (v) => {
-    if (!v('text')) { toast('Say what happened'); return false; }
+    if (!v('text')) { toast(t('mobilize.main.sayWhatHappened')); return false; }
     put(addUptake(o, { kind: v('kind'), text: v('text'), n: v('n') === '' ? null : Number(v('n')), outputId: v('outputId') || null, by: me() }), 'Logged');
-  }, { title: 'Log what came back', sub: 'Listen: counts, stories of use, pickups and decisions' });
+  }, { title: t('mobilize.main.logWhatCameBack'), sub: t('mobilize.main.listenCountsStoriesOfUse') });
 }
 
 function reviewNow(o) {
-  const heardSoFar = o.uptake.length ? `${n(o.uptake.length, 'thing')} came back since it went out.` : 'Nothing has come back yet.';
-  const planChange = area('', 2, { placeholder: 'Add a measure for families who take a next step…' });
-  const holder = field('Proposed change to the plan', planChange, 'Whoever looks after the plan sees it on the Loop page.');
+  const heardSoFar = o.uptake.length ? t('mobilize.auto.main.cameBackSinceItWent', { x: n(o.uptake.length, 'thing') }) : t('mobilize.auto.main.nothingHasComeBackYet');
+  const planChange = area('', 2, { placeholder: t('mobilize.main.addAMeasureForFamilies') });
+  const holder = field(t('mobilize.main.proposedChangeToThePlan'), planChange, t('mobilize.main.whoeverLooksAfterThePlan'));
   holder.hidden = true;
-  const loop = pick([{ id: 'single', label: 'Single loop: change the next output' }, { id: 'double', label: 'Double loop: question the plan itself' }], 'single', { onchange: (e) => { holder.hidden = e.target.value !== 'double'; } });
+  const loop = pick([{ id: 'single', label: t('mobilize.main.singleLoopChangeTheNext') }, { id: 'double', label: t('mobilize.main.doubleLoopQuestionThePlan') }], 'single', { onchange: (e) => { holder.hidden = e.target.value !== 'double'; } });
   const d = form([
-    ['heard', 'What did we hear?', area('', 3), heardSoFar],
-    ['change', 'What do we change?', area('', 3)],
-    ['loop', 'Which loop?', loop],
+    ['heard', t('mobilize.auto.main.whatDidWeHear'), area('', 3), heardSoFar],
+    ['change', t('mobilize.auto.main.whatDoWeChange'), area('', 3)],
+    ['loop', t('mobilize.auto.main.whichLoop'), loop],
     [null, '', h('div')],
   ], (v) => {
-    if (!v('heard') || !v('change')) { toast('Say what you heard and what you change'); return false; }
+    if (!v('heard') || !v('change')) { toast(t('mobilize.main.sayWhatYouHeardAnd')); return false; }
     put(addReview(o, { heard: v('heard'), change: v('change'), loop: v('loop'), planChange: planChange.value.trim(), by: me(), every: doc.settings.reviewEvery }), 'Review saved');
-  }, { title: 'Review', sub: o.title });
+  }, { title: t('mobilize.main.review'), sub: o.title });
   d.el.querySelector('.mb-form')?.append(holder);
 }
 
@@ -497,29 +497,29 @@ function pickPlan(o) {
   const row = (x, depth) => [h('label', { class: 'mb-pick', style: `--d:${depth}` }, h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', checked: chosen.has(x.id), onchange: (e) => (e.target.checked ? chosen.add(x.id) : chosen.delete(x.id)) }), h('span', { class: 'mb-glyph' }, NODE_TYPES[x.type].glyph), x.title), ...byParent(x.id).flatMap((c) => row(c, depth + 1))];
   const plans = Object.values(strategy.nodes).filter((x) => x.type === 'plan');
   const body = h('div', { class: 'mb-picks' }, plans.map((p) => h('section', {}, h('h4', {}, p.title), byParent(p.id).flatMap((x) => row(x, 0)))));
-  const d = Drawer({ title: 'Choose plan items', sub: 'The objectives, goals and workplans this object serves', body, wide: true, actions: [
-    h('button', { class: 'btn btn-sm btn-ghost', onclick: () => d.close() }, 'Cancel'),
-    h('button', { class: 'btn btn-sm btn-primary', onclick: () => { put({ ...o, links: { ...o.links, plan: [...chosen] } }, 'Plan links saved'); d.close(); } }, 'Save'),
+  const d = Drawer({ title: t('mobilize.main.choosePlanItems'), sub: t('mobilize.main.theObjectivesGoalsAndWorkplans'), body, wide: true, actions: [
+    h('button', { class: 'btn btn-sm btn-ghost', onclick: () => d.close() }, t('mobilize.main.cancel')),
+    h('button', { class: 'btn btn-sm btn-primary', onclick: () => { put({ ...o, links: { ...o.links, plan: [...chosen] } }, 'Plan links saved'); d.close(); } }, t('mobilize.main.save')),
   ] });
 }
 
 function pickSources(o) {
   const chosen = new Set(o.evidence.sources);
   const items = Object.values(library.items).sort((a, b) => String(a.meta?.title ?? '').localeCompare(String(b.meta?.title ?? '')));
-  const filter = text('', { placeholder: 'Find a source', type: 'search' });
+  const filter = text('', { placeholder: t('mobilize.main.findASource'), type: 'search' });
   const listEl = h('div', { class: 'mb-picks' });
   const draw = () => listEl.replaceChildren(...items.filter((it) => !filter.value || (it.meta?.title ?? '').toLowerCase().includes(filter.value.toLowerCase())).map((it) => h('label', { class: 'mb-pick' },
     h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', checked: chosen.has(it.id), onchange: (e) => (e.target.checked ? chosen.add(it.id) : chosen.delete(it.id)) }), icon('book', 13), it.meta?.title ?? it.id)));
   filter.addEventListener('input', draw);
   draw();
-  const d = Drawer({ title: 'Choose sources', sub: 'From the Library', body: h('div', { class: 'mb-form' }, filter, listEl), wide: true, actions: [
-    h('button', { class: 'btn btn-sm btn-ghost', onclick: () => d.close() }, 'Cancel'),
-    h('button', { class: 'btn btn-sm btn-primary', onclick: () => { put({ ...o, evidence: { ...o.evidence, sources: [...chosen] } }, 'Sources saved'); d.close(); } }, 'Save'),
+  const d = Drawer({ title: t('mobilize.main.chooseSources'), sub: t('mobilize.main.fromTheLibrary'), body: h('div', { class: 'mb-form' }, filter, listEl), wide: true, actions: [
+    h('button', { class: 'btn btn-sm btn-ghost', onclick: () => d.close() }, t('mobilize.main.cancel')),
+    h('button', { class: 'btn btn-sm btn-primary', onclick: () => { put({ ...o, evidence: { ...o.evidence, sources: [...chosen] } }, 'Sources saved'); d.close(); } }, t('mobilize.main.save')),
   ] });
 }
 
 async function recordSignOff(o) {
-  const ok = await uiConfirm(`Only record this when ${o.consent.holders || 'the holders'} have agreed to how this will be shared. Note their terms on the object.`, { title: 'Record the holders’ sign-off?', ok: 'They have agreed', danger: false });
+  const ok = await uiConfirm(t('mobilize.auto.main.onlyRecordThisWhenHave', { x: o.consent.holders || t('mobilize.auto.main.theHolders') }), { title: t('mobilize.main.recordTheHoldersSignOff2'), ok: t('mobilize.main.theyHaveAgreed'), danger: false });
   if (ok) put({ ...o, consent: { ...o.consent, signedOff: today() } }, 'Sign-off recorded');
 }
 
@@ -535,21 +535,21 @@ function LoopPage() {
   const bySignal = Object.keys(SIGNALS).map((s) => [s, all.filter((o) => signalOf(o, today()) === s)]);
   return page('loop',
     h('section', { class: 'mb-panel mb-loop' },
-      h('header', { class: 'mb-panel-head' }, h('h3', {}, 'The loop'), h('span', { class: 'mb-note' }, 'Plan, act, observe, reflect: then again with what was learned')),
+      h('header', { class: 'mb-panel-head' }, h('h3', {}, t('mobilize.main.theLoop')), h('span', { class: 'mb-note' }, t('mobilize.main.planActObserveReflectThen'))),
       h('ol', { class: 'mb-loop-steps' }, LOOP.map((l) => h('li', {}, h('span', { class: 'mb-loop-n' }, String(counts[l.id])), h('strong', {}, l.label), h('small', {}, l.step), h('p', { class: 'mb-note' }, l.about))))),
     h('div', { class: 'mb-two' },
       h('div', { class: 'mb-stack' },
-        Panel('Reviews due', due.length ? n(due.length, 'object') : 'Nothing due',
-          due.length ? h('ul', { class: 'mb-list' }, due.map((o) => h('li', {}, icon('alert', 14), h('div', {}, h('a', { href: `#object/${o.id}` }, o.title), h('p', { class: 'mb-note' }, `Due ${when(o.nextReview)} · ${staffName(o.ownerId) ?? 'No owner'}`)), canEdit && h('button', { class: 'btn btn-xs btn-primary', onclick: () => reviewNow(o) }, 'Review')))) : h('p', { class: 'mb-note' }, 'Every object is up to date.')),
-        Panel('What is coming back', 'Objects that are out, by signal',
-          bySignal.map(([s, list]) => list.length > 0 && h('div', { class: 'mb-signal-group' }, chip(`${SIGNALS[s].label} · ${list.length}`, { ic: SIGNALS[s].icon, cls: `mb-sig-${s}` }), h('ul', { class: 'mb-list' }, list.map((o) => h('li', {}, h('a', { href: `#object/${o.id}` }, o.title), h('span', { class: 'mb-note' }, ` · ${n(o.uptake.length, 'thing')} back`)))))),
-          !bySignal.some(([, l]) => l.length) && h('p', { class: 'mb-note' }, 'Nothing is out yet.'))),
+        Panel(t('mobilize.auto.main.reviewsDue'), due.length ? n(due.length, 'object') : t('mobilize.main.nothingDue'),
+          due.length ? h('ul', { class: 'mb-list' }, due.map((o) => h('li', {}, icon('alert', 14), h('div', {}, h('a', { href: `#object/${o.id}` }, o.title), h('p', { class: 'mb-note' }, t('mobilize.auto.main.due2', { when: when(o.nextReview), x: staffName(o.ownerId) ?? t('mobilize.auto.main.noOwner') }))), canEdit && h('button', { class: 'btn btn-xs btn-primary', onclick: () => reviewNow(o) }, t('mobilize.main.review'))))) : h('p', { class: 'mb-note' }, t('mobilize.main.everyObjectIsUpTo'))),
+        Panel(t('mobilize.auto.main.whatIsComingBack'), t('mobilize.auto.main.objectsThatAreOutBy'),
+          bySignal.map(([s, list]) => list.length > 0 && h('div', { class: 'mb-signal-group' }, chip(`${SIGNALS[s].label} · ${list.length}`, { ic: SIGNALS[s].icon, cls: `mb-sig-${s}` }), h('ul', { class: 'mb-list' }, list.map((o) => h('li', {}, h('a', { href: `#object/${o.id}` }, o.title), h('span', { class: 'mb-note' }, ` ${t('mobilize.main.back', { num: n(o.uptake.length, 'thing') })}`)))))),
+          !bySignal.some(([, l]) => l.length) && h('p', { class: 'mb-note' }, t('mobilize.main.nothingIsOutYet')))),
       h('div', { class: 'mb-stack' },
-        Panel('Proposals for the plan', 'Double-loop reviews: findings that question the plan itself',
+        Panel(t('mobilize.auto.main.proposalsForThePlan'), t('mobilize.auto.main.doubleLoopReviewsFindingsThat'),
           proposals.length ? h('ul', { class: 'mb-list' }, proposals.map(({ object: o, review: rv }) => h('li', {}, icon('strategy', 14), h('div', {},
             h('p', {}, rv.planChange),
-            h('p', { class: 'mb-note' }, 'From ', h('a', { href: `#object/${o.id}` }, o.title), ` · ${when(rv.at)}`, o.links.plan.length && strategy ? [' · ', ...(/** @type {string[]} */ (o.links.plan)).slice(0, 2).map((pid, i) => [i ? ', ' : '', linkTo('strategy', `#${pid}`) ? h('a', { href: linkTo('strategy', `#${pid}`) }, node(pid)?.title ?? 'plan item') : node(pid)?.title ?? ''])] : null))))) : h('p', { class: 'mb-note' }, 'None yet. A review that questions the plan, not just the output, lands here.')),
-        Panel('How the loop works', null, h('p', { class: 'mb-note' }, 'A single-loop review changes the next output: shorter, a different messenger, a new audience. A double-loop review asks whether the goal itself is right, and proposes a change to the plan. Stage 3 shows each object’s signal on its workplan items in Plan.')))));
+            h('p', { class: 'mb-note' }, t('mobilize.main.from2'), h('a', { href: `#object/${o.id}` }, o.title), ` · ${when(rv.at)}`, o.links.plan.length && strategy ? [' · ', ...(/** @type {string[]} */ (o.links.plan)).slice(0, 2).map((pid, i) => [i ? ', ' : '', linkTo('strategy', `#${pid}`) ? h('a', { href: linkTo('strategy', `#${pid}`) }, node(pid)?.title ?? t('mobilize.main.planItem')) : node(pid)?.title ?? ''])] : null))))) : h('p', { class: 'mb-note' }, t('mobilize.main.noneYetAReviewThat'))),
+        Panel(t('mobilize.auto.main.howTheLoopWorks'), null, h('p', { class: 'mb-note' }, t('mobilize.main.aSingleLoopReviewChanges'))))));
 }
 
 /* ------------------------------------------------------------ about */
@@ -563,17 +563,17 @@ function About(arg) {
   setCrumbs(pg ? [{ label: pg.title }] : []);
   const ref = (title, rows) => h('section', { class: 'mb-panel' }, h('h3', {}, title), h('dl', { class: 'mb-ref' }, rows.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])));
   return page('about',
-    pg ? h('article', { class: 'mb-panel mb-help' }, h('header', { class: 'mb-panel-head' }, h('h3', {}, pg.title), h('a', { class: 'btn btn-xs btn-outline', href: `help.html#${MOBILIZE_HELP_ID}/${pg.id}` }, 'Open in Help')), Markdown(pg.body), h('a', { href: '#about' }, '← Quick reference'))
+    pg ? h('article', { class: 'mb-panel mb-help' }, h('header', { class: 'mb-panel-head' }, h('h3', {}, pg.title), h('a', { class: 'btn btn-xs btn-outline', href: `help.html#${MOBILIZE_HELP_ID}/${pg.id}` }, t('mobilize.main.openInHelp'))), Markdown(pg.body), h('a', { href: '#about' }, t('mobilize.main.quickReference')))
       : h('div', { class: 'mb-two' },
         h('div', { class: 'mb-stack' },
-          ref('The five questions (Lavis)', [['What?', 'The message, in plain words'], ['To whom?', 'Audiences, and what each would do with it'], ['By whom?', 'The messengers each audience trusts'], ['How?', 'The outputs, made in each plugin'], ['With what effect?', 'The change hoped for, and how we would know']]),
-          ref('Stages', STAGES.map((s) => [s.label, s.about])),
-          ref('Kinds', KINDS.map((k) => [k.label, k.about]))),
+          ref(t('mobilize.auto.main.theFiveQuestionsLavis'), [[t('mobilize.auto.main.what'), t('mobilize.auto.main.theMessageInPlainWords')], [t('mobilize.main.toWhom'), t('mobilize.auto.main.audiencesAndWhatEachWould')], [t('mobilize.auto.main.byWhom'), t('mobilize.auto.main.theMessengersEachAudienceTrusts')], [t('mobilize.auto.main.how'), t('mobilize.auto.main.theOutputsMadeInEach')], [t('mobilize.auto.main.withWhatEffect'), t('mobilize.auto.main.theChangeHopedForAnd')]]),
+          ref(t('mobilize.auto.main.stages'), STAGES.map((s) => [s.label, s.about])),
+          ref(t('mobilize.auto.main.kinds'), KINDS.map((k) => [k.label, k.about]))),
         h('div', { class: 'mb-stack' },
-          h('section', { class: 'mb-panel' }, h('h3', {}, 'Guides'), h('p', { class: 'mb-note' }, 'The same pages are in Help, under Mobilize.'),
+          h('section', { class: 'mb-panel' }, h('h3', {}, t('mobilize.main.guides')), h('p', { class: 'mb-note' }, t('mobilize.main.theSamePagesAreIn')),
             h('ul', { class: 'mb-guides' }, section.pages.map((p) => h('li', {}, h('a', { href: `#about/${p.id}` }, icon('book', 15), p.title))))),
-          ref('Sharing', Object.values(SHARES).map((s) => [s.label, s.about])),
-          h('section', { class: 'mb-panel' }, h('h3', {}, 'Grounded in'), h('p', { class: 'mb-note' }, 'Lavis and colleagues’ five questions for knowledge transfer; the knowledge-to-action cycle (Graham and colleagues); action research (Lewin; Kemmis and McTaggart); single- and double-loop learning (Argyris and Schön); boundary objects (Star and Griesemer); impact literacy (Bayley and Phipps); and the First Nations principles of OCAP.')))));
+          ref(t('mobilize.main.sharing'), Object.values(SHARES).map((s) => [s.label, s.about])),
+          h('section', { class: 'mb-panel' }, h('h3', {}, t('mobilize.main.groundedIn')), h('p', { class: 'mb-note' }, t('mobilize.main.lavisAndColleaguesFiveQuestions'))))));
 }
 
 render();

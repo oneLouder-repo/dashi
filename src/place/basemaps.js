@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.js';
 /**
  * Place's base maps (Place stage 1). MapLibre GL draws them; every overlay
  * (outlines, links, pins) goes on top, the same whichever base is chosen.
@@ -24,9 +25,9 @@ export const TILE_ORIGINS = [...new Set(STREET_TILES.map((u) => new URL(u.replac
 export const CANADA_MAP = 'vendor/geo/canada.json';
 
 export const BASEMAPS = [
-  { id: 'street', label: 'Street map', sub: 'OpenStreetMap, needs the internet', icon: 'globe' },
-  { id: 'drawn', label: 'Drawn map', sub: 'Your own drawn coast and roads, works offline', icon: 'brush' },
-  { id: 'blank', label: 'No base map', sub: 'Just your places and links', icon: 'tiles' },
+  { id: 'street', label: t('place.basemaps.streetMap'), sub: t('place.basemaps.openstreetmapNeedsTheInternet'), icon: 'globe' },
+  { id: 'drawn', label: t('place.basemaps.drawnMap'), sub: t('place.basemaps.yourOwnDrawnCoastAnd'), icon: 'brush' },
+  { id: 'blank', label: t('place.basemaps.noBaseMap'), sub: t('place.basemaps.justYourPlacesAndLinks'), icon: 'tiles' },
 ];
 
 /** Colours for the drawn and blank bases, in light and dark. */
@@ -54,7 +55,7 @@ export function baseStyle(id, { drawn = null, dark = false } = {}) {
     const is = (k) => ['==', ['get', 'layer'], k];
     return {
       version: 8,
-      sources: { drawn: { type: 'geojson', data: drawn, attribution: typeof drawn === 'string' ? 'Base map: Natural Earth' : 'Drawn map: made up for Dashi' } },
+      sources: { drawn: { type: 'geojson', data: drawn, attribution: typeof drawn === 'string' ? t('place.auto.basemaps.baseMapNaturalEarth') : t('place.auto.basemaps.drawnMapMadeUpFor') } },
       layers: [
         { id: 'ground', type: 'background', paint: { 'background-color': g.water } },
         { id: 'land', type: 'fill', source: 'drawn', filter: ['any', is('land'), is('island')], paint: { 'fill-color': g.land } },

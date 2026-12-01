@@ -4,6 +4,15 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 
 
+## Unreleased: translation, stage 6b (Rhizome, EoViz, Place and Mobilize in French)
+
+- **Rhizome in French**: home and setup, the canned analyses and every rule, findings (*constats*), the graph, facts, the report, tips, measures, the rack (modules, conduits, montages, the critical AI visualiser) and the Lab (console, patch packs, communities, brokers, ties worth making, shape checks, hive plot, sound). About 1,280 strings.
+- **EoViz in French**: overview, sketchbook, formats, the finder, files, windows, the ocean studio and the sea views. About 510 strings.
+- **Place in French** (Lieu): the map, places, layers, drawing and imports. About 275 strings.
+- **Mobilize in French** (Mobiliser): knowledge objects, pathway, deliverables, uptake, stories, roll-up, the academic stream, the loop and the funder pack labels. About 750 strings.
+- Counts and summaries are real sentences with plural forms (1 lecture, 3 lectures; 1 règle, 23 règles) instead of words glued together.
+- Known gaps: ocean and harvest seed text, source citations in tips, setup seeds and the neuro-claims word lists stay English until stage 8; Lab console commands (all, where, weigh, say) stay English because they are the language itself; text sent to Claude stays English; a place or drawing layer keeps the name it was given when it was created.
+
 ## Unreleased: translation, stage 6a (the AI plugin and Critique in French)
 
 - **The AI plugin in French** (IA): home, weaveAI (Pipes and its blocks, inspector and connection panel, Muse, weaves, the NS tools, the ontology bench, practice: learning path, Prompt Gym, Spot the Slip) and temperAI (Check a prompt, the prompt log, Review, sector profiles, rule cards, the board briefing, AI tools, keys and the Claude proxy page). About 1,300 strings. A saved pipe is a *tissage*, a prompt a *requête*, the proxy the *relais*.

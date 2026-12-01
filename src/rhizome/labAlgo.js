@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.js';
 /**
  * Rhizome Lab: graph methods from current network science, run in the
  * browser on the fact layer (rackGraph.graphOf: Map<id, Set<id>>, undirected).
@@ -115,7 +116,7 @@ export function modularity(g, labels) {
   }
   if (!m2) return 0;
   let q = 0;
-  for (const [c, t] of tot) q += (inner.get(c) ?? 0) / m2 - (t / m2) ** 2;
+  for (const [c, tt] of tot) q += (inner.get(c) ?? 0) / m2 - (tt / m2) ** 2;
   return q;
 }
 
@@ -211,11 +212,11 @@ export function predictTies(g, { limit = 20, among = null } = {}) {
  * attr: this attribute should be filled in.
  */
 export const SHAPES = [
-  { id: 'actor-tied', label: 'Every actor is tied to something', type: 'actor', minTies: 1 },
-  { id: 'objective-in-plan', label: 'Every objective sits in a plan', type: 'objective', minTies: 1, tieTo: 'plan' },
-  { id: 'task-in-workplan', label: 'Every task belongs to a workplan', type: 'task', minTies: 1, tieTo: 'workplan' },
-  { id: 'person-title', label: 'Every person has a title', type: 'person', attr: 'title' },
-  { id: 'asset-tied', label: 'Every asset is used or linked somewhere', type: 'asset', minTies: 1 },
+  { id: 'actor-tied', label: t('rhizome.labAlgo.everyActorIsTiedTo'), type: 'actor', minTies: 1 },
+  { id: 'objective-in-plan', label: t('rhizome.labAlgo.everyObjectiveSitsInA'), type: 'objective', minTies: 1, tieTo: 'plan' },
+  { id: 'task-in-workplan', label: t('rhizome.labAlgo.everyTaskBelongsToA'), type: 'task', minTies: 1, tieTo: 'workplan' },
+  { id: 'person-title', label: t('rhizome.labAlgo.everyPersonHasATitle'), type: 'person', attr: 'title' },
+  { id: 'asset-tied', label: t('rhizome.labAlgo.everyAssetIsUsedOr'), type: 'asset', minTies: 1 },
 ];
 
 /** Runs shapes over the facts: [{ shape, checked, failing: [ids] }], shapes with nothing to check left out. */

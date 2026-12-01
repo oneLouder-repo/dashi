@@ -10,6 +10,7 @@
 import { betweenness } from '../platform/graphAlgo.js';
 import { LENS_ZONES } from './zones.js';
 import { ABCD as ABCD_TYPES } from '../platform/assetHub.js';
+import { t } from '../i18n/index.js';
 
 /** The value at percentile p (0 to 1) of a list of numbers, by nearest rank. */
 export function percentile(values, p) {
@@ -27,7 +28,7 @@ export function band(value, c) {
   if (value <= c.p25) return 'low';
   return 'mid';
 }
-export const BANDS = { low: 'Low for this org', mid: 'Typical', high: 'High', top: 'Top 10%' };
+export const BANDS = { low: t('rhizome.auto.measures.lowForThisOrg'), mid: t('rhizome.auto.measures.typical'), high: t('rhizome.auto.measures.high'), top: t('rhizome.auto.measures.top10') };
 
 /**
  * Articulation points (Tarjan): actors whose removal splits their network.
@@ -81,7 +82,7 @@ const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5
 export function measureFacts(facts, { today = new Date().toISOString().slice(0, 10) } = {}) {
   const E = facts.entities;
   const R = facts.relations;
-  const ofType = (t) => Object.values(E).filter((e) => e.type === t);
+  const ofType = (tt) => Object.values(E).filter((e) => e.type === tt);
 
   // The network: actors and their map links (undirected for reach, directed for one-way).
   const actors = ofType('actor');
@@ -126,7 +127,7 @@ export function measureFacts(facts, { today = new Date().toISOString().slice(0, 
     const linked = new Set(links.filter((r) => zoneOfA[r.from] && zoneOfA[r.to]).map((r) => [zoneOfA[r.from], zoneOfA[r.to]].sort().join('|')));
     const zs = lens.zones.filter((z) => used.has(z.id));
     for (let i = 0; i < zs.length; i++) for (let j = i + 1; j < zs.length; j++) {
-      if (!linked.has([zs[i].id, zs[j].id].sort().join('|'))) zoneGaps.push({ map: m.id, kind: 'apart', zone: zs[i].id, other: zs[j].id, label: `${zs[i].label} and ${zs[j].label}` });
+      if (!linked.has([zs[i].id, zs[j].id].sort().join('|'))) zoneGaps.push({ map: m.id, kind: 'apart', zone: zs[i].id, other: zs[j].id, label: t('rhizome.auto.measures.and', { label: zs[i].label, label2: zs[j].label }) });
     }
   }
 
@@ -144,11 +145,11 @@ export function measureFacts(facts, { today = new Date().toISOString().slice(0, 
   const hollowGoals = ofType('goal').filter(live).filter((o) => !under(o.id, 'workplan').length).map((o) => o.id);
   const supported = new Set(R.filter((r) => r.kind === 'support').map((r) => r.to));
   const unstaffed = ofType('workplan').filter(live).filter((w) => !w.attrs.staff && !R.some((r) => r.rel === 'works on' && r.to === w.id)).map((w) => w.id);
-  const tasksOf = (w) => under(w, 'task').map((t) => E[t]);
+  const tasksOf = (w) => under(w, 'task').map((tt) => E[tt]);
   const blockedWork = ofType('workplan').filter(live).map((w) => ({ id: w.id, tasks: tasksOf(w.id) }))
-    .filter((x) => x.tasks.some((t) => t.attrs.status === 'blocked')).map((x) => ({ id: x.id, blocked: x.tasks.filter((t) => t.attrs.status === 'blocked').length, of: x.tasks.length }));
+    .filter((x) => x.tasks.some((tt) => tt.attrs.status === 'blocked')).map((x) => ({ id: x.id, blocked: x.tasks.filter((tt) => tt.attrs.status === 'blocked').length, of: x.tasks.length }));
   const overdue = ofType('workplan').filter(live).filter((w) => w.attrs.end && w.attrs.end < today)
-    .map((w) => ({ id: w.id, open: tasksOf(w.id).filter((t) => t.attrs.status !== 'done').length, late: daysBetween(w.attrs.end, today) }))
+    .map((w) => ({ id: w.id, open: tasksOf(w.id).filter((tt) => tt.attrs.status !== 'done').length, late: daysBetween(w.attrs.end, today) }))
     .filter((x) => x.open > 0);
 
   // Assets: ones nothing in the strategy or studio leans on, and the ABCD balance.
@@ -159,7 +160,7 @@ export function measureFacts(facts, { today = new Date().toISOString().slice(0, 
   for (const e of Object.values(E)) if (e.attrs.asset && e.attrs.abcd) abcd[e.attrs.abcd] = (abcd[e.attrs.abcd] ?? 0) + 1;
   // ABCD types with few assets next to the fullest one (a tenth or less).
   const abcdMax = Math.max(0, ...Object.values(abcd));
-  const abcdThin = abcdMax ? ABCD_TYPES.filter((t) => (abcd[t.id] ?? 0) <= abcdMax / 10).map((t) => ({ id: `abcd:${t.id}`, abcd: t.id, label: t.label.toLowerCase(), count: abcd[t.id] ?? 0 })) : [];
+  const abcdThin = abcdMax ? ABCD_TYPES.filter((tt) => (abcd[tt.id] ?? 0) <= abcdMax / 10).map((tt) => ({ id: `abcd:${tt.id}`, abcd: tt.id, label: tt.label.toLowerCase(), count: abcd[tt.id] ?? 0 })) : [];
 
   // The studio: SOAR cards never patched into anything, aspirations with no result, untested causal bets.
   const wired = new Set(R.filter((r) => r.kind === 'feeds').flatMap((r) => [r.from, r.to]));
@@ -191,16 +192,16 @@ export function measureFacts(facts, { today = new Date().toISOString().slice(0, 
  * engine (stage 2) turns these into ranked tips with words from the library.
  */
 export const SIGNALS = [
-  { id: 'bridges', label: 'Single points of failure', source: 'mapper', why: 'Take one of these away and part of the network loses its way to the rest.' },
-  { id: 'hubs', label: 'Hubs', source: 'mapper', why: 'The most connected actors for this org: where news travels fastest, and where too much may rest on one door.' },
-  { id: 'isolates', label: 'Isolated actors', source: 'mapper', why: 'On a map, but linked to nobody yet.' },
-  { id: 'oneWay', label: 'One-way relationships', source: 'mapper', why: 'Resources, information or power flow one way, and nothing comes back.' },
-  { id: 'zoneGaps', label: 'Zone gaps', source: 'mapper', why: 'Parts of the lens with nobody in them, or zones that never link to each other.' },
-  { id: 'hollowObjectives', label: 'Objectives with no work behind them', source: 'strategy', why: 'No workplan anywhere under them yet.' },
-  { id: 'unstaffed', label: 'Workplans with nobody on them', source: 'strategy', why: 'No one is named as doing the work.' },
-  { id: 'overdue', label: 'Work running late', source: 'strategy', why: 'Past its end date with tasks still open.' },
-  { id: 'blockedWork', label: 'Blocked work', source: 'strategy', why: 'Workplans with blocked tasks.' },
-  { id: 'unusedAssets', label: 'Assets nothing leans on', source: 'assets', why: 'Not used by any plan, workplan or idea in the studio.' },
-  { id: 'looseIdeas', label: 'SOAR ideas not patched in', source: 'studio', why: 'On the SOAR board, but never wired into a goal or objective.' },
-  { id: 'untestedLinks', label: 'Untested causal bets', source: 'studio', why: 'Theory of change links nobody has checked yet.' },
+  { id: 'bridges', label: t('rhizome.measures.singlePointsOfFailure'), source: 'mapper', why: t('rhizome.auto.measures.takeOneOfTheseAway') },
+  { id: 'hubs', label: t('rhizome.measures.hubs'), source: 'mapper', why: t('rhizome.auto.measures.theMostConnectedActorsFor') },
+  { id: 'isolates', label: t('rhizome.measures.isolatedActors'), source: 'mapper', why: t('rhizome.auto.measures.onAMapButLinked') },
+  { id: 'oneWay', label: t('rhizome.measures.oneWayRelationships'), source: 'mapper', why: t('rhizome.auto.measures.resourcesInformationOrPowerFlow') },
+  { id: 'zoneGaps', label: t('rhizome.measures.zoneGaps'), source: 'mapper', why: t('rhizome.auto.measures.partsOfTheLensWith') },
+  { id: 'hollowObjectives', label: t('rhizome.measures.objectivesWithNoWorkBehind'), source: 'strategy', why: t('rhizome.auto.measures.noWorkplanAnywhereUnderThem') },
+  { id: 'unstaffed', label: t('rhizome.measures.workplansWithNobodyOnThem'), source: 'strategy', why: t('rhizome.auto.measures.noOneIsNamedAs') },
+  { id: 'overdue', label: t('rhizome.measures.workRunningLate'), source: 'strategy', why: t('rhizome.auto.measures.pastItsEndDateWith') },
+  { id: 'blockedWork', label: t('rhizome.measures.blockedWork'), source: 'strategy', why: t('rhizome.auto.measures.workplansWithBlockedTasks') },
+  { id: 'unusedAssets', label: t('rhizome.measures.assetsNothingLeansOn'), source: 'assets', why: t('rhizome.auto.measures.notUsedByAnyPlan') },
+  { id: 'looseIdeas', label: t('rhizome.measures.soarIdeasNotPatchedIn'), source: 'studio', why: t('rhizome.auto.measures.onTheSoarBoardBut') },
+  { id: 'untestedLinks', label: t('rhizome.measures.untestedCausalBets'), source: 'studio', why: t('rhizome.auto.measures.theoryOfChangeLinksNobody') },
 ];

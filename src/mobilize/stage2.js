@@ -9,7 +9,7 @@ import { AUDIENCES, OUTPUTS, outputById, audienceLabel, LEVELS, PRACTICE, DELIVE
 import {
   windowOf, fracOf, timeline, portfolio, DELIVERABLE_STATES, matrix, rhythm, constellation, uptakeReport, PATHWAY, pathwayOf, storiesOf, reachOf, rollup, rollupMarkdown, LANES,
 } from './reports.js';
-import { locale } from '../i18n/index.js';
+import { locale, t } from '../i18n/index.js';
 
 /**
  * Mobilize stage 2 pages: the planners (pathway, deliverables, connections)
@@ -29,11 +29,11 @@ function s(tag, attrs = {}, ...children) {
   return el;
 }
 const tip = (text) => s('title', {}, text);
-const clip = (t, n = 34) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
+const clip = (tt, n = 34) => (tt.length > n ? `${tt.slice(0, n - 1)}…` : tt);
 
 /** Uptake kinds, in a fixed order (validated: CVD and contrast pass on white). */
 const KIND_COLOURS = { count: '#b5532a', story: '#00879e', citation: '#b8860b', decision: '#6b5ca5' };
-const KIND_LABELS = { count: 'Counts', story: 'Stories of use', citation: 'Pickups and citations', decision: 'Decisions' };
+const KIND_LABELS = { count: t('mobilize.auto.stage2.counts'), story: t('mobilize.auto.stage2.storiesOfUse'), citation: t('mobilize.auto.stage2.pickupsAndCitations'), decision: t('mobilize.auto.stage2.decisions') };
 
 const legend = (items) => h('ul', { class: 'mb-legend' }, items.map(([label, swatch]) => h('li', {}, swatch, label)));
 const dot = (colour, shape = 'circle') => h('i', { class: `mb-sw mb-sw-${shape}`, style: `--c:${colour}` });
@@ -86,7 +86,7 @@ function TimelineChart(ctx) {
       for (const rv of r.reviews) a.append(s('line', { x1: x(rv.at), x2: x(rv.at), y1: cy - 9, y2: cy + 9, class: rv.done ? 'mb-rv done' : 'mb-rv' }, tip(`${rv.done ? 'Review' : 'Next review'} · ${ctx.when(rv.at)}`)));
       for (const m of r.milestones) {
         const mx = x(m.at);
-        const label = `${m.type === 'deliverable' ? `${m.size === 'major' ? 'Major' : 'Minor'} deliverable` : outputById[m.kind]?.label ?? 'Output'}: ${m.title} · ${ctx.when(m.at)}${m.done ? ' · done' : ''}`;
+        const label = `${m.type === 'deliverable' ? t('mobilize.auto.stage2.deliverable', { x: m.size === 'major' ? t('mobilize.auto.stage2.major') : t('mobilize.auto.stage2.minor') }) : outputById[m.kind]?.label ?? t('mobilize.auto.main.output')}: ${m.title} · ${ctx.when(m.at)}${m.done ? ` ${t('mobilize.auto.stage2.done')}` : ''}`;
         a.append(m.type === 'deliverable'
           ? s('path', { d: diamond(mx, cy, m.size === 'major' ? 9 : 6), class: `mb-ms mb-ms-${m.size} ${m.done ? 'done' : ''}` }, tip(label))
           : s('circle', { cx: mx, cy, r: 4, class: `mb-ms mb-ms-out ${m.done ? 'done' : ''}` }, tip(label)));
@@ -130,7 +130,7 @@ function RhythmChart(ctx) {
 
 export function PathwayPage(ctx) {
   const { doc } = ctx;
-  if (!Object.keys(doc.objects).length) return ctx.page('pathway', EmptyState({ icon: 'calendar', title: 'Nothing to place yet', text: 'The pathway lays your knowledge objects, their outputs and deliverables over the strategy’s two years. Start with one object.', actions: [h('a', { class: 'btn btn-sm', href: '#objects' }, 'Objects')] }));
+  if (!Object.keys(doc.objects).length) return ctx.page('pathway', EmptyState({ icon: 'calendar', title: t('mobilize.stage2.nothingToPlaceYet'), text: t('mobilize.stage2.thePathwayLaysYourKnowledge'), actions: [h('a', { class: 'btn btn-sm', href: '#objects' }, t('mobilize.main.objects'))] }));
   const w = windowOf(doc, ctx.today);
   const { svg, tl } = TimelineChart(ctx);
   const { svg: beat, r } = RhythmChart(ctx);
@@ -140,45 +140,45 @@ export function PathwayPage(ctx) {
     doc.settings.stage2Note && h('p', { class: 'mb-seed-note' }, icon('info', 14), doc.settings.stage2Note),
     h('section', { class: 'mb-panel' },
       h('header', { class: 'mb-panel-head' },
-        h('div', {}, h('h3', {}, w.title), h('p', { class: 'mb-note' }, `${ctx.when(w.start)} to ${ctx.when(w.end)} · ${w.quarters.length} funder quarters · ${LANES.filter((l) => tl.lanes.some((x) => x.id === l.id)).map((l) => l.label.toLowerCase()).join(', ')} lanes`)),
-        ctx.canEdit && h('button', { class: 'btn btn-xs', onclick: () => editWindow(ctx) }, icon('pencil', 13), 'Strategy dates')),
+        h('div', {}, h('h3', {}, w.title), h('p', { class: 'mb-note' }, t('mobilize.stage2.toFunderQuartersLanes', { date: ctx.when(w.start), date2: ctx.when(w.end), n: w.quarters.length, join: LANES.filter((l) => tl.lanes.some((x) => x.id === l.id)).map((l) => l.label.toLowerCase()).join(', ') }))),
+        ctx.canEdit && h('button', { class: 'btn btn-xs', onclick: () => editWindow(ctx) }, icon('pencil', 13), t('mobilize.stage2.strategyDates'))),
       h('div', { class: 'mb-scroll' }, svg),
-      legend([['Object, from start to last milestone', h('i', { class: 'mb-sw mb-sw-bar' })], ['Output (filled when out)', dot('#b5532a')], ['Minor deliverable', dot('#16181d', 'diamond-s')], ['Major deliverable', dot('#16181d', 'diamond')], ['Review (dashed: next)', h('i', { class: 'mb-sw mb-sw-tick' })]]),
-      tl.unplaced.length > 0 && h('p', { class: 'mb-note' }, `${ctx.n(tl.unplaced.length, 'deliverable')} without a due date: `, h('a', { href: '#deliverables' }, 'give them one'))),
+      legend([[t('mobilize.auto.stage2.objectFromStartToLast'), h('i', { class: 'mb-sw mb-sw-bar' })], [t('mobilize.auto.stage2.outputFilledWhenOut'), dot('#b5532a')], [t('mobilize.stage2.minorDeliverable'), dot('#16181d', 'diamond-s')], [t('mobilize.academic.majorDeliverable'), dot('#16181d', 'diamond')], [t('mobilize.auto.stage2.reviewDashedNext'), h('i', { class: 'mb-sw mb-sw-tick' })]]),
+      tl.unplaced.length > 0 && h('p', { class: 'mb-note' }, `${t('mobilize.stage2.withoutADueDate', { num: ctx.n(tl.unplaced.length, 'deliverable') })} `, h('a', { href: '#deliverables' }, t('mobilize.stage2.giveThemOne')))),
     h('section', { class: 'mb-panel' },
       h('header', { class: 'mb-panel-head' },
-        h('div', {}, h('h3', {}, 'Practice rhythm'), h('p', { class: 'mb-note' }, 'The community of practice being cultivated, not only the outputs: circles, reviews, Convene sessions and Teach runs.')),
-        h('div', { class: 'mb-row' }, past > 0 && ctx.chip(`${held} of ${past} held so far`, { ic: 'check' }), r.quiet.length > 0 && ctx.chip(`${ctx.n(r.quiet.length, 'quiet month')} ahead`, { ic: 'clock', cls: 'mb-sig-look', title: r.quiet.join(', ') }),
-          ctx.canEdit && h('button', { class: 'btn btn-xs', onclick: () => editPractice(ctx, null) }, icon('plus', 13), 'Add to the rhythm'))),
-      r.rows.length ? h('div', { class: 'mb-scroll' }, beat) : h('p', { class: 'mb-note' }, 'No rhythm yet. Add a learning circle, a review cycle or a Convene session.'),
-      r.rows.length > 0 && legend([['Held', dot('#b5532a')], ['Not held', h('i', { class: 'mb-sw mb-sw-missed' })], ['Planned', h('i', { class: 'mb-sw mb-sw-planned' })]]),
+        h('div', {}, h('h3', {}, t('mobilize.stage2.practiceRhythm')), h('p', { class: 'mb-note' }, t('mobilize.stage2.theCommunityOfPracticeBeing'))),
+        h('div', { class: 'mb-row' }, past > 0 && ctx.chip(t('mobilize.auto.stage2.ofHeldSoFar', { held, past }), { ic: 'check' }), r.quiet.length > 0 && ctx.chip(t('mobilize.auto.stage2.ahead', { x: ctx.n(r.quiet.length, 'quiet month') }), { ic: 'clock', cls: 'mb-sig-look', title: r.quiet.join(', ') }),
+          ctx.canEdit && h('button', { class: 'btn btn-xs', onclick: () => editPractice(ctx, null) }, icon('plus', 13), t('mobilize.stage2.addToTheRhythm')))),
+      r.rows.length ? h('div', { class: 'mb-scroll' }, beat) : h('p', { class: 'mb-note' }, t('mobilize.stage2.noRhythmYetAddA')),
+      r.rows.length > 0 && legend([[t('mobilize.auto.stage2.held'), dot('#b5532a')], [t('mobilize.auto.stage2.notHeld'), h('i', { class: 'mb-sw mb-sw-missed' })], [t('mobilize.auto.model.planned'), h('i', { class: 'mb-sw mb-sw-planned' })]]),
       r.rows.length > 0 && h('ul', { class: 'mb-list mb-rhythm-list' }, r.rows.map((row) => h('li', {},
         h('span', { class: 'mb-out-icon' }, icon(row.kind?.icon ?? 'users', 14)),
-        h('div', {}, h('strong', {}, row.item.title), h('p', { class: 'mb-note' }, `${row.kind?.label} · every ${ctx.n(row.item.every, 'week')} · ${ctx.staffName(row.item.ownerId) ?? 'No owner'}${row.next ? ` · next ${ctx.when(row.next)}` : ' · finished'}`)),
-        ctx.canEdit && lastUnheld(row, ctx.today) && h('button', { class: 'btn btn-xs', onclick: () => markHeld(ctx, row.item, lastUnheld(row, ctx.today)), title: 'Record that the last session happened' }, icon('check', 13), `Held ${ctx.when(lastUnheld(row, ctx.today))}`),
-        ctx.canEdit && h('button', { class: 'btn btn-ghost btn-xs btn-square', 'aria-label': 'Edit', title: 'Edit', onclick: () => editPractice(ctx, row.item) }, icon('pencil', 12)))))));
+        h('div', {}, h('strong', {}, row.item.title), h('p', { class: 'mb-note' }, t('mobilize.auto.stage2.every', { x: row.kind?.label, x2: ctx.n(row.item.every, 'week'), x3: ctx.staffName(row.item.ownerId) ?? t('mobilize.auto.main.noOwner'), x4: row.next ? ` ${t('mobilize.auto.stage2.next', { when: ctx.when(row.next) })}` : ` ${t('mobilize.auto.stage2.finished')}` }))),
+        ctx.canEdit && lastUnheld(row, ctx.today) && h('button', { class: 'btn btn-xs', onclick: () => markHeld(ctx, row.item, lastUnheld(row, ctx.today)), title: t('mobilize.stage2.recordThatTheLastSession') }, icon('check', 13), t('mobilize.stage2.held', { date: ctx.when(lastUnheld(row, ctx.today)) })),
+        ctx.canEdit && h('button', { class: 'btn btn-ghost btn-xs btn-square', 'aria-label': t('mobilize.main.edit'), title: t('mobilize.main.edit'), onclick: () => editPractice(ctx, row.item) }, icon('pencil', 12)))))));
 }
 
 const lastUnheld = (row, today) => [...row.dates].reverse().find((d) => d < today && !row.item.held.includes(d)) ?? null;
 function markHeld(ctx, item, date) {
   ctx.doc.practice[item.id] = { ...item, held: [...item.held, date].sort() };
-  ctx.save('Recorded');
+  ctx.save(t('mobilize.auto.stage2.recorded'));
 }
 
 function editWindow(ctx) {
   const w = windowOf(ctx.doc, ctx.today);
-  const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map((label, i) => ({ id: String(i + 1), label }));
+  const months = [t('mobilize.auto.stage2.january'), t('mobilize.auto.stage2.february'), t('mobilize.auto.stage2.march'), t('mobilize.auto.stage2.april'), t('mobilize.auto.reports.may'), t('mobilize.auto.stage2.june'), t('mobilize.auto.stage2.july'), t('mobilize.auto.stage2.august'), t('mobilize.auto.stage2.september'), t('mobilize.auto.stage2.october'), t('mobilize.auto.stage2.november'), t('mobilize.auto.stage2.december')].map((label, i) => ({ id: String(i + 1), label }));
   ctx.form([
-    ['title', 'Name', ctx.text(w.title)],
-    ['start', 'Starts', ctx.text(w.start, { type: 'date' })],
-    ['end', 'Ends', ctx.text(w.end, { type: 'date' })],
-    ['fiscal', 'The funder’s year starts in', ctx.pick(months, String(ctx.doc.settings.fiscalStart ?? 4)), 'Quarters on the roll-up follow it (April for most Canadian federal funders).'],
+    ['title', t('mobilize.auto.stage2.name'), ctx.text(w.title)],
+    ['start', t('mobilize.auto.stage2.starts'), ctx.text(w.start, { type: 'date' })],
+    ['end', t('mobilize.auto.stage2.ends'), ctx.text(w.end, { type: 'date' })],
+    ['fiscal', t('mobilize.auto.stage2.theFundersYearStartsIn'), ctx.pick(months, String(ctx.doc.settings.fiscalStart ?? 4)), t('mobilize.auto.stage2.quartersOnTheRollUp')],
   ], (v) => {
-    if (!v('start') || !v('end') || v('end') <= v('start')) { toast('The end comes after the start'); return false; }
-    ctx.doc.window = { title: v('title') || 'Two-year strategy', start: v('start'), end: v('end') };
+    if (!v('start') || !v('end') || v('end') <= v('start')) { toast(t('mobilize.stage2.theEndComesAfterThe')); return false; }
+    ctx.doc.window = { title: v('title') || t('mobilize.main.twoYearStrategy'), start: v('start'), end: v('end') };
     ctx.doc.settings.fiscalStart = Number(v('fiscal')) || 4;
-    ctx.save('Saved');
-  }, { title: 'Strategy dates', sub: 'The span the pathway, rhythm and reports cover' });
+    ctx.save(t('mobilize.auto.academicPage.saved'));
+  }, { title: t('mobilize.stage2.strategyDates'), sub: t('mobilize.stage2.theSpanThePathwayRhythm') });
 }
 
 function checkList(items, selected) {
@@ -190,19 +190,19 @@ function editPractice(ctx, p) {
   const item = p ?? migratePractice({ id: mid('pr'), start: ctx.today, every: 4, ownerId: null });
   const objs = checkList(Object.values(ctx.doc.objects).map((o) => ({ id: o.id, label: o.title })), item.objectIds);
   ctx.form([
-    ['title', 'Name', ctx.text(item.title, { placeholder: 'Monthly learning circle' })],
-    ['kind', 'Kind', ctx.pick(PRACTICE, item.kind)],
-    ['start', 'First session', ctx.text(item.start, { type: 'date' })],
-    ['end', 'Last session (optional)', ctx.text(item.end, { type: 'date' })],
-    ['every', 'Every … weeks', ctx.text(String(item.every), { type: 'number', min: 1, max: 52 })],
-    ['ownerId', 'Who keeps it going', ctx.pick(ctx.staffOptions(), item.ownerId ?? '')],
-    ['note', 'Note', ctx.area(item.note, 2)],
-    [null, 'Knowledge objects it works with', objs],
+    ['title', t('mobilize.auto.stage2.name'), ctx.text(item.title, { placeholder: t('mobilize.stage2.monthlyLearningCircle') })],
+    ['kind', t('mobilize.auto.academicPage.kind'), ctx.pick(PRACTICE, item.kind)],
+    ['start', t('mobilize.auto.stage2.firstSession'), ctx.text(item.start, { type: 'date' })],
+    ['end', t('mobilize.auto.stage2.lastSessionOptional'), ctx.text(item.end, { type: 'date' })],
+    ['every', t('mobilize.auto.stage2.everyWeeks'), ctx.text(String(item.every), { type: 'number', min: 1, max: 52 })],
+    ['ownerId', t('mobilize.auto.stage2.whoKeepsItGoing'), ctx.pick(ctx.staffOptions(), item.ownerId ?? '')],
+    ['note', t('mobilize.auto.stage2.note'), ctx.area(item.note, 2)],
+    [null, t('mobilize.auto.stage2.knowledgeObjectsItWorksWith'), objs],
   ], (v) => {
-    if (!v('title') || !v('start')) { toast('Give it a name and a first date'); return false; }
+    if (!v('title') || !v('start')) { toast(t('mobilize.stage2.giveItANameAnd')); return false; }
     ctx.doc.practice[item.id] = migratePractice({ ...item, title: v('title'), kind: v('kind'), start: v('start'), end: v('end') || null, every: Number(v('every')), ownerId: v('ownerId') || null, note: v('note'), objectIds: objs.picked() });
-    ctx.save(p ? 'Saved' : 'Added to the rhythm');
-  }, { title: p ? 'Edit rhythm' : 'Add to the practice rhythm', sub: 'What keeps the practice alive between deliverables' });
+    ctx.save(p ? t('mobilize.auto.academicPage.saved') : t('mobilize.auto.stage2.addedToTheRhythm'));
+  }, { title: p ? t('mobilize.stage2.editRhythm') : t('mobilize.stage2.addToThePracticeRhythm'), sub: t('mobilize.stage2.whatKeepsThePracticeAlive') });
 }
 
 /* ================================================================ deliverables portfolio */
@@ -211,30 +211,30 @@ const stateChip = (ctx, st) => ctx.chip(DELIVERABLE_STATES[st].label, { cls: `mb
 
 export function DeliverablesPage(ctx) {
   const p = portfolio(ctx.doc, ctx.today);
-  const addBtn = ctx.canEdit && h('button', { class: 'btn btn-xs btn-primary', onclick: () => editDeliverable(ctx, null) }, icon('plus', 13), 'New deliverable');
-  if (!p.rows.length) return ctx.page('deliverables', EmptyState({ icon: 'fileText', title: 'No deliverables yet', text: 'A deliverable is made from one or more knowledge objects: a report, a tour, a module, a paper. Major ones carry the strategy; minor ones keep it moving.', actions: [addBtn] }));
+  const addBtn = ctx.canEdit && h('button', { class: 'btn btn-xs btn-primary', onclick: () => editDeliverable(ctx, null) }, icon('plus', 13), t('mobilize.stage2.newDeliverable'));
+  if (!p.rows.length) return ctx.page('deliverables', EmptyState({ icon: 'fileText', title: t('mobilize.stage2.noDeliverablesYet'), text: t('mobilize.stage2.aDeliverableIsMadeFrom'), actions: [addBtn] }));
   const flagged = p.rows.filter((r) => ['late', 'blocked', 'at-risk'].includes(r.state));
   return ctx.page('deliverables',
     h('section', { class: 'mb-tiles' },
-      tile(String(p.major), 'Major deliverables', 'Carry the strategy'),
-      tile(String(p.minor), 'Minor deliverables', 'Keep it moving'),
-      tile(String(p.states.done), 'Done', `of ${p.rows.length}`),
-      tile(String(flagged.length), 'Need a look', flagged.length ? flagged.map((r) => DELIVERABLE_STATES[r.state].label.toLowerCase()).filter((v, i, a) => a.indexOf(v) === i).join(', ') : 'Nothing late, blocked or at risk', flagged.length > 0)),
+      tile(String(p.major), t('mobilize.auto.stage2.majorDeliverables'), t('mobilize.auto.stage2.carryTheStrategy')),
+      tile(String(p.minor), t('mobilize.auto.stage2.minorDeliverables'), t('mobilize.auto.stage2.keepItMoving')),
+      tile(String(p.states.done), t('mobilize.reports.done'), t('mobilize.auto.stage2.of', { length: p.rows.length })),
+      tile(String(flagged.length), t('mobilize.auto.stage2.needALook'), flagged.length ? flagged.map((r) => DELIVERABLE_STATES[r.state].label.toLowerCase()).filter((v, i, a) => a.indexOf(v) === i).join(', ') : t('mobilize.auto.stage2.nothingLateBlockedOrAt'), flagged.length > 0)),
     h('section', { class: 'mb-panel' },
-      h('header', { class: 'mb-panel-head' }, h('div', {}, h('h3', {}, 'Portfolio'), h('p', { class: 'mb-note' }, 'Each deliverable, the knowledge behind it, what it waits on, and whether it is on track.')), addBtn),
+      h('header', { class: 'mb-panel-head' }, h('div', {}, h('h3', {}, t('mobilize.stage2.portfolio')), h('p', { class: 'mb-note' }, t('mobilize.stage2.eachDeliverableTheKnowledgeBehind'))), addBtn),
       h('div', { class: 'mb-scroll' }, h('table', { class: 'mb-table' },
-        h('thead', {}, h('tr', {}, ['Due', 'Deliverable', 'Knowledge ready', 'Waits on', 'Owner', 'State', ''].map((t) => h('th', {}, t)))),
+        h('thead', {}, h('tr', {}, [t('mobilize.auto.stage2.due'), t('mobilize.academic.deliverable'), t('mobilize.auto.stage2.knowledgeReady'), t('mobilize.auto.stage2.waitsOn'), t('mobilize.auto.main.owner'), t('mobilize.auto.stage2.state'), ''].map((tt) => h('th', {}, tt)))),
         h('tbody', {}, p.rows.map((r) => {
           const d = r.deliverable;
           return h('tr', { class: d.size === 'major' ? 'mb-major' : '' },
             h('td', { class: 'mb-nowrap' }, d.due ? ctx.when(d.due) : '–'),
-            h('td', {}, h('div', { class: 'mb-row mb-tight' }, h('span', { class: `mb-size mb-size-${d.size}`, title: d.size === 'major' ? 'Major deliverable' : 'Minor deliverable' }, d.size === 'major' ? '◆' : '◇'), h('strong', {}, d.title)),
-              h('p', { class: 'mb-note' }, outputById[d.kind]?.label ?? d.kind, d.audiences.length ? ` · for ${d.audiences.map(audienceLabel).join(', ').toLowerCase()}` : '', d.note ? ` · ${d.note}` : '')),
-            h('td', {}, r.objects.length ? h('div', { class: 'mb-dots' }, h('span', { class: 'mb-ready-n' }, `${r.ready}/${r.objects.length}`), r.objects.map((o) => h('a', { href: `#object/${o.id}`, class: 'mb-obj-link', title: `${o.title} · ${stageById[o.stage].label}` }, clip(o.title, 30)))) : h('span', { class: 'mb-note' }, 'No objects')),
+            h('td', {}, h('div', { class: 'mb-row mb-tight' }, h('span', { class: `mb-size mb-size-${d.size}`, title: d.size === 'major' ? t('mobilize.academic.majorDeliverable') : t('mobilize.stage2.minorDeliverable') }, d.size === 'major' ? '◆' : '◇'), h('strong', {}, d.title)),
+              h('p', { class: 'mb-note' }, outputById[d.kind]?.label ?? d.kind, d.audiences.length ? ` ${t('mobilize.auto.stage2.for', { toLowerCase: d.audiences.map(audienceLabel).join(', ').toLowerCase() })}` : '', d.note ? ` · ${d.note}` : '')),
+            h('td', {}, r.objects.length ? h('div', { class: 'mb-dots' }, h('span', { class: 'mb-ready-n' }, `${r.ready}/${r.objects.length}`), r.objects.map((o) => h('a', { href: `#object/${o.id}`, class: 'mb-obj-link', title: `${o.title} · ${stageById[o.stage].label}` }, clip(o.title, 30)))) : h('span', { class: 'mb-note' }, t('mobilize.stage2.noObjects'))),
             h('td', {}, r.waiting.length ? r.waiting.map((x) => h('div', { class: r.stuck.includes(x) ? 'mb-warn' : 'mb-note' }, clip(x.title, 34), x.due ? ` (${ctx.when(x.due)})` : '')) : h('span', { class: 'mb-note' }, '–')),
             h('td', { class: 'mb-note' }, ctx.staffName(d.ownerId) ?? '–'),
             h('td', {}, stateChip(ctx, r.state)),
-            h('td', {}, ctx.canEdit && h('button', { class: 'btn btn-ghost btn-xs btn-square', 'aria-label': `Edit ${d.title}`, title: 'Edit', onclick: () => editDeliverable(ctx, d) }, icon('pencil', 12))));
+            h('td', {}, ctx.canEdit && h('button', { class: 'btn btn-ghost btn-xs btn-square', 'aria-label': t('mobilize.stage2.edit', { title: d.title }), title: t('mobilize.main.edit'), onclick: () => editDeliverable(ctx, d) }, icon('pencil', 12))));
         }))))));
 }
 
@@ -248,26 +248,26 @@ function editDeliverable(ctx, d) {
   const deps = checkList(Object.values(ctx.doc.deliverables).filter((o) => o.id !== x.id).map((o) => ({ id: o.id, label: o.title })), x.dependsOn);
   const auds = checkList(AUDIENCES, x.audiences);
   const drawer = ctx.form([
-    ['title', 'Title', ctx.text(x.title, { placeholder: 'Ready for AI? 2027 report' })],
-    ['size', 'Size', ctx.pick([{ id: 'major', label: 'Major: carries the strategy' }, { id: 'minor', label: 'Minor: keeps it moving' }], x.size)],
-    ['kind', 'What it is', ctx.pick(OUTPUTS, x.kind)],
-    ['due', 'Due', ctx.text(x.due, { type: 'date' })],
-    ['ownerId', 'Owner', ctx.pick(ctx.staffOptions(), x.ownerId ?? '')],
-    ['status', 'Status', ctx.pick(Object.entries(DELIVERABLE_STATUS).map(([id, label]) => ({ id, label })), x.status)],
-    ['note', 'Note', ctx.area(x.note, 2)],
-    [null, 'Made from these knowledge objects', objs],
-    [null, 'Waits on these deliverables', deps],
-    [null, 'For', auds],
+    ['title', t('mobilize.auto.main.title'), ctx.text(x.title, { placeholder: t('mobilize.stage2.readyForAi2027Report') })],
+    ['size', t('mobilize.auto.stage2.size'), ctx.pick([{ id: 'major', label: t('mobilize.stage2.majorCarriesTheStrategy') }, { id: 'minor', label: t('mobilize.stage2.minorKeepsItMoving') }], x.size)],
+    ['kind', t('mobilize.auto.stage2.whatItIs'), ctx.pick(OUTPUTS, x.kind)],
+    ['due', t('mobilize.auto.stage2.due'), ctx.text(x.due, { type: 'date' })],
+    ['ownerId', t('mobilize.auto.main.owner'), ctx.pick(ctx.staffOptions(), x.ownerId ?? '')],
+    ['status', t('mobilize.auto.academicPage.status'), ctx.pick(Object.entries(DELIVERABLE_STATUS).map(([id, label]) => ({ id, label })), x.status)],
+    ['note', t('mobilize.auto.stage2.note'), ctx.area(x.note, 2)],
+    [null, t('mobilize.auto.stage2.madeFromTheseKnowledgeObjects'), objs],
+    [null, t('mobilize.auto.stage2.waitsOnTheseDeliverables'), deps],
+    [null, t('mobilize.auto.stage2.for2'), auds],
   ], (v) => {
-    if (!v('title')) { toast('Give it a title'); return false; }
+    if (!v('title')) { toast(t('mobilize.main.giveItATitle')); return false; }
     const status = v('status');
     ctx.doc.deliverables[x.id] = migrateDeliverable({ ...x, title: v('title'), size: v('size'), kind: v('kind'), due: v('due') || null, ownerId: v('ownerId') || null, status, note: v('note'),
       objectIds: objs.picked(), dependsOn: deps.picked(), audiences: auds.picked(), doneAt: status === 'done' ? x.doneAt ?? ctx.today : null });
-    ctx.save(d ? 'Saved' : 'Deliverable added');
-  }, { title: d ? 'Edit deliverable' : 'New deliverable', sub: 'Made from knowledge objects, linked to the plan', wide: true });
+    ctx.save(d ? t('mobilize.auto.academicPage.saved') : t('mobilize.auto.stage2.deliverableAdded'));
+  }, { title: d ? t('mobilize.stage2.editDeliverable') : t('mobilize.stage2.newDeliverable'), sub: t('mobilize.stage2.madeFromKnowledgeObjectsLinked'), wide: true });
   if (d && ctx.canEdit) {
     // Removing sits apart from saving.
-    const drop = h('button', { class: 'btn btn-xs btn-ghost mb-danger', onclick: () => { delete ctx.doc.deliverables[x.id]; for (const o of Object.values(ctx.doc.deliverables)) o.dependsOn = o.dependsOn.filter((id) => id !== x.id); drawer.close(); ctx.save('Removed'); } }, icon('trash', 13), 'Remove this deliverable');
+    const drop = h('button', { class: 'btn btn-xs btn-ghost mb-danger', onclick: () => { delete ctx.doc.deliverables[x.id]; for (const o of Object.values(ctx.doc.deliverables)) o.dependsOn = o.dependsOn.filter((id) => id !== x.id); drawer.close(); ctx.save(t('mobilize.auto.academicPage.removed')); } }, icon('trash', 13), t('mobilize.stage2.removeThisDeliverable'));
     document.querySelector('dialog .mb-form')?.append(drop);
   }
 }
@@ -275,14 +275,14 @@ function editDeliverable(ctx, d) {
 /* ================================================================ connections: constellation, matrix, reach */
 
 const NODE_COLOURS = { object: '#b5532a', audience: '#00879e', messenger: '#b8860b', actor: '#6b5ca5', plan: '#8a8f99', source: '#c2c6cd' };
-const NODE_LABELS = { object: 'Knowledge object', audience: 'Audience', messenger: 'Messenger', actor: 'Ecosystem actor reached', plan: 'Plan item', source: 'Source' };
+const NODE_LABELS = { object: t('mobilize.stage2.knowledgeObject'), audience: t('mobilize.stage2.audience'), messenger: t('mobilize.auto.stage2.messenger'), actor: t('mobilize.auto.stage2.ecosystemActorReached'), plan: t('mobilize.auto.main.planItem'), source: t('mobilize.auto.main.source') };
 
 function actorsOf(map) {
   return Object.fromEntries(Object.values(map?.actors ?? {}).map((a) => [a.id, { label: a.label, kind: a.kind, place: a.place, category: a.category }]));
 }
 
 function Constellation(ctx, c) {
-  const holder = h('div', { class: 'mb-constellation', role: 'group', 'aria-label': `Knowledge constellation: ${c.nodes.length} nodes, ${c.links.length} links` }, h('p', { class: 'mb-note' }, 'Drawing…'));
+  const holder = h('div', { class: 'mb-constellation', role: 'group', 'aria-label': t('mobilize.stage2.knowledgeConstellationNodesLinks', { n: c.nodes.length, n2: c.links.length }) }, h('p', { class: 'mb-note' }, t('mobilize.stage2.drawing')));
   const silent = new Set(c.gaps.silentAudiences.map((g) => `a:${g}`));
   loadD3().then((d3) => {
     const width = 760;
@@ -309,20 +309,20 @@ function Constellation(ctx, c) {
       svg.append(g);
     }
     holder.replaceChildren(svg);
-  }).catch(() => holder.replaceChildren(h('p', { class: 'mb-note' }, 'The constellation could not be drawn here.')));
+  }).catch(() => holder.replaceChildren(h('p', { class: 'mb-note' }, t('mobilize.stage2.theConstellationCouldNotBe'))));
   return holder;
 }
 
 function Matrix(ctx, m) {
-  if (!m.rows.length) return h('p', { class: 'mb-note' }, 'No audiences named yet.');
+  if (!m.rows.length) return h('p', { class: 'mb-note' }, t('mobilize.stage2.noAudiencesNamedYet'));
   return h('div', { class: 'mb-scroll' }, h('table', { class: 'mb-matrix' },
-    h('thead', {}, h('tr', {}, h('th', {}, 'Audience'), m.cols.map((c) => h('th', { title: c.label }, h('span', {}, c.label))), h('th', {}, 'Out'))),
+    h('thead', {}, h('tr', {}, h('th', {}, t('mobilize.stage2.audience')), m.cols.map((c) => h('th', { title: c.label }, h('span', {}, c.label))), h('th', {}, t('mobilize.stage2.out')))),
     h('tbody', {}, m.rows.map((a) => h('tr', {},
-      h('th', { scope: 'row' }, a.label, m.under.includes(a.id) && h('span', { class: 'mb-flag', title: 'Named as an audience, but nothing is out for them yet' }, icon('warn', 12), 'under-served'), m.over.includes(a.id) && h('span', { class: 'mb-flag', title: 'More than a third of everything out' }, icon('info', 12), 'most served')),
+      h('th', { scope: 'row' }, a.label, m.under.includes(a.id) && h('span', { class: 'mb-flag', title: t('mobilize.stage2.namedAsAnAudienceBut') }, icon('warn', 12), t('mobilize.stage2.underServed')), m.over.includes(a.id) && h('span', { class: 'mb-flag', title: t('mobilize.stage2.moreThanAThirdOf') }, icon('info', 12), t('mobilize.stage2.mostServed'))),
       m.cols.map((c) => {
         const cell = m.cell(a.id, c.id);
-        const t = cell.n / m.max;
-        return h('td', { class: cell.n ? 'on' : '', style: cell.n ? `--t:${Math.round(16 + t * 44)}%` : null, title: cell.n ? `${a.label} × ${c.label}: ${ctx.n(cell.n, 'output')}, ${cell.out} out` : `${a.label} × ${c.label}: none` }, cell.n ? `${cell.out}/${cell.n}` : '');
+        const tt = cell.n / m.max;
+        return h('td', { class: cell.n ? 'on' : '', style: cell.n ? `--t:${Math.round(16 + tt * 44)}%` : null, title: cell.n ? t('mobilize.auto.stage2.out', { label: a.label, label2: c.label, x: ctx.n(cell.n, 'output'), out: cell.out }) : t('mobilize.auto.stage2.none', { label: a.label, label2: c.label }) }, cell.n ? `${cell.out}/${cell.n}` : '');
       }),
       h('td', { class: 'mb-total' }, String(m.totals[a.id].out)))))));
 }
@@ -335,7 +335,7 @@ function ReachMap(ctx, actors, reach) {
   const radius = (depth) => R * (0.14 + 0.86 * (1 - depth));
   const key = new Set(ctx.doc.settings.keyActors ?? []);
   const svg = s('svg', { viewBox: `0 0 ${size} ${size}`, class: 'mb-reach-svg', role: 'img', 'aria-label': `Ecosystem reach: ${reach.reached} of ${reach.total} actors reached` });
-  [['Macro', 0], ['Meso', 0.33], ['Micro', 0.67]].forEach(([label, d]) => svg.append(s('circle', { cx: c, cy: c, r: radius(Number(d)), class: 'mb-ring' }), s('text', { x: c, y: c - radius(Number(d)) + 13, class: 'mb-ring-label' }, String(label))));
+  [[t('mobilize.auto.stage2.macro'), 0], [t('mobilize.auto.stage2.meso'), 0.33], [t('mobilize.auto.stage2.micro'), 0.67]].forEach(([label, d]) => svg.append(s('circle', { cx: c, cy: c, r: radius(Number(d)), class: 'mb-ring' }), s('text', { x: c, y: c - radius(Number(d)) + 13, class: 'mb-ring-label' }, String(label))));
   const placed = [];
   const pts = reach.rows.filter((r) => r.actor?.place).map((row) => {
     const a = row.actor;
@@ -375,23 +375,23 @@ export function ConnectionsPage(ctx) {
   return ctx.page('connections',
     h('div', { class: 'mb-two mb-two-wide' },
       h('section', { class: 'mb-panel' },
-        h('header', { class: 'mb-panel-head' }, h('div', {}, h('h3', {}, 'Knowledge constellation'), h('p', { class: 'mb-note' }, 'Objects with their audiences, messengers, actors reached, plan items and sources.'))),
+        h('header', { class: 'mb-panel-head' }, h('div', {}, h('h3', {}, t('mobilize.stage2.knowledgeConstellation')), h('p', { class: 'mb-note' }, t('mobilize.stage2.objectsWithTheirAudiencesMessengers')))),
         Constellation(ctx, c),
         legend(Object.entries(NODE_LABELS).map(([k, label]) => [label, dot(NODE_COLOURS[k])]))),
       h('div', { class: 'mb-stack' },
-        ctx.Panel('Gaps', 'Where the web is thin',
-          h('h4', { class: 'mb-sub' }, 'Audiences no messenger carries to'),
-          c.gaps.unheard.length ? h('ul', { class: 'mb-list' }, c.gaps.unheard.slice(0, 8).map((g) => h('li', {}, icon('warn', 13), h('div', {}, h('strong', {}, g.audience.who || audienceLabel(g.audience.group)), h('p', { class: 'mb-note' }, 'in ', h('a', { href: `#object/${g.object.id}` }, g.object.title)))))) : h('p', { class: 'mb-note' }, 'Every audience has a messenger.'),
-          c.gaps.unheard.length > 8 && h('p', { class: 'mb-note' }, `and ${c.gaps.unheard.length - 8} more`),
-          h('h4', { class: 'mb-sub' }, 'Key actors nothing has reached'),
-          ctx.map ? (c.gaps.unreached.length ? h('ul', { class: 'mb-chips' }, c.gaps.unreached.map((g) => h('li', {}, ctx.chip(g.label.split(/[:(]/)[0].trim(), { ic: 'target' })))) : h('p', { class: 'mb-note' }, 'Every key actor has been reached.')) : h('p', { class: 'mb-note' }, 'Link an ecosystem map to see who is reached.')),
-        ctx.Panel('In Rhizome', null, h('p', { class: 'mb-note' }, 'The constellation has the Rhizome graph’s shape, so Lab tools (brokers, communities, ties worth making) can work on it in a later stage.')))),
+        ctx.Panel(t('mobilize.auto.stage2.gaps'), t('mobilize.auto.stage2.whereTheWebIsThin'),
+          h('h4', { class: 'mb-sub' }, t('mobilize.stage2.audiencesNoMessengerCarriesTo')),
+          c.gaps.unheard.length ? h('ul', { class: 'mb-list' }, c.gaps.unheard.slice(0, 8).map((g) => h('li', {}, icon('warn', 13), h('div', {}, h('strong', {}, g.audience.who || audienceLabel(g.audience.group)), h('p', { class: 'mb-note' }, t('mobilize.stage2.in'), h('a', { href: `#object/${g.object.id}` }, g.object.title)))))) : h('p', { class: 'mb-note' }, t('mobilize.stage2.everyAudienceHasAMessenger')),
+          c.gaps.unheard.length > 8 && h('p', { class: 'mb-note' }, t('mobilize.stage2.andMore', { num: String(c.gaps.unheard.length - 8) })),
+          h('h4', { class: 'mb-sub' }, t('mobilize.stage2.keyActorsNothingHasReached')),
+          ctx.map ? (c.gaps.unreached.length ? h('ul', { class: 'mb-chips' }, c.gaps.unreached.map((g) => h('li', {}, ctx.chip(g.label.split(/[:(]/)[0].trim(), { ic: 'target' })))) : h('p', { class: 'mb-note' }, t('mobilize.stage2.everyKeyActorHasBeen'))) : h('p', { class: 'mb-note' }, t('mobilize.stage2.linkAnEcosystemMapTo'))),
+        ctx.Panel(t('mobilize.auto.stage2.inRhizome'), null, h('p', { class: 'mb-note' }, t('mobilize.stage2.theConstellationHasTheRhizome'))))),
     h('section', { class: 'mb-panel' },
-      h('header', { class: 'mb-panel-head' }, h('div', {}, h('h3', {}, 'Audience × output'), h('p', { class: 'mb-note' }, 'Who is reached by which outputs: each cell is out / planned. Darker means more.'))),
+      h('header', { class: 'mb-panel-head' }, h('div', {}, h('h3', {}, t('mobilize.stage2.audienceOutput')), h('p', { class: 'mb-note' }, t('mobilize.stage2.whoIsReachedByWhich')))),
       Matrix(ctx, m)),
     h('section', { class: 'mb-panel' },
-      h('header', { class: 'mb-panel-head' }, h('div', {}, h('h3', {}, 'Ecosystem reach'), h('p', { class: 'mb-note' }, ctx.map ? `On “${ctx.map.name ?? 'the ecosystem map'}”: ${reach.reached} of ${reach.total} actors reached. Bigger dots were reached by more objects; red rings are key actors not reached yet.` : 'No ecosystem map is linked.')),
-        ctx.map && linkTo('mapper') && h('a', { class: 'btn btn-xs btn-outline', href: linkTo('mapper') }, icon('mapper', 13), 'Open the map')),
+      h('header', { class: 'mb-panel-head' }, h('div', {}, h('h3', {}, t('mobilize.stage2.ecosystemReach')), h('p', { class: 'mb-note' }, ctx.map ? `On “${ctx.map.name ?? t('mobilize.auto.stage2.theEcosystemMap')}”: ${reach.reached} of ${reach.total} actors reached. Bigger dots were reached by more objects; red rings are key actors not reached yet.` : t('mobilize.stage2.noEcosystemMapIsLinked'))),
+        ctx.map && linkTo('mapper') && h('a', { class: 'btn btn-xs btn-outline', href: linkTo('mapper') }, icon('mapper', 13), t('mobilize.stage2.openTheMap'))),
       ctx.map ? h('div', { class: 'mb-two' }, h('div', { class: 'mb-reach' }, ReachMap(ctx, actors, reach)),
         h('ul', { class: 'mb-list' }, reach.rows.filter((r) => r.objects.length).sort((a, b) => b.objects.length - a.objects.length).map((r) => h('li', {}, h('span', { class: 'mb-reach-n' }, String(r.objects.length)), h('div', {}, h('strong', {}, r.actor?.label ?? r.id), h('p', { class: 'mb-note' }, r.objects.map((o, i) => [i ? ' · ' : '', h('a', { href: `#object/${o.id}` }, o.title)]))))))) : null));
 }
@@ -400,7 +400,7 @@ export function ConnectionsPage(ctx) {
 
 function QuarterBars(ctx, rep) {
   const qs = rep.quarters;
-  if (!qs.length) return h('p', { class: 'mb-note' }, 'The strategy hasn’t started yet.');
+  if (!qs.length) return h('p', { class: 'mb-note' }, t('mobilize.stage2.theStrategyHasntStartedYet'));
   const width = 640;
   const height = 220;
   const left = 34;
@@ -437,29 +437,29 @@ export function UptakePage(ctx) {
   const objs = Object.values(ctx.doc.objects).filter((o) => o.stage !== 'retired');
   return ctx.page('uptake',
     h('section', { class: 'mb-tiles' },
-      tile(String(rep.total), 'Things came back', `since ${ctx.when(rep.window.start)}`),
-      tile(rep.reach.toLocaleString(locale()), 'Counted', 'views, plays, responses'),
-      tile(String(rep.stories), 'Stories of use', 'What people did differently'),
-      tile(String(l34), 'Behaviour and results', 'Kirkpatrick levels 3 and 4')),
+      tile(String(rep.total), t('mobilize.auto.stage2.thingsCameBack'), t('mobilize.auto.stage2.since', { when: ctx.when(rep.window.start) })),
+      tile(rep.reach.toLocaleString(locale()), t('mobilize.auto.stage2.counted'), t('mobilize.auto.stage2.viewsPlaysResponses')),
+      tile(String(rep.stories), t('mobilize.auto.stage2.storiesOfUse'), t('mobilize.auto.stage2.whatPeopleDidDifferently')),
+      tile(String(l34), t('mobilize.auto.stage2.behaviourAndResults'), t('mobilize.auto.stage2.kirkpatrickLevels3And4'))),
     h('div', { class: 'mb-two' },
       h('section', { class: 'mb-panel' },
-        h('header', { class: 'mb-panel-head' }, h('div', {}, h('h3', {}, 'What came back, by quarter'), h('p', { class: 'mb-note' }, `Funder quarters (the year starts in ${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][(rep.fiscal - 1) % 12]}).`))),
+        h('header', { class: 'mb-panel-head' }, h('div', {}, h('h3', {}, t('mobilize.stage2.whatCameBackByQuarter')), h('p', { class: 'mb-note' }, t('mobilize.stage2.funderQuartersTheYearStarts', { value: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][(rep.fiscal - 1) % 12] })))),
         QuarterBars(ctx, rep),
         legend(Object.entries(KIND_LABELS).map(([k, label]) => [label, dot(KIND_COLOURS[k], 'square')]))),
       h('div', { class: 'mb-stack' },
-        ctx.Panel('Kirkpatrick levels', 'Read from what comes back, not from quizzes',
+        ctx.Panel(t('mobilize.auto.stage2.kirkpatrickLevels'), t('mobilize.auto.stage2.readFromWhatComesBack'),
           HBars(rep.levels.map((l) => ({ label: `${l.n} · ${l.label}`, n: l.count, title: l.about })), Math.max(1, ...rep.levels.map((l) => l.count))),
-          rep.unknownLevel > 0 && h('p', { class: 'mb-note' }, `${ctx.n(rep.unknownLevel, 'pickup or citation', 'pickups and citations')} not counted as a level.`)),
-        ctx.Panel('By audience', null, rep.byAudience.length ? HBars(rep.byAudience.map((b) => ({ label: b.audience.label, n: b.n })), Math.max(...rep.byAudience.map((b) => b.n))) : h('p', { class: 'mb-note' }, 'Nothing tied to an audience yet.')),
-        ctx.Panel('Signals', 'Objects that are out', h('div', { class: 'mb-row' }, Object.entries(rep.signals).map(([k, v]) => ctx.chip(`${SIGNALS[k].label} · ${v}`, { ic: SIGNALS[k].icon, cls: `mb-sig-${k}` })))))),
+          rep.unknownLevel > 0 && h('p', { class: 'mb-note' }, t('mobilize.stage2.notCountedAsALevel', { num: ctx.n(rep.unknownLevel, 'pickup or citation', 'pickups and citations') }))),
+        ctx.Panel(t('mobilize.auto.stage2.byAudience'), null, rep.byAudience.length ? HBars(rep.byAudience.map((b) => ({ label: b.audience.label, n: b.n })), Math.max(...rep.byAudience.map((b) => b.n))) : h('p', { class: 'mb-note' }, t('mobilize.stage2.nothingTiedToAnAudience'))),
+        ctx.Panel(t('mobilize.auto.stage2.signals'), t('mobilize.auto.stage2.objectsThatAreOut'), h('div', { class: 'mb-row' }, Object.entries(rep.signals).map(([k, v]) => ctx.chip(`${SIGNALS[k].label} · ${v}`, { ic: SIGNALS[k].icon, cls: `mb-sig-${k}` })))))),
     h('section', { class: 'mb-panel' },
-      h('header', { class: 'mb-panel-head' }, h('div', {}, h('h3', {}, 'Impact pathways'), h('p', { class: 'mb-note' }, 'How far each object has travelled: research, dissemination, uptake, use, impact (the co-produced pathway).'))),
+      h('header', { class: 'mb-panel-head' }, h('div', {}, h('h3', {}, t('mobilize.stage2.impactPathways')), h('p', { class: 'mb-note' }, t('mobilize.stage2.howFarEachObjectHas')))),
       h('div', { class: 'mb-scroll' }, h('table', { class: 'mb-table mb-pathways' },
-        h('thead', {}, h('tr', {}, h('th', {}, 'Knowledge object'), PATHWAY.map((p) => h('th', { title: p.about }, p.label)))),
+        h('thead', {}, h('tr', {}, h('th', {}, t('mobilize.stage2.knowledgeObject')), PATHWAY.map((p) => h('th', { title: p.about }, p.label)))),
         h('tbody', {}, objs.map((o) => {
           const pw = pathwayOf(o);
           return h('tr', {}, h('td', {}, h('a', { href: `#object/${o.id}` }, o.title), h('p', { class: 'mb-note' }, stageById[o.stage].label)),
-            pw.steps.map((st, i) => h('td', { class: `mb-step ${st.reached ? 'on' : ''} ${i < pw.far && !st.reached ? 'skip' : ''}`, title: `${st.label}: ${st.reached ? `${st.n} ${st.n === 1 ? 'sign' : 'signs'}` : 'not yet'}` }, h('i', {}, st.reached ? String(st.n) : ''))));
+            pw.steps.map((st, i) => h('td', { class: `mb-step ${st.reached ? 'on' : ''} ${i < pw.far && !st.reached ? 'skip' : ''}`, title: `${st.label}: ${st.reached ? `${st.n} ${st.n === 1 ? 'sign' : 'signs'}` : t('mobilize.auto.stage2.notYet')}` }, h('i', {}, st.reached ? String(st.n) : ''))));
         }))))));
 }
 
@@ -472,11 +472,11 @@ export function StoriesPage(ctx, arg) {
   const used = [...new Set(storiesOf(ctx.doc).flatMap((x) => x.audiences))];
   return ctx.page('stories',
     h('div', { class: 'mb-row mb-filters' },
-      h('label', { class: 'mb-row mb-tight' }, h('span', { class: 'mb-note' }, 'Audience'), h('select', { class: 'select select-xs', onchange: (e) => go(e.target.value, lvl, msc) }, h('option', { value: '' }, 'Everyone'), AUDIENCES.filter((a) => used.includes(a.id)).map((a) => h('option', { value: a.id, selected: a.id === aud }, a.label)))),
-      h('label', { class: 'mb-row mb-tight' }, h('span', { class: 'mb-note' }, 'Level'), h('select', { class: 'select select-xs', onchange: (e) => go(aud, e.target.value, msc) }, h('option', { value: '' }, 'Any'), LEVELS.filter((l) => l.n >= 2).map((l) => h('option', { value: l.id, selected: l.id === lvl }, `${l.n} · ${l.label}`)))),
-      h('label', { class: 'mb-row mb-tight' }, h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', checked: msc === 'msc', onchange: (e) => go(aud, lvl, e.target.checked ? 'msc' : '') }), h('span', { class: 'mb-note' }, 'Most significant change picks only')),
+      h('label', { class: 'mb-row mb-tight' }, h('span', { class: 'mb-note' }, t('mobilize.stage2.audience')), h('select', { class: 'select select-xs', onchange: (e) => go(e.target.value, lvl, msc) }, h('option', { value: '' }, t('mobilize.stage2.everyone')), AUDIENCES.filter((a) => used.includes(a.id)).map((a) => h('option', { value: a.id, selected: a.id === aud }, a.label)))),
+      h('label', { class: 'mb-row mb-tight' }, h('span', { class: 'mb-note' }, t('mobilize.stage2.level')), h('select', { class: 'select select-xs', onchange: (e) => go(aud, e.target.value, msc) }, h('option', { value: '' }, t('mobilize.stage2.any')), LEVELS.filter((l) => l.n >= 2).map((l) => h('option', { value: l.id, selected: l.id === lvl }, `${l.n} · ${l.label}`)))),
+      h('label', { class: 'mb-row mb-tight' }, h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', checked: msc === 'msc', onchange: (e) => go(aud, lvl, e.target.checked ? 'msc' : '') }), h('span', { class: 'mb-note' }, t('mobilize.stage2.mostSignificantChangePicksOnly'))),
       h('span', { class: 'mb-note mb-push' }, ctx.n(list.length, 'story', 'stories'))),
-    list.length ? h('div', { class: 'mb-wall' }, list.map((st) => StoryCard(ctx, st))) : EmptyState({ icon: 'quotes', title: 'No stories here yet', text: 'Stories of use are logged on each object, under Listening: “What did you do differently after this?”' }));
+    list.length ? h('div', { class: 'mb-wall' }, list.map((st) => StoryCard(ctx, st))) : EmptyState({ icon: 'quotes', title: t('mobilize.stage2.noStoriesHereYet'), text: t('mobilize.stage2.storiesOfUseAreLogged') }));
 }
 
 function StoryCard(ctx, st) {
@@ -486,12 +486,12 @@ function StoryCard(ctx, st) {
   return h('article', { class: `mb-story ${u.msc ? 'msc' : ''}` },
     h('header', { class: 'mb-row mb-tight' },
       lvl && ctx.chip(`${lvl.n} · ${lvl.label}`, { title: lvl.about }),
-      st.example && ctx.chip('Example', { title: 'Illustrative: replace with what really comes back', cls: 'mb-example' }),
-      u.msc && ctx.chip('Most significant change', { ic: 'star', cls: 'mb-msc' }),
-      ctx.canEdit && h('button', { class: 'btn btn-ghost btn-xs btn-square mb-push', 'aria-label': u.msc ? 'Unpick as most significant change' : 'Pick as most significant change', title: u.msc ? 'Unpick' : 'Pick as a most significant change story', onclick: () => {
+      st.example && ctx.chip(t('mobilize.auto.stage2.example'), { title: t('mobilize.stage2.illustrativeReplaceWithWhatReally'), cls: 'mb-example' }),
+      u.msc && ctx.chip(t('mobilize.auto.stage2.mostSignificantChange'), { ic: 'star', cls: 'mb-msc' }),
+      ctx.canEdit && h('button', { class: 'btn btn-ghost btn-xs btn-square mb-push', 'aria-label': u.msc ? t('mobilize.auto.stage2.unpickAsMostSignificantChange') : t('mobilize.auto.stage2.pickAsMostSignificantChange'), title: u.msc ? t('mobilize.stage2.unpick') : t('mobilize.stage2.pickAsAMostSignificant'), onclick: () => {
         const ob = ctx.doc.objects[o.id];
         ob.uptake = ob.uptake.map((x) => (x.id === u.id ? { ...x, msc: !x.msc } : x));
-        ctx.save(u.msc ? 'Unpicked' : 'Picked');
+        ctx.save(u.msc ? t('mobilize.auto.stage2.unpicked') : t('mobilize.auto.stage2.picked'));
       } }, icon('star', 13))),
     h('blockquote', {}, text),
     h('footer', {}, h('a', { href: `#object/${o.id}` }, o.title), h('span', { class: 'mb-note' }, ` · ${ctx.when(u.at)}${st.audiences.length ? ` · ${st.audiences.map(audienceLabel).join(', ')}` : ''}`)));
@@ -513,19 +513,19 @@ export function RollupPage(ctx, arg) {
   const sec = (title, items, empty) => h('section', { class: 'mb-roll-sec' }, h('h3', {}, title), items.length ? h('ul', {}, items) : h('p', { class: 'mb-note' }, empty));
   return ctx.page('rollup',
     h('div', { class: 'mb-row mb-filters' },
-      h('label', { class: 'mb-row mb-tight' }, h('span', { class: 'mb-note' }, 'Quarter'), h('select', { class: 'select select-xs', onchange: (e) => { location.hash = `#rollup/${e.target.value}`; } }, w.quarters.map((q) => h('option', { value: q.key, selected: q.key === key }, `${q.label} · ${q.span}${q.start > ctx.today ? ' (ahead)' : ''}`)))),
+      h('label', { class: 'mb-row mb-tight' }, h('span', { class: 'mb-note' }, t('mobilize.stage2.quarter')), h('select', { class: 'select select-xs', onchange: (e) => { location.hash = `#rollup/${e.target.value}`; } }, w.quarters.map((q) => h('option', { value: q.key, selected: q.key === key }, `${q.label} · ${q.span}${q.start > ctx.today ? ` ${t('mobilize.auto.stage2.ahead2')}` : ''}`)))),
       h('div', { class: 'mb-row mb-push' },
-        h('button', { class: 'btn btn-xs', onclick: () => navigator.clipboard?.writeText(md).then(() => toast('Copied as Markdown'), () => toast('Couldn’t copy')) }, icon('copy', 13), 'Copy as Markdown'),
-        h('button', { class: 'btn btn-xs', onclick: download }, icon('download', 13), 'Download .md'),
-        linkTo('plandoc') && h('a', { class: 'btn btn-xs btn-primary', href: linkTo('plandoc', `#knowledge:${key}`), title: 'A designed funder pack in the Plan designer, made from this quarter. Held and internal knowledge is left out.' }, icon('brush', 13), 'Make a funder pack'))),
+        h('button', { class: 'btn btn-xs', onclick: () => navigator.clipboard?.writeText(md).then(() => toast(t('mobilize.stage2.copiedAsMarkdown')), () => toast(t('mobilize.academicPage.couldntCopy'))) }, icon('copy', 13), t('mobilize.stage2.copyAsMarkdown')),
+        h('button', { class: 'btn btn-xs', onclick: download }, icon('download', 13), t('mobilize.stage2.downloadMd')),
+        linkTo('plandoc') && h('a', { class: 'btn btn-xs btn-primary', href: linkTo('plandoc', `#knowledge:${key}`), title: t('mobilize.stage2.aDesignedFunderPackIn') }, icon('brush', 13), t('mobilize.stage2.makeAFunderPack')))),
     h('article', { class: 'mb-panel mb-rollup' },
-      h('header', {}, h('p', { class: 'mb-kind' }, 'Funder pack'), h('h2', {}, `Knowledge mobilization: ${r.quarter.label}`), h('p', { class: 'mb-note' }, `${ctx.org.name} · ${r.quarter.span}`)),
-      h('div', { class: 'mb-roll-stats' }, [[r.shared.length, 'outputs shared'], [r.audiences.length, 'audiences'], [r.heard.length, 'things came back'], [r.changed.length, 'signs of change'], [r.proposals.length, 'plan proposals']].map(([v, l]) => h('div', {}, h('strong', {}, String(v)), h('span', {}, String(l))))),
-      sec('What we shared, and with whom', r.shared.map((x) => h('li', {}, h('strong', {}, x.output.title || outputById[x.output.kind]?.label), ` (${outputById[x.output.kind]?.label ?? ''}) from `, h('a', { href: `#object/${x.object.id}` }, x.object.title), x.audiences.length ? `, for ${x.audiences.map(audienceLabel).join(', ').toLowerCase()}` : '')), 'Nothing went out this quarter.'),
-      sec('What came back', r.heard.map((x) => h('li', {}, x.uptake.text, x.uptake.n ? ` (${x.uptake.n.toLocaleString(locale())})` : '', h('span', { class: 'mb-note' }, ` · ${x.object.title}`))), 'Nothing came back this quarter.'),
-      sec('What changed', r.changed.map((x) => h('li', {}, h('strong', {}, `${LEVELS.find((l) => l.id === x.level)?.label}: `), x.uptake.text)), 'No behaviour or results signals this quarter.'),
-      sec('What the plan learned', [...r.proposals.map((p) => h('li', { class: 'mb-plan-change' }, p.review.planChange, h('span', { class: 'mb-note' }, ` · from ${p.object.title}`))), ...r.reviews.filter((x) => x.review.loop !== 'double').map((p) => h('li', {}, `Review of ${p.object.title}: ${p.review.change}`))], 'No reviews this quarter.'),
-      sec('Deliverables', [...r.done.map((d) => h('li', {}, icon('check', 13), ` Done: ${d.title}${d.size === 'major' ? ' (major)' : ''}`)), ...r.upcoming.map((d) => h('li', {}, icon('clock', 13), ` Due ${ctx.when(d.due)}: ${d.title}${d.size === 'major' ? ' (major)' : ''}${ctx.staffName(d.ownerId) ? `, ${ctx.staffName(d.ownerId)}` : ''}`))], `None done this quarter or due in ${r.next.label}.`),
-      r.calls.length > 0 && sec('Academic stream', r.calls.map((c) => h('li', {}, h('a', { href: `#call/${c.id}` }, c.title), h('span', { class: 'mb-note' }, ` · ${callStatusById[c.status]?.label ?? c.status}${c.host ? ` · ${c.host}` : ''}`))), ''),
-      h('p', { class: 'mb-note' }, 'Anything marked “Example” is illustrative. The Markdown pastes into an email; the Plan designer makes it a designed funder pack, leaving out held and internal knowledge.')));
+      h('header', {}, h('p', { class: 'mb-kind' }, t('mobilize.stage2.funderPack')), h('h2', {}, t('mobilize.stage2.knowledgeMobilization', { label: r.quarter.label })), h('p', { class: 'mb-note' }, `${ctx.org.name} · ${r.quarter.span}`)),
+      h('div', { class: 'mb-roll-stats' }, [[r.shared.length, t('mobilize.auto.stage2.outputsShared')], [r.audiences.length, 'audiences'], [r.heard.length, t('mobilize.auto.stage2.thingsCameBack2')], [r.changed.length, t('mobilize.auto.stage2.signsOfChange')], [r.proposals.length, t('mobilize.auto.stage2.planProposals')]].map(([v, l]) => h('div', {}, h('strong', {}, String(v)), h('span', {}, String(l))))),
+      sec(t('mobilize.auto.stage2.whatWeSharedAndWith'), r.shared.map((x) => h('li', {}, h('strong', {}, x.output.title || outputById[x.output.kind]?.label), ` ${t('mobilize.auto.stage2.from', { x: outputById[x.output.kind]?.label ?? '' })} `, h('a', { href: `#object/${x.object.id}` }, x.object.title), x.audiences.length ? t('mobilize.auto.reports.for', { toLowerCase: x.audiences.map(audienceLabel).join(', ').toLowerCase() }) : '')), t('mobilize.auto.reports.nothingWentOutThisQuarter')),
+      sec(t('mobilize.auto.main.whatCameBack'), r.heard.map((x) => h('li', {}, x.uptake.text, x.uptake.n ? ` (${x.uptake.n.toLocaleString(locale())})` : '', h('span', { class: 'mb-note' }, ` · ${x.object.title}`))), t('mobilize.auto.stage2.nothingCameBackThisQuarter')),
+      sec(t('mobilize.auto.stage2.whatChanged'), r.changed.map((x) => h('li', {}, h('strong', {}, `${LEVELS.find((l) => l.id === x.level)?.label}: `), x.uptake.text)), t('mobilize.auto.stage2.noBehaviourOrResultsSignals')),
+      sec(t('mobilize.auto.stage2.whatThePlanLearned'), [...r.proposals.map((p) => h('li', { class: 'mb-plan-change' }, p.review.planChange, h('span', { class: 'mb-note' }, ` ${t('mobilize.stage2.from', { title: p.object.title })}`))), ...r.reviews.filter((x) => x.review.loop !== 'double').map((p) => h('li', {}, t('mobilize.stage2.reviewOf', { title: p.object.title, change: p.review.change })))], t('mobilize.auto.stage2.noReviewsThisQuarter')),
+      sec(t('mobilize.main.deliverables'), [...r.done.map((d) => h('li', {}, icon('check', 13), ` ${t('mobilize.auto.reports.done', { title: d.title, x: d.size === 'major' ? ` ${t('mobilize.auto.reports.major')}` : '' })}`)), ...r.upcoming.map((d) => h('li', {}, icon('clock', 13), ` ${t('mobilize.auto.stage2.due2', { when: ctx.when(d.due), title: d.title, x: d.size === 'major' ? ` ${t('mobilize.auto.reports.major')}` : '', x2: ctx.staffName(d.ownerId) ? `, ${ctx.staffName(d.ownerId)}` : '' })}`))], t('mobilize.auto.stage2.noneDoneThisQuarterOr', { label: r.next.label })),
+      r.calls.length > 0 && sec(t('mobilize.academicPage.academicStream'), r.calls.map((c) => h('li', {}, h('a', { href: `#call/${c.id}` }, c.title), h('span', { class: 'mb-note' }, ` · ${callStatusById[c.status]?.label ?? c.status}${c.host ? ` · ${c.host}` : ''}`))), ''),
+      h('p', { class: 'mb-note' }, t('mobilize.stage2.anythingMarkedExampleIsIllustrative'))));
 }
