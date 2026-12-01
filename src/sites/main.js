@@ -642,6 +642,7 @@ async function addProperty() {
     { id: 'site', label: 'Site or portal', sub: 'A new public site, or a members-only portal', icon: 'globe' },
     { id: 'page', label: 'Page', sub: 'Who you are, how to get involved', icon: 'doc', needsSite: true },
     { id: 'article', label: 'News article', sub: 'What’s new, with a date', icon: 'news', needsSite: true },
+    { id: 'toolbox', label: 'Resources toolbox', sub: 'Free courses, tools and articles, as cards people can search and share', icon: 'package', needsSite: true },
     { id: 'dashboard', label: 'Dashboard', sub: 'In the Data Workbench', icon: 'chart', href: linkTo('palette', '#dashboards') },
     { id: 'feedback', label: 'Feedback form', sub: 'In the Data Workbench', icon: 'chats', href: linkTo('palette', '#feedback') },
     { id: 'story', label: 'Data story', sub: 'In the Data Workbench', icon: 'story', href: linkTo('palette', '#stories') },
@@ -672,6 +673,7 @@ async function addProperty() {
   if (!choice || choice === true) return;
   const { kind } = choice;
   if (kind.id === 'site') return newSite();
+  if (kind.id === 'toolbox') return res.newToolbox(choice.siteId);
   if (kind.needsSite) return newPage(kind.id, choice.siteId);
   location.assign(kind.href);
 }

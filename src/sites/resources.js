@@ -52,13 +52,18 @@ export function resourcesAdmin({ org, docs, pagesDoc, placeDoc, today, siteUrl, 
   };
   const sourceDocs = () => ({ org, pages: pagesDoc(), dashboards: docs.dashboards, podcasts: docs.podcasts, plandocs: docs.plandocs, library: docs.library, place: placeDoc(), lyceum: lyceum ?? [] });
 
-  function newToolbox() {
+  /** A new toolbox, on `siteId` if given (a members portal makes it a board toolbox), then its settings. */
+  function newToolbox(siteId = null) {
     const title = Object.keys(doc().toolboxes).length ? 'New toolbox' : 'Our free resources';
-    const site = sitesFor('public')[0];
-    const op = store.apply(col.add('toolboxes', {
-      title, slug: toolboxSlug(doc(), title), summary: '', siteId: site?.id ?? null, visibility: 'public', status: 'draft', cover: null, featured: false,
+    const site = (siteId && org.sites[siteId]) || sitesFor('public')[0];
+    const visibility = site?.visibility === 'private' ? 'board' : 'public';
+    const raw = {
+      title, slug: toolboxSlug(doc(), title), summary: '', siteId: site?.id ?? null, visibility, status: 'draft', cover: null, featured: false,
       order: Object.keys(doc().toolboxes).length, terms: { topics: [], audiences: [] }, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
-    }));
+    };
+    // Filled out as a saved one would be (sections, manifest, look...): the toolbox page reads them at once.
+    const { id: _tmp, ...full } = migrateResources({ ...blankResources(), toolboxes: { tmp: raw } }).toolboxes.tmp;
+    const op = store.apply(col.add('toolboxes', full));
     location.hash = `res/${op.id}`;
     setTimeout(() => settings(doc().toolboxes[op.id]), 0);
   }
@@ -70,7 +75,7 @@ export function resourcesAdmin({ org, docs, pagesDoc, placeDoc, today, siteUrl, 
     return h('div', { class: 'cms' },
       h('header', { class: 'cms-head wr-head' },
         h('div', {}, h('h2', {}, 'Resources'), h('p', { class: 'muted' }, 'What you give away, as cards people can search, filter and share: courses, articles, small tools, episodes, maps and links. Gather them in themed toolboxes. Most organisations need one; larger ones have a few.')),
-        h('button', { type: 'button', class: 'btn btn-primary btn-sm', onclick: newToolbox }, icon('plus', 15), 'New toolbox')),
+        h('button', { type: 'button', class: 'btn btn-primary btn-sm', onclick: () => newToolbox() }, icon('plus', 15), 'New toolbox')),
       boxes.length ? h('div', { class: 'wr-boxes' }, boxes.map((tb) => {
         const [cls, label] = stateOf(tb);
         const n = itemsOf(doc(), tb.id).length;
@@ -81,7 +86,7 @@ export function resourcesAdmin({ org, docs, pagesDoc, placeDoc, today, siteUrl, 
           h('small', {}, `${n} resource${n === 1 ? '' : 's'}`));
       }))
         : h('div', { class: 'empty-state' }, h('p', {}, 'No toolboxes yet. Start one, then add the things you already share: a public dashboard, an open course, an article, an episode or a link.'),
-          h('button', { type: 'button', class: 'btn btn-primary btn-sm', onclick: newToolbox }, icon('plus', 15), 'Start a toolbox')));
+          h('button', { type: 'button', class: 'btn btn-primary btn-sm', onclick: () => newToolbox() }, icon('plus', 15), 'Start a toolbox')));
   }
 
   /** #res/<id>: one toolbox and its cards. */
@@ -440,6 +445,7 @@ export function resourcesAdmin({ org, docs, pagesDoc, placeDoc, today, siteUrl, 
 
   return {
     store,
+    newToolbox,
     count: () => Object.keys(doc().toolboxes).length,
     live: () => Object.values(doc().toolboxes).filter((t) => t.status === 'published').length,
     /** The page for a route, or null when the route isn't one of ours. */

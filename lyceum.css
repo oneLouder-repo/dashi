@@ -22,7 +22,10 @@
 .ly-card:hover { border-color: #9aa1ac; }
 .ly-card:focus-visible { outline: 2px solid var(--ly); outline-offset: 2px; }
 .ly-cover { background: var(--tone); display: grid; align-content: space-between; justify-items: start; padding: 12px 10px; }
-.ly-cover small { font-size: 10px; font-weight: 700; line-height: 1.2; writing-mode: vertical-rl; transform: rotate(180deg); letter-spacing: .02em; }
+.ly-cover small { font-size: 10.5px; font-weight: 800; line-height: 1.2; writing-mode: vertical-rl; transform: rotate(180deg); letter-spacing: .03em; }
+/* Bold white on the subject's colour bar (d, 2026-12-01): the inherited grey was hard to read. A soft shadow keeps it legible on the lighter tones. */
+.ly-card .ly-cover, .ly-card .ly-cover small { color: #fff; }
+.ly-card .ly-cover small { text-shadow: 0 1px 2px rgb(0 0 0 / .35); }
 .ly-card-text { display: grid; gap: 6px; padding: 12px 14px; align-content: start; min-width: 0; }
 .ly-card-text strong { font-size: 15px; line-height: 1.3; }
 .ly-by { color: var(--ly); font-weight: 600; font-size: 12px; margin: 0; }
