@@ -23,7 +23,7 @@ const note = (text) => { errors.push(`${new Date().toISOString().slice(11, 19)} 
 if (typeof window !== 'undefined') {
   window.addEventListener('error', (e) => note(`${e.message}${e.filename ? ` (${e.filename.split('/').pop()}:${e.lineno})` : ''}`));
   window.addEventListener('unhandledrejection', (e) => note(`Unhandled: ${e.reason?.message ?? e.reason}`));
-  window.addEventListener('toolbox:save-failed', (e) => note(`Save failed (${e.detail.name}): ${e.detail.why}`));
+  window.addEventListener('toolbox:save-failed', (e) => note(t('shell.saveFailed', { name: e.detail.name, why: e.detail.why })));
 }
 
 export const version = () => session()?.version ?? VERSION;

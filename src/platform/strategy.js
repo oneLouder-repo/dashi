@@ -1,6 +1,7 @@
 import { col } from '../core/collections.js';
 import { uid } from '../core/ops.js';
 import { today } from '../strategy/dates.js';
+import { t } from '../i18n/index.js';
 
 /**
  * The strategy document: one tree of nodes, from the strategic framework
@@ -21,19 +22,19 @@ import { today } from '../strategy/dates.js';
  * Stored as doc.nodes[id]; changes use the collection ops (core/collections.js).
  */
 export const NODE_TYPES = {
-  framework: { label: 'Strategic framework', children: ['plan'], glyph: '◆' },
-  plan: { label: 'Strategic plan', children: ['objective'], glyph: '▣', dated: true },
-  objective: { label: 'Strategic objective', children: ['goal'], glyph: '◎' },
-  goal: { label: 'Goal', children: ['workplan'], glyph: '○' },
-  workplan: { label: 'Workplan', children: ['task'], glyph: '≡', dated: true },
-  task: { label: 'Task', children: [], glyph: '▪', dated: true },
+  framework: { label: t('plan.level.framework.long'), children: ['plan'], glyph: '◆' },
+  plan: { label: t('plan.level.plan.long'), children: ['objective'], glyph: '▣', dated: true },
+  objective: { label: t('plan.level.objective.long'), children: ['goal'], glyph: '◎' },
+  goal: { label: t('plan.level.goal'), children: ['workplan'], glyph: '○' },
+  workplan: { label: t('plan.level.workplan'), children: ['task'], glyph: '≡', dated: true },
+  task: { label: t('plan.level.task'), children: [], glyph: '▪', dated: true },
 };
 
 export const TASK_STATUSES = [
-  { id: 'planned', label: 'Planned', color: '#9aa2b5' },
-  { id: 'active', label: 'In progress', color: '#7b2fe8' },
-  { id: 'blocked', label: 'Blocked', color: '#b5442f' },
-  { id: 'done', label: 'Done', color: '#2a9d8f' },
+  { id: 'planned', label: t('plan.status.planned'), color: '#9aa2b5' },
+  { id: 'active', label: t('plan.status.active'), color: '#7b2fe8' },
+  { id: 'blocked', label: t('plan.status.blocked'), color: '#b5442f' },
+  { id: 'done', label: t('plan.status.done'), color: '#2a9d8f' },
 ];
 export const statusById = Object.fromEntries(TASK_STATUSES.map((s) => [s.id, s]));
 

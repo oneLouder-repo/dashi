@@ -1,5 +1,6 @@
 import { Sprite } from '../core/Sprite.js';
 import { ROLE_BY_ID } from '../systems/roles.js';
+import { t } from '../i18n/index.js';
 
 /**
  * One actor on the board, drawn as a white card with its category's colour
@@ -40,7 +41,7 @@ export class ActorView extends Sprite {
     // Stage 3: its roles, as Dashi chips hanging from the card's bottom edge.
     this.roleChips = this.draw('g', { class: 'actor-roles' });
     this.dock = this.draw('rect', { class: 'actor-dock', width: 16, height: 16, rx: 3, 'data-dock': '' });
-    this.dock.append(Object.assign(document.createElementNS('http://www.w3.org/2000/svg', 'title'), { textContent: 'Drag to connect' }));
+    this.dock.append(Object.assign(document.createElementNS('http://www.w3.org/2000/svg', 'title'), { textContent: t('mapper.actorView.dragToConnect') }));
   }
 
   update(actor, lens) {
@@ -70,22 +71,22 @@ export class ActorView extends Sprite {
 
     const left = -w / 2 + 12;
     const description = String(actor.meta?.description ?? '').trim();
-    const nameLines = wrap(actor.label || 'Untitled', Math.max(6, Math.floor((w - 28) / (NAME_PX * 0.56))), description ? 2 : 3);
+    const nameLines = wrap(actor.label || t('mapper.untitled'), Math.max(6, Math.floor((w - 28) / (NAME_PX * 0.56))), description ? 2 : 3);
     const nameTop = -h / 2 + 17 + NAME_PX;
     this.#lines(this.text, nameLines, left, nameTop, NAME_PX + 3);
     const descTop = nameTop + nameLines.length * (NAME_PX + 3) + 1;
     const room = Math.max(0, Math.floor((h / 2 - 24 - descTop) / (DESC_PX + 3.5)) + 1);
     this.#lines(this.desc, description ? wrap(description, Math.floor((w - 24) / (DESC_PX * 0.52)), room) : [], left, descTop, DESC_PX + 3.5);
     // As big as fits: a long word shrinks the type rather than being cut.
-    const longest = Math.max(...String(actor.label || 'Untitled').split(/\s+/).map((x) => x.length));
+    const longest = Math.max(...String(actor.label || t('mapper.untitled')).split(/\s+/).map((x) => x.length));
     const px = Math.max(17, Math.min(FAR_PX, (w - 22) / (Math.max(longest, 6) * 0.6)));
-    const far = wrap(actor.label || 'Untitled', Math.max(5, Math.floor((w - 22) / (px * 0.58))), 3);
+    const far = wrap(actor.label || t('mapper.untitled'), Math.max(5, Math.floor((w - 22) / (px * 0.58))), 3);
     this.farText.style.fontSize = `${px}px`;
     this.#lines(this.farText, far, left - 2, -((far.length - 1) * (px + 2)) / 2 + px * 0.36, px + 2);
     this.badge.setAttribute('x', left);
     this.badge.setAttribute('y', h / 2 - 9);
     const categoryLabel = category ? category.label : `unmapped: ${actor.category}`;
-    this.badge.textContent = agent ? `Agent · ${categoryLabel}` : categoryLabel;
+    this.badge.textContent = agent ? t('mapper.actorView.agent', { categoryLabel }) : categoryLabel;
     this.#roles(actor.roles ?? [], w, h);
   }
 

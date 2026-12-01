@@ -182,4 +182,13 @@ export default {
   'shell.title.dashboard': 'Tableau de bord · Dashi',
   'shell.home': 'Accueil',
   'shell.noDates': 'Sans dates',
+  'shell.title.plan': 'Plan · Dashi',
+  'shell.title.planningStudio': 'Studio de planification · Dashi',
+  'shell.title.ecosystem': 'Écosystème · Dashi',
+  'shell.title.assets': 'Atouts · Dashi',
+  'shell.title.planDesigner': 'Concepteur de plan · Dashi',
+  'shell.notSaved': 'Non enregistré : {why}',
+  'shell.saveFailed': 'Échec de l’enregistrement ({name}) : {why}',
+  'shell.idle.minutes': { one: '{n} minute', other: '{n} minutes' },
+  'shell.idle.seconds': { one: '{n} seconde', other: '{n} secondes' },
 };

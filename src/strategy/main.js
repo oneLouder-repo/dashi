@@ -21,6 +21,7 @@ import { swSections } from './swNav.js';
 import { withoutLayers, layersInPlan } from '../platform/strategy.js';
 
 import { uiConfirm, uiPrompt } from '../ui/dialog.js';
+import { t } from '../i18n/index.js';
 
 
 /**
@@ -36,11 +37,11 @@ import { uiConfirm, uiPrompt } from '../ui/dialog.js';
  *   #<id>/<view>  an item in one of its views: lanes, board, details or a full gantt
  */
 const TABS = [
-  { id: 'overview', label: 'Overview', icon: 'home', render: Overview },
-  { id: 'framework', label: 'Framework', icon: 'strategy' },
-  { id: 'data', label: 'Strategic data', icon: 'chart', render: StrategicData },
-  { id: 'completion', label: 'Workplan completion', icon: 'timeline', render: Completion },
-  { id: 'roadmap', label: 'Roadmap', icon: 'mapTrifold', render: RoadmapRoad },
+  { id: 'overview', label: t('plan.swNav.overview'), icon: 'home', render: Overview },
+  { id: 'framework', label: t('plan.swNav.framework'), icon: 'strategy' },
+  { id: 'data', label: t('plan.swNav.strategicData'), icon: 'chart', render: StrategicData },
+  { id: 'completion', label: t('plan.swNav.workplanCompletion'), icon: 'timeline', render: Completion },
+  { id: 'roadmap', label: t('plan.swNav.roadmap'), icon: 'mapTrifold', render: RoadmapRoad },
 ];
 const org = loadOrg();
 const store = new Store(loadStrategy(), applyCollectionOp);
@@ -56,7 +57,7 @@ const ctx = {
   /** Which tab: a tab id, or 'framework' when the hash names an item. */
   get tab() {
     const hash = decodeURIComponent(location.hash.slice(1)).split('/')[0];
-    return TABS.some((t) => t.id === hash) ? hash : store.doc.nodes[hash] ? 'framework' : 'overview';
+    return TABS.some((tt) => tt.id === hash) ? hash : store.doc.nodes[hash] ? 'framework' : 'overview';
   },
   /** The view of the selected item: lanes, board, details or gantt (Detail.js VIEWS). */
   get view() { return decodeURIComponent(location.hash.slice(1)).split('/')[1] ?? null; },
@@ -85,19 +86,19 @@ for (const n of Object.values(store.doc.nodes)) if (n.type === 'workplan') ctx.c
 
 const OUTLINE_KEY = 'dashi.strategy.outline';
 const outlineOpen = () => { try { return localStorage.getItem(OUTLINE_KEY) !== '0'; } catch { return true; } };
-const treePane = h('aside', { class: 'tree-pane', 'aria-label': 'Outline' });
+const treePane = h('aside', { class: 'tree-pane', 'aria-label': t('plan.main.outline') });
 const detailPane = h('section', { class: 'detail-pane' });
-const outlineTab = h('button', { class: 'outline-tab', title: 'Show the outline', hidden: true, onclick: () => { try { localStorage.setItem(OUTLINE_KEY, '1'); } catch { /* fine */ } if (ctx.view === 'gantt') location.hash = ctx.selectedId; else render(); } }, icon('chevronRight', 14), h('span', {}, 'Outline'));
+const outlineTab = h('button', { class: 'outline-tab', title: t('plan.main.showTheOutline'), hidden: true, onclick: () => { try { localStorage.setItem(OUTLINE_KEY, '1'); } catch { /* fine */ } if (ctx.view === 'gantt') location.hash = ctx.selectedId; else render(); } }, icon('chevronRight', 14), h('span', {}, t('plan.main.outline')));
 const framework = h('div', { class: 'strategy-body' }, treePane, outlineTab, detailPane);
 const report = h('section', { class: 'strategy-report' });
 const head = h('div', { class: 'strategy-head' });
 const tools = h('div', { class: 'plugin-header-actions' },
-    h('button', { class: 'btn btn-sm', onclick: () => store.undo() }, 'Undo'),
-    h('button', { class: 'btn btn-sm', onclick: () => store.redo() }, 'Redo'),
-    h('button', { class: 'btn btn-sm', title: 'Replace with the example strategy', onclick: () => ctx.loadExample() }, 'Example'));
+    h('button', { class: 'btn btn-sm', onclick: () => store.undo() }, t('plan.main.undo')),
+    h('button', { class: 'btn btn-sm', onclick: () => store.redo() }, t('plan.main.redo')),
+    h('button', { class: 'btn btn-sm', title: t('plan.main.replaceWithTheExampleStrategy'), onclick: () => ctx.loadExample() }, t('plan.main.example')));
 /** The example strategy, in place of this one (after asking). */
 ctx.loadExample = async () => {
-  if (!await uiConfirm('Load the example strategy? Your current strategy is replaced.')) return;
+  if (!await uiConfirm(t('plan.main.loadTheExampleStrategyYour'))) return;
   store.load(migrateStrategy(seedStrategy()));
   saveDoc('strategy', store.doc);
   ctx.select(rootOf(store.doc).id);
@@ -106,7 +107,7 @@ ctx.loadExample = async () => {
 ctx.newPlan = async () => {
   const root = rootOf(store.doc);
   if (!root) return;
-  const title = await uiPrompt('Name of the new strategic plan', 'Strategic plan');
+  const title = await uiPrompt(t('plan.main.nameOfTheNewStrategic'), t('plan.main.strategicPlan'));
   if (!title?.trim()) return;
   const op = store.apply(strategyOps.addNode(store.doc, { type: 'plan', parentId: root.id, title: title.trim() }));
   ctx.select(op.id);
@@ -118,8 +119,8 @@ ctx.openPlanFile = () => openPlanFile({ strategy: store.doc, org, apply: (result
 } });
 /** Plan files: save plans as a .dashi-plan.json file, or open one as new plans. Fresh buttons for each header. */
 const fileTools = () => [
-  h('button', { class: 'btn btn-sm', title: 'Save plans as a .dashi-plan.json file', onclick: () => savePlanFile({ strategy: store.doc, studio: loadStudio(), org, current: planOfNode(store.doc.nodes[ctx.selectedId]) }) }, icon('download', 14), 'Save plan file'),
-  h('button', { class: 'btn btn-sm', title: 'Add the plans in a .dashi-plan.json file', onclick: () => ctx.openPlanFile() }, icon('upload', 14), 'Open plan file'),
+  h('button', { class: 'btn btn-sm', title: t('plan.main.savePlansAsADashi'), onclick: () => savePlanFile({ strategy: store.doc, studio: loadStudio(), org, current: planOfNode(store.doc.nodes[ctx.selectedId]) }) }, icon('download', 14), t('plan.main.savePlanFile')),
+  h('button', { class: 'btn btn-sm', title: t('plan.main.addThePlansInA'), onclick: () => ctx.openPlanFile() }, icon('upload', 14), t('plan.main.openPlanFile')),
 ];
 const app = document.querySelector('#app');
 app.classList.add('strategy', 'frame');
@@ -130,7 +131,7 @@ function drawSide(tab) {
   // The same panel on every Plan page (swNav.js): its tools, then the Planning Studio's.
   const sel = store.doc.nodes[ctx.selectedId];
   const planId = tab === 'framework' && sel ? planOfNode(sel) : null;
-  side = swapSide(side, SideNav({ label: 'Plan', sections: swSections({ page: 'strategy', tab, planId, strategy: store.doc, studio: null, extra: [LayersSection()] }) }));
+  side = swapSide(side, SideNav({ label: t('plan.road.plan'), sections: swSections({ page: 'strategy', tab, planId, strategy: store.doc, studio: null, extra: [LayersSection()] }) }));
 }
 
 /*
@@ -149,13 +150,13 @@ function LayersSection() {
     return h('li', { class: `sw-layer${off ? ' off' : ''}` },
       h('span', { class: 'sw-layer-swatch', style: `--h:${id === 'plan' ? 222 : names[id]?.hue ?? 32}` }),
       h('span', { class: 'sw-layer-name' }, name, h('small', {}, count)),
-      !locked && h('button', { class: 'btn btn-ghost btn-xs btn-square', title: off ? 'Show this layer' : 'Hide this layer', 'aria-label': off ? `Show ${name}` : `Hide ${name}`, 'aria-pressed': String(!off),
+      !locked && h('button', { class: 'btn btn-ghost btn-xs btn-square', title: off ? t('plan.main.showThisLayer') : t('plan.main.hideThisLayer'), 'aria-label': off ? t('plan.main.show', { name }) : t('plan.main.hide', { name }), 'aria-pressed': String(!off),
         onclick: () => { off ? ctx.hiddenLayers.delete(id) : ctx.hiddenLayers.add(id); try { localStorage.setItem(LAYER_KEY, JSON.stringify([...ctx.hiddenLayers])); } catch { /* fine */ } render(); } }, icon(off ? 'eyeOff' : 'eye', 14)));
   };
   const accepted = Object.values(store.doc.nodes).filter((n) => !n.draft && n.type !== 'framework').length;
-  return { title: 'Layers', fold: 'sw-layers', className: 'sw-section', body: h('ul', { class: 'sw-layers' },
-    row('plan', 'The plan', `${accepted} accepted`, true),
-    Object.entries(found).map(([id, c]) => row(id, `${names[id]?.name ?? (id === 'toc' ? 'Theory of change' : id === 'new' ? 'New thinking' : id)} (draft)`, `${c} from the theory of change`))),
+  return { title: t('plan.main.layers'), fold: 'sw-layers', className: 'sw-section', body: h('ul', { class: 'sw-layers' },
+    row('plan', t('plan.planHome.thePlan'), t('plan.main.accepted', { n: accepted }), true),
+    Object.entries(found).map(([id, c]) => row(id, `${names[id]?.name ?? (id === 'toc' ? t('plan.swNav.theoryOfChange') : id === 'new' ? t('plan.main.newThinking') : id)} (${t('plan.overview.draft')})`, t('plan.main.fromTheTheoryOfChange', { n: c })))),
   };
 }
 /** The theory layers' names and colours, from the Planning Studio, if this person can read it. */
@@ -163,7 +164,7 @@ function loadStudioNames() {
   const st = loadDoc('studio');
   const out = {};
   for (const p of Object.values(st?.plans ?? {})) for (const l of p.tocLayers ?? []) out[l.id] = l;
-  return { new: { name: 'New thinking', hue: 32 }, ...out };
+  return { new: { name: t('plan.main.newThinking'), hue: 32 }, ...out };
 }
 /** The plan an item sits under, if any. */
 function planOfNode(n) {
@@ -174,12 +175,12 @@ function planOfNode(n) {
 function render() {
   const tab = ctx.tab;
   drawSide(tab);
-  head.replaceChildren(PluginHeader('strategy', { title: tab === 'overview' ? null : `${TABS.find((t) => t.id === tab).label}`, actions: tab === 'framework' ? [...fileTools(), tools] : tab === 'overview' ? fileTools() : null }));
+  head.replaceChildren(PluginHeader('strategy', { title: tab === 'overview' ? null : `${TABS.find((tt) => tt.id === tab).label}`, actions: tab === 'framework' ? [...fileTools(), tools] : tab === 'overview' ? fileTools() : null }));
   framework.hidden = tab !== 'framework';
   report.hidden = tab === 'framework';
   if (tab !== 'framework') {
     const scroll = report.scrollTop;
-    report.replaceChildren(TABS.find((t) => t.id === tab).render(ctx));
+    report.replaceChildren(TABS.find((tt) => tt.id === tab).render(ctx));
     report.scrollTop = scroll;
     return;
   }
@@ -194,7 +195,7 @@ function render() {
   const wide = ctx.view === 'gantt' || !outlineOpen();
   framework.classList.toggle('outline-hidden', wide);
   treePane.replaceChildren(
-    h('div', { class: 'tree-head' }, h('span', {}, 'Outline'), h('button', { class: 'btn btn-ghost btn-xs btn-square', title: 'Hide the outline', 'aria-label': 'Hide the outline', onclick: () => { try { localStorage.setItem(OUTLINE_KEY, '0'); } catch { /* fine */ } render(); } }, icon('chevronLeft', 14))),
+    h('div', { class: 'tree-head' }, h('span', {}, t('plan.main.outline')), h('button', { class: 'btn btn-ghost btn-xs btn-square', title: t('plan.main.hideTheOutline'), 'aria-label': t('plan.main.hideTheOutline'), onclick: () => { try { localStorage.setItem(OUTLINE_KEY, '0'); } catch { /* fine */ } render(); } }, icon('chevronLeft', 14))),
     Tree(ctx));
   outlineTab.hidden = !wide;
   detailPane.replaceChildren(Detail(ctx));

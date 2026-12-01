@@ -97,7 +97,7 @@ export function Shell(el, { current, org }) {
   SkipLink(); // last, so it lands first in the page
   // A small note in the bottom-left corner when a change is saved, or when it couldn't be.
   // "Saved" shows on the save light in the header; a failure also gets a note.
-  window.addEventListener('toolbox:save-failed', (e) => toast(`Not saved: ${e.detail.why}`, 'error'));
+  window.addEventListener('toolbox:save-failed', (e) => toast(t('shell.notSaved', { why: e.detail.why }), 'error'));
   window.addEventListener('toolbox:save-conflict', (e) => conflictBanner(e.detail));
   // Close a menu when clicking elsewhere.
   document.addEventListener('click', (e) => {

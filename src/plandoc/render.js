@@ -3,7 +3,7 @@ import { artUrl } from '../ui/art.js';
 import { textOf, headlineMeasures, defaultText, docPaletteById, fontById, SCALES, layoutOf, allMeasures, logoPlace } from '../platform/plandocs.js';
 import { PHOTOS, photoUrl, photoCredit } from '../platform/photos.js';
 import { cleanHtml, isPlain, textOfHtml } from './richText.js';
-import { locale } from '../i18n/index.js';
+import { locale, t } from '../i18n/index.js';
 
 /**
  * Draw a strategic plan document as pages, in its template and colours.
@@ -89,8 +89,8 @@ export function PlanDocument(pd, snap, { editable = false, onText, onImage, onPa
     if (editable) {
       el.contentEditable = 'true';
       el.spellcheck = true;
-      el.title = 'Click to edit. Select words to format them.';
-      if (!value && !rich) el.dataset.placeholder = multiline ? 'Click to write…' : 'Click to add…';
+      el.title = t('plan.render.clickToEditSelectWords');
+      if (!value && !rich) el.dataset.placeholder = multiline ? t('plan.render.clickToWrite') : t('plan.render.clickToAdd');
       el.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' && !multiline) { e.preventDefault(); el.blur(); }
         if ((e.ctrlKey || e.metaKey) && ['b', 'i', 'u'].includes(e.key.toLowerCase())) { e.preventDefault(); document.execCommand({ b: 'bold', i: 'italic', u: 'underline' }[e.key.toLowerCase()]); }
@@ -121,7 +121,7 @@ export function PlanDocument(pd, snap, { editable = false, onText, onImage, onPa
     return h('figure', { class: `pd-pic ${cls}` },
       h('img', { src: imageUrl(slot, seed), alt: img?.alt ?? fallback?.title ?? '', loading: 'lazy' }),
       credit && h('figcaption', { class: 'pd-credit' }, credit),
-      editable && h('button', { type: 'button', class: 'pd-pic-btn', onclick: () => onImage?.(slot, seed) }, 'Change picture'));
+      editable && h('button', { type: 'button', class: 'pd-pic-btn', onclick: () => onImage?.(slot, seed) }, t('plan.render.changePicture')));
   };
   const show = (id) => !pd.hidden?.[id];
   const pages = [];
@@ -133,7 +133,7 @@ export function PlanDocument(pd, snap, { editable = false, onText, onImage, onPa
       Picture('cover', 0, 'pd-cover-pic'),
       pd.cover === 'mosaic' && h('div', { class: 'pd-mosaic' }, Picture('cover2', 3, 'pd-mosaic-pic'), Picture('cover3', 5, 'pd-mosaic-pic')),
       h('div', { class: 'pd-cover-text' },
-        snap.org.logo && ['both', 'cover'].includes(logoPlace(pd)) && h('img', { class: 'pd-logo', src: snap.org.logo, alt: `${snap.org.name} logo` }),
+        snap.org.logo && ['both', 'cover'].includes(logoPlace(pd)) && h('img', { class: 'pd-logo', src: snap.org.logo, alt: t('plan.render.logo', { name: snap.org.name }) }),
         T('coverKicker', 'p', 'pd-kicker'),
         T('title', 'h1', 'pd-title'),
         T('subtitle', 'p', 'pd-subtitle'),
@@ -141,7 +141,7 @@ export function PlanDocument(pd, snap, { editable = false, onText, onImage, onPa
 
     letter: () => pages.push(page('letter', 'letter',
       h('div', { class: 'pd-inner' },
-        h('p', { class: 'pd-kicker' }, 'A message from us'),
+        h('p', { class: 'pd-kicker' }, t('plan.render.aMessageFromUs')),
         T('letterTitle', 'h2', 'pd-h2'),
         T('letter', 'p', 'pd-body pd-letter', true),
         T('letterSign', 'p', 'pd-sign')),
@@ -149,16 +149,16 @@ export function PlanDocument(pd, snap, { editable = false, onText, onImage, onPa
 
     foundations: () => pages.push(page('foundations', 'foundations',
       h('div', { class: 'pd-inner' },
-        h('p', { class: 'pd-kicker' }, 'Our foundations'),
+        h('p', { class: 'pd-kicker' }, t('plan.render.ourFoundations')),
         h('div', { class: 'pd-found' },
-          h('div', { class: 'pd-found-card pd-vision' }, h('h3', {}, 'Vision'), T('vision', 'p', 'pd-lead', true)),
-          h('div', { class: 'pd-found-card pd-mission' }, h('h3', {}, 'Mission'), T('mission', 'p', 'pd-lead', true)),
-          h('div', { class: 'pd-found-card pd-values' }, h('h3', {}, 'Values'), T('values', 'p', 'pd-body', true)))),
+          h('div', { class: 'pd-found-card pd-vision' }, h('h3', {}, t('plan.render.vision')), T('vision', 'p', 'pd-lead', true)),
+          h('div', { class: 'pd-found-card pd-mission' }, h('h3', {}, t('plan.render.mission')), T('mission', 'p', 'pd-lead', true)),
+          h('div', { class: 'pd-found-card pd-values' }, h('h3', {}, t('plan.render.values')), T('values', 'p', 'pd-body', true)))),
       foot(pages.length + 1))),
 
     glance: () => pages.push(page('glance', 'glance',
       h('div', { class: 'pd-inner' },
-        h('p', { class: 'pd-kicker' }, 'The plan at a glance'),
+        h('p', { class: 'pd-kicker' }, t('plan.render.thePlanAtAGlance')),
         T('title', 'h2', 'pd-h2'),
         T('glanceIntro', 'p', 'pd-body', true),
         h('div', { class: 'pd-glance', style: `--cols:${Math.min(3, Math.max(1, snap.objectives.length))}` },
@@ -170,7 +170,7 @@ export function PlanDocument(pd, snap, { editable = false, onText, onImage, onPa
     objectives: () => snap.objectives.forEach((o, i) => pages.push(page('objectives', 'objective',
       Picture(`obj:${o.id}`, i + 1, 'pd-strip'),
       h('div', { class: 'pd-inner', style: `--hue:var(--pd-c${i % 3})` },
-        h('p', { class: 'pd-kicker' }, `Objective ${i + 1}`),
+        h('p', { class: 'pd-kicker' }, t('plan.render.objective', { num: String(i + 1) })),
         T(`obj:${o.id}:title`, 'h2', 'pd-h2'),
         T(`obj:${o.id}:intro`, 'p', 'pd-body pd-intro', true),
         o.measures.length > 0 && h('div', { class: 'pd-measures' }, o.measures.map(Measure)),
@@ -180,7 +180,7 @@ export function PlanDocument(pd, snap, { editable = false, onText, onImage, onPa
             T(`goal:${g.id}:title`, 'h3', 'pd-goal-title'),
             (g.notes || editable) && T(`goal:${g.id}:notes`, 'p', 'pd-small', true),
             g.measures.length > 0 && h('div', { class: 'pd-measures compact' }, g.measures.map(Measure)),
-            g.workplans.length > 0 && h('p', { class: 'pd-work' }, h('b', {}, 'How: '), g.workplans.map((w) => w.title + (w.start ? ` (${yearOf(w.start)}${yearOf(w.end) && yearOf(w.end) !== yearOf(w.start) ? `–${yearOf(w.end)}` : ''})` : '')).join(' · '))))))),
+            g.workplans.length > 0 && h('p', { class: 'pd-work' }, h('b', {}, t('plan.render.how')), g.workplans.map((w) => w.title + (w.start ? ` (${yearOf(w.start)}${yearOf(w.end) && yearOf(w.end) !== yearOf(w.start) ? `–${yearOf(w.end)}` : ''})` : '')).join(' · '))))))),
       foot(pages.length + 1)))),
 
     numbers: () => {
@@ -188,7 +188,7 @@ export function PlanDocument(pd, snap, { editable = false, onText, onImage, onPa
       if (!headline.length) return;
       pages.push(page('numbers', 'numbers',
         h('div', { class: 'pd-inner' },
-          h('p', { class: 'pd-kicker' }, 'Progress'),
+          h('p', { class: 'pd-kicker' }, t('plan.render.progress')),
           T('numbersTitle', 'h2', 'pd-h2'),
           T('numbersIntro', 'p', 'pd-body', true),
           h('div', { class: 'pd-big-grid' }, headline.map(Big))),
@@ -202,12 +202,12 @@ export function PlanDocument(pd, snap, { editable = false, onText, onImage, onPa
           T('closingTitle', 'h2', 'pd-h2'),
           T('closing', 'p', 'pd-lead', true),
           h('dl', { class: 'pd-contact' },
-            c.website && [h('dt', {}, 'Web'), h('dd', {}, c.website)],
-            c.email && [h('dt', {}, 'Email'), h('dd', {}, c.email)],
-            c.phone && [h('dt', {}, 'Phone'), h('dd', {}, c.phone)],
-            c.address && [h('dt', {}, 'Address'), h('dd', {}, c.address)]),
-          h('p', { class: 'pd-made' }, `${snap.org.name} · ${textOf(pd, snap, 'title')} · Made with Dashi`)),
-        snap.org.logo && ['both', 'back'].includes(logoPlace(pd)) && h('div', { class: 'pd-back-logo' }, h('img', { src: snap.org.logo, alt: `${snap.org.name} logo` }))));
+            c.website && [h('dt', {}, t('plan.render.web')), h('dd', {}, c.website)],
+            c.email && [h('dt', {}, t('plan.render.email')), h('dd', {}, c.email)],
+            c.phone && [h('dt', {}, t('plan.render.phone')), h('dd', {}, c.phone)],
+            c.address && [h('dt', {}, t('plan.render.address')), h('dd', {}, c.address)]),
+          h('p', { class: 'pd-made' }, t('plan.render.madeWithDashi', { name: snap.org.name, title: textOf(pd, snap, 'title') }))),
+        snap.org.logo && ['both', 'back'].includes(logoPlace(pd)) && h('div', { class: 'pd-back-logo' }, h('img', { src: snap.org.logo, alt: t('plan.render.logo', { name: snap.org.name }) }))));
     },
   };
 
@@ -237,7 +237,7 @@ export function PlanDocument(pd, snap, { editable = false, onText, onImage, onPa
         T(`area:${a.id}:kicker`, 'p', 'pd-kicker'),
         T(`area:${a.id}:title`, 'h2', 'pd-h2'),
         T(`area:${a.id}:intro`, 'p', 'pd-body', true),
-        !ms.length ? h('p', { class: 'pd-small' }, editable ? 'Choose measures for this page in the Content tool.' : '')
+        !ms.length ? h('p', { class: 'pd-small' }, editable ? t('plan.render.chooseMeasuresForThisPage') : '')
           : a.style === 'bars' ? h('div', { class: 'pd-hbars' }, ms.map((m, i) => HBar(m, i))) : h('div', { class: 'pd-big-grid' }, ms.map(Big)));
     },
     story: (a, k) => {
@@ -246,7 +246,7 @@ export function PlanDocument(pd, snap, { editable = false, onText, onImage, onPa
         T(`area:${a.id}:kicker`, 'p', 'pd-kicker'),
         T(`area:${a.id}:title`, 'h2', 'pd-h2'),
         (editable || textOf(pd, snap, `area:${a.id}:intro`)) && T(`area:${a.id}:intro`, 'p', 'pd-body', true),
-        !list.length ? h('p', { class: 'pd-small' }, editable ? 'Pick story cards from Assets, or write a new one, in the Content tool.' : '')
+        !list.length ? h('p', { class: 'pd-small' }, editable ? t('plan.render.pickStoryCardsFromAssets') : '')
           : h('div', { class: `pd-stories n${list.length} s-${a.style ?? 'cards'}` }, list.map((st, i) => Story(st, a, i))));
     },
     // Mobilize's funder pack for a quarter (a copy kept on the page; held and internal knowledge left out).
@@ -254,7 +254,7 @@ export function PlanDocument(pd, snap, { editable = false, onText, onImage, onPa
       const p = a.pack;
       const intro = (editable || textOf(pd, snap, `area:${a.id}:intro`)) && T(`area:${a.id}:intro`, 'p', 'pd-body', true);
       if (!p) return h('div', { class: 'pd-inner', style: `--hue:var(--pd-c${k % 3})` }, T(`area:${a.id}:kicker`, 'p', 'pd-kicker'), T(`area:${a.id}:title`, 'h2', 'pd-h2'), intro,
-        h('p', { class: 'pd-small' }, editable ? 'Pick a quarter for this page in the Content tool. It fills itself from Mobilize.' : ''));
+        h('p', { class: 'pd-small' }, editable ? t('plan.render.pickAQuarterForThis') : ''));
       const stats = [[p.stats.shared, 'outputs shared'], [p.stats.audiences, 'audiences reached'], [p.stats.heard, 'things came back'], [p.stats.changed, 'signs of change']];
       const list = (title, items, cls = '') => items.length > 0 && h('section', { class: `pd-kmb-sec ${cls}` }, h('h3', { class: 'pd-h3' }, title), h('ul', {}, items));
       const full = a.style !== 'summary';
@@ -267,13 +267,13 @@ export function PlanDocument(pd, snap, { editable = false, onText, onImage, onPa
         intro,
         h('div', { class: 'pd-kmb-stats' }, stats.map(([v, l], i) => h('div', { class: 'pd-kmb-stat', style: `--hue:var(--pd-c${i % 3})` }, h('b', {}, String(v)), h('span', {}, l)))),
         h('div', { class: `pd-kmb-cols${full ? '' : ' one'}` },
-          list('What we shared', cap(p.shared, 3).map((x) => h('li', {}, h('b', {}, x.title), ` (${x.kind.toLowerCase()})`, x.for.length ? `, for ${x.for.join(', ').toLowerCase()}` : ''))),
-          list('What came back', cap(p.heard.filter((x) => x.kind !== 'count' || full), 3).map((x) => h('li', {}, x.text, x.n ? ` (${Number(x.n).toLocaleString(locale())})` : ''))),
-          list('What changed', cap(p.changed, 2).map((x) => h('li', {}, h('b', {}, `${x.level}: `), x.text))),
-          full && list('What the plan learned', cap(p.learned, 1).map((t) => h('li', {}, t))),
-          full && list('Academic stream', cap(p.academic, 1).map((c) => h('li', {}, h('b', {}, c.title), ` · ${c.status.toLowerCase()}${c.host ? `, ${c.host}` : ''}`))),
-          full && list('Deliverables', cap([...p.done.map((d) => h('li', {}, `Done: ${d.title}${d.major ? ' (major)' : ''}`)), ...p.upcoming.map((d) => h('li', {}, `Due ${d.due}: ${d.title}${d.major ? ' (major)' : ''}`))], 2))),
-        p.withheld > 0 && editable && h('p', { class: 'pd-small pd-kmb-note' }, `${p.withheld} knowledge ${p.withheld === 1 ? 'object is' : 'objects are'} left out: held by ${p.withheld === 1 ? 'its' : 'their'} holders, or for staff only. (Only you see this note.)`));
+          list(t('plan.render.whatWeShared'), cap(p.shared, 3).map((x) => h('li', {}, h('b', {}, x.title), ` (${x.kind.toLowerCase()})`, x.for.length ? t('plan.render.forWhom', { who: x.for.join(', ').toLowerCase() }) : ''))),
+          list(t('plan.render.whatCameBack'), cap(p.heard.filter((x) => x.kind !== 'count' || full), 3).map((x) => h('li', {}, x.text, x.n ? ` (${Number(x.n).toLocaleString(locale())})` : ''))),
+          list(t('plan.render.whatChanged'), cap(p.changed, 2).map((x) => h('li', {}, h('b', {}, `${x.level}: `), x.text))),
+          full && list(t('plan.render.whatThePlanLearned'), cap(p.learned, 1).map((tt) => h('li', {}, tt))),
+          full && list(t('plan.render.academicStream'), cap(p.academic, 1).map((c) => h('li', {}, h('b', {}, c.title), ` · ${c.status.toLowerCase()}${c.host ? `, ${c.host}` : ''}`))),
+          full && list(t('plan.render.deliverables'), cap([...p.done.map((d) => h('li', {}, t(d.major ? 'plan.render.doneMajor' : 'plan.render.done', { title: d.title }))), ...p.upcoming.map((d) => h('li', {}, t(d.major ? 'plan.render.dueMajor' : 'plan.render.due', { date: d.due, title: d.title })))], 2))),
+        p.withheld > 0 && editable && h('p', { class: 'pd-small pd-kmb-note' }, t('plan.render.withheld', { n: p.withheld })));
     },
   };
   let areaCount = 0;
@@ -310,7 +310,7 @@ export function PlanDocument(pd, snap, { editable = false, onText, onImage, onPa
       h('div', { class: 'pd-big-num' }, m.facts ? fmt(m.facts.value, m.unit) : '–', m.facts && m.unit && m.unit !== '%' && h('small', {}, ` ${m.unit}`)),
       h('div', { class: 'pd-big-name' }, m.name),
       m.facts?.ofTarget != null && h('div', { class: 'pd-bar' }, h('span', { style: `width:${Math.min(100, m.facts.ofTarget)}%` })),
-      h('div', { class: 'pd-big-sub' }, m.facts ? [m.facts.ofTarget != null && `${m.facts.ofTarget}% of target ${fmt(m.facts.target, m.unit)}`, m.facts.change != null && `${m.facts.change >= 0 ? '▲' : '▼'} ${Math.abs(m.facts.change)}% on last year`].filter(Boolean).join(' · ') : m.target ? `Target ${fmt(m.target, m.unit)}` : 'No data yet'));
+      h('div', { class: 'pd-big-sub' }, m.facts ? [m.facts.ofTarget != null && t('plan.render.ofTargetN', { percent: m.facts.ofTarget, target: fmt(m.facts.target, m.unit) }), m.facts.change != null && t('plan.render.onLastYear', { arrow: m.facts.change >= 0 ? '▲' : '▼', percent: Math.abs(m.facts.change) })].filter(Boolean).join(' · ') : m.target ? t('plan.render.target2', { fmt: fmt(m.target, m.unit) }) : t('plan.reports.noDataYet')));
   }
 
   function HBar(m, i) {
@@ -319,7 +319,7 @@ export function PlanDocument(pd, snap, { editable = false, onText, onImage, onPa
     return h('div', { class: 'pd-hbar', style: `--hue:var(--pd-c${i % 3})` },
       h('div', { class: 'pd-hbar-row' }, h('span', {}, m.name), h('b', {}, f ? `${fmt(f.value, m.unit)}${m.unit && m.unit !== '%' ? ` ${m.unit}` : ''}` : '–')),
       h('div', { class: 'pd-hbar-track' }, h('span', { style: `width:${pct ?? 0}%` })),
-      h('div', { class: 'pd-measure-sub' }, pct != null ? `${f.ofTarget}% of the target, ${fmt(f.target, m.unit)}` : m.target ? `Target ${fmt(m.target, m.unit)}` : ''));
+      h('div', { class: 'pd-measure-sub' }, pct != null ? t('plan.render.ofTheTarget', { percent: f.ofTarget, target: fmt(f.target, m.unit) }) : m.target ? t('plan.render.target2', { fmt: fmt(m.target, m.unit) }) : ''));
   }
 
   function Story(st, a, i) {
@@ -328,19 +328,19 @@ export function PlanDocument(pd, snap, { editable = false, onText, onImage, onPa
     return h('article', { class: `pd-story f-${st.form ?? 'chunk'}`, style: `--hue:var(--pd-c${i % 3})` },
       img && h('figure', { class: 'pd-story-pic' }, h('img', { src: img.url, alt: img.alt ?? '', loading: 'lazy' }), img.credit && h('figcaption', { class: 'pd-credit' }, img.credit)),
       h('div', { class: 'pd-story-text' },
-        st.tags?.length > 0 && h('p', { class: 'pd-story-tags' }, st.tags.slice(0, 3).map((t) => `#${t}`).join(' ')),
-        h('h3', { class: 'pd-story-title' }, st.title || 'Untitled story'),
+        st.tags?.length > 0 && h('p', { class: 'pd-story-tags' }, st.tags.slice(0, 3).map((tt) => `#${tt}`).join(' ')),
+        h('h3', { class: 'pd-story-title' }, st.title || t('plan.render.untitledStory')),
         st.subtitle && h('p', { class: 'pd-story-sub' }, st.subtitle),
         st.body && h('p', { class: 'pd-story-body' }, st.body),
         second && h('img', { class: 'pd-story-inline', src: second.url, alt: second.alt ?? '', loading: 'lazy' })),
-      editable && onStory && h('button', { type: 'button', class: 'pd-pic-btn pd-story-btn', onclick: () => onStory(a.id, i) }, 'Edit story'));
+      editable && onStory && h('button', { type: 'button', class: 'pd-pic-btn pd-story-btn', onclick: () => onStory(a.id, i) }, t('plan.render.editStory')));
   }
 
   function Measure(m) {
     const f = m.facts;
     return h('div', { class: 'pd-measure' },
-      h('div', { class: 'pd-measure-row' }, h('span', {}, m.name), h('b', {}, f ? `${fmt(f.value, m.unit)}${m.unit && m.unit !== '%' ? ` ${m.unit}` : ''}` : m.target ? `Target ${fmt(m.target, m.unit)}` : '')),
+      h('div', { class: 'pd-measure-row' }, h('span', {}, m.name), h('b', {}, f ? `${fmt(f.value, m.unit)}${m.unit && m.unit !== '%' ? ` ${m.unit}` : ''}` : m.target ? t('plan.render.target2', { fmt: fmt(m.target, m.unit) }) : '')),
       f?.ofTarget != null && h('div', { class: 'pd-bar' }, h('span', { style: `width:${Math.min(100, f.ofTarget)}%` })),
-      f?.target && h('div', { class: 'pd-measure-sub' }, `Target ${fmt(f.target, m.unit)}${m.unit && m.unit !== '%' ? ` ${m.unit}` : ''}`));
+      f?.target && h('div', { class: 'pd-measure-sub' }, t('plan.render.target', { value: `${fmt(f.target, m.unit)}${m.unit && m.unit !== '%' ? ` ${m.unit}` : ''}` })));
   }
 }

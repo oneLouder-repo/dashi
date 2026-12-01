@@ -1,6 +1,7 @@
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { uiPrompt } from '../ui/dialog.js';
+import { t } from '../i18n/index.js';
 
 /**
  * Formatted words in a plan document: a small, safe subset of HTML, and the
@@ -71,13 +72,13 @@ export function RichToolbar({ colours = [] } = {}) {
   const btn = (ic, label, onDown, key = null) => h('button', { type: 'button', class: 'rt-btn', title: key ? `${label} (${key})` : label, 'aria-label': label, 'data-cmd': label, onmousedown: onDown }, typeof ic === 'string' && ic.length <= 2 ? h('b', {}, ic) : icon(ic, 15));
   const swatches = [...colours, '#1c2230', '#5b6474', '#ffffff'];
   const colourMenu = h('div', { class: 'rt-pop', hidden: true },
-    h('span', { class: 'rt-pop-label' }, 'Text colour'),
+    h('span', { class: 'rt-pop-label' }, t('plan.richText.textColour')),
     h('div', { class: 'rt-swatches' }, swatches.map((c) => h('button', { type: 'button', class: 'rt-swatch', style: `background:${c}`, title: c, onmousedown: (e) => { cmd('foreColor', c)(e); colourMenu.hidden = true; } }))),
-    h('span', { class: 'rt-pop-label' }, 'Highlight'),
-    h('div', { class: 'rt-swatches' }, [...colours.map((c) => `${c}33`), '#fff3a3', 'transparent'].map((c) => h('button', { type: 'button', class: `rt-swatch${c === 'transparent' ? ' none' : ''}`, style: `background:${c}`, title: c === 'transparent' ? 'No highlight' : c, onmousedown: (e) => { cmd('hiliteColor', c)(e); colourMenu.hidden = true; } }))),
-    h('label', { class: 'rt-custom' }, 'Any colour', h('input', { type: 'color', value: colours[0] ?? '#1d4ed8', onmousedown: (e) => e.stopPropagation(), onchange: (e) => { target?.focus(); document.execCommand('styleWithCSS', false, true); document.execCommand('foreColor', false, e.target.value); target?.dispatchEvent(new Event('input', { bubbles: true })); colourMenu.hidden = true; } })));
+    h('span', { class: 'rt-pop-label' }, t('plan.richText.highlight')),
+    h('div', { class: 'rt-swatches' }, [...colours.map((c) => `${c}33`), '#fff3a3', 'transparent'].map((c) => h('button', { type: 'button', class: `rt-swatch${c === 'transparent' ? ' none' : ''}`, style: `background:${c}`, title: c === 'transparent' ? t('plan.richText.noHighlight') : c, onmousedown: (e) => { cmd('hiliteColor', c)(e); colourMenu.hidden = true; } }))),
+    h('label', { class: 'rt-custom' }, t('plan.richText.anyColour'), h('input', { type: 'color', value: colours[0] ?? '#1d4ed8', onmousedown: (e) => e.stopPropagation(), onchange: (e) => { target?.focus(); document.execCommand('styleWithCSS', false, true); document.execCommand('foreColor', false, e.target.value); target?.dispatchEvent(new Event('input', { bubbles: true })); colourMenu.hidden = true; } })));
   const sizeMenu = h('div', { class: 'rt-pop', hidden: true },
-    [['Small', '0.85em'], ['Normal', '1em'], ['Large', '1.25em'], ['Huge', '1.6em']].map(([label, size]) => h('button', { type: 'button', class: 'rt-menu-item', onmousedown: (e) => { e.preventDefault(); wrapSize(size); sizeMenu.hidden = true; } }, h('span', { style: `font-size:${size}` }, label))));
+    [[t('plan.richText.small'), '0.85em'], [t('plan.richText.normal'), '1em'], [t('plan.richText.large'), '1.25em'], [t('plan.richText.huge'), '1.6em']].map(([label, size]) => h('button', { type: 'button', class: 'rt-menu-item', onmousedown: (e) => { e.preventDefault(); wrapSize(size); sizeMenu.hidden = true; } }, h('span', { style: `font-size:${size}` }, label))));
   function wrapSize(size) {
     const sel = getSelection();
     if (!target || !sel.rangeCount || sel.isCollapsed) return;
@@ -95,7 +96,7 @@ export function RichToolbar({ colours = [] } = {}) {
     const range = sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
     const keep = target;
     const existing = sel.anchorNode?.parentElement?.closest('a');
-    const url = await uiPrompt('Link to', existing?.getAttribute('href') ?? 'https://', { title: 'Add a link', required: false, help: 'A web address, mailto: or tel:. Leave it empty to remove the link.' });
+    const url = await uiPrompt(t('plan.richText.linkTo'), existing?.getAttribute('href') ?? 'https://', { title: t('plan.richText.addALink'), required: false, help: t('plan.richText.aWebAddressMailtoOr') });
     if (!keep) return;
     keep.focus();
     if (range) { sel.removeAllRanges(); sel.addRange(range); }
@@ -106,27 +107,27 @@ export function RichToolbar({ colours = [] } = {}) {
   };
   const multi = [
     h('span', { class: 'rt-sep' }),
-    btn('H', 'Heading', cmd('formatBlock', 'h3')),
-    btn('¶', 'Paragraph', cmd('formatBlock', 'p')),
-    btn('listBullets', 'Bulleted list', cmd('insertUnorderedList')),
-    btn('listNumbers', 'Numbered list', cmd('insertOrderedList')),
-    btn('quotes', 'Quote', cmd('formatBlock', 'blockquote')),
+    btn('H', t('plan.blockEditor.heading'), cmd('formatBlock', 'h3')),
+    btn('¶', t('plan.blockEditor.paragraph'), cmd('formatBlock', 'p')),
+    btn('listBullets', t('plan.richText.bulletedList'), cmd('insertUnorderedList')),
+    btn('listNumbers', t('plan.richText.numberedList'), cmd('insertOrderedList')),
+    btn('quotes', t('plan.blockEditor.quote'), cmd('formatBlock', 'blockquote')),
   ];
-  const bar = h('div', { class: 'rt-bar', role: 'toolbar', 'aria-label': 'Text formatting', hidden: true },
-    btn('B', 'Bold', cmd('bold'), 'Ctrl+B'),
-    btn('I', 'Italic', cmd('italic'), 'Ctrl+I'),
-    btn('U', 'Underline', cmd('underline'), 'Ctrl+U'),
-    btn('S', 'Strike through', cmd('strikeThrough')),
-    h('span', { class: 'rt-wrap' }, btn('palette', 'Colour', (e) => { e.preventDefault(); sizeMenu.hidden = true; colourMenu.hidden = !colourMenu.hidden; }), colourMenu),
-    h('span', { class: 'rt-wrap' }, btn('textAa', 'Text size', (e) => { e.preventDefault(); colourMenu.hidden = true; sizeMenu.hidden = !sizeMenu.hidden; }), sizeMenu),
-    btn('link', 'Link', link),
+  const bar = h('div', { class: 'rt-bar', role: 'toolbar', 'aria-label': t('plan.richText.textFormatting'), hidden: true },
+    btn('B', t('plan.richText.bold'), cmd('bold'), 'Ctrl+B'),
+    btn('I', t('plan.richText.italic'), cmd('italic'), 'Ctrl+I'),
+    btn('U', t('plan.richText.underline'), cmd('underline'), 'Ctrl+U'),
+    btn('S', t('plan.richText.strikeThrough'), cmd('strikeThrough')),
+    h('span', { class: 'rt-wrap' }, btn('palette', t('plan.main.colour'), (e) => { e.preventDefault(); sizeMenu.hidden = true; colourMenu.hidden = !colourMenu.hidden; }), colourMenu),
+    h('span', { class: 'rt-wrap' }, btn('textAa', t('plan.richText.textSize'), (e) => { e.preventDefault(); colourMenu.hidden = true; sizeMenu.hidden = !sizeMenu.hidden; }), sizeMenu),
+    btn('link', t('plan.richText.link'), link),
     ...multi,
     h('span', { class: 'rt-sep' }),
-    btn('alignLeft', 'Align left', cmd('justifyLeft')),
-    btn('alignCenter', 'Centre', cmd('justifyCenter')),
-    btn('alignRight', 'Align right', cmd('justifyRight')),
+    btn('alignLeft', t('plan.richText.alignLeft'), cmd('justifyLeft')),
+    btn('alignCenter', t('plan.viewport.centre'), cmd('justifyCenter')),
+    btn('alignRight', t('plan.richText.alignRight'), cmd('justifyRight')),
     h('span', { class: 'rt-sep' }),
-    btn('eraser', 'Clear formatting', (e) => { cmd('removeFormat')(e); cmd('unlink')(e); }));
+    btn('eraser', t('plan.richText.clearFormatting'), (e) => { cmd('removeFormat')(e); cmd('unlink')(e); }));
   bar.addEventListener('mousedown', (e) => { if (e.target === bar) e.preventDefault(); });
 
   function place() {
@@ -138,7 +139,7 @@ export function RichToolbar({ colours = [] } = {}) {
     bar.style.left = `${Math.max(8, Math.min(box.left, window.innerWidth - w - 8))}px`;
   }
   function sync() {
-    for (const [name, label] of [['bold', 'Bold'], ['italic', 'Italic'], ['underline', 'Underline'], ['strikeThrough', 'Strike through'], ['insertUnorderedList', 'Bulleted list'], ['insertOrderedList', 'Numbered list'], ['justifyCenter', 'Centre'], ['justifyRight', 'Align right']]) {
+    for (const [name, label] of [['bold', t('plan.richText.bold')], ['italic', t('plan.richText.italic')], ['underline', t('plan.richText.underline')], ['strikeThrough', t('plan.richText.strikeThrough')], ['insertUnorderedList', t('plan.richText.bulletedList')], ['insertOrderedList', t('plan.richText.numberedList')], ['justifyCenter', t('plan.viewport.centre')], ['justifyRight', t('plan.richText.alignRight')]]) {
       let on = false;
       try { on = document.queryCommandState(name); } catch { /* not supported */ }
       bar.querySelector(`[data-cmd="${label}"]`)?.classList.toggle('on', on);

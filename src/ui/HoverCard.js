@@ -1,6 +1,7 @@
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { whereIs, linksOf, groupsOf, layerName, endName, STRENGTH_WORDS } from './mapInfo.js';
+import { t } from '../i18n/index.js';
 
 /**
  * Hover cards: rest the pointer on a sticky note, link or group for a
@@ -48,17 +49,17 @@ export function HoverCard(ctx) {
       body = [
         h('div', { class: 'hc-head' },
           h('span', { class: `hc-swatch${a.kind === 'agent' ? ' agent' : ''}`, style: `background:${cat?.color ?? '#fff'}` }),
-          h('div', {}, h('strong', {}, a.label || 'Untitled'), h('small', {}, `${a.kind === 'agent' ? 'Agent' : 'Actor'} · ${cat?.label ?? a.category}`))),
+          h('div', {}, h('strong', {}, a.label || t('mapper.powerTray.untitled')), h('small', {}, `${a.kind === 'agent' ? t('mapper.inspector.agent') : t('mapper.inspector.actor')} · ${cat?.label ?? a.category}`))),
         a.meta?.description && h('p', { class: 'hc-desc' }, a.meta.description),
         h('dl', { class: 'hc-facts' },
-          h('dt', {}, 'Zone'), h('dd', {}, whereIs(lens, a)),
-          h('dt', {}, 'Layer'), h('dd', {}, layerName(map, a)),
-          groups.length ? [h('dt', {}, 'Groups'), h('dd', {}, groups.map((g) => g.label).join(', '))] : null),
-        h('p', { class: 'hc-sub' }, links.length ? `Linked to ${links.length}` : 'No links yet'),
+          h('dt', {}, t('mapper.hoverCard.zone')), h('dd', {}, whereIs(lens, a)),
+          h('dt', {}, t('mapper.hoverCard.layer')), h('dd', {}, layerName(map, a)),
+          groups.length ? [h('dt', {}, t('mapper.hoverCard.groups')), h('dd', {}, groups.map((g) => g.label).join(', '))] : null),
+        h('p', { class: 'hc-sub' }, links.length ? t('mapper.hoverCard.linkedTo', { n: links.length }) : t('mapper.hoverCard.noLinksYet')),
         links.length ? h('ul', { class: 'hc-links' }, links.slice(0, 6).map((l) => h('li', {},
           h('span', { class: 'hc-dir' }, l.direction === 'out' ? '→' : l.direction === 'in' ? '←' : '↔'),
-          h('span', {}, l.other?.label || 'a floating end'), h('small', {}, l.type)))) : null,
-        links.length > 6 ? h('p', { class: 'hc-more' }, `and ${links.length - 6} more`) : null,
+          h('span', {}, l.other?.label || t('mapper.hoverCard.aFloatingEnd')), h('small', {}, l.type)))) : null,
+        links.length > 6 ? h('p', { class: 'hc-more' }, t('mapper.thenNowTray.andMore', { num: String(links.length - 6) })) : null,
         a.meta?.notes ? h('p', { class: 'hc-notes' }, a.meta.notes.length > 220 ? `${a.meta.notes.slice(0, 220)}…` : a.meta.notes) : null,
       ];
     } else if (view.kind === 'connector') {
@@ -66,20 +67,20 @@ export function HoverCard(ctx) {
       if (!c) return;
       body = [
         h('div', { class: 'hc-head' }, h('span', { class: 'hc-glyph' }, icon('connect', 16)),
-          h('div', {}, h('strong', {}, c.label || lens.typeById[c.type]?.label || 'Link'), h('small', {}, `${lens.typeById[c.type]?.label ?? c.type} · ${STRENGTH_WORDS[c.strength ?? 3].toLowerCase()}`))),
+          h('div', {}, h('strong', {}, c.label || lens.typeById[c.type]?.label || t('mapper.hoverCard.link')), h('small', {}, `${lens.typeById[c.type]?.label ?? c.type} · ${STRENGTH_WORDS[c.strength ?? 3].toLowerCase()}`))),
         h('p', { class: 'hc-desc' }, h('b', {}, endName(map, c.from)), ' → ', h('b', {}, endName(map, c.to))),
-        h('dl', { class: 'hc-facts' }, h('dt', {}, 'Layer'), h('dd', {}, layerName(map, c))),
+        h('dl', { class: 'hc-facts' }, h('dt', {}, t('mapper.hoverCard.layer')), h('dd', {}, layerName(map, c))),
       ];
     } else if (view.kind === 'group') {
       const g = map.groups?.[view.id];
       if (!g) return;
       body = [
-        h('div', { class: 'hc-head' }, h('span', { class: 'hc-glyph' }, icon('collection', 16)), h('div', {}, h('strong', {}, g.label || 'Group'), h('small', {}, `Group of ${g.memberIds.length}`))),
+        h('div', { class: 'hc-head' }, h('span', { class: 'hc-glyph' }, icon('collection', 16)), h('div', {}, h('strong', {}, g.label || t('mapper.hoverCard.group')), h('small', {}, t('mapper.hoverCard.groupOf', { n: g.memberIds.length })))),
         g.description && h('p', { class: 'hc-desc' }, g.description),
-        h('p', { class: 'hc-sub' }, g.memberIds.map((id) => map.actors[id]?.label || 'Untitled').join(', ')),
+        h('p', { class: 'hc-sub' }, g.memberIds.map((id) => map.actors[id]?.label || t('mapper.untitled')).join(', ')),
       ];
     } else return;
-    card.replaceChildren(...body.flat(Infinity).filter(Boolean), h('p', { class: 'hc-tip' }, 'Double-click to open its details'));
+    card.replaceChildren(...body.flat(Infinity).filter(Boolean), h('p', { class: 'hc-tip' }, t('mapper.hoverCard.doubleClickToOpenIts')));
     card.hidden = false;
     // Beside the pointer, kept on screen.
     const r = card.getBoundingClientRect();

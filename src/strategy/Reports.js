@@ -5,7 +5,7 @@ import { NODE_TYPES, measureIndex, ancestors, withoutDrafts } from '../platform/
 import { measureFacts } from '../platform/data.js';
 import { roadmap, workplanProgress, lightOf, LIGHTS, PROGRESS_STATES } from '../platform/strategyReports.js';
 import { monthLabel, range, short, today } from './dates.js';
-import { locale } from '../i18n/index.js';
+import { locale, t } from '../i18n/index.js';
 
 const num = (v) => v.toLocaleString(locale(), { maximumFractionDigits: 1 });
 const withUnit = (v, unit) => (unit === '%' ? `${num(v)}%` : `${num(v)}${unit ? ` ${unit}` : ''}`);
@@ -23,7 +23,7 @@ export function Light(id, size = 18) {
 
 const Meter = (pct, { marker, label } = {}) => h('div', { class: 'meter', role: 'meter', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.min(100, pct), 'aria-label': label },
   h('span', { class: 'meter-fill', style: `width:${Math.min(100, pct)}%` }),
-  marker != null && h('span', { class: 'meter-marker', style: `left:${marker}%`, title: `Expected by today: ${marker}%` }));
+  marker != null && h('span', { class: 'meter-marker', style: `left:${marker}%`, title: t('plan.reports.expectedByToday', { marker }) }));
 
 function Sparkline(points, w = 120, ht = 32) {
   const el = svg('svg', { viewBox: `0 0 ${w} ${ht}`, width: w, height: ht, class: 'sparkline', 'aria-hidden': 'true' });
@@ -40,7 +40,7 @@ function Sparkline(points, w = 120, ht = 32) {
 export function StrategicData(ctx) {
   const doc = withoutDrafts(ctx.store.doc);
   const measures = Object.values(measureIndex(doc));
-  if (!measures.length) return EmptyState({ compact: true, icon: 'chart', title: 'No measures yet', text: 'Measures are the numbers you watch: give objectives and goals a measure and a target in the Framework, and program data fills them in here over time.', actions: [h('a', { class: 'btn btn-sm btn-primary', href: '#framework' }, 'Open the framework')] });
+  if (!measures.length) return EmptyState({ compact: true, icon: 'chart', title: t('plan.reports.noMeasuresYet'), text: t('plan.reports.measuresAreTheNumbersYou'), actions: [h('a', { class: 'btn btn-sm btn-primary', href: '#framework' }, t('plan.road.openTheFramework'))] });
   const groups = new Map();
   for (const m of measures) {
     const objective = doc.nodes[m.nodeId].type === 'objective' ? doc.nodes[m.nodeId] : ancestors(doc, m.nodeId).find((n) => n.type === 'objective');
@@ -51,16 +51,16 @@ export function StrategicData(ctx) {
   const withData = measures.filter((m) => ctx.data.series[m.id]?.points.length).length;
 
   return h('div', {},
-    h('p', { class: 'lede' }, `${measures.length} measures across the framework, ${withData} with program data. Values update from the Data Workbench’s Program data tool.`),
+    h('p', { class: 'lede' }, t('plan.reports.measuresAcrossTheFrameworkWith', { n: measures.length, withData })),
     [...groups.values()].map(({ objective, rows }) => h('section', { class: 'report-group' },
-      h('h2', {}, objective ? h('a', { href: `#${objective.id}` }, objective.title) : 'Other measures'),
+      h('h2', {}, objective ? h('a', { href: `#${objective.id}` }, objective.title) : t('plan.reports.otherMeasures')),
       h('div', { class: 'table-scroll' }, h('table', { class: 'table table-sm report-table' },
-        h('thead', {}, h('tr', {}, ['Measure', 'Latest', 'Target', 'Progress to target', 'Last 12 months', 'On a year ago'].map((t) => h('th', {}, t)))),
+        h('thead', {}, h('tr', {}, [t('plan.detail.measure'), t('plan.reports.latest'), t('plan.reports.target'), t('plan.reports.progressToTarget'), t('plan.reports.last12Months'), t('plan.reports.onAYearAgo')].map((tt) => h('th', {}, tt)))),
         h('tbody', {}, rows.map(({ m, f }) => h('tr', {},
           h('td', {}, h('strong', {}, m.name), m.nodeType === 'goal' && h('small', { class: 'muted block' }, h('a', { href: `#${m.nodeId}` }, m.nodeTitle))),
-          h('td', {}, f ? [h('strong', {}, withUnit(f.value, m.unit)), h('small', { class: 'muted block' }, monthLabel(f.date))] : h('span', { class: 'muted' }, 'No data yet')),
+          h('td', {}, f ? [h('strong', {}, withUnit(f.value, m.unit)), h('small', { class: 'muted block' }, monthLabel(f.date))] : h('span', { class: 'muted' }, t('plan.reports.noDataYet'))),
           h('td', {}, f?.target != null ? withUnit(f.target, m.unit) : m.target || '—'),
-          h('td', { class: 'meter-cell' }, f?.ofTarget != null ? [Meter(f.ofTarget, { label: `${m.name}: ${f.ofTarget}% of target` }), h('small', {}, `${f.ofTarget}%`)] : '—'),
+          h('td', { class: 'meter-cell' }, f?.ofTarget != null ? [Meter(f.ofTarget, { label: t('plan.reports.ofTargetFor', { name: m.name, percent: f.ofTarget }) }), h('small', {}, `${f.ofTarget}%`)] : '—'),
           h('td', {}, f ? Sparkline(f.points) : ''),
           h('td', {}, f?.change != null ? `${f.change >= 0 ? '▲' : '▼'} ${Math.abs(f.change)}%` : '—')))))))));
 }
@@ -70,24 +70,24 @@ export function Completion(ctx) {
   const doc = withoutDrafts(ctx.store.doc);
   const now = today();
   const rows = roadmap(doc).map((r) => ({ ...r, p: workplanProgress(doc, r.workplan.id, now) }));
-  if (!rows.length) return EmptyState({ compact: true, icon: 'timeline', title: 'No workplans yet', text: 'Workplans sit under goals and hold the tasks. Once a workplan has dated tasks, this page shows how much is done against how far through its dates it is.', actions: [h('a', { class: 'btn btn-sm btn-primary', href: '#framework' }, 'Open the framework')] });
+  if (!rows.length) return EmptyState({ compact: true, icon: 'timeline', title: t('plan.reports.noWorkplansYet'), text: t('plan.reports.workplansSitUnderGoalsAnd'), actions: [h('a', { class: 'btn btn-sm btn-primary', href: '#framework' }, t('plan.road.openTheFramework'))] });
   const all = rows.reduce((s, r) => ({ done: s.done + r.p.done, total: s.total + r.p.total }), { done: 0, total: 0 });
   const count = (state) => rows.filter((r) => r.p.state === state).length;
 
   return h('div', {},
     h('div', { class: 'stat-tiles' },
-      h('div', { class: 'stat-tile' }, h('span', {}, 'All tasks done'), h('strong', {}, `${all.total ? Math.round((all.done / all.total) * 100) : 0}%`), h('small', {}, `${all.done} of ${all.total}`)),
+      h('div', { class: 'stat-tile' }, h('span', {}, t('plan.reports.allTasksDone')), h('strong', {}, `${all.total ? Math.round((all.done / all.total) * 100) : 0}%`), h('small', {}, t('plan.reports.of', { done: all.done, total: all.total }))),
       ['complete', 'on-track', 'behind', 'not-started'].map((s) => h('div', { class: 'stat-tile' },
-        h('span', { class: 'icon-text' }, Light(PROGRESS_STATES[s].light, 14), PROGRESS_STATES[s].label), h('strong', {}, count(s)), h('small', {}, 'workplans')))),
-    h('p', { class: 'muted small' }, 'The bar is the share of tasks done. The tick is where a workplan would be if its tasks were spread evenly over its dates; more than 15 points short of it counts as behind.'),
+        h('span', { class: 'icon-text' }, Light(PROGRESS_STATES[s].light, 14), PROGRESS_STATES[s].label), h('strong', {}, count(s)), h('small', {}, t('plan.reports.workplansWord'))))),
+    h('p', { class: 'muted small' }, t('plan.reports.theBarIsTheShare')),
     h('div', { class: 'table-scroll' }, h('table', { class: 'table table-sm report-table' },
-      h('thead', {}, h('tr', {}, ['Workplan', 'Dates', 'Done', 'Completion', 'Open', 'To start', 'Status'].map((t) => h('th', {}, t)))),
+      h('thead', {}, h('tr', {}, [t('plan.assemble.workplan'), t('plan.reports.dates'), t('plan.road.done'), t('plan.reports.completion'), t('plan.assemble.open'), t('plan.reports.toStart'), t('plan.detail.status')].map((tt) => h('th', {}, tt)))),
       h('tbody', {}, rows.map(({ workplan: w, path: p, p: pr }) => h('tr', {},
         h('td', {}, h('a', { href: `#${w.id}` }, h('strong', {}, w.title)), h('small', { class: 'muted block' }, path(p))),
         h('td', { class: 'nowrap' }, range(w.start, w.end)),
         h('td', {}, `${pr.done}/${pr.total}`),
         h('td', { class: 'meter-cell' }, Meter(pr.pct, { marker: pr.expected, label: `${w.title}: ${pr.pct}% done` }), h('small', {}, `${pr.pct}%`)),
-        h('td', {}, pr.active + pr.blocked, pr.blocked ? h('small', { class: 'muted' }, ` (${pr.blocked} blocked)`) : ''),
+        h('td', {}, pr.active + pr.blocked, pr.blocked ? h('small', { class: 'muted' }, ` ${t('plan.reports.blocked', { blocked: pr.blocked })}`) : ''),
         h('td', {}, pr.planned),
         h('td', { class: 'nowrap' }, h('span', { class: 'icon-text' }, Light(PROGRESS_STATES[pr.state].light, 14), PROGRESS_STATES[pr.state].label))))))));
 }
@@ -96,9 +96,9 @@ export function Completion(ctx) {
 export function Roadmap(ctx) {
   const doc = withoutDrafts(ctx.store.doc);
   const rows = roadmap(doc);
-  if (!rows.length) return h('p', { class: 'empty' }, 'No workplans yet.');
+  if (!rows.length) return h('p', { class: 'empty' }, t('plan.views.noWorkplansYet'));
   const tasks = rows.flatMap((r) => r.tasks);
-  const tally = Object.fromEntries(Object.keys(LIGHTS).map((k) => [k, tasks.filter((t) => lightOf(t) === k).length]));
+  const tally = Object.fromEntries(Object.keys(LIGHTS).map((k) => [k, tasks.filter((tt) => lightOf(tt) === k).length]));
   // Group by objective, then goal.
   const sections = [];
   for (const r of rows) {
@@ -114,19 +114,19 @@ export function Roadmap(ctx) {
   return h('div', { class: 'roadmap' },
     h('div', { class: 'roadmap-summary' },
       Object.values(LIGHTS).map((l) => h('div', { class: 'roadmap-total' }, Light(l.id, 34), h('div', {}, h('strong', {}, tally[l.id]), h('span', {}, l.label))))),
-    h('p', { class: 'muted small' }, 'Each light is a task (a milestone on the way), in date order: ',
-      h('span', { class: 'icon-text' }, Light('green', 14), 'completed'), ', ',
-      h('span', { class: 'icon-text' }, Light('amber', 14), 'open (under way or blocked)'), ', ',
-      h('span', { class: 'icon-text' }, Light('red', 14), 'still to be completed'), '. Click a light to open the task.'),
+    h('p', { class: 'muted small' }, t('plan.reports.eachLightIsATask'),
+      h('span', { class: 'icon-text' }, Light('green', 14), t('plan.reports.completedWord')), ', ',
+      h('span', { class: 'icon-text' }, Light('amber', 14), t('plan.reports.openUnderWayOrBlocked')), ', ',
+      h('span', { class: 'icon-text' }, Light('red', 14), t('plan.reports.stillToBeCompleted')), t('plan.reports.clickALight')),
     sections.map((s) => h('section', { class: 'roadmap-objective' },
-      h('h2', {}, s.objective ? h('a', { href: `#${s.objective.id}` }, `${NODE_TYPES.objective.glyph} ${s.objective.title}`) : 'Workplans', s.plan && h('small', { class: 'muted' }, ` ${s.plan.title}`)),
+      h('h2', {}, s.objective ? h('a', { href: `#${s.objective.id}` }, `${NODE_TYPES.objective.glyph} ${s.objective.title}`) : t('plan.reports.workplans'), s.plan && h('small', { class: 'muted' }, ` ${s.plan.title}`)),
       s.goals.map((g) => h('div', { class: 'roadmap-goal' },
         g.goal && h('h3', {}, h('a', { href: `#${g.goal.id}` }, `${NODE_TYPES.goal.glyph} ${g.goal.title}`)),
         h('ul', { class: 'roadmap-rows' }, g.rows.map(({ workplan: w, tasks: ts }) => h('li', {},
           h('div', { class: 'roadmap-wp' }, h('a', { href: `#${w.id}` }, w.title), h('small', { class: 'muted' }, range(w.start, w.end))),
-          h('ol', { class: 'roadmap-lights', 'aria-label': `Tasks in ${w.title}` },
-            ts.length ? ts.map((t) => h('li', {}, h('a', { href: `#${t.id}`, title: `${t.title} · ${LIGHTS[lightOf(t)].label} · ${short(t.start)} – ${short(t.end)}` },
-              Light(lightOf(t), 22), h('span', { class: 'sr-only' }, `${t.title}: ${LIGHTS[lightOf(t)].label}`))))
-              : h('li', { class: 'muted small' }, 'No tasks yet')),
-          h('span', { class: 'roadmap-count muted' }, `${ts.filter((t) => t.status === 'done').length}/${ts.length}`)))))))));
+          h('ol', { class: 'roadmap-lights', 'aria-label': t('plan.reports.tasksIn', { title: w.title }) },
+            ts.length ? ts.map((tt) => h('li', {}, h('a', { href: `#${tt.id}`, title: `${tt.title} · ${LIGHTS[lightOf(tt)].label} · ${short(tt.start)} – ${short(tt.end)}` },
+              Light(lightOf(tt), 22), h('span', { class: 'sr-only' }, `${tt.title}: ${LIGHTS[lightOf(tt)].label}`))))
+              : h('li', { class: 'muted small' }, t('plan.reports.noTasksYet'))),
+          h('span', { class: 'roadmap-count muted' }, `${ts.filter((tt) => tt.status === 'done').length}/${ts.length}`)))))))));
 }

@@ -1,4 +1,5 @@
 import { relatedTo } from '../display/related.js';
+import { t } from '../i18n/index.js';
 
 /**
  * Data viz: click an actor, agent or connector and everything it is
@@ -25,11 +26,11 @@ function focusOn(ctx, id) {
 
 export default {
   id: 'dataviz',
-  label: 'Data viz',
+  label: t('mapper.dataVizTool.dataViz'),
   icon: 'dataviz',
   key: 'd',
   cursor: 'pointer',
-  hint: 'click an actor or connector to see its connections',
+  hint: t('mapper.dataVizTool.clickAnActorOrConnector'),
 
   deactivate(ctx) {
     clear(ctx);

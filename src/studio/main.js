@@ -26,9 +26,10 @@ import { uiPrompt } from '../ui/dialog.js';
 import { EmptyState } from '../ui/EmptyState.js';
 import { col } from '../core/collections.js';
 import { savePlanFile, openPlanFile, addPlansOp } from '../strategy/planFileUi.js';
+import { t } from '../i18n/index.js';
 
 /** Where a plan sits in time: running now, still ahead, or finished. */
-const PHASE_LABEL = { now: 'Running now', ahead: 'Up next', done: 'Finished' };
+const PHASE_LABEL = { now: t('plan.main.runningNow'), ahead: t('plan.main.upNext'), done: t('plan.main.finished') };
 const planPhase = (p, now) => (!p.start || !p.end ? null : now < p.start ? 'ahead' : now > p.end ? 'done' : 'now');
 
 /**
@@ -52,17 +53,17 @@ const planPhase = (p, now) => (!p.start || !p.end ? null : now < p.start ? 'ahea
  * Other people's saves merge in as they arrive, so a session can run live.
  */
 export const TABS = [
-  { id: 'home', label: 'Plan home', icon: 'home', blurb: 'Dates, context and team' },
-  { id: 'soar', label: 'SOAR board', icon: 'workbench', blurb: 'Strengths, opportunities, aspirations, results' },
-  { id: 's', label: 'Strengths', icon: 'star', list: true },
-  { id: 'o', label: 'Opportunities', icon: 'globe', list: true },
-  { id: 'a', label: 'Aspirations', icon: 'eye', list: true },
-  { id: 'assemble', label: 'Assemble', icon: 'connect', blurb: 'Wire ideas into objectives and goals' },
-  { id: 'change', label: 'Theory of change', icon: 'flow', blurb: 'Why it works, and what you watch' },
-  { id: 'results', label: 'Results', icon: 'chart', blurb: 'Outcomes and indicators' },
+  { id: 'home', label: t('plan.swNav.planHome'), icon: 'home', blurb: t('plan.swNav.datesContextAndTeam') },
+  { id: 'soar', label: t('plan.swNav.soarBoard'), icon: 'workbench', blurb: t('plan.main.strengthsOpportunitiesAspirationsResults') },
+  { id: 's', label: t('plan.main.strengths'), icon: 'star', list: true },
+  { id: 'o', label: t('plan.main.opportunities'), icon: 'globe', list: true },
+  { id: 'a', label: t('plan.main.aspirations'), icon: 'eye', list: true },
+  { id: 'assemble', label: t('plan.swNav.assemble'), icon: 'connect', blurb: t('plan.main.wireIdeasIntoObjectivesAnd') },
+  { id: 'change', label: t('plan.swNav.theoryOfChange'), icon: 'flow', blurb: t('plan.main.whyItWorksAndWhat') },
+  { id: 'results', label: t('plan.swNav.results'), icon: 'chart', blurb: t('plan.swNav.outcomesAndIndicators') },
 ];
-const TOOL_TABS = TABS.filter((t) => !t.list);
-const TAB_LABEL = { s: 'Strengths', o: 'Opportunities', a: 'Aspirations' };
+const TOOL_TABS = TABS.filter((tt) => !tt.list);
+const TAB_LABEL = { s: t('plan.main.strengths'), o: t('plan.main.opportunities'), a: t('plan.main.aspirations') };
 /** Where each plan was last left, so it opens there again. */
 const lastTab = (planId) => { try { return localStorage.getItem(`dashi.studio.last.${planId}`) || 'home'; } catch { return 'home'; } };
 const rememberTab = (planId, tab) => { try { localStorage.setItem(`dashi.studio.last.${planId}`, tab); } catch { /* private window */ } };
@@ -96,7 +97,7 @@ const main = h('section', { class: 'studio-main' });
 app.replaceChildren(side, main);
 
 const live = (() => {
-  const el = h('span', { class: 'live-chip', title: 'Changes other people make show up here as they save' }, h('span', { class: 'live-dot-mini' }), 'Live');
+  const el = h('span', { class: 'live-chip', title: t('plan.main.changesOtherPeopleMakeShow') }, h('span', { class: 'live-dot-mini' }), t('plan.main.live'));
   return { el, flash: () => { el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse'); } };
 })();
 
@@ -111,7 +112,7 @@ const ctx = {
     const plans = plansOf(strategy.doc);
     const plan = plans.find((p) => p.id === planId);
     if (!plan) return { planId: null, tab: 'framework' };
-    return { planId, tab: TABS.some((t) => t.id === tab) ? tab : 'home' };
+    return { planId, tab: TABS.some((tt) => tt.id === tab) ? tab : 'home' };
   },
   go(route) { if (location.hash !== `#${route}`) location.hash = route; else render(); },
   add: (collection, data) => store.apply(studioOps.add(collection, data)),
@@ -137,13 +138,13 @@ ctx.savePlan = (planId, patch) => (store.doc.plans[planId] ? ctx.put('plans', pl
 function drawSide({ planId, tab }) {
   // The same panel on every Plan page (strategy/swNav.js), plus the theory's layers when it's open.
   const extra = planId && tab === 'assemble' ? [assembleLayers(ctx, planId)] : [];
-  side = swapSide(side, SideNav({ label: 'Plan', sections: swSections({ page: 'studio', tab, planId, strategy: strategy.doc, studio: store.doc, extra, onNewPlan: newPlan }) }));
+  side = swapSide(side, SideNav({ label: t('plan.road.plan'), sections: swSections({ page: 'studio', tab, planId, strategy: strategy.doc, studio: store.doc, extra, onNewPlan: newPlan }) }));
 }
 
 async function newPlan() {
   const root = rootOf(strategy.doc);
   if (!root) { location.href = 'strategy.html'; return; }  // plans sit under the framework: start that in Plan first
-  const title = await uiPrompt('Name of the new strategic plan', 'Strategic plan');
+  const title = await uiPrompt(t('plan.main.nameOfTheNewStrategic'), t('plan.main.strategicPlan'));
   if (!title?.trim()) return;
   const op = strategy.apply(strategyOps.addNode(strategy.doc, { type: 'plan', parentId: root.id, title: title.trim() }));
   ctx.savePlan(op.id, { team: ctx.me ? [{ staffId: ctx.me.id, role: 'facilitator' }] : [] });
@@ -171,7 +172,7 @@ function Framework() {
     const cards = ofPlan(store.doc, 'cards', p.id);
     const results = ofPlan(store.doc, 'results', p.id).length;
     const objectives = objectiveOrder(sdoc).filter(({ node }) => ancestorsOf(node.id).includes(p.id));
-    const t = taskSummary(sdoc, p.id);
+    const tt = taskSummary(sdoc, p.id);
     const total = p.start && p.end ? Math.max(1, daysBetween(p.start, p.end)) : 0;
     const gone = total ? Math.max(0, Math.min(1, daysBetween(p.start, now) / total)) : 0;
     const team = (rec?.team ?? []).map((m) => org.staff[m.staffId]);
@@ -182,55 +183,55 @@ function Framework() {
         h('a', { class: 'studio-plan-name', href: `#${p.id}` }, p.title),
         h('span', { class: 'muted small' }, range(p.start, p.end)),
         phase && h('span', { class: `studio-phase ${phase}` }, PHASE_LABEL[phase]),
-        alongside.length > 0 && h('span', { class: 'muted small' }, `Alongside ${alongside.map((x) => x.title).join(', ')}`),
+        alongside.length > 0 && h('span', { class: 'muted small' }, t('plan.main.alongside', { list: alongside.map((x) => x.title).join(', ') })),
         h('span', { class: 'spacer' }),
-        ProgressRing(t.total ? t.done / t.total : 0, { size: 36, label: `${t.done} of ${t.total} tasks done` })),
-      total > 0 && h('div', { class: 'sw-plan-time', title: `${Math.round(gone * 100)}% of the way through its dates` }, h('i', { style: `width:${gone * 100}%` }), h('b', { style: `left:${gone * 100}%` })),
+        ProgressRing(tt.total ? tt.done / tt.total : 0, { size: 36, label: t('plan.tasksDone', { done: tt.done, n: tt.total }) })),
+      total > 0 && h('div', { class: 'sw-plan-time', title: t('plan.overview.ofTheWayThroughIts', { percent: Math.round(gone * 100) }) }, h('i', { style: `width:${gone * 100}%` }), h('b', { style: `left:${gone * 100}%` })),
       objectives.length > 0 && h('div', { class: 'studio-plan-objs' }, objectives.map(({ node, hue }) => h('a', { class: 'studio-obj-chip', href: `strategy.html#${node.id}`, style: `--hue:${hue}` }, node.title))),
       h('div', { class: 'soar-mini' }, QUADRANTS.map((q) => h('a', { href: `#${p.id}/${q.id === 'r' ? 'results' : ['s', 'o', 'a'].includes(q.id) ? q.id : 'soar'}`, style: `--q:${q.color}` }, h('strong', {}, String(q.id === 'r' ? results || cards.filter((c) => c.quadrant === 'r').length : cards.filter((c) => c.quadrant === q.id).length)), q.label))),
-      h('nav', { class: 'studio-plan-tools', 'aria-label': `Planning tools for ${p.title}` },
-        TOOL_TABS.filter((t) => t.id !== 'home').map((t) => h('a', { class: `studio-tool${lastTab(p.id) === t.id ? ' last' : ''}`, href: tabHref(p.id, t.id), title: t.blurb }, icon(t.icon, 15), h('span', {}, t.label), badgeFor(p.id, t.id)))),
+      h('nav', { class: 'studio-plan-tools', 'aria-label': t('plan.main.planningToolsFor', { title: p.title }) },
+        TOOL_TABS.filter((tt) => tt.id !== 'home').map((tt) => h('a', { class: `studio-tool${lastTab(p.id) === tt.id ? ' last' : ''}`, href: tabHref(p.id, tt.id), title: tt.blurb }, icon(tt.icon, 15), h('span', {}, tt.label), badgeFor(p.id, tt.id)))),
       h('footer', { class: 'studio-plan-foot' },
         AvatarStack(team, { max: 6, size: 24 }),
         h('span', { class: 'spacer' }),
-        h('a', { class: 'btn btn-xs btn-ghost', href: `strategy.html#${p.id}`, title: 'Opens Plan' }, icon('share', 13), 'Work'),
-        design ? h('a', { class: 'btn btn-xs btn-ghost', href: `plandoc.html#${design.id}` }, icon('brush', 13), design.status === 'published' ? 'Design · published' : 'Design')
-          : h('a', { class: 'btn btn-xs btn-ghost', href: 'plandoc.html', title: 'Make a designed plan document from this plan' }, icon('brush', 13), 'Design it'),
-        h('a', { class: 'btn btn-xs btn-primary', href: tabHref(p.id, lastTab(p.id)) }, lastTab(p.id) === 'home' ? 'Open the plan' : `Continue: ${TABS.find((t) => t.id === lastTab(p.id))?.label ?? 'Plan home'}`, icon('chevronRight', 13))));
+        h('a', { class: 'btn btn-xs btn-ghost', href: `strategy.html#${p.id}`, title: t('plan.main.opensPlan') }, icon('share', 13), t('plan.main.work')),
+        design ? h('a', { class: 'btn btn-xs btn-ghost', href: `plandoc.html#${design.id}` }, icon('brush', 13), design.status === 'published' ? t('plan.main.designPublished') : t('plan.main.design'))
+          : h('a', { class: 'btn btn-xs btn-ghost', href: 'plandoc.html', title: t('plan.main.makeADesignedPlanDocument') }, icon('brush', 13), t('plan.main.designIt')),
+        h('a', { class: 'btn btn-xs btn-primary', href: tabHref(p.id, lastTab(p.id)) }, lastTab(p.id) === 'home' ? t('plan.change.openThePlan') : `Continue: ${TABS.find((tt) => tt.id === lastTab(p.id))?.label ?? t('plan.swNav.planHome')}`, icon('chevronRight', 13))));
   };
-  const badgeFor = (pid, t) => {
-    const k = { soar: ofPlan(store.doc, 'cards', pid).length, change: ofPlan(store.doc, 'toc', pid).length, results: ofPlan(store.doc, 'results', pid).length, assemble: ofPlan(store.doc, 'blocks', pid).length }[t];
+  const badgeFor = (pid, tt) => {
+    const k = { soar: ofPlan(store.doc, 'cards', pid).length, change: ofPlan(store.doc, 'toc', pid).length, results: ofPlan(store.doc, 'results', pid).length, assemble: ofPlan(store.doc, 'blocks', pid).length }[tt];
     return k ? h('small', {}, String(k)) : null;
   };
   return h('div', { class: 'studio-page-body studio-front' },
     // Not "Planning Studio" any more: it is part of Plan (0.2). Mission and vision live in the Framework.
-    PluginHeader('studio', { title: 'Framework and plans', blurb: 'Every plan your organisation has, where its planning stands, and the tools to plan it together.', actions: [
-      h('a', { class: 'btn btn-sm btn-ghost', href: 'plandoc.html', title: 'Opens the Plan designer' }, icon('share', 14), 'Plan designer'),
-      h('button', { class: 'btn btn-sm btn-ghost', title: 'Save plans as a .dashi-plan.json file', onclick: () => savePlanFile({ strategy: strategy.doc, studio: store.doc, org }) }, icon('download', 14), 'Save plan file'),
-      h('button', { class: 'btn btn-sm btn-ghost', title: 'Add the plans in a .dashi-plan.json file', onclick: () => openPlanFile({ strategy: strategy.doc, org, apply: (result) => {
+    PluginHeader('studio', { title: t('plan.swNav.frameworkAndPlans'), blurb: t('plan.main.everyPlanYourOrganisationHas'), actions: [
+      h('a', { class: 'btn btn-sm btn-ghost', href: 'plandoc.html', title: t('plan.main.opensThePlanDesigner') }, icon('share', 14), t('plan.swNav.planDesigner')),
+      h('button', { class: 'btn btn-sm btn-ghost', title: t('plan.main.savePlansAsADashi'), onclick: () => savePlanFile({ strategy: strategy.doc, studio: store.doc, org }) }, icon('download', 14), t('plan.main.savePlanFile')),
+      h('button', { class: 'btn btn-sm btn-ghost', title: t('plan.main.addThePlansInA'), onclick: () => openPlanFile({ strategy: strategy.doc, org, apply: (result) => {
         strategy.apply(addPlansOp(result));
         const ops = Object.entries(result.studio).flatMap(([k, items]) => Object.values(items).map((x) => col.add(k, x)));
         if (ops.length) store.apply(col.batch(ops));
         render();
-      } }) }, icon('upload', 14), 'Open plan file'),
-      h('button', { class: 'btn btn-sm btn-primary', onclick: newPlan }, icon('plus', 14), 'New plan')] }),
-    !root ? EmptyState({ icon: 'strategy', title: 'Start with your framework', text: 'Plans sit under your organisation’s framework: its mission, vision and values. Set that up in Plan, then come back to plan together here.', actions: [h('a', { class: 'btn btn-sm btn-primary', href: 'strategy.html#framework' }, 'Open Plan')] })
-    : !plans.length ? EmptyState({ icon: 'studio', title: 'Plan together, here', text: 'The Planning Studio is where a strategic plan is worked out with your team: a SOAR board, a theory of change, a results framework, and a canvas that wires the ideas into objectives and goals.',
+      } }) }, icon('upload', 14), t('plan.main.openPlanFile')),
+      h('button', { class: 'btn btn-sm btn-primary', onclick: newPlan }, icon('plus', 14), t('plan.overview.newPlan'))] }),
+    !root ? EmptyState({ icon: 'strategy', title: t('plan.main.startWithYourFramework'), text: t('plan.main.plansSitUnderYourOrganisations'), actions: [h('a', { class: 'btn btn-sm btn-primary', href: 'strategy.html#framework' }, t('plan.main.openPlan'))] })
+    : !plans.length ? EmptyState({ icon: 'studio', title: t('plan.main.planTogetherHere'), text: t('plan.main.thePlanningStudioIsWhere'),
       steps: [
-        { title: 'Start a plan', text: 'A name is enough. You become its facilitator.', action: h('button', { class: 'btn btn-sm btn-primary', onclick: newPlan }, 'New plan') },
-        { title: 'Invite your team', text: 'Add people on the plan’s home page, then fill the SOAR board together.' },
-        { title: 'Send it to Plan', text: 'Objectives and goals go into Plan, where the work is tracked.' },
+        { title: t('plan.road.startAPlan'), text: t('plan.main.aNameIsEnoughYou'), action: h('button', { class: 'btn btn-sm btn-primary', onclick: newPlan }, t('plan.overview.newPlan')) },
+        { title: t('plan.main.inviteYourTeam'), text: t('plan.main.addPeopleOnThePlans') },
+        { title: t('plan.main.sendItToPlan'), text: t('plan.main.objectivesAndGoalsGoInto') },
       ],
-      actions: [h('button', { class: 'btn btn-sm btn-ghost', onclick: () => openPlanFile({ strategy: strategy.doc, org, apply: (result) => { strategy.apply(addPlansOp(result)); const ops = Object.entries(result.studio).flatMap(([k, items]) => Object.values(items).map((x) => col.add(k, x))); if (ops.length) store.apply(col.batch(ops)); render(); } }) }, icon('upload', 14), 'Open a plan file')] })
+      actions: [h('button', { class: 'btn btn-sm btn-ghost', onclick: () => openPlanFile({ strategy: strategy.doc, org, apply: (result) => { strategy.apply(addPlansOp(result)); const ops = Object.entries(result.studio).flatMap(([k, items]) => Object.values(items).map((x) => col.add(k, x))); if (ops.length) store.apply(col.batch(ops)); render(); } }) }, icon('upload', 14), t('plan.overview.openAPlanFile'))] })
     : [
-      h('div', { class: 'sw-section-head' }, h('h2', {}, 'Plans'), h('span', { class: 'muted small' }, 'Plan together here; the plans become work in Plan.')),
+      h('div', { class: 'sw-section-head' }, h('h2', {}, t('plan.overview.plans')), h('span', { class: 'muted small' }, t('plan.main.planTogetherHereThePlans'))),
       h('div', { class: 'studio-plans' }, plans.map(planCard)),
-      h('div', { class: 'sw-section-head' }, h('h2', {}, 'Designed plans'), h('a', { class: 'small', href: 'plandoc.html' }, 'Open the plan designer →')),
+      h('div', { class: 'sw-section-head' }, h('h2', {}, t('plan.main.designedPlans')), h('a', { class: 'small', href: 'plandoc.html' }, t('plan.main.openThePlanDesigner'))),
       designs.length
         ? h('div', { class: 'studio-designs' }, designs.map((d) => h('a', { class: 'sw-card studio-design', href: `plandoc.html#${d.id}` },
           h('span', { class: `studio-design-thumb pd-thumb-${d.template ?? 'modern'}` }),
-          h('div', {}, h('strong', {}, sdoc.nodes[d.planId]?.title ?? 'A removed plan'), h('span', { class: 'muted small' }, d.status === 'published' ? `Published ${d.publishedAt ?? ''}` : 'Draft')))))
-        : h('p', { class: 'muted' }, 'No designed plans yet. The plan designer turns a plan into pages to print, save as PDF or publish.'),
+          h('div', {}, h('strong', {}, sdoc.nodes[d.planId]?.title ?? t('plan.main.aRemovedPlan')), h('span', { class: 'muted small' }, d.status === 'published' ? t('plan.studio.published', { date: d.publishedAt ?? '' }) : t('plan.tree.draft'))))))
+        : h('p', { class: 'muted' }, t('plan.main.noDesignedPlansYetThe')),
     ]);
 }
 const ancestorsOf = (id) => { const out = []; let n = strategy.doc.nodes[id]; while (n?.parentId) { out.push(n.parentId); n = strategy.doc.nodes[n.parentId]; } return out; };
@@ -251,13 +252,13 @@ function render() {
       h('header', { class: 'studio-plan-head' },
         h('div', { class: 'studio-plan-title' },
           h('span', { class: 'plugin-header-icon', 'aria-hidden': 'true' }, icon('studio', 22)),
-          h('div', {}, h('div', { class: 'studio-plan-kicker' }, LevelBadge('plan', { long: true }), h('a', { class: 'small', href: '#framework' }, '← Framework and plans')), h('h1', {}, plan.title)),
+          h('div', {}, h('div', { class: 'studio-plan-kicker' }, LevelBadge('plan', { long: true }), h('a', { class: 'small', href: '#framework' }, t('plan.main.frameworkAndPlans'))), h('h1', {}, plan.title)),
           h('span', { class: 'spacer' }),
           live.el,
-          AvatarStack(ctx.planRecord(plan.id).team.map((t) => org.staff[t.staffId]), { max: 8, size: 28 })),
+          AvatarStack(ctx.planRecord(plan.id).team.map((tt) => org.staff[tt.staffId]), { max: 8, size: 28 })),
         // The plan's tools are in the left panel (swNav.js), so there are no tabs here to repeat them.
-        (route.tab === 'soar' || TAB_LABEL[route.tab]) && h('div', { class: 'device-toggle xs studio-soar-views', role: 'radiogroup', 'aria-label': 'SOAR view' },
-          [['soar', 'Board'], ['s', 'Strengths'], ['o', 'Opportunities'], ['a', 'Aspirations']].map(([id, label]) =>
+        (route.tab === 'soar' || TAB_LABEL[route.tab]) && h('div', { class: 'device-toggle xs studio-soar-views', role: 'radiogroup', 'aria-label': t('plan.main.soarView') },
+          [['soar', t('plan.detail.board')], ['s', t('plan.main.strengths')], ['o', t('plan.main.opportunities')], ['a', t('plan.main.aspirations')]].map(([id, label]) =>
             h('button', { type: 'button', role: 'radio', 'aria-checked': String(route.tab === id), class: route.tab === id ? 'on' : '', onclick: () => ctx.go(tabHref(plan.id, id).slice(1)) }, label)))),
       VIEWS[route.tab](ctx, plan, route.tab)));
     rememberTab(plan.id, route.tab);
