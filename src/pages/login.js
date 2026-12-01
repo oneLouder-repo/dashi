@@ -51,17 +51,58 @@ app.replaceChildren(h('div', { class: 'login-wrap' },
       const out = await res.json().catch(() => ({}));
       if (res.ok && out.needCode) CodeStep();
       else if (res.ok) location.assign(safeNext);
-      else message.textContent = out.error ?? t('auth.didntWork');
+      else message.textContent = out.error ?? (out.needsActivation ? t('auth.login.activateResent') : t('auth.didntWork'));
     } },
       h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, t('auth.login.email')), email),
       h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, t('auth.login.password')), password),
       message,
       h('button', { class: 'btn btn-primary w-full', type: 'submit' }, t('auth.login.signIn')),
       h('p', { class: 'small' }, h('a', { href: '/reset.html' }, t('auth.login.forgotYourPassword')))),
+    h('p', { class: 'login-first' }, h('a', { href: '#first', onclick: (e) => { e.preventDefault(); FirstStep(); } }, t('auth.first.link'))),
     h('p', { class: 'muted small' }, t('auth.login.noAccountYourOrganisationsAdmin'))),
   options.dev && DevLogin(options, safeNext),
 ));
 email.focus();
+if (location.hash === '#first') FirstStep();
+
+/**
+ * First sign-in for an account an admin made (alpha 0.9, stage 7): name and a
+ * password, then an activation email. The account works once its link is clicked.
+ */
+function FirstStep() {
+  const box = document.querySelector('.login-box');
+  const before = [...box.childNodes];
+  const err = h('p', { class: 'login-error', role: 'alert' });
+  const mail = h('input', { class: 'input w-full', type: 'email', autocomplete: 'username', required: true, value: email.value, placeholder: t('auth.login.youExampleOrg') });
+  const name = h('input', { class: 'input w-full', type: 'text', autocomplete: 'name', required: true, maxlength: 120 });
+  const pass = h('input', { class: 'input w-full', type: 'password', autocomplete: 'new-password', required: true, minlength: 10, 'aria-describedby': 'first-hint' });
+  const back = () => { box.replaceChildren(...before); history.replaceState(null, '', location.pathname + location.search); email.focus(); };
+  box.replaceChildren(
+    h('p', { class: 'eyebrow' }, Wordmark(20)),
+    h('h1', {}, options.org ? t('auth.first.titleOrg', { org: options.org.name }) : t('auth.first.title')),
+    h('p', { class: 'muted' }, t('auth.first.intro')),
+    h('form', { class: 'login-form', onsubmit: async (e) => {
+      e.preventDefault();
+      err.textContent = '';
+      const res = await post('/api/auth/activate', { email: mail.value, name: name.value, password: pass.value });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok) { err.textContent = out.error ?? t('auth.didntWork'); return; }
+      box.replaceChildren(
+        h('p', { class: 'eyebrow' }, Wordmark(20)),
+        h('h1', {}, t('auth.first.sentTitle')),
+        h('p', {}, t('auth.first.sent', { email: mail.value.trim() })),
+        !out.mail && h('p', { class: 'login-note', role: 'status' }, t('auth.first.noMail')),
+        h('p', { class: 'muted small' }, t('auth.first.notThere')),
+        h('p', { class: 'small' }, h('a', { href: '#', onclick: (ev) => { ev.preventDefault(); back(); } }, t('auth.first.back'))));
+    } },
+      h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, t('auth.login.email')), mail),
+      h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, t('auth.first.name')), name),
+      h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, t('auth.first.newPassword')), pass, h('small', { id: 'first-hint', class: 'muted' }, t('auth.first.passwordHint'))),
+      err,
+      h('button', { class: 'btn btn-primary w-full', type: 'submit' }, t('auth.first.submit'))),
+    h('p', { class: 'small' }, h('a', { href: '#', onclick: (e) => { e.preventDefault(); back(); } }, t('auth.first.back'))));
+  (mail.value ? name : mail).focus();
+}
 
 /**
  * Two-step sign-in: after the password (or Google), a six-digit code from
