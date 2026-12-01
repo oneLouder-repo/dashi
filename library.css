@@ -309,3 +309,4 @@ a.cloud-tag { text-decoration: none; }
 .rnote-cite { color: var(--muted); font-size: 11.5px; }
 .reader-notes-foot { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 8px; border-top: 1px solid var(--line-soft); }
 @media (max-width: 1000px) { .reader-body { grid-template-columns: 1fr; grid-template-rows: 1fr 40%; } .reader-notes { border-left: 0; border-top: 1px solid var(--line-soft); } }
+@media (max-width: 640px) { .quick-add > summary { flex-wrap: wrap; } .quick-add .qa-sum { flex-basis: calc(100% - 80px); } .quick-add > summary > :nth-child(3):not(.qa-chev) { order: 9; flex-basis: 100%; } }

@@ -82,6 +82,9 @@ const route = () => {
 };
 const exploreHref = (q) => `#explore/${encodeURIComponent(q)}`;
 const kindOf = (node) => NODE_KINDS[node?.kind] ?? NODE_KINDS.asset;
+/** The word for a kind of node, in the reader's language. */
+const kindWord = (k) => (NODE_KINDS[k] ? t(`graph.kind.${k}`) : k);
+const kindOfWord = (node) => kindWord(NODE_KINDS[node?.kind] ? node.kind : 'asset');
 const colourOf = (node) => (node?.abcd && abcdById[node.abcd]?.color) || kindOf(node).color;
 
 
@@ -153,7 +156,7 @@ function Explore(arg) {
       h('button', { type: 'button', onclick: () => go(`@${iri}`) },
         h('span', { class: 'gx-dot', style: `--c:${colourOf(g.nodes[iri])}` }),
         h('span', {}, g.nodes[iri].label),
-        h('small', {}, kindOf(g.nodes[iri]).label)))));
+        h('small', {}, kindOfWord(g.nodes[iri]))))));
     suggest.hidden = !hits.length;
   });
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(input.value.trim()); if (e.key === 'Escape') suggest.hidden = true; });
@@ -182,11 +185,11 @@ function Panel(result) {
       h('h2', {}, t('graph.auto.main.askTheGraph')),
       h('p', { class: 'gx-note' }, t('graph.auto.main.typeTheNameOfA')),
       h('ul', { class: 'gx-tries' },
-        [t('graph.auto.main.mostConnected'), 'bridges', 'islands'].map((q) => h('li', {}, h('a', { href: exploreHref(q) }, `“${q}”`))),
+        [['most connected', t('graph.auto.main.mostConnected')], ['bridges', t('graph.ask.bridgesWord')], ['islands', t('graph.ask.islandsWord')]].map(([q, said]) => h('li', {}, h('a', { href: exploreHref(q) }, `“${said}”`))),
         pathExample() && h('li', {}, h('a', { href: exploreHref(pathExample()) }, `“${pathExample()}”`))),
       h('h3', {}, t('graph.auto.main.inTheGraph')),
       h('ul', { class: 'gx-kinds' }, Object.entries(kinds).sort((a, b) => b[1] - a[1]).map(([k, c]) => h('li', {},
-        h('span', { class: 'gx-dot', style: `--c:${NODE_KINDS[k]?.color ?? '#888'}` }), NODE_KINDS[k]?.label ?? k, h('b', {}, c)))),
+        h('span', { class: 'gx-dot', style: `--c:${NODE_KINDS[k]?.color ?? '#888'}` }), kindWord(k), h('b', {}, c)))),
       h('p', { class: 'gx-foot' }, t('graph.auto.main.inAll', { x: n(g.triples.length, 'fact') })),
     ];
   }
@@ -217,7 +220,7 @@ function Row(iri, num = null) {
   if (!nd) return null;
   return h('li', {}, h('a', { href: exploreHref(`@${iri}`) },
     num != null ? h('span', { class: 'gx-num' }, num) : h('span', { class: 'gx-dot', style: `--c:${colourOf(nd)}` }),
-    h('span', { class: 'gx-row-text' }, h('span', {}, nd.label), h('small', {}, [kindOf(nd).label, nd.abcd && abcdById[nd.abcd]?.label].filter(Boolean).join(' · ')))));
+    h('span', { class: 'gx-row-text' }, h('span', {}, nd.label), h('small', {}, [kindOfWord(nd), nd.abcd && abcdById[nd.abcd]?.label].filter(Boolean).join(' · ')))));
 }
 
 /** One thing as the graph knows it: what it is, its facts, and a way to open it. */
@@ -298,7 +301,7 @@ async function drawGraph(stage, result) {
     .style('--ring', (d) => ring.get(d.iri) ?? 0)
     .on('click', (e, d) => { location.hash = exploreHref(`@${d.iri}`); });
   node.append('circle').attr('r', radius).attr('fill', fill);
-  node.append('title').text((d) => `${d.label} (${kindOf(d).label})`);
+  node.append('title').text((d) => `${d.label} (${kindOfWord(d)})`);
   // Names only where they help: the lit things, or the best linked when nothing is asked.
   const labelled = (d) => (focusing ? lit.has(d.iri) && (result.kind !== 'groups' || (d.degree ?? 0) > 2 || lit.size < 30) : (d.degree ?? 0) >= 6 || d.kind === 'org');
   const lab = node.filter(labelled).append('text').attr('class', 'gx-label');
@@ -362,7 +365,7 @@ async function drawGraph(stage, result) {
     .on('end', (e, d) => { if (!e.active) sim.alphaTarget(0); if (d.iri !== result?.focus && !pathSet.has(d.iri)) { d.fx = null; d.fy = null; } }));
 
   const legend = h('div', { class: 'gx-legend' },
-    ['person', 'asset', 'actor', 'strategy', 'concept'].map((k) => h('span', {}, h('span', { class: 'gx-dot', style: `--c:${NODE_KINDS[k].color}` }), NODE_KINDS[k].label)),
+    ['person', 'asset', 'actor', 'strategy', 'concept'].map((k) => h('span', {}, h('span', { class: 'gx-dot', style: `--c:${NODE_KINDS[k].color}` }), kindWord(k))),
     h('span', { class: 'gx-legend-note' }, t('graph.auto.main.assetsTakeTheirAbcdColour')));
   const controls = h('div', { class: 'gx-zoom' },
     h('button', { class: 'btn btn-xs btn-square', title: t('graph.auto.main.zoomIn'), 'aria-label': t('graph.auto.main.zoomIn'), onclick: () => svg.transition().call(zoom.scaleBy, 1.3) }, icon('zoomIn', 14)),
@@ -399,9 +402,9 @@ function Insights() {
   return h('div', { class: 'graph-insights' },
     tabs('insights'),
     h('div', { class: 'gi-stats' },
-      Stat(g.triples.length, 'facts'), Stat(Object.keys(g.nodes).length, 'things'), Stat(g.edges.filter((e) => !e.weak).length, t('graph.auto.main.linksThatSaySomething')), Stat(clusters.length, 'clusters')),
+      Stat(g.triples.length, t('graph.main.facts', { n: g.triples.length })), Stat(Object.keys(g.nodes).length, t('graph.main.things', { n: Object.keys(g.nodes).length })), Stat(g.edges.filter((e) => !e.weak).length, t('graph.auto.main.linksThatSaySomething')), Stat(clusters.length, t('graph.main.clustersStat', { n: clusters.length }))),
     h('div', { class: 'gi-grid' },
-      Card(t('graph.auto.main.mostConnected2'), t('graph.auto.main.linkedToManyThingsOr'), bars(central, pr), exploreHref(t('graph.auto.main.mostConnected'))),
+      Card(t('graph.auto.main.mostConnected2'), t('graph.auto.main.linkedToManyThingsOr'), bars(central, pr), exploreHref('most connected')),
       Card(t('graph.auto.main.whoBridgesGroups'), t('graph.semi.theySitOnThe'), bars(bridges, bc), exploreHref('bridges')),
       Card(t('graph.auto.main.clusters'), t('graph.auto.main.ofThingsMoreLinkedTo', { x: n(clusters.length, 'group') }), h('ul', { class: 'gi-clusters' }, clusters.slice(0, 7).map((c, i) => h('li', {},
         h('span', { class: 'gx-dot', style: `--c:${GROUP_COLOURS[i % GROUP_COLOURS.length]}` }),

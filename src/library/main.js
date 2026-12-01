@@ -1139,7 +1139,7 @@ function QuickAdd() {
     ? h('select', { class: 'select select-sm', 'aria-label': t('library.auto.main.bibliography'), onchange: (e) => { qa.bibId = e.target.value; try { localStorage.setItem('dashi.library.quickBib', qa.bibId); } catch { /* fine */ } drawTags(); refreshSuggest(); weekNote.textContent = weekText(); } },
         options(bibs.map((b) => ({ id: b.id, label: b.title })), qa.bibId), h('option', { value: '' }, t('library.auto.main.noBibliographyKeepTheNote')))
     : null;
-  const weekText = () => (bib() ? t('library.auto.main.annotatedInThisWeek', { x: n(thisWeek(), 'source'), title: bib().title }) : '');
+  const weekText = () => (bib() ? t('library.auto.main.annotatedInThisWeek', { n: thisWeek(), title: bib().title }) : '');
   const weekNote = h('span', { class: 'muted small' }, weekText());
 
   const save = async (e) => {

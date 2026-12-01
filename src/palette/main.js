@@ -104,7 +104,7 @@ function render() {
       ...COMING.map((tx) => ({ label: tx.name, sub: t('dashboards.auto.main.comingSoon'), icon: 'plus', disabled: true, title: tx.blurb })),
     ] },
     { title: t('dashboards.auto.dashboardsTool.dashboards'), action: { label: t('dashboards.tool.newDashboard'), onclick: () => ctx.create() }, items: dashList.map((d) => ({
-      label: d.title, href: `#${d.id}`, on: route === d.id, badge: d.visibility, badgeClass: d.visibility === 'public' ? 'badge-success badge-soft' : 'badge-ghost',
+      label: d.title, href: `#${d.id}`, on: route === d.id, badge: d.visibility === 'public' ? t('dashboards.auto.dashboardsTool.public') : t('dashboards.auto.impactTool.private'), badgeClass: d.visibility === 'public' ? 'badge-success badge-soft' : 'badge-ghost',
     })) },
   ] });
   side = swapSide(side, next);
