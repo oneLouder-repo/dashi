@@ -1,5 +1,6 @@
 import { h } from './dom.js';
 import { icon } from './icons.js';
+import { t } from '../i18n/index.js';
 
 /**
  * Previews of a public page, as a laptop or a phone, with a toggle between
@@ -21,8 +22,8 @@ export const setDeviceMode = (m) => { try { localStorage.setItem(KEY, m); } catc
 
 export function DeviceToggle(onChange, { mode = deviceMode(), size = 'sm' } = {}) {
   const pick = (m) => { setDeviceMode(m); onChange?.(m); };
-  return h('div', { class: `device-toggle ${size}`, role: 'radiogroup', 'aria-label': 'Preview as' },
-    [['desktop', 'Desktop', 'deviceDesktop'], ['phone', 'Phone', 'deviceMobile']].map(([m, label, ic]) =>
+  return h('div', { class: `device-toggle ${size}`, role: 'radiogroup', 'aria-label': t('core.devicePreview.previewAs') },
+    [['desktop', t('core.devicePreview.desktop'), 'deviceDesktop'], ['phone', t('core.devicePreview.phone'), 'deviceMobile']].map(([m, label, ic]) =>
       h('button', { type: 'button', role: 'radio', 'aria-checked': String(mode === m), class: mode === m ? 'on' : '', onclick: () => pick(m) }, icon(ic, 14), label)));
 }
 

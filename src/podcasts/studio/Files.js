@@ -13,7 +13,7 @@ import { Drawer } from '../../ui/drawer.js';
 import { TagSuggest } from '../../ui/TagSuggest.js';
 import { tagVocab } from '../../platform/tagSuggest.js';
 import { showsInOrder } from '../../platform/podcasts.js';
-import { locale } from '../../i18n/index.js';
+import { locale, t } from '../../i18n/index.js';
 
 /**
  * The studio's audio files (alpha 0.3): every recording, import, jingle and
@@ -29,7 +29,7 @@ import { locale } from '../../i18n/index.js';
  *
  * ctx = { store, col, doc(), org, go(hash) }
  */
-export const ORIGINS = { import: 'Imported', recording: 'Recorded here', mixdown: 'Mixdown' };
+export const ORIGINS = { import: t('listen.files.imported'), recording: t('listen.files.recordedHere'), mixdown: t('listen.files.mixdown') };
 
 /** Keep a file the studio already stored (a take, an import) in the org's audio files. */
 export function rememberFile(ctx, { mediaId, name, duration, size, type, origin = 'import' }) {
@@ -44,16 +44,16 @@ export function rememberFile(ctx, { mediaId, name, duration, size, type, origin 
 export async function uploadFiles(ctx, fileList, say = () => {}) {
   const out = [];
   for (const f of fileList) {
-    if (!isAudioFile(f) && !/^audio\//.test(f.type)) { uiAlert(`${f.name} isn’t an audio file (.mp3, .wav or .m4a).`); continue; }
+    if (!isAudioFile(f) && !/^audio\//.test(f.type)) { uiAlert(t('listen.files.isntAnAudioFileMp3', { name: f.name })); continue; }
     try {
-      say(`Saving ${f.name}…`);
+      say(t('listen.studio.saving', { name: f.name }));
       const buf = await audioContext().decodeAudioData(await f.arrayBuffer());
-      const mediaId = await putMedia(f, { onProgress: (p) => say(`Saving ${f.name}… ${Math.floor(p * 100)}%`) });
+      const mediaId = await putMedia(f, { onProgress: (p) => say(t('listen.studio.saving2', { name: f.name, floor: Math.floor(p * 100) })) });
       keepBuffer({ mediaId }, buf);
       out.push(rememberFile(ctx, { mediaId, name: f.name.replace(/\.[a-z0-9]+$/i, ''), duration: buf.duration, size: f.size, type: f.type, origin: 'import' }));
-    } catch (err) { uiAlert(`Couldn’t bring in ${f.name}: ${err.message}`); }
+    } catch (err) { uiAlert(t('listen.studio.couldntBringIn', { name: f.name, message: err.message })); }
   }
-  say(out.length ? `${out.length} file${out.length === 1 ? '' : 's'} in.` : '');
+  say(out.length ? t('listen.files.nIn', { n: out.length }) : '');
   return out;
 }
 
@@ -81,12 +81,12 @@ export function openInStudio(ctx, file) {
 /** A small play button that plays a file (one at a time across the page). */
 let playing = null;
 function PlayButton(file) {
-  const btn = h('button', { type: 'button', class: 'btn btn-ghost btn-xs btn-square af-play', 'aria-label': `Play ${file.name}`, title: 'Play' }, icon('play', 14));
+  const btn = h('button', { type: 'button', class: 'btn btn-ghost btn-xs btn-square af-play', 'aria-label': t('listen.files.play', { name: file.name }), title: t('listen.player.play') }, icon('play', 14));
   btn.onclick = async () => {
     if (playing?.btn === btn) { playing.audio.pause(); playing = null; btn.replaceChildren(icon('play', 14)); return; }
     if (playing) { playing.audio.pause(); playing.btn.replaceChildren(icon('play', 14)); }
     const url = await mediaUrl(file.mediaId);
-    if (!url) return uiAlert('That file is missing: it may have been deleted.');
+    if (!url) return uiAlert(t('listen.files.thatFileIsMissingIt'));
     const audio = new Audio(url);
     playing = { audio, btn };
     btn.replaceChildren(icon('pause', 14));
@@ -103,7 +103,7 @@ export function StudioFiles(ctx) {
   let query = '';
   let origin = 'all';
   const status = h('span', { class: 'muted small', role: 'status' });
-  const say = (t) => { status.textContent = t; };
+  const say = (tt) => { status.textContent = tt; };
   const input = h('input', { type: 'file', accept: '.mp3,.wav,.m4a,audio/*', multiple: true, class: 'sr-only', onchange: async (e) => { await uploadFiles(ctx, [...e.target.files], say); e.target.value = ''; draw(); } });
   const list = h('div', { class: 'af-list' });
   const draw = () => {
@@ -112,38 +112,38 @@ export function StudioFiles(ctx) {
     const q = query.toLowerCase();
     const shown = all.filter((f) => (origin === 'all' || f.origin === origin) && (!q || [f.name, f.description, f.credit, ...(f.tags ?? [])].filter(Boolean).join(' ').toLowerCase().includes(q)));
     list.replaceChildren(shown.length ? h('table', { class: 'table af-table' },
-      h('thead', {}, h('tr', {}, h('th', {}, ''), h('th', {}, 'Name'), h('th', {}, 'Length'), h('th', {}, 'Where from'), h('th', {}, 'Used in'), h('th', {}, ''))),
+      h('thead', {}, h('tr', {}, h('th', {}, ''), h('th', {}, t('listen.format.name')), h('th', {}, t('listen.files.length')), h('th', {}, t('listen.files.whereFrom')), h('th', {}, t('listen.files.usedIn')), h('th', {}, ''))),
       h('tbody', {}, shown.map((f) => {
         const uses = usesOf(doc, f);
         return h('tr', {},
           h('td', {}, PlayButton(f)),
-          h('td', {}, h('button', { type: 'button', class: 'af-name', title: 'Details, tags and copies', onclick: () => FileTray(ctx, f.id, draw) }, f.name), f.slides?.length > 0 && h('span', { class: 'af-slides', title: 'This file has a slide show along it' }, icon('image', 12), `${f.slides.length} slides`), h('small', { class: 'muted af-size' }, [prettySize(f.size), (f.tags ?? []).map((t) => `#${t}`).join(' ')].filter(Boolean).join(' · '))),
+          h('td', {}, h('button', { type: 'button', class: 'af-name', title: t('listen.files.detailsTagsAndCopies'), onclick: () => FileTray(ctx, f.id, draw) }, f.name), f.slides?.length > 0 && h('span', { class: 'af-slides', title: t('listen.files.thisFileHasASlide') }, icon('image', 12), t('listen.files.slides', { n: f.slides.length })), h('small', { class: 'muted af-size' }, [prettySize(f.size), (f.tags ?? []).map((tt) => `#${tt}`).join(' ')].filter(Boolean).join(' · '))),
           h('td', { class: 'af-num' }, clock(f.duration ?? 0, { tenths: false })),
-          h('td', {}, ORIGINS[f.origin] ?? 'Imported'),
+          h('td', {}, ORIGINS[f.origin] ?? t('listen.files.imported')),
           h('td', {}, (() => {
-            const links = [...episodesOf(doc, f).map((e) => h('a', { href: `#episodes/${e.id}` }, `Episode ${e.season ? `S${e.season} ` : ''}E${e.number ?? ''}`.trim())), ...uses.map((p) => h('a', { href: `#studio/${p.id}` }, p.title))];
-            return links.length ? links.slice(0, 2).map((a, i) => [i ? ', ' : '', a]) : h('span', { class: 'muted' }, 'Not used yet');
+            const links = [...episodesOf(doc, f).map((e) => h('a', { href: `#episodes/${e.id}` }, t('listen.files.episodeCode', { code: `${e.season ? `S${e.season} ` : ''}E${e.number ?? ''}` }))), ...uses.map((p) => h('a', { href: `#studio/${p.id}` }, p.title))];
+            return links.length ? links.slice(0, 2).map((a, i) => [i ? ', ' : '', a]) : h('span', { class: 'muted' }, t('listen.files.notUsedYet'));
           })()),
           h('td', { class: 'af-tools' },
-            h('button', { type: 'button', class: 'btn btn-xs af-open', title: 'Open it in the studio’s multitrack view (with its slides, if it has them)', onclick: () => openInStudio(ctx, f) }, icon('waveform', 13), 'Edit in studio'),
-            h('button', { type: 'button', class: 'btn btn-ghost btn-xs', onclick: () => FileTray(ctx, f.id, draw) }, 'Details'),
-            h('button', { type: 'button', class: 'btn btn-ghost btn-xs', onclick: async () => { const n = await uiPrompt('Name', f.name, { title: 'Rename the file', ok: 'Rename' }); if (n?.trim()) { ctx.store.apply(ctx.col.update('files', f.id, { name: n.trim() })); draw(); } } }, 'Rename'),
-            h('button', { type: 'button', class: 'btn btn-ghost btn-xs', onclick: async () => { const t = await uiPrompt('Tags, separated by commas', (f.tags ?? []).join(', '), { title: 'Tag the file', ok: 'Save' }); if (t != null) { ctx.store.apply(ctx.col.update('files', f.id, { tags: t.split(',').map((x) => x.trim().replace(/^#/, '')).filter(Boolean) })); draw(); } } }, 'Tags'),
-            h('button', { type: 'button', class: 'btn btn-ghost btn-xs btn-error', 'aria-label': `Delete ${f.name}`, onclick: async () => {
-              if (!await uiConfirm(uses.length ? `“${f.name}” is used in ${uses.length} session${uses.length === 1 ? '' : 's'}. Take it out of the list anyway? The sessions keep playing it.` : `Delete “${f.name}” from the list?`)) return;
+            h('button', { type: 'button', class: 'btn btn-xs af-open', title: t('listen.files.openItInTheStudios'), onclick: () => openInStudio(ctx, f) }, icon('waveform', 13), t('listen.files.editInStudio')),
+            h('button', { type: 'button', class: 'btn btn-ghost btn-xs', onclick: () => FileTray(ctx, f.id, draw) }, t('listen.files.details')),
+            h('button', { type: 'button', class: 'btn btn-ghost btn-xs', onclick: async () => { const n = await uiPrompt(t('listen.format.name'), f.name, { title: t('listen.files.renameTheFile'), ok: t('listen.files.rename') }); if (n?.trim()) { ctx.store.apply(ctx.col.update('files', f.id, { name: n.trim() })); draw(); } } }, t('listen.files.rename')),
+            h('button', { type: 'button', class: 'btn btn-ghost btn-xs', onclick: async () => { const tt = await uiPrompt(t('listen.files.tagsSeparatedByCommas'), (f.tags ?? []).join(', '), { title: t('listen.files.tagTheFile'), ok: t('listen.files.save') }); if (tt != null) { ctx.store.apply(ctx.col.update('files', f.id, { tags: tt.split(',').map((x) => x.trim().replace(/^#/, '')).filter(Boolean) })); draw(); } } }, t('listen.main.tags')),
+            h('button', { type: 'button', class: 'btn btn-ghost btn-xs btn-error', 'aria-label': t('listen.files.delete', { name: f.name }), onclick: async () => {
+              if (!await uiConfirm(uses.length ? t('listen.files.usedInSessions', { name: f.name, n: uses.length }) : t('listen.files.deleteFromTheList', { name: f.name }))) return;
               ctx.store.apply(ctx.col.remove('files', f.id)); draw();
             } }, icon('trash', 13))));
       })))
-      : h('p', { class: 'empty' }, all.length ? 'Nothing matches.' : 'No audio files yet. Upload some, or record a take in a session: every recording lands here too.'));
+      : h('p', { class: 'empty' }, all.length ? t('listen.files.nothingMatches') : t('listen.files.noAudioFilesYetUpload')));
   };
   const counts = () => { const all = sorted(ctx.doc()); return Object.fromEntries(['all', ...Object.keys(ORIGINS)].map((k) => [k, k === 'all' ? all.length : all.filter((f) => f.origin === k).length])); };
   const c = counts();
-  const seg = h('div', { class: 'join af-filter' }, ['all', ...Object.keys(ORIGINS)].map((k) => h('button', { type: 'button', class: `btn btn-sm join-item${origin === k ? ' btn-active' : ''}`, onclick: (e) => { origin = k; [...seg.children].forEach((b) => b.classList.toggle('btn-active', b === e.currentTarget)); draw(); } }, k === 'all' ? `All ${c.all}` : `${ORIGINS[k]} ${c[k]}`)));
+  const seg = h('div', { class: 'join af-filter' }, ['all', ...Object.keys(ORIGINS)].map((k) => h('button', { type: 'button', class: `btn btn-sm join-item${origin === k ? ' btn-active' : ''}`, onclick: (e) => { origin = k; [...seg.children].forEach((b) => b.classList.toggle('btn-active', b === e.currentTarget)); draw(); } }, k === 'all' ? t('listen.files.all', { all: c.all }) : `${ORIGINS[k]} ${c[k]}`)));
   draw();
   return h('div', { class: 'pc-main af' },
-    PluginHeader('podcasts', { title: 'Audio files', actions: [h('label', { class: 'btn btn-primary btn-sm' }, icon('upload', 15), 'Upload audio', input)] }),
+    PluginHeader('podcasts', { title: t('listen.main.audioFiles'), actions: [h('label', { class: 'btn btn-primary btn-sm' }, icon('upload', 15), t('listen.files.uploadAudio'), input)] }),
     h('div', { class: 'af-bar' },
-      h('label', { class: 'input input-sm af-search' }, icon('search', 14), h('input', { type: 'search', placeholder: 'Search names and tags', oninput: (e) => { query = e.target.value; draw(); } })),
+      h('label', { class: 'input input-sm af-search' }, icon('search', 14), h('input', { type: 'search', placeholder: t('listen.files.searchNamesAndTags'), oninput: (e) => { query = e.target.value; draw(); } })),
       seg, status),
     list);
 }
@@ -168,55 +168,55 @@ function FileTray(ctx, id, redraw) {
     if (!f) return;
     const others = Object.values(ctx.doc().files ?? {}).filter((x) => x.id !== id).map((x) => ({ text: [x.name, x.description].filter(Boolean).join('. '), tags: x.tags ?? [] }));
     tagsHost.replaceChildren(
-      fieldOf('Tags', h('input', { class: 'input input-sm w-full', value: (f.tags ?? []).join(', '), placeholder: 'interview, intro, bed', onchange: (e) => { put({ tags: e.target.value.split(',').map((x) => x.trim().replace(/^#/, '')).filter(Boolean) }); drawTags(); } }), 'Separated by commas. Search finds them.'),
+      fieldOf(t('listen.main.tags'), h('input', { class: 'input input-sm w-full', value: (f.tags ?? []).join(', '), placeholder: t('listen.files.interviewIntroBed'), onchange: (e) => { put({ tags: e.target.value.split(',').map((x) => x.trim().replace(/^#/, '')).filter(Boolean) }); drawTags(); } }), t('listen.files.separatedByCommasSearchFinds')),
       TagSuggest({ text: [f.name.replace(/\.[a-z0-9]+$/i, '').replace(/[-_]+/g, ' '), f.description, f.credit].filter(Boolean).join('. '), have: f.tags ?? [], vocab: tagVocab(others),
         onAdd: (tag) => { put({ tags: [...new Set([...(cur().tags ?? []), tag])] }); drawTags(); } }));
   };
   const body = () => {
     const f = cur();
-    if (!f) return h('p', { class: 'empty' }, 'That file was deleted.');
+    if (!f) return h('p', { class: 'empty' }, t('listen.files.thatFileWasDeleted'));
     const doc = ctx.doc();
     const uses = usesOf(doc, f);
     const eps = episodesOf(doc, f);
     return h('div', { class: 'af-tray lx-form' },
-      h('div', { class: 'af-tray-play' }, PlayButton(f), h('span', {}, clock(f.duration ?? 0, { tenths: false })), h('span', { class: 'muted small' }, [prettySize(f.size), ORIGINS[f.origin] ?? 'Imported', f.createdAt && new Date(f.createdAt).toLocaleDateString(locale())].filter(Boolean).join(' · '))),
-      fieldOf('Name', h('input', { class: 'input input-sm w-full', value: f.name, onchange: (e) => { if (e.target.value.trim()) { put({ name: e.target.value.trim() }); d.setTitle(e.target.value.trim(), 'Audio file'); } } })),
-      fieldOf('Description', h('textarea', { class: 'textarea textarea-sm w-full', rows: 3, placeholder: 'What it is, who is speaking, where it was recorded', onchange: (e) => { put({ description: e.target.value.trim() }); drawTags(); } }, f.description ?? '')),
+      h('div', { class: 'af-tray-play' }, PlayButton(f), h('span', {}, clock(f.duration ?? 0, { tenths: false })), h('span', { class: 'muted small' }, [prettySize(f.size), ORIGINS[f.origin] ?? t('listen.files.imported'), f.createdAt && new Date(f.createdAt).toLocaleDateString(locale())].filter(Boolean).join(' · '))),
+      fieldOf(t('listen.format.name'), h('input', { class: 'input input-sm w-full', value: f.name, onchange: (e) => { if (e.target.value.trim()) { put({ name: e.target.value.trim() }); d.setTitle(e.target.value.trim(), t('listen.files.audioFile')); } } })),
+      fieldOf(t('listen.main.description'), h('textarea', { class: 'textarea textarea-sm w-full', rows: 3, placeholder: t('listen.files.whatItIsWhoIs'), onchange: (e) => { put({ description: e.target.value.trim() }); drawTags(); } }, f.description ?? '')),
       h('div', { class: 'af-tray-two' },
-        fieldOf('Credit', text('credit', 'Who made or recorded it')),
-        fieldOf('Licence', text('licence', 'Yours, CC BY 4.0, used with permission…'))),
+        fieldOf(t('listen.files.credit'), text('credit', t('listen.files.whoMadeOrRecordedIt'))),
+        fieldOf(t('listen.files.licence'), text('licence', t('listen.files.yoursCcBy40')))),
       TagsField(),
-      h('div', { class: 'af-tray-uses' }, h('h4', {}, 'Used in'),
+      h('div', { class: 'af-tray-uses' }, h('h4', {}, t('listen.files.usedIn')),
         eps.length || uses.length
           ? h('ul', {}, [...eps.map((e) => h('li', {}, h('a', { href: `#episodes/${e.id}` }, icon('music', 13), e.title))), ...uses.map((p) => h('li', {}, h('a', { href: `#studio/${p.id}` }, icon('waveform', 13), p.title)))])
-          : h('p', { class: 'muted small' }, 'Not used yet.')));
+          : h('p', { class: 'muted small' }, t('listen.files.notUsedYet2'))));
   };
   const copy = async () => {
     const f = cur();
-    const name = await uiPrompt('Name of the copy', `${f.name} (copy)`, { title: 'Save a copy', ok: 'Save the copy' });
+    const name = await uiPrompt(t('listen.files.nameOfTheCopy'), `${f.name} (copy)`, { title: t('listen.files.saveACopy'), ok: t('listen.files.saveTheCopy') });
     if (!name?.trim()) return;
     const { id: _old, ...rest } = structuredClone(f);
     const dup = { ...rest, id: uid('aud'), name: name.trim(), copyOf: f.id, createdAt: new Date().toISOString(), createdBy: ctx.me ?? null };
     ctx.store.apply(ctx.col.add('files', dup));
     redraw(); d.close(); FileTray(ctx, dup.id, redraw);
   };
-  const d = Drawer({ title: f0.name, sub: 'Audio file', lead: h('span', { class: 'tc-lead', style: 'background:#6d4fc2' }, icon('waveform', 18)), body: body(), actions: [
+  const d = Drawer({ title: f0.name, sub: t('listen.files.audioFile'), lead: h('span', { class: 'tc-lead', style: 'background:#6d4fc2' }, icon('waveform', 18)), body: body(), actions: [
     h('button', { type: 'button', class: 'btn btn-sm btn-ghost text-error', onclick: async () => {
       const f = cur(); const n = usesOf(ctx.doc(), f).length;
-      if (!await uiConfirm(n ? `“${f.name}” is used in ${n} session${n === 1 ? '' : 's'}. Take it out of the list anyway? The sessions keep playing it.` : `Delete “${f.name}” from the list?`)) return;
+      if (!await uiConfirm(n ? t('listen.files.usedInSessions', { name: f.name, n }) : t('listen.files.deleteFromTheList', { name: f.name }))) return;
       ctx.store.apply(ctx.col.remove('files', id)); redraw(); d.close();
-    } }, icon('trash', 14), 'Delete'),
-    h('button', { type: 'button', class: 'btn btn-sm', onclick: copy }, icon('copy', 14), 'Save a copy'),
+    } }, icon('trash', 14), t('listen.main.delete')),
+    h('button', { type: 'button', class: 'btn btn-sm', onclick: copy }, icon('copy', 14), t('listen.files.saveACopy')),
     h('span', { class: 'spacer' }),
-    h('button', { type: 'button', class: 'btn btn-sm', onclick: () => { d.close(); openInStudio(ctx, cur()); } }, icon('waveform', 14), 'Edit in studio'),
-    h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: () => d.close() }, 'Done'),
+    h('button', { type: 'button', class: 'btn btn-sm', onclick: () => { d.close(); openInStudio(ctx, cur()); } }, icon('waveform', 14), t('listen.files.editInStudio')),
+    h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: () => d.close() }, t('listen.files.done')),
   ] });
 }
 
 /** The lighter chooser, in a session's dock: search, hear, add at the playhead. */
 export function FilesPicker(ctx, { onAdd, onUploaded }) {
   let query = '';
-  const say = (t) => { status.textContent = t; };
+  const say = (tt) => { status.textContent = tt; };
   const status = h('span', { class: 'muted small', role: 'status' });
   const input = h('input', { type: 'file', accept: '.mp3,.wav,.m4a,audio/*', multiple: true, class: 'sr-only', onchange: async (e) => { const got = await uploadFiles(ctx, [...e.target.files], say); e.target.value = ''; onUploaded?.(got); draw(); } });
   const list = h('ul', { class: 'st-lib af-pick' });
@@ -225,16 +225,16 @@ export function FilesPicker(ctx, { onAdd, onUploaded }) {
     const files = sorted(ctx.doc()).filter((f) => !q || [f.name, ...(f.tags ?? [])].join(' ').toLowerCase().includes(q)).slice(0, 60);
     list.replaceChildren(...(files.length ? files.map((f) => h('li', {},
       PlayButton(f),
-      h('span', {}, h('strong', {}, f.name), h('small', { class: 'muted' }, ` ${clock(f.duration ?? 0, { tenths: false })} · ${ORIGINS[f.origin] ?? 'Imported'}`)),
-      h('button', { type: 'button', class: 'btn btn-xs', onclick: () => onAdd(f) }, icon('plus', 12), 'Add at the playhead')))
-      : [h('li', { class: 'muted' }, query ? 'Nothing matches.' : 'No audio files yet: upload some, or record a take.')]));
+      h('span', {}, h('strong', {}, f.name), h('small', { class: 'muted' }, ` ${clock(f.duration ?? 0, { tenths: false })} · ${ORIGINS[f.origin] ?? t('listen.files.imported')}`)),
+      h('button', { type: 'button', class: 'btn btn-xs', onclick: () => onAdd(f) }, icon('plus', 12), t('listen.studio.addAtThePlayhead'))))
+      : [h('li', { class: 'muted' }, query ? t('listen.files.nothingMatches') : t('listen.files.noAudioFilesYetUpload2'))]));
   };
   draw();
   return h('div', { class: 'af-picker' },
     h('div', { class: 'af-bar' },
-      h('label', { class: 'input input-sm af-search' }, icon('search', 14), h('input', { type: 'search', placeholder: 'Search audio files', oninput: (e) => { query = e.target.value; draw(); } })),
-      h('label', { class: 'btn btn-sm' }, icon('upload', 14), 'Upload', input),
-      h('a', { class: 'btn btn-sm btn-ghost', href: '#studio/files' }, 'Manage files'),
+      h('label', { class: 'input input-sm af-search' }, icon('search', 14), h('input', { type: 'search', placeholder: t('listen.files.searchAudioFiles'), oninput: (e) => { query = e.target.value; draw(); } })),
+      h('label', { class: 'btn btn-sm' }, icon('upload', 14), t('listen.files.upload'), input),
+      h('a', { class: 'btn btn-sm btn-ghost', href: '#studio/files' }, t('listen.files.manageFiles')),
       status),
     list);
 }

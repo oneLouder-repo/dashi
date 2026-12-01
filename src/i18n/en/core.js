@@ -4,4 +4,7 @@ export default {
   'core.notMember.body': 'You’re signed in as {email}. Ask {org}’s admin to add you under Organisation → People, or open one of your own organisations.',
   'core.language': 'Language',
   'core.language.choose': 'Choose your language',
+  'core.devicePreview.previewAs': 'Preview as',
+  'core.devicePreview.desktop': 'Desktop',
+  'core.devicePreview.phone': 'Phone',
 };

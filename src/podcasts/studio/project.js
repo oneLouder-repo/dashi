@@ -1,3 +1,4 @@
+import { t } from '../../i18n/index.js';
 /**
  * Podcast Studio projects: a multitrack arrangement of audio clips. Pure
  * functions only (no DOM, no Web Audio), so the tests and the server can
@@ -20,28 +21,28 @@
 export const MIN_CLIP = 0.05;
 const rid = (p) => `${p}_${Math.random().toString(36).slice(2, 9)}`;
 const clone = (x) => structuredClone(x);
-const round = (t) => Math.round(t * 1000) / 1000;
+const round = (tt) => Math.round(tt * 1000) / 1000;
 
 export const TRACK_KINDS = [
-  { id: 'voice', label: 'Voice', blurb: 'People talking' },
-  { id: 'music', label: 'Music', blurb: 'Beds, intros and outros' },
-  { id: 'fx', label: 'Effects', blurb: 'Stings, sounds and clips' },
+  { id: 'voice', label: t('listen.project.voice'), blurb: t('listen.project.peopleTalking') },
+  { id: 'music', label: t('listen.project.music'), blurb: t('listen.project.bedsIntrosAndOutros') },
+  { id: 'fx', label: t('listen.project.effects'), blurb: t('listen.project.stingsSoundsAndClips') },
 ];
 
 export const TEMPLATES = [
-  { id: 'slideshow', label: 'Slideshow podcast', blurb: 'A voice and music, with phone-card slides timed to it', tracks: [['Voice', 'voice'], ['Music', 'music']], kind: 'slideshow' },
-  { id: 'interview', label: 'Interview', blurb: 'A host, a guest, and music under the open and close', tracks: [['Host', 'voice'], ['Guest', 'voice'], ['Music', 'music']] },
-  { id: 'solo', label: 'Solo show', blurb: 'One voice and a music bed', tracks: [['Voice', 'voice'], ['Music', 'music']] },
-  { id: 'panel', label: 'Panel', blurb: 'Three voices around a table, plus music and effects', tracks: [['Host', 'voice'], ['Guest 1', 'voice'], ['Guest 2', 'voice'], ['Music', 'music'], ['Effects', 'fx']] },
-  { id: 'radio', label: 'Radio hour', blurb: 'Presenter, call-ins, music and station idents', tracks: [['Presenter', 'voice'], ['Calls', 'voice'], ['Music', 'music'], ['Idents', 'fx']] },
-  { id: 'blank', label: 'Blank', blurb: 'One track; add what you need', tracks: [['Track 1', 'voice']] },
+  { id: 'slideshow', label: t('listen.project.slideshowPodcast'), blurb: t('listen.project.aVoiceAndMusicWith'), tracks: [[t('listen.project.voice'), 'voice'], [t('listen.project.music'), 'music']], kind: 'slideshow' },
+  { id: 'interview', label: t('listen.project.interview'), blurb: t('listen.project.aHostAGuestAnd'), tracks: [[t('listen.people.host'), 'voice'], [t('listen.people.guest'), 'voice'], [t('listen.project.music'), 'music']] },
+  { id: 'solo', label: t('listen.project.soloShow'), blurb: t('listen.project.oneVoiceAndAMusic'), tracks: [[t('listen.project.voice'), 'voice'], [t('listen.project.music'), 'music']] },
+  { id: 'panel', label: t('listen.project.panel'), blurb: t('listen.project.threeVoicesAroundATable'), tracks: [[t('listen.people.host'), 'voice'], [t('listen.project.guest1'), 'voice'], [t('listen.project.guest2'), 'voice'], [t('listen.project.music'), 'music'], [t('listen.project.effects'), 'fx']] },
+  { id: 'radio', label: t('listen.project.radioHour'), blurb: t('listen.project.presenterCallInsMusicAnd'), tracks: [[t('listen.project.presenter'), 'voice'], [t('listen.project.calls'), 'voice'], [t('listen.project.music'), 'music'], [t('listen.project.idents'), 'fx']] },
+  { id: 'blank', label: t('listen.project.blank'), blurb: t('listen.project.oneTrackAddWhatYou'), tracks: [[t('listen.project.track1'), 'voice']] },
 ];
 
 export const makeTrack = (name, kind = 'voice') => ({ id: rid('trk'), name, kind, gain: 1, pan: 0, muted: false, solo: false, duck: kind === 'music' });
 
-export function newProject({ title = 'Untitled session', template = 'interview', podcastId = null } = {}) {
-  const t = TEMPLATES.find((x) => x.id === template) ?? TEMPLATES[0];
-  return { id: rid('proj'), title, podcastId, episodeId: null, template: t.id, ...(t.kind ? { kind: t.kind } : {}), tracks: t.tracks.map(([n, k]) => makeTrack(n, k)), clips: {}, markers: [], pads: [], slides: [], updatedAt: new Date().toISOString() };
+export function newProject({ title = t('listen.studio.untitledSession'), template = 'interview', podcastId = null } = {}) {
+  const tt = TEMPLATES.find((x) => x.id === template) ?? TEMPLATES[0];
+  return { id: rid('proj'), title, podcastId, episodeId: null, template: tt.id, ...(tt.kind ? { kind: tt.kind } : {}), tracks: tt.tracks.map(([n, k]) => makeTrack(n, k)), clips: {}, markers: [], pads: [], slides: [], updatedAt: new Date().toISOString() };
 }
 
 const touch = (p) => { p.updatedAt = new Date().toISOString(); return p; };
@@ -52,39 +53,39 @@ export const clipsOn = (p, trackId) => Object.values(p.clips).filter((c) => c.tr
 export const projectLength = (p) => Math.max(0, ...Object.values(p.clips).map(clipEnd), ...p.markers.map((m) => m.at));
 
 /** Snap a time to a grid step, and to clip edges within `near` seconds. */
-export function snap(p, t, { step = 0, near = 0, except = null } = {}) {
+export function snap(p, tt, { step = 0, near = 0, except = null } = {}) {
   if (near > 0) {
     let best = null;
     for (const c of Object.values(p.clips)) {
       if (c.id === except) continue;
-      for (const edge of [c.start, clipEnd(c)]) if (Math.abs(edge - t) <= near && (best == null || Math.abs(edge - t) < Math.abs(best - t))) best = edge;
+      for (const edge of [c.start, clipEnd(c)]) if (Math.abs(edge - tt) <= near && (best == null || Math.abs(edge - tt) < Math.abs(best - tt))) best = edge;
     }
     if (best != null) return best;
   }
-  return step > 0 ? Math.round(t / step) * step : t;
+  return step > 0 ? Math.round(tt / step) * step : tt;
 }
 
 /* ------------------------------------------------------------ tracks */
-export const addTrack = (p, name, kind) => edit(p, (x) => { x.tracks.push(makeTrack(name ?? `Track ${x.tracks.length + 1}`, kind)); });
-export const updateTrack = (p, id, patch) => edit(p, (x) => { Object.assign(x.tracks.find((t) => t.id === id) ?? {}, patch); });
+export const addTrack = (p, name, kind) => edit(p, (x) => { x.tracks.push(makeTrack(name ?? t('listen.project.track', { num: String(x.tracks.length + 1) }), kind)); });
+export const updateTrack = (p, id, patch) => edit(p, (x) => { Object.assign(x.tracks.find((tt) => tt.id === id) ?? {}, patch); });
 export const removeTrack = (p, id) => edit(p, (x) => {
-  x.tracks = x.tracks.filter((t) => t.id !== id);
+  x.tracks = x.tracks.filter((tt) => tt.id !== id);
   for (const c of Object.values(x.clips)) if (c.trackId === id) delete x.clips[c.id];
 });
 export const moveTrack = (p, id, dir) => edit(p, (x) => {
-  const i = x.tracks.findIndex((t) => t.id === id);
+  const i = x.tracks.findIndex((tt) => tt.id === id);
   const j = i + dir;
   if (i < 0 || j < 0 || j >= x.tracks.length) return;
   [x.tracks[i], x.tracks[j]] = [x.tracks[j], x.tracks[i]];
 });
 /** Which tracks are heard: solo wins, then mute. */
 export function audible(p) {
-  const solo = p.tracks.some((t) => t.solo);
-  return new Set(p.tracks.filter((t) => (solo ? t.solo : !t.muted)).map((t) => t.id));
+  const solo = p.tracks.some((tt) => tt.solo);
+  return new Set(p.tracks.filter((tt) => (solo ? tt.solo : !tt.muted)).map((tt) => tt.id));
 }
 
 /* ------------------------------------------------------------ clips */
-export function addClip(p, { trackId, source, name = 'Clip', start = 0, offset = 0, length, sourceLength = length, gain = 1 }) {
+export function addClip(p, { trackId, source, name = t('listen.studio.clip'), start = 0, offset = 0, length, sourceLength = length, gain = 1 }) {
   const id = rid('clip');
   const out = edit(p, (x) => { x.clips[id] = { id, trackId, source, name, start: round(Math.max(0, start)), offset: round(offset), length: round(length), sourceLength: round(sourceLength), gain, fadeIn: 0, fadeOut: 0 }; });
   out.lastId = id;
@@ -99,24 +100,24 @@ export function moveClip(p, id, start, trackId) {
     const c = x.clips[id];
     if (!c) return;
     c.start = round(Math.max(0, start));
-    if (trackId && x.tracks.some((t) => t.id === trackId)) c.trackId = trackId;
+    if (trackId && x.tracks.some((tt) => tt.id === trackId)) c.trackId = trackId;
   });
 }
 
 /** Drag a clip's left or right edge. The left edge also moves where the sound starts. */
-export function trimClip(p, id, side, t) {
+export function trimClip(p, id, side, tt) {
   return edit(p, (x) => {
     const c = x.clips[id];
     if (!c) return;
     const srcLen = c.sourceLength ?? c.offset + c.length;
     if (side === 'start') {
       const minStart = c.start - c.offset; // can't reach before the source begins
-      const s = Math.min(Math.max(t, minStart, 0), clipEnd(c) - MIN_CLIP);
+      const s = Math.min(Math.max(tt, minStart, 0), clipEnd(c) - MIN_CLIP);
       const d = s - c.start;
       c.start = round(s); c.offset = round(c.offset + d); c.length = round(c.length - d);
     } else {
       const maxEnd = c.start + (srcLen - c.offset);
-      c.length = round(Math.max(MIN_CLIP, Math.min(t, maxEnd) - c.start));
+      c.length = round(Math.max(MIN_CLIP, Math.min(tt, maxEnd) - c.start));
     }
     c.fadeIn = Math.min(c.fadeIn, c.length / 2);
     c.fadeOut = Math.min(c.fadeOut, c.length / 2);
@@ -180,7 +181,7 @@ export function insertSilence(p, at, length) {
 }
 
 /* ------------------------------------------------------------ markers, pads */
-export const addMarker = (p, at, title) => edit(p, (x) => { x.markers.push({ id: rid('mk'), at: round(at), title: title || `Chapter ${x.markers.length + 1}` }); x.markers.sort((a, b) => a.at - b.at); });
+export const addMarker = (p, at, title) => edit(p, (x) => { x.markers.push({ id: rid('mk'), at: round(at), title: title || t('listen.project.chapter', { num: String(x.markers.length + 1) }) }); x.markers.sort((a, b) => a.at - b.at); });
 export const updateMarker = (p, id, patch) => edit(p, (x) => { Object.assign(x.markers.find((m) => m.id === id) ?? {}, patch); x.markers.sort((a, b) => a.at - b.at); });
 export const removeMarker = (p, id) => edit(p, (x) => { x.markers = x.markers.filter((m) => m.id !== id); });
 /** Markers as episode chapters (the first starts at 0). */
@@ -279,8 +280,8 @@ export function voiceSpans(p, silencesByClip) {
   const live = audible(p);
   const spans = [];
   for (const c of Object.values(p.clips)) {
-    const t = p.tracks.find((x) => x.id === c.trackId);
-    if (!t || t.kind !== 'voice' || !live.has(t.id)) continue;
+    const tt = p.tracks.find((x) => x.id === c.trackId);
+    if (!tt || tt.kind !== 'voice' || !live.has(tt.id)) continue;
     const quiet = (silencesByClip[c.id] ?? []).map((s) => [c.start + s.from - c.offset, c.start + s.to - c.offset]);
     let at = c.start;
     for (const [f, to] of quiet.sort((a, b) => a[0] - b[0])) {
@@ -318,8 +319,8 @@ export function encodeWav(channels, sampleRate) {
 }
 
 /** "1:05.3" for the timeline. */
-export function clock(t, { tenths = true } = {}) {
-  const s = Math.max(0, t);
+export function clock(tt, { tenths = true } = {}) {
+  const s = Math.max(0, tt);
   const m = Math.floor(s / 60);
   const h = Math.floor(m / 60);
   const sec = s - m * 60;

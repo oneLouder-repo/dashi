@@ -1,4 +1,5 @@
 import { linkTo } from '../plugins.js';
+import { t } from '../i18n/index.js';
 /**
  * Podcasts: an org's own podcast station. The shape follows Castopod's
  * model (https://castopod.org), so a self-hosted Node service (or a
@@ -40,24 +41,24 @@ export const isAudioFile = (file) => AUDIO_TYPES.includes(file?.type) || /\.(mp3
 /** Ways to skin the public station page, on top of the org's theme. */
 export const LOOKS = {
   player: [
-    { id: 'bar', label: 'Bar', blurb: 'A slim player along the bottom' },
-    { id: 'card', label: 'Card', blurb: 'A player card with the cover art' },
-    { id: 'minimal', label: 'Minimal', blurb: 'Just the play button and progress' },
+    { id: 'bar', label: t('web.podcasts.bar'), blurb: t('web.podcasts.aSlimPlayerAlongThe') },
+    { id: 'card', label: t('web.podcasts.card'), blurb: t('web.podcasts.aPlayerCardWithThe') },
+    { id: 'minimal', label: t('web.podcasts.minimal'), blurb: t('web.podcasts.justThePlayButtonAnd') },
   ],
   art: [
-    { id: 'square', label: 'Square art' },
-    { id: 'rounded', label: 'Rounded art' },
-    { id: 'circle', label: 'Round art' },
+    { id: 'square', label: t('web.podcasts.squareArt') },
+    { id: 'rounded', label: t('web.podcasts.roundedArt') },
+    { id: 'circle', label: t('web.podcasts.roundArt') },
   ],
   hero: [
-    { id: 'masthead', label: 'Banner', blurb: 'The station’s name set over a wide masthead banner' },
-    { id: 'split', label: 'Split', blurb: 'Station words beside the latest episode, a slim banner above' },
-    { id: 'banner', label: 'Colour band', blurb: 'A full-width band in the theme colour' },
+    { id: 'masthead', label: t('web.podcasts.banner'), blurb: t('web.podcasts.theStationsNameSetOver') },
+    { id: 'split', label: t('web.podcasts.split'), blurb: t('web.podcasts.stationWordsBesideTheLatest') },
+    { id: 'banner', label: t('web.podcasts.colourBand'), blurb: t('web.podcasts.aFullWidthBandIn') },
   ],
   archive: [
-    { id: 'seasons', label: 'By show and season', blurb: 'Pick a show, then a season: the clearest way into a long archive' },
-    { id: 'timeline', label: 'By month', blurb: 'Every episode, newest first, under the month it came out' },
-    { id: 'grid', label: 'Cover grid', blurb: 'Episode art in a grid, for shows with their own artwork' },
+    { id: 'seasons', label: t('web.podcasts.byShowAndSeason'), blurb: t('web.podcasts.pickAShowThenA') },
+    { id: 'timeline', label: t('web.podcasts.byMonth'), blurb: t('web.podcasts.everyEpisodeNewestFirstUnder') },
+    { id: 'grid', label: t('web.podcasts.coverGrid'), blurb: t('web.podcasts.episodeArtInAGrid') },
   ],
 };
 /** The station's masthead: 'site' wears its site's banner; otherwise as a site's (platform/siteDesign.js). */
@@ -218,7 +219,7 @@ export const toClock = (sec = 0) => { const s = Math.max(0, Math.round(sec)); re
 export function fromClock(text) {
   const parts = String(text ?? '').trim().split(':').map((x) => x.trim());
   if (!parts.length || parts.some((x) => !/^\d+$/.test(x)) || parts.length > 3) return null;
-  return parts.reduce((t, x) => t * 60 + Number(x), 0);
+  return parts.reduce((tt, x) => tt * 60 + Number(x), 0);
 }
 
 /** An episode's code: "S2 · E3", or "S1 · Trailer". */
