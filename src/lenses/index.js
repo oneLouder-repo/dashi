@@ -16,6 +16,8 @@
  * `spread` (-1…1) is the other direction: around the ring, across the
  * triangle or band, or along the columns of a grid.
  */
+import { dataText } from '../i18n/index.js';
+
 export const LENS_FILES = [
   'micro-meso-macro',
   'macro-meso-micro',
@@ -27,12 +29,26 @@ export const LENS_FILES = [
   'three-horizons',
 ];
 
+/** The words a person reads in a lens or taxonomy file (not ids, palettes or numbers). */
+export const TEXT_FIELDS = ['name', 'description', 'label', 'hint', 'group'];
+
+/** Put every readable string of a lens or taxonomy file through `say`, in place. */
+export function localiseText(node, say) {
+  if (Array.isArray(node)) { node.forEach((n) => localiseText(n, say)); return node; }
+  if (!node || typeof node !== 'object') return node;
+  for (const [k, v] of Object.entries(node)) {
+    if (k === 'palette') continue;
+    if (typeof v === 'string') { if (TEXT_FIELDS.includes(k)) node[k] = say(v); } else localiseText(v, say);
+  }
+  return node;
+}
+
 export async function loadLenses() {
-  const taxonomy = await (await fetch(new URL('./taxonomy.json', import.meta.url))).json();
+  const taxonomy = localiseText(await (await fetch(new URL('./taxonomy.json', import.meta.url))).json(), dataText);
   const lenses = new Map();
   for (const name of LENS_FILES) {
     const res = await fetch(new URL(`./${name}.json`, import.meta.url));
-    const lens = prepareLens(await res.json(), taxonomy);
+    const lens = prepareLens(localiseText(await res.json(), dataText), taxonomy);
     lenses.set(lens.id, lens);
   }
   return lenses;

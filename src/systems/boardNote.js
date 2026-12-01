@@ -1,5 +1,6 @@
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
+import { t } from '../i18n/index.js';
 
 /**
  * A small note pinned to the top of the board while a comparison or a
@@ -15,7 +16,7 @@ export function boardNote({ text, key = [], onStop }) {
   const el = h('div', { class: 'board-note', role: 'status' },
     h('span', { class: 'board-note-text' }, text),
     key.length > 0 && h('span', { class: 'board-note-key' }, key.map(([mark, label]) => h('span', { class: `mark-key ${mark}` }, label))),
-    h('button', { type: 'button', class: 'btn btn-xs', onclick: () => stop() }, icon('close', 12), 'Stop'));
+    h('button', { type: 'button', class: 'btn btn-xs', onclick: () => stop() }, icon('close', 12), t('mapper.boardNote.stop')));
   host.append(el);
   const onKey = (e) => { if (e.key === 'Escape') stop(); };
   document.addEventListener('keydown', onKey);

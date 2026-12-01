@@ -3,6 +3,7 @@ import { icon } from '../ui/icons.js';
 import { NODE_TYPES, childrenOf, rootOf, statusById, taskSummary, ancestors } from '../platform/strategy.js';
 
 import { levelIcon } from '../ui/strategyLook.js';
+import { t } from '../i18n/index.js';
 
 /** The strategy as an outline: click to open, ▸ to expand, + to add the first allowed child. */
 export function Tree(ctx) {
@@ -24,13 +25,13 @@ export function Tree(ctx) {
     return [
       h('li', { class: `tree-row type-${n.type}${n.draft ? ' is-draft' : ''}${n.id === selectedId ? ' selected' : ''}${path.has(n.id) ? ' on-path' : ''}`, style: `padding-left:${4 + depth * 11}px`, title: `${type.label}: ${n.title}` },
         kids.length
-          ? h('button', { class: 'caret', 'aria-label': open ? 'Collapse' : 'Expand', 'aria-expanded': String(open),
+          ? h('button', { class: 'caret', 'aria-label': open ? t('plan.tree.collapse') : t('plan.tree.expand'), 'aria-expanded': String(open),
               onclick: () => { open ? collapsed.add(n.id) : collapsed.delete(n.id); ctx.render(); } }, icon(open ? 'chevronDown' : 'chevronRight', 14))
           : h('span', { class: 'caret' }),
         levelIcon(n.type, 14),
-        h('button', { class: 'tree-title', onclick: () => select(n.id) }, n.title || 'Untitled'),
-        n.draft ? h('span', { class: 'tree-draft', title: 'A draft from the theory of change' }, 'Draft') : meta,
-        type.children.length > 0 && h('button', { class: 'tree-add', title: `Add ${NODE_TYPES[type.children.at(-1)].label.toLowerCase()}`,
+        h('button', { class: 'tree-title', onclick: () => select(n.id) }, n.title || t('plan.overview.untitled')),
+        n.draft ? h('span', { class: 'tree-draft', title: t('plan.tree.aDraftFromTheTheory') }, t('plan.tree.draft')) : meta,
+        type.children.length > 0 && h('button', { class: 'tree-add', title: t('plan.detail.add', { what: NODE_TYPES[type.children.at(-1)].label.toLowerCase() }),
           onclick: () => ctx.addChild(n.id, type.children.at(-1)) }, '+'),
       ),
       open && kids.flatMap((k) => row(k, depth + 1)),

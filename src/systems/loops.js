@@ -1,4 +1,5 @@
-/**
+
+import { t } from '../i18n/index.js';/**
  * Feedback loops on an ecosystem map (alpha 0.9, stage 2).
  *
  * A link can carry a sign, `polarity`: '+' (same direction: more here, more
@@ -17,7 +18,7 @@
  * map order, and the search stops at `max` actors per loop and `limit`
  * loops, so a dense map can't stall the board.
  */
-export const SIGNS = { '+': 'Same direction', '-': 'Opposite direction' };
+export const SIGNS = { '+': t('mapper.loops.sameDirection'), '-': t('mapper.loops.oppositeDirection') };
 
 export function loopKind(polarities) {
   if (polarities.some((p) => p !== '+' && p !== '-')) return 'unsigned';
@@ -66,7 +67,7 @@ export const loopKey = (connectorIds) => [...connectorIds].sort().join('|');
 export function loopName(map, loop) {
   const given = map.loops?.[loop.key]?.name;
   if (given) return given;
-  return loop.actorIds.map((id) => map.actors[id]?.label || 'Untitled').join(' → ');
+  return loop.actorIds.map((id) => map.actors[id]?.label || t('mapper.untitled')).join(' → ');
 }
 
 /** A short label for a list: R1, R2, B1… numbered in list order, by kind. */

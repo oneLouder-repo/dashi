@@ -1,5 +1,6 @@
 import { h } from '../ui/dom.js';
 import { loadD3 } from '../ui/Sunburst.js';
+import { t } from '../i18n/index.js';
 
 /**
  * The asset map, alpha 0.4: a wheel and a list, or an icicle, over the same
@@ -22,8 +23,8 @@ import { loadD3 } from '../ui/Sunburst.js';
  *   })
  */
 export function AssetMapView(opts) {
-  const wrap = h('div', { class: 'am-view', tabindex: '-1' }, h('div', { class: 'am-loading muted small' }, 'Drawing the map…'));
-  loadD3().then((d3) => mount(d3, wrap, opts)).catch(() => wrap.replaceChildren(h('p', { class: 'muted small' }, 'The map could not be drawn.')));
+  const wrap = h('div', { class: 'am-view', tabindex: '-1' }, h('div', { class: 'am-loading muted small' }, t('assets.assetMap.drawingTheMap')));
+  loadD3().then((d3) => mount(d3, wrap, opts)).catch(() => wrap.replaceChildren(h('p', { class: 'muted small' }, t('assets.assetMap.theMapCouldNotBe'))));
   return wrap;
 }
 
@@ -52,15 +53,15 @@ function mount(d3, wrap, { data, mode = 'wheel', color, focus: focusNames = [], 
   // The drawing is as wide as its box, so text stays its true size when the details panel is open.
   let W = 900;
 
-  const svg = d3.create('svg').attr('class', 'am-svg').attr('role', 'group').attr('aria-label', 'Asset map');
+  const svg = d3.create('svg').attr('class', 'am-svg').attr('role', 'group').attr('aria-label', t('assets.assetMap.assetMap'));
   const scroller = h('div', { class: 'am-scroll' }, svg.node());
   const tip = h('div', { class: 'am-tip', role: 'tooltip', hidden: true });
-  const trail = h('nav', { class: 'am-trail', 'aria-label': 'Where you are in the map' });
+  const trail = h('nav', { class: 'am-trail', 'aria-label': t('assets.assetMap.whereYouAreInThe') });
   const scope = h('div', { class: 'am-scope' });
-  const find = h('input', { type: 'search', class: 'input input-sm', placeholder: 'Find an asset in this group', 'aria-label': 'Find an asset in this group', oninput: (e) => { query = e.target.value; side(); } });
+  const find = h('input', { type: 'search', class: 'input input-sm', placeholder: t('assets.assetMap.findAnAssetInThis'), 'aria-label': t('assets.assetMap.findAnAssetInThis'), oninput: (e) => { query = e.target.value; side(); } });
   const count = h('small', { class: 'muted' });
-  const list = h('div', { class: 'am-list', role: 'listbox', 'aria-label': 'Assets in this group' });
-  const panel = h('aside', { class: 'am-side', 'aria-label': 'What you’re looking at' }, trail, scope, h('div', { class: 'am-find' }, find, count), list);
+  const list = h('div', { class: 'am-list', role: 'listbox', 'aria-label': t('assets.assetMap.assetsInThisGroup') });
+  const panel = h('aside', { class: 'am-side', 'aria-label': t('assets.assetMap.whatYoureLookingAt') }, trail, scope, h('div', { class: 'am-find' }, find, count), list);
   wrap.replaceChildren(h('div', { class: 'am-stage' }, scroller), panel, tip);
 
   /* ------------------------------------------------------------ moves */
@@ -87,7 +88,7 @@ function mount(d3, wrap, { data, mode = 'wheel', color, focus: focusNames = [], 
 
   /* ------------------------------------------------------------ tooltip */
   function showTip(e, d) {
-    tip.replaceChildren(h('strong', {}, d.data.name), h('small', {}, isLeaf(d) ? [d.data.what, d.data.home].filter(Boolean).join(' · ') : `${d.value} asset${d.value === 1 ? '' : 's'} · click to open`));
+    tip.replaceChildren(h('strong', {}, d.data.name), h('small', {}, isLeaf(d) ? [d.data.what, d.data.home].filter(Boolean).join(' · ') : `${t('assets.count.assets', { n: d.value })} · ${t('assets.assetMap.clickToOpen')}`));
     tip.hidden = false;
     tip.style.left = `${Math.min(innerWidth - 270, e.clientX + 12)}px`;
     tip.style.top = `${e.clientY + 14}px`;
@@ -128,12 +129,12 @@ function mount(d3, wrap, { data, mode = 'wheel', color, focus: focusNames = [], 
     const arc = d3.arc().padAngle(0.006).padRadius(200).cornerRadius(1);
     // The centre: the open group, and the way back out.
     const cg = g.append('g').attr('class', 'am-centre').style('cursor', focus.parent ? 'pointer' : 'default')
-      .attr('tabindex', focus.parent ? 0 : null).attr('role', focus.parent ? 'button' : null).attr('aria-label', focus.parent ? 'Step back out' : null)
+      .attr('tabindex', focus.parent ? 0 : null).attr('role', focus.parent ? 'button' : null).attr('aria-label', focus.parent ? t('assets.assetMap.stepBackOut') : null)
       .on('click', back).on('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); back(); } });
     cg.append('circle').attr('r', r0 - 6).attr('fill', focus === root ? '#f1efea' : focus.fill).attr('stroke', '#e2ded6');
     const cInk = focus === root ? '#16181d' : inkOn(focus.fill);
     cg.append('text').attr('text-anchor', 'middle').attr('y', -6).attr('font-size', 15).attr('font-weight', 600).attr('fill', cInk).text(fit(focus.data.name, 17));
-    cg.append('text').attr('text-anchor', 'middle').attr('y', 13).attr('font-size', 12).attr('fill', cInk).attr('opacity', 0.8).text(`${focus.value} asset${focus.value === 1 ? '' : 's'}`);
+    cg.append('text').attr('text-anchor', 'middle').attr('y', 13).attr('font-size', 12).attr('fill', cInk).attr('opacity', 0.8).text(t('assets.count.assets', { n: focus.value }));
     if (focus.parent) cg.append('text').attr('text-anchor', 'middle').attr('y', 32).attr('font-size', 11).attr('fill', cInk).attr('opacity', 0.7).text('‹ back');
     const arcs = (sel, rIn, rOut, sw) => sel.join('path').attr('fill', (s) => s.d.fill).attr('stroke', '#fff').attr('stroke-width', sw).style('cursor', 'pointer')
       .attr('tabindex', 0).attr('role', 'button').attr('aria-label', (s) => `${s.d.data.name}: ${s.d.value}, open`)
@@ -165,7 +166,7 @@ function mount(d3, wrap, { data, mode = 'wheel', color, focus: focusNames = [], 
       .attr('fill', (s) => s.d.parent.fill).attr('stroke', '#fff').attr('stroke-width', 0.8).style('cursor', 'pointer')
       .on('click', (e, s) => pick(s.d, e)).on('pointermove', (e, s) => showTip(e, s.d)).on('pointerleave', hideTip);
     // The rings sweep round as they open.
-    const grow = (rIn, rOut) => function (s) { const i = d3.interpolate({ a0: 0, a1: 0 }, s); return (t) => arc({ innerRadius: rIn, outerRadius: rOut, startAngle: i(t).a0, endAngle: i(t).a1 }); };
+    const grow = (rIn, rOut) => function (s) { const i = d3.interpolate({ a0: 0, a1: 0 }, s); return (tt) => arc({ innerRadius: rIn, outerRadius: rOut, startAngle: i(tt).a0, endAngle: i(tt).a1 }); };
     if (animate && !reduce) {
       p1.transition(T(600)).attrTween('d', grow(r0, r1));
       p2.transition(T(700)).attrTween('d', grow(r2, r3));
@@ -230,9 +231,9 @@ function mount(d3, wrap, { data, mode = 'wheel', color, focus: focusNames = [], 
     const sy = d3.scaleLinear().domain([f.x0, f.x1]).range([0, H]);
     const box = (d) => { const p = at.get(d.data); return { x: (d.depth - focus.depth) * colW, y: sy(p.x0), w: colW - 1, h: sy(p.x1) - sy(p.x0) - 1 }; };
     const shown = []; root.each((d) => { const p = at.get(d.data); if (d.depth >= focus.depth && p.x1 > f.x0 + 1e-9 && p.x0 < f.x1 - 1e-9) shown.push(d); });
-    const t = T(animate ? 650 : 0);
+    const tt = T(animate ? 650 : 0);
     const cells = svg.selectAll('g.am-cell').data(shown, (d) => d.uid);
-    cells.exit().transition(t).attr('opacity', 0).remove();
+    cells.exit().transition(tt).attr('opacity', 0).remove();
     const enter = cells.enter().append('g').attr('class', 'am-cell').attr('opacity', 0).style('cursor', 'pointer')
       .attr('transform', (d) => { const b = box(d); return `translate(${b.x},${b.y})`; });
     enter.append('rect').attr('rx', 2);
@@ -243,11 +244,11 @@ function mount(d3, wrap, { data, mode = 'wheel', color, focus: focusNames = [], 
       .on('keydown', (e, d) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); d === focus ? back() : open(d, e); } })
       .on('pointermove', showTip).on('pointerleave', hideTip);
     all.select('rect').attr('fill', (d) => (d === root ? '#f1efea' : d.fill));
-    all.transition(t).attr('opacity', 1).attr('transform', (d) => { const b = box(d); return `translate(${b.x},${b.y})`; });
-    all.select('rect').transition(t).attr('width', (d) => Math.max(0, box(d).w)).attr('height', (d) => Math.max(0, box(d).h));
+    all.transition(tt).attr('opacity', 1).attr('transform', (d) => { const b = box(d); return `translate(${b.x},${b.y})`; });
+    all.select('rect').transition(tt).attr('width', (d) => Math.max(0, box(d).w)).attr('height', (d) => Math.max(0, box(d).h));
     all.select('text').attr('fill', (d) => (d === root ? '#16181d' : inkOn(d.fill))).attr('font-size', (d) => (isLeaf(d) ? 12 : 12.5)).attr('font-weight', (d) => (isLeaf(d) ? 400 : 600))
       .text((d) => `${fit(d.data.name, Math.floor((colW - 46) / 6.6))}${isLeaf(d) ? '' : `  ${d.value}`}`)
-      .transition(t).attr('y', (d) => Math.min(box(d).h / 2, 14)).attr('opacity', (d) => (box(d).h >= 13 ? 1 : 0));
+      .transition(tt).attr('y', (d) => Math.min(box(d).h / 2, 14)).attr('opacity', (d) => (box(d).h >= 13 ? 1 : 0));
     if (!animate) scroller.scrollTop = 0;
     highlight = () => {
       all.select('rect').attr('stroke', (d) => (d.data.key && d.data.key === pickedKey ? '#16181d' : 'none')).attr('stroke-width', 2.5);
@@ -270,7 +271,7 @@ function mount(d3, wrap, { data, mode = 'wheel', color, focus: focusNames = [], 
     const kids = focus.children ?? [];
     const groups = kids.filter((k) => !isLeaf(k));
     scope.replaceChildren(
-      h('h3', {}, h('span', {}, focus.data.name), h('small', {}, `${focus.value} asset${focus.value === 1 ? '' : 's'}${groups.length ? ` · ${groups.length} group${groups.length === 1 ? '' : 's'}` : ''}`)),
+      h('h3', {}, h('span', {}, focus.data.name), h('small', {}, [t('assets.count.assets', { n: focus.value }), groups.length && t('assets.count.groups', { n: groups.length })].filter(Boolean).join(' · '))),
       h('div', { class: 'am-mix' }, kids.map((k) => h('i', { style: `width:${(k.value / focus.value) * 100}%;background:${k.fill}`, title: `${k.data.name}: ${k.value}` }))),
       groups.length > 0 && h('div', { class: 'am-legend' }, groups.slice(0, 12).map((k) => h('button', { type: 'button', onclick: () => open(k) }, h('b', { style: `background:${k.fill}` }), `${fit(k.data.name, 22)} ${k.value}`))));
     const q = query.trim().toLowerCase();
@@ -290,7 +291,7 @@ function mount(d3, wrap, { data, mode = 'wheel', color, focus: focusNames = [], 
       }
     }
     list.replaceChildren(...rows);
-    count.textContent = q ? `${visible.length} match${visible.length === 1 ? '' : 'es'}` : `${visible.length} in this group · ↑ ↓ to step through`;
+    count.textContent = q ? t('assets.assetMap.matches', { n: visible.length }) : t('assets.assetMap.inThisGroup', { n: visible.length });
     // Scroll the list only: scrollIntoView also scrolls the page, which made the wheel jump when a row was picked.
     const row = scroll && pickedKey && [...list.querySelectorAll('.am-row')].find((r) => r.dataset.key === pickedKey);
     if (row && list.scrollHeight > list.clientHeight) {

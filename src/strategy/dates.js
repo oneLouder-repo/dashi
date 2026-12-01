@@ -11,6 +11,8 @@ export const daysBetween = (a, b) => Math.round((parse(b) - parse(a)) / DAY);
 
 // Short month names in the page's language: Jan…Dec, janv.…déc.
 const MONTHS = Array.from({ length: 12 }, (_, i) => new Intl.DateTimeFormat(locale(), { month: 'short', timeZone: 'UTC' }).format(Date.UTC(2000, i, 1)));
+/** A month's short name in the page's language: 'Jan', 'janv.'. */
+export const monthShort = (isoDate) => MONTHS[+isoDate.slice(5, 7) - 1];
 export const monthLabel = (isoDate) => `${MONTHS[+isoDate.slice(5, 7) - 1]} ${isoDate.slice(0, 4)}`;
 export const short = (isoDate) => (isoDate ? `${+isoDate.slice(8, 10)} ${MONTHS[+isoDate.slice(5, 7) - 1]} ${isoDate.slice(2, 4)}` : '—');
 export const range = (a, b) => (a || b ? `${short(a)} – ${short(b)}` : t('shell.noDates'));

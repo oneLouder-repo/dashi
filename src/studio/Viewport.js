@@ -1,5 +1,6 @@
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
+import { t } from '../i18n/index.js';
 
 /**
  * A pannable, zoomable canvas for the Studio's boards, like the mapper's:
@@ -34,10 +35,10 @@ export function Viewport(view, { home, min = 0.15, max = 2.5, buttons = [] }) {
   const centre = () => { Object.assign(view, home(el.clientWidth, el.clientHeight)); apply(); };
   const label = h('span', { class: 'vp-zoom-label', 'aria-live': 'polite' });
   const controls = h('div', { class: 'vp-controls join' },
-    h('button', { class: 'btn btn-sm join-item', title: 'Zoom out (Ctrl + scroll)', 'aria-label': 'Zoom out', onclick: () => { const { cx, cy } = middle(); zoomAt(view.z / 1.25, cx, cy); } }, '−'),
-    h('button', { class: 'btn btn-sm join-item vp-zoom-btn', title: 'Back to 100%', onclick: () => { const { cx, cy } = middle(); zoomAt(1, cx, cy); } }, label),
-    h('button', { class: 'btn btn-sm join-item', title: 'Zoom in (Ctrl + scroll)', 'aria-label': 'Zoom in', onclick: () => { const { cx, cy } = middle(); zoomAt(view.z * 1.25, cx, cy); } }, '+'),
-    h('button', { class: 'btn btn-sm join-item', title: 'Back to the centre', onclick: centre }, icon('fit', 15), 'Centre'),
+    h('button', { class: 'btn btn-sm join-item', title: t('plan.viewport.zoomOutCtrlScroll'), 'aria-label': t('plan.viewport.zoomOut'), onclick: () => { const { cx, cy } = middle(); zoomAt(view.z / 1.25, cx, cy); } }, '−'),
+    h('button', { class: 'btn btn-sm join-item vp-zoom-btn', title: t('plan.viewport.backTo100'), onclick: () => { const { cx, cy } = middle(); zoomAt(1, cx, cy); } }, label),
+    h('button', { class: 'btn btn-sm join-item', title: t('plan.viewport.zoomInCtrlScroll'), 'aria-label': t('plan.viewport.zoomIn'), onclick: () => { const { cx, cy } = middle(); zoomAt(view.z * 1.25, cx, cy); } }, '+'),
+    h('button', { class: 'btn btn-sm join-item', title: t('plan.viewport.backToTheCentre'), onclick: centre }, icon('fit', 15), t('plan.viewport.centre')),
     buttons);
   el.append(controls);
 

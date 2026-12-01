@@ -182,4 +182,13 @@ export default {
   'shell.title.dashboard': 'Dashboard · Dashi',
   'shell.home': 'Home',
   'shell.noDates': 'No dates',
+  'shell.title.plan': 'Plan · Dashi',
+  'shell.title.planningStudio': 'Planning Studio · Dashi',
+  'shell.title.ecosystem': 'Ecosystem · Dashi',
+  'shell.title.assets': 'Assets · Dashi',
+  'shell.title.planDesigner': 'Plan designer · Dashi',
+  'shell.notSaved': 'Not saved: {why}',
+  'shell.saveFailed': 'Save failed ({name}): {why}',
+  'shell.idle.minutes': { one: '{n} minute', other: '{n} minutes' },
+  'shell.idle.seconds': { one: '{n} second', other: '{n} seconds' },
 };

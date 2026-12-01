@@ -38,6 +38,7 @@ import { PowerTray } from './systems/PowerTray.js';
 import { ThenNowTray } from './systems/ThenNowTray.js';
 import { LiveClient } from './systems/live.js';
 import { FacilitatePanel } from './systems/FacilitatePanel.js';
+import { t } from './i18n/index.js';
 
 const org = loadOrg();
 Shell(document.querySelector('#shell'), { current: 'mapper', org });
@@ -51,7 +52,7 @@ if (mapId.includes('/') && !mapId.startsWith('open=')) [mapId, focusId] = mapId.
 // mapper.html#open=<library item>: open a map file kept in the library.
 const openFromLibrary = mapId.startsWith('open=') ? mapId.slice(5) : null;
 if (!index.maps[mapId]) {
-  mapId = Object.keys(index.maps)[0] ?? createMapIn(index, { title: 'Our ecosystem', ownerId: currentUser(org)?.id }).id;
+  mapId = Object.keys(index.maps)[0] ?? createMapIn(index, { title: t('mapper.mapper.ourEcosystem'), ownerId: currentUser(org)?.id }).id;
   history.replaceState(null, '', `#${mapId}`);
 }
 window.addEventListener('hashchange', () => location.reload());
@@ -137,8 +138,8 @@ const ctx = {
       let spot = c;
       for (let i = 0, r; i < 400 && !free(spot.x, spot.y); i++) {
         r = 30 + i * 6;
-        const t = i * 2.4;
-        spot = { x: c.x + r * Math.cos(t), y: c.y + r * Math.sin(t) * 0.6 };
+        const tt = i * 2.4;
+        spot = { x: c.x + r * Math.cos(tt), y: c.y + r * Math.sin(tt) * 0.6 };
       }
       ctx.actions.addActorAt(spot.x, spot.y, kind);
     },
@@ -181,20 +182,35 @@ const ctx = {
       }
       return list;
     },
-    /** Move a group, its actors and their connectors onto a new layer named after it. */
+    /**
+     * Move a group, its actors and their connectors onto a new layer named after it.
+     * The new layer becomes the active one and pulses, so the move can be seen.
+     * A group already alone on a layer of its own isn't given another one.
+     */
     groupToLayer(groupId) {
       const map = store.map;
       const g = map.groups[groupId];
       if (!g) return;
+      const own = map.layers.find((l) => l.id === g.layerId);
+      const alone = own && own.id !== map.layers[0]?.id && Object.values(map.actors).every((a) => (a.layerId === own.id) === g.memberIds.includes(a.id));
+      if (alone) {
+        mapView.signalLayer(own.id);
+        toast(t('mapper.mapper.alreadyHasItsOwnLayer', { group: g.label || t('mapper.mapper.thisGroup'), name: own.name }));
+        return;
+      }
       const layerId = uid('layer');
+      const name = g.label || t('mapper.hoverCard.group');
       const list = [
-        ops.addLayer({ id: layerId, name: g.label || 'Group' }),
+        ops.addLayer({ id: layerId, name }),
         ...ctx.actions.actorsToLayerOps(g.memberIds, layerId),
         ops.updateGroup(g.id, { layerId }),
       ];
-      store.apply(ops.batch(list));
       ctx.ui.activeLayerId = layerId;
+      store.apply(ops.batch(list));
+      /** @type {HTMLDialogElement | null} */ (document.querySelector('dialog.item-details[open]'))?.close();
       mapView.select([]);
+      mapView.signalLayer(layerId);
+      toast(t('mapper.mapper.movedToItsOwnLayer', { name }));
     },
     deleteSelection() {
       const items = mapView.selectedItems();
@@ -223,7 +239,7 @@ const ctx = {
     groupSelection() {
       const { actorIds } = mapView.selectedItems();
       if (actorIds.length < 2) return;
-      const op = store.apply(ops.addGroup({ label: 'New group', memberIds: actorIds, layerId: ctx.ui.activeLayerId }));
+      const op = store.apply(ops.addGroup({ label: t('mapper.mapper.newGroup'), memberIds: actorIds, layerId: ctx.ui.activeLayerId }));
       mapView.select([op.id]);
     },
     ungroup(id) {
@@ -239,7 +255,7 @@ const ctx = {
     },
     /** Add a map from a file to this org, as a new map, and open it. */
     openAsNew(map, entry) {
-      const created = createMapIn(index, { title: entry.title || 'Opened map', ownerId: currentUser(org)?.id, content: structuredClone(map) });
+      const created = createMapIn(index, { title: entry.title || t('mapper.mapper.openedMap'), ownerId: currentUser(org)?.id, content: structuredClone(map) });
       if (entry.description) { index.maps[created.id].description = entry.description; saveDoc('maps', index); }
       saveDoc(mapDocName(mapId), store.map);
       location.hash = created.id;
@@ -248,7 +264,7 @@ const ctx = {
     addLayer() {
       // Active first, so the layers list draws with the new one chosen.
       ctx.ui.activeLayerId = uid('layer');
-      store.apply(ops.addLayer({ id: ctx.ui.activeLayerId, name: `Layer ${store.map.layers.length + 1}` }));
+      store.apply(ops.addLayer({ id: ctx.ui.activeLayerId, name: t('mapper.mapper.layer', { num: String(store.map.layers.length + 1) }) }));
     },
     /** Make a new map in this org and open it. */
     newMap(title) {
@@ -310,23 +326,23 @@ const layersEl = h('div', { class: 'side-layers' });
 const inspectorEl = h('div', { class: 'side-inspector' });
 const loopsEl = h('div', { class: 'side-loops' });
 const facilitateEl = h('div', { class: 'side-facilitate' });
-const newMapItem = { label: 'New map', sub: 'Start an empty map', icon: 'plus', onclick: async () => { const title = await uiPrompt('Name', 'Untitled map', { title: 'New ecosystem map', ok: 'Create map' }); if (title?.trim()) ctx.actions.newMap(title.trim()); } };
-const mapItems = () => Object.values(index.maps).map((m) => ({ label: m.title || 'Untitled map', sub: m.id === mapId ? 'Open now' : (m.description || 'Ecosystem map').split(/[.\n]/)[0], icon: 'mapTrifold', href: `#${m.id}`, on: m.id === mapId }));
+const newMapItem = { label: t('mapper.mapper.newMap'), sub: t('mapper.mapper.startAnEmptyMap'), icon: 'plus', onclick: async () => { const title = await uiPrompt(t('mapper.mapper.name'), t('mapper.mapper.untitledMap'), { title: t('mapper.mapper.newEcosystemMap'), ok: t('mapper.mapper.createMap') }); if (title?.trim()) ctx.actions.newMap(title.trim()); } };
+const mapItems = () => Object.values(index.maps).map((m) => ({ label: m.title || t('mapper.mapper.untitledMap'), sub: m.id === mapId ? t('mapper.mapper.openNow') : (m.description || t('mapper.mapper.ecosystemMap')).split(/[.\n]/)[0], icon: 'mapTrifold', href: `#${m.id}`, on: m.id === mapId }));
 const sideHost = document.querySelector('#mapside');
 let side = null;
 const drawSide = () => {
-  const next = SideNav({ label: 'Ecosystem', sections: [
-    { title: 'Tools', menu: toolsEl },
-    { title: 'Layers', body: layersEl, action: { icon: 'plus', label: 'Add layer', onclick: () => ctx.actions.addLayer() } },
-    { title: 'Inspector', body: inspectorEl },
-    { title: 'Facilitate', body: facilitateEl },
-    { title: 'Loops', body: loopsEl },
+  const next = SideNav({ label: t('mapper.mapper.ecosystem'), sections: [
+    { title: t('mapper.mapper.tools'), menu: toolsEl },
+    { title: t('mapper.mapper.layers'), body: layersEl, action: { icon: 'plus', label: t('mapper.mapper.addLayer'), onclick: () => ctx.actions.addLayer() } },
+    { title: t('mapper.mapper.inspector'), body: inspectorEl },
+    { title: t('mapper.mapper.facilitate'), body: facilitateEl },
+    { title: t('mapper.mapper.loops'), body: loopsEl },
     // Alpha 0.9: systems views open in a tray beside the board; the map itself doesn't move.
-    { title: 'Views', items: [
-      { label: 'Power and interest', sub: 'Who shapes this work, who cares', icon: 'chart', onclick: () => PowerTray(ctx) },
-      { label: 'Then and now', sub: 'Snapshots, and what changed since', icon: 'timeline', onclick: () => ThenNowTray(ctx) },
+    { title: t('mapper.mapper.views'), items: [
+      { label: t('mapper.mapper.powerAndInterest'), sub: t('mapper.mapper.whoShapesThisWorkWho'), icon: 'chart', onclick: () => PowerTray(ctx) },
+      { label: t('mapper.mapper.thenAndNow'), sub: t('mapper.mapper.snapshotsAndWhatChangedSince'), icon: 'timeline', onclick: () => ThenNowTray(ctx) },
     ] },
-    { title: 'Maps', items: [...mapItems(), newMapItem] },
+    { title: t('mapper.mapper.maps'), items: [...mapItems(), newMapItem] },
   ] });
   if (side) side = swapSide(side, next); else { side = next; sideHost.append(side); }
 };
@@ -411,12 +427,12 @@ function arriveAt(id) {
       if (reduce) at(far);
       else arriveAt.hold = setTimeout(() => {
         const t0 = performance.now(), dur = 2400;
-        const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+        const ease = (tt) => (tt < 0.5 ? 4 * tt * tt * tt : 1 - (-2 * tt + 2) ** 3 / 2);
         const step = (now) => {
-          const t = Math.min(1, (now - t0) / dur);
+          const tt = Math.min(1, (now - t0) / dur);
           // Zoom in log space, so the speed feels even.
-          at(Math.exp(Math.log(close) + (Math.log(far) - Math.log(close)) * ease(t)));
-          if (t < 1) arriveAt.frame = requestAnimationFrame(step);
+          at(Math.exp(Math.log(close) + (Math.log(far) - Math.log(close)) * ease(tt)));
+          if (tt < 1) arriveAt.frame = requestAnimationFrame(step);
         };
         arriveAt.frame = requestAnimationFrame(step);
       }, 900);
@@ -467,14 +483,14 @@ function drawEmptyHint() {
   emptyHint.hidden = !empty;
   if (!empty || emptyHint.childElementCount) return;
   const key = (k) => h('kbd', {}, k);
-  emptyHint.append(EmptyState({ compact: true, icon: 'sec-mapper', title: 'Map your ecosystem',
-    text: 'Put the people, groups and organisations around your work on the board, then draw how they are linked. The rings are a lens: change it above.',
+  emptyHint.append(EmptyState({ compact: true, icon: 'sec-mapper', title: t('mapper.mapper.mapYourEcosystem'),
+    text: t('mapper.mapper.putThePeopleGroupsAnd'),
     steps: [
-      { title: 'Add an actor', text: h('span', {}, 'Press ', key('A'), ' over the board, or use Actor on the left. Type its name.'), action: h('button', { class: 'btn btn-sm btn-primary', onclick: () => ctx.actions.addActorInView('actor') }, 'Add one') },
-      { title: 'Link two actors', text: h('span', {}, 'Press ', key('C'), ', then drag from one note to another.') },
-      { title: 'Choose a lens', text: 'Micro, meso and macro; the Water of Systems Change; leverage points…' },
+      { title: t('mapper.mapper.addAnActor'), text: h('span', {}, t('mapper.mapper.press'), key('A'), t('mapper.mapper.overTheBoardOrUse')), action: h('button', { class: 'btn btn-sm btn-primary', onclick: () => ctx.actions.addActorInView('actor') }, t('mapper.mapper.addOne')) },
+      { title: t('mapper.mapper.linkTwoActors'), text: h('span', {}, t('mapper.mapper.press'), key('C'), t('mapper.mapper.thenDragFromOneNote')) },
+      { title: t('mapper.mapper.chooseALens'), text: t('mapper.mapper.microMesoAndMacroThe') },
     ],
-    actions: [h('button', { class: 'btn btn-sm btn-ghost', onclick: () => ctx.openMapFile?.() }, icon('folderOpen', 14), 'Open a map file')] }));
+    actions: [h('button', { class: 'btn btn-sm btn-ghost', onclick: () => ctx.openMapFile?.() }, icon('folderOpen', 14), t('mapper.mapper.openAMapFile'))] }));
 }
 drawEmptyHint();
 
@@ -548,13 +564,13 @@ if (openFromLibrary) {
   (async () => {
     try {
       const item = loadLibrary().items[openFromLibrary];
-      if (!item?.file) throw new Error('that map file isn’t in the library any more');
+      if (!item?.file) throw new Error(t('mapper.mapper.thatMapFileIsntIn'));
       const url = await mediaUrl(item.file.mediaId);
-      if (!url) throw new Error('the file is no longer stored');
+      if (!url) throw new Error(t('mapper.mapper.theFileIsNoLonger'));
       const { map, entry } = parseMapFile(await (await fetch(url)).text());
       OpenChoice(ctx, ctx.actions.migrate(map), { ...entry, title: entry.title || item.meta.title });
     } catch (err) {
-      toast(`Couldn’t open that map file: ${err.message}`, 'error');
+      toast(t('mapper.mapper.couldntOpenThatMapFile', { message: err.message }), 'error');
     }
   })();
 }

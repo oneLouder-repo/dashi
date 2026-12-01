@@ -1,4 +1,5 @@
 import { linkTo } from '../plugins.js';
+import { t } from '../i18n/index.js';
 /**
  * Assets: the things a task or workplan uses. An asset can point at
  * anything in any tool (an ecosystem actor, a staff member, a strategy
@@ -14,15 +15,15 @@ import { linkTo } from '../plugins.js';
  * and a picker in ui/AssetChooser.js.
  */
 export const ASSET_KINDS = [
-  { id: 'map', label: 'Ecosystem map', icon: 'mapper' },
-  { id: 'actor', label: 'Ecosystem actor', icon: 'mapper' },
-  { id: 'staff', label: 'Staff', icon: 'org' },
-  { id: 'person', label: 'Person', icon: 'person' },
-  { id: 'plan', label: 'Strategy item', icon: 'strategy' },
-  { id: 'document', label: 'Document', icon: 'doc' },
-  { id: 'link', label: 'Link', icon: 'link' },
-  { id: 'literature', label: 'Literature', icon: 'book' },
-  { id: 'media', label: 'Media', icon: 'media' },
+  { id: 'map', label: t('assets.assets.ecosystemMap'), icon: 'mapper' },
+  { id: 'actor', label: t('assets.assets.ecosystemActor'), icon: 'mapper' },
+  { id: 'staff', label: t('assets.assets.staff'), icon: 'org' },
+  { id: 'person', label: t('assets.assets.person'), icon: 'person' },
+  { id: 'plan', label: t('assets.assets.strategyItem'), icon: 'strategy' },
+  { id: 'document', label: t('assets.assets.document'), icon: 'doc' },
+  { id: 'link', label: t('assets.main.link'), icon: 'link' },
+  { id: 'literature', label: t('assets.assets.literature'), icon: 'book' },
+  { id: 'media', label: t('assets.assets.media'), icon: 'media' },
 ];
 export const kindById = Object.fromEntries(ASSET_KINDS.map((k) => [k.id, k]));
 
@@ -42,51 +43,51 @@ export function resolveAsset(asset, docs) {
   switch (asset.kind) {
     case 'actor': {
       const found = findActor(asset, docs.mapContents);
-      if (!found) return { label: asset.label, sub: 'No longer on the map', missing: true };
+      if (!found) return { label: asset.label, sub: t('assets.assets.noLongerOnTheMap'), missing: true };
       const { actor: a, mapId } = found;
-      const mapTitle = docs.maps?.maps[mapId]?.title ?? 'the ecosystem map';
-      return { label: a.label, sub: `${a.kind === 'agent' ? 'Agent' : 'Actor'} on ${mapTitle}`, href: linkTo('mapper', `#${mapId}/${a.id}`) };
+      const mapTitle = docs.maps?.maps[mapId]?.title;
+      return { label: a.label, sub: t(a.kind === 'agent' ? (mapTitle ? 'assets.assets.agentOn' : 'assets.assets.agentOnTheMap') : (mapTitle ? 'assets.assets.actorOn' : 'assets.assets.actorOnTheMap'), { map: mapTitle }), href: linkTo('mapper', `#${mapId}/${a.id}`) };
     }
     case 'map': {
       if (asset.libraryId) {
         const it = docs.library?.items?.[asset.libraryId];
-        return it ? { label: it.meta.title || asset.label, sub: 'Ecosystem map file in the library', href: linkTo('library', `#item/${asset.libraryId}`) } : { label: asset.label, sub: 'Removed from the library', missing: true };
+        return it ? { label: it.meta.title || asset.label, sub: t('assets.assets.ecosystemMapFileInThe'), href: linkTo('library', `#item/${asset.libraryId}`) } : { label: asset.label, sub: t('assets.assets.removedFromTheLibrary'), missing: true };
       }
       const entry = docs.maps?.maps?.[asset.ref];
-      if (!entry) return { label: asset.label, sub: 'Map removed', missing: true };
+      if (!entry) return { label: asset.label, sub: t('assets.assets.mapRemoved'), missing: true };
       const actors = Object.keys(docs.mapContents?.[asset.ref]?.actors ?? {}).length;
-      return { label: entry.title, sub: `Ecosystem map · ${actors} actor${actors === 1 ? '' : 's'}`, href: linkTo('mapper', `#${asset.ref}`) };
+      return { label: entry.title, sub: `${t('assets.assets.ecosystemMap')} · ${t('assets.count.actors', { n: actors })}`, href: linkTo('mapper', `#${asset.ref}`) };
     }
     case 'staff': {
       const s = docs.org?.staff[asset.ref];
-      return s ? { label: s.name, sub: s.title, href: linkTo('assets', `#key=${encodeURIComponent(`staff:${s.id}`)}`) } : { label: asset.label, sub: 'No longer on staff', missing: true };
+      return s ? { label: s.name, sub: s.title, href: linkTo('assets', `#key=${encodeURIComponent(`staff:${s.id}`)}`) } : { label: asset.label, sub: t('assets.assets.noLongerOnStaff'), missing: true };
     }
     case 'plan': {
       const n = docs.strategy?.nodes[asset.ref];
-      return n ? { label: n.title, sub: `Strategy · ${n.type}`, href: linkTo('strategy', `#${n.id}`) } : { label: asset.label, sub: 'Removed from the strategy', missing: true };
+      return n ? { label: n.title, sub: t('assets.assets.strategy', { type: n.type }), href: linkTo('strategy', `#${n.id}`) } : { label: asset.label, sub: t('assets.assets.removedFromTheStrategy'), missing: true };
     }
     case 'document':
     case 'literature': {
       if (asset.libraryId) {
         const it = docs.library?.items?.[asset.libraryId];
-        if (!it) return { label: asset.label, sub: 'Removed from the library', missing: true };
+        if (!it) return { label: asset.label, sub: t('assets.assets.removedFromTheLibrary'), missing: true };
         const year = String(it.meta.issued ?? '').slice(0, 4);
         const who = (it.meta.creators ?? [])[0];
-        const by = who ? (who.literal ?? who.family) + ((it.meta.creators.length > 1) ? ' et al.' : '') : '';
-        return { label: it.meta.title || asset.label, sub: ['In the library', by, year].filter(Boolean).join(' · '), href: linkTo('library', `#item/${asset.libraryId}`) };
+        const by = who ? (who.literal ?? who.family) + ((it.meta.creators.length > 1) ? ` ${t('assets.assets.etAl')}` : '') : '';
+        return { label: it.meta.title || asset.label, sub: [t('assets.assets.inTheLibrary'), by, year].filter(Boolean).join(' · '), href: linkTo('library', `#item/${asset.libraryId}`) };
       }
       if (asset.kind === 'document') {
-        if (asset.assetKey) return { label: asset.label, sub: asset.detail ?? 'Document', href: linkTo('assets', `#key=${encodeURIComponent(asset.assetKey)}`) };
+        if (asset.assetKey) return { label: asset.label, sub: asset.detail ?? t('assets.assets.document'), href: linkTo('assets', `#key=${encodeURIComponent(asset.assetKey)}`) };
         // A file kept inline opens as a file (browsers block opening data: links directly).
-        if (asset.dataUrl) return { label: asset.label, sub: asset.detail ?? 'Document', href: asset.dataUrl, file: true };
-        if (asset.url) return { label: asset.label, sub: asset.detail ?? 'Document', href: asset.url };
-        return { label: asset.label, sub: `${asset.detail ?? 'Document'} · find it in the Asset manager`, href: linkTo('assets', `#q=${encodeURIComponent(asset.label.replace(/\.[a-z0-9]+$/i, ''))}`) };
+        if (asset.dataUrl) return { label: asset.label, sub: asset.detail ?? t('assets.assets.document'), href: asset.dataUrl, file: true };
+        if (asset.url) return { label: asset.label, sub: asset.detail ?? t('assets.assets.document'), href: asset.url };
+        return { label: asset.label, sub: t('assets.assets.findItInTheAssetManager', { what: asset.detail ?? t('assets.assets.document') }), href: linkTo('assets', `#q=${encodeURIComponent(asset.label.replace(/\.[a-z0-9]+$/i, ''))}`) };
       }
-      return { label: asset.label, sub: ['Literature', asset.year].filter(Boolean).join(' · '), href: asset.url };
+      return { label: asset.label, sub: [t('assets.assets.literature'), asset.year].filter(Boolean).join(' · '), href: asset.url };
     }
     case 'person':
       // Someone outside the staff list: their card in the Asset manager, if they have one.
-      return { label: asset.label, sub: asset.detail ?? 'Person', href: asset.url ?? linkTo('assets', `#${new URLSearchParams({ q: asset.label.replace(/\s*\(.*\)\s*/g, ' ').trim(), person: asset.label, ...(asset.detail ? { about: asset.detail } : {}) })}`) };
+      return { label: asset.label, sub: asset.detail ?? t('assets.assets.person'), href: asset.url ?? linkTo('assets', `#${new URLSearchParams({ q: asset.label.replace(/\s*\(.*\)\s*/g, ' ').trim(), person: asset.label, ...(asset.detail ? { about: asset.detail } : {}) })}`) };
     default:
       return { label: asset.label, sub: asset.detail ?? kindById[asset.kind]?.label ?? asset.kind, href: asset.url };
   }
@@ -96,8 +97,8 @@ export function resolveAsset(asset, docs) {
 export function assetsInWorkplan(strategy, workplanId) {
   const wp = strategy.nodes[workplanId];
   const out = (wp.assets ?? []).map((a) => ({ asset: a, from: wp }));
-  for (const t of Object.values(strategy.nodes)) {
-    if (t.parentId === workplanId && t.type === 'task') for (const a of t.assets ?? []) out.push({ asset: a, from: t });
+  for (const tt of Object.values(strategy.nodes)) {
+    if (tt.parentId === workplanId && tt.type === 'task') for (const a of tt.assets ?? []) out.push({ asset: a, from: tt });
   }
   return out;
 }

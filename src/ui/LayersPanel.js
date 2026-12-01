@@ -1,5 +1,6 @@
 import { h } from './dom.js';
 import { icon } from './icons.js';
+import { t } from '../i18n/index.js';
 
 /**
  * Lists layers: pick the active one (new items go there), rename, show or
@@ -19,15 +20,15 @@ export function LayersPanel(el, ctx) {
       h('ul', { class: 'layers' },
         [...layers].reverse().map((layer) =>
           h('li', { class: layer.id === ui.activeLayerId ? 'active' : '' },
-            h('input', { type: 'radio', name: 'active-layer', title: 'New items go here', checked: layer.id === ui.activeLayerId,
+            h('input', { type: 'radio', name: 'active-layer', title: t('mapper.layersPanel.newItemsGoHere'), checked: layer.id === ui.activeLayerId,
               onchange: () => { ui.activeLayerId = layer.id; render(); ctx.mapView.signalLayer(layer.id); } }),
-            h('input', { type: 'text', value: layer.name, 'aria-label': 'Layer name',
+            h('input', { type: 'text', value: layer.name, 'aria-label': t('mapper.layersPanel.layerName'),
               onchange: (e) => store.apply(ops.updateLayer(layer.id, { name: e.target.value })) }),
-            h('button', { class: 'icon-button', title: 'Pulse what’s on this layer', 'aria-label': `Pulse ${layer.name}`,
+            h('button', { class: 'icon-button', title: t('mapper.layersPanel.pulseWhatsOnThisLayer'), 'aria-label': t('mapper.layersPanel.pulse', { name: layer.name }),
               onclick: () => ctx.mapView.signalLayer(layer.id) }, icon('target', 16)),
-            h('button', { class: `icon-button${layer.visible ? '' : ' off'}`, title: layer.visible ? 'Hide' : 'Show',
+            h('button', { class: `icon-button${layer.visible ? '' : ' off'}`, title: layer.visible ? t('mapper.layersPanel.hide') : t('mapper.layersPanel.show'),
               onclick: () => store.apply(ops.updateLayer(layer.id, { visible: !layer.visible })) }, icon(layer.visible ? 'eye' : 'eyeOff', 16)),
-            h('button', { class: `icon-button${layer.locked ? '' : ' off'}`, title: layer.locked ? 'Unlock' : 'Lock',
+            h('button', { class: `icon-button${layer.locked ? '' : ' off'}`, title: layer.locked ? t('mapper.layersPanel.unlock') : t('mapper.layersPanel.lock'),
               onclick: () => store.apply(ops.updateLayer(layer.id, { locked: !layer.locked })) }, icon(layer.locked ? 'lock' : 'unlock', 16)),
           ),
         ),

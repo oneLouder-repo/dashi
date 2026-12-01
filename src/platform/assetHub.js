@@ -6,6 +6,7 @@ import { linkTo } from '../plugins.js';
 import { assetCards as knowledgeCards } from '../mobilize/model.js';
 import { photoById, photoThumb } from './photos.js';
 import { profileCards } from '../ai/profiles.js';
+import { locale, t } from '../i18n/index.js';
 
 /**
  * The Asset manager's document ('assets'): everything an organisation has
@@ -41,47 +42,47 @@ import { profileCards } from '../ai/profiles.js';
 
 /** The six ABCD asset types, plus files that are simply the org's records. */
 export const ABCD = [
-  { id: 'individual', label: 'Individuals', short: 'People', hint: 'Gifts, skills and passions of people', color: '#ef7f2d', icon: 'person' },
-  { id: 'association', label: 'Associations', short: 'Groups', hint: 'Clubs, circles, networks and informal groups', color: '#4da65c', icon: 'users' },
-  { id: 'institution', label: 'Institutions', short: 'Institutions', hint: 'Agencies, schools, funders, governments', color: '#2c4fa3', icon: 'org' },
-  { id: 'physical', label: 'Physical', short: 'Places', hint: 'Land, buildings, spaces and equipment', color: '#3e8fa6', icon: 'pin' },
-  { id: 'economic', label: 'Economic', short: 'Exchange', hint: 'Money, local business, trades and barter', color: '#f4a93b', icon: 'handshake' },
-  { id: 'cultural', label: 'Cultural', short: 'Stories', hint: 'Stories, heritage, language, art and knowledge', color: '#7b2fe8', icon: 'story' },
+  { id: 'individual', label: t('assets.assetHub.individuals'), short: t('assets.assetHub.people'), hint: t('assets.assetHub.giftsSkillsAndPassionsOf'), color: '#ef7f2d', icon: 'person' },
+  { id: 'association', label: t('assets.assetHub.associations'), short: t('assets.assetHub.groups'), hint: t('assets.assetHub.clubsCirclesNetworksAndInformal'), color: '#4da65c', icon: 'users' },
+  { id: 'institution', label: t('assets.assetHub.institutions'), short: t('assets.assetHub.institutions'), hint: t('assets.assetHub.agenciesSchoolsFundersGovernments'), color: '#2c4fa3', icon: 'org' },
+  { id: 'physical', label: t('assets.assetHub.physical'), short: t('assets.assetHub.places'), hint: t('assets.assetHub.landBuildingsSpacesAndEquipment'), color: '#3e8fa6', icon: 'pin' },
+  { id: 'economic', label: t('assets.assetHub.economic'), short: t('assets.assetHub.exchange'), hint: t('assets.assetHub.moneyLocalBusinessTradesAnd'), color: '#f4a93b', icon: 'handshake' },
+  { id: 'cultural', label: t('assets.assetHub.cultural'), short: t('assets.assetHub.stories'), hint: t('assets.assetHub.storiesHeritageLanguageArtAnd'), color: '#7b2fe8', icon: 'story' },
 ];
 export const abcdById = Object.fromEntries(ABCD.map((a) => [a.id, a]));
 
 export const SENSITIVITY = [
-  { id: 'public', label: 'Public', hint: 'Fine to share outside the organisation', icon: 'globeSimple' },
-  { id: 'internal', label: 'Internal', hint: 'Anyone in the organisation', icon: 'users' },
-  { id: 'restricted', label: 'Restricted', hint: 'Only those who need it: handle with care, don’t publish', icon: 'lock' },
+  { id: 'public', label: t('assets.assetHub.public'), hint: t('assets.assetHub.fineToShareOutsideThe'), icon: 'globeSimple' },
+  { id: 'internal', label: t('assets.assetHub.internal'), hint: t('assets.assetHub.anyoneInTheOrganisation'), icon: 'users' },
+  { id: 'restricted', label: t('assets.main.restricted'), hint: t('assets.assetHub.onlyThoseWhoNeedIt'), icon: 'lock' },
 ];
 
 /** What an item is, for icons, filters and the type column. */
 export const FILE_GROUPS = [
-  { id: 'image', label: 'Images', icon: 'image', test: (t, n) => /^image\//.test(t) || /\.(png|jpe?g|gif|webp)$/i.test(n) },
-  { id: 'pdf', label: 'PDFs', icon: 'filePdf', test: (t, n) => /pdf/.test(t) || /\.pdf$/i.test(n) },
-  { id: 'audio', label: 'Audio', icon: 'music', test: (t, n) => /^audio\//.test(t) || /\.(mp3|wav|m4a)$/i.test(n) },
-  { id: 'video', label: 'Video', icon: 'video', test: (t, n) => /^video\//.test(t) || /\.(mp4|webm|mov)$/i.test(n) },
-  { id: 'sheet', label: 'Spreadsheets', icon: 'table', test: (t, n) => /\.(xlsx?|ods|csv)$/i.test(n) },
-  { id: 'slides', label: 'Slides', icon: 'story', test: (t, n) => /\.(pptx?|odp)$/i.test(n) },
-  { id: 'doc', label: 'Documents', icon: 'fileText', test: () => true },
+  { id: 'image', label: t('assets.assetHub.images'), icon: 'image', test: (tt, n) => /^image\//.test(tt) || /\.(png|jpe?g|gif|webp)$/i.test(n) },
+  { id: 'pdf', label: t('assets.assetHub.pdfs'), icon: 'filePdf', test: (tt, n) => /pdf/.test(tt) || /\.pdf$/i.test(n) },
+  { id: 'audio', label: t('assets.assetHub.audio'), icon: 'music', test: (tt, n) => /^audio\//.test(tt) || /\.(mp3|wav|m4a)$/i.test(n) },
+  { id: 'video', label: t('assets.assetHub.video'), icon: 'video', test: (tt, n) => /^video\//.test(tt) || /\.(mp4|webm|mov)$/i.test(n) },
+  { id: 'sheet', label: t('assets.assetHub.spreadsheets'), icon: 'table', test: (tt, n) => /\.(xlsx?|ods|csv)$/i.test(n) },
+  { id: 'slides', label: t('assets.assetHub.slides'), icon: 'story', test: (tt, n) => /\.(pptx?|odp)$/i.test(n) },
+  { id: 'doc', label: t('assets.main.documents'), icon: 'fileText', test: () => true },
 ];
 export const fileGroup = (file) => FILE_GROUPS.find((g) => g.test(file?.type ?? '', file?.name ?? ''));
 
 /** Kinds of thing an asset can be, from Dashi's own tools. */
 export const SOURCES = [
-  { id: 'upload', label: 'Uploaded files', icon: 'cloudUpload', sub: 'Documents, images, audio' },
-  { id: 'link', label: 'Links', icon: 'link', sub: 'Pages and drives elsewhere' },
-  { id: 'note', label: 'Notes', icon: 'note', sub: 'Written here' },
-  { id: 'story', label: 'Story cards', icon: 'story', sub: 'Short pieces to reuse' },
-  { id: 'map', label: 'Ecosystem maps', icon: 'sec-mapper', plugin: 'mapper', sub: 'From the mapper' },
-  { id: 'actor', label: 'Actors & agents', icon: 'actor', plugin: 'mapper', sub: 'Who is on your maps' },
-  { id: 'staff', label: 'People', icon: 'person', sub: 'Your staff and their gifts' },
-  { id: 'library', label: 'Library', icon: 'sec-library', plugin: 'library', sub: 'Documents and references' },
-  { id: 'episode', label: 'Podcast episodes', icon: 'sec-podcasts', plugin: 'podcasts', sub: 'Your stories, told aloud' },
-  { id: 'audio', label: 'Studio audio', icon: 'music', plugin: 'podcasts', sub: 'Recordings, imports and beds' },
-  { id: 'knowledge', label: 'Knowledge objects', icon: 'lightbulb', plugin: 'mobilize', sub: 'What we learn, to share' },
-  { id: 'profile', label: 'AI profiles', icon: 'shield', plugin: 'ai', sub: 'The sector packs your AI rules came from' },
+  { id: 'upload', label: t('assets.assetHub.uploadedFiles'), icon: 'cloudUpload', sub: t('assets.assetHub.documentsImagesAudio') },
+  { id: 'link', label: t('assets.main.links'), icon: 'link', sub: t('assets.assetHub.pagesAndDrivesElsewhere') },
+  { id: 'note', label: t('assets.assetHub.notes'), icon: 'note', sub: t('assets.assetHub.writtenHere') },
+  { id: 'story', label: t('assets.assetHub.storyCards'), icon: 'story', sub: t('assets.assetHub.shortPiecesToReuse') },
+  { id: 'map', label: t('assets.assetHub.ecosystemMaps'), icon: 'sec-mapper', plugin: 'mapper', sub: t('assets.assetHub.fromTheMapper') },
+  { id: 'actor', label: t('assets.assetHub.actorsAgents'), icon: 'actor', plugin: 'mapper', sub: t('assets.assetHub.whoIsOnYourMaps') },
+  { id: 'staff', label: t('assets.assetHub.people'), icon: 'person', sub: t('assets.assetHub.yourStaffAndTheirGifts') },
+  { id: 'library', label: t('assets.main.library'), icon: 'sec-library', plugin: 'library', sub: t('assets.assetHub.documentsAndReferences') },
+  { id: 'episode', label: t('assets.assetHub.podcastEpisodes'), icon: 'sec-podcasts', plugin: 'podcasts', sub: t('assets.assetHub.yourStoriesToldAloud') },
+  { id: 'audio', label: t('assets.assetHub.studioAudio'), icon: 'music', plugin: 'podcasts', sub: t('assets.assetHub.recordingsImportsAndBeds') },
+  { id: 'knowledge', label: t('assets.assetHub.knowledgeObjects'), icon: 'lightbulb', plugin: 'mobilize', sub: t('assets.assetHub.whatWeLearnToShare') },
+  { id: 'profile', label: t('assets.assetHub.aiProfiles'), icon: 'shield', plugin: 'ai', sub: t('assets.assetHub.theSectorPacksYourAi') },
 ];
 export const sourceById = Object.fromEntries(SOURCES.map((s) => [s.id, s]));
 
@@ -110,19 +111,19 @@ export function migrateAssets(doc) {
  * collections and tags, so the asset map groups by it.
  */
 export function homeOf(card) {
-  if (card.missing) return 'Removed elsewhere';
+  if (card.missing) return t('assets.assetHub.removedElsewhere');
   switch (card.source) {
-    case 'story': return 'Story cards';
-    case 'upload': return 'Uploaded files';
-    case 'link': return 'Links';
-    case 'note': return 'Notes';
-    case 'map': return 'Ecosystem maps';
-    case 'actor': return card.sub || 'Ecosystem maps';
-    case 'staff': return 'Staff';
-    case 'library': return 'Library';
-    case 'episode': return card.sub || 'Podcast episodes';
-    case 'audio': return 'Studio audio';
-    default: return card.kindLabel || 'Other';
+    case 'story': return t('assets.assetHub.storyCards');
+    case 'upload': return t('assets.assetHub.uploadedFiles');
+    case 'link': return t('assets.main.links');
+    case 'note': return t('assets.assetHub.notes');
+    case 'map': return t('assets.assetHub.ecosystemMaps');
+    case 'actor': return card.sub || t('assets.assetHub.ecosystemMaps');
+    case 'staff': return t('assets.assets.staff');
+    case 'library': return t('assets.main.library');
+    case 'episode': return card.sub || t('assets.assetHub.podcastEpisodes');
+    case 'audio': return t('assets.assetHub.studioAudio');
+    default: return card.kindLabel || t('assets.assetHub.other');
   }
 }
 
@@ -166,18 +167,18 @@ export function gatherAssets(hub, docs = {}, { plugins = null } = {}) {
     if (it.kind === 'story') {
       const st = it.story ?? {};
       out.push({
-        key: it.id, item: it, source: 'story', title: it.title || 'Untitled story', description: st.subtitle ?? it.description ?? '', tags: it.tags, collectionIds: it.collectionIds,
+        key: it.id, item: it, source: 'story', title: it.title || t('assets.assetHub.untitledStory'), description: st.subtitle ?? it.description ?? '', tags: it.tags, collectionIds: it.collectionIds,
         abcd: it.abcd ?? 'cultural', sensitivity: it.sensitivity, file: null, url: null, text: st.body ?? '', href: null, updatedAt: it.updatedAt ?? it.createdAt, by: it.updatedBy ?? it.createdBy,
-        kindLabel: 'Story card', icon: 'story', group: null, pinned: !!it.pinned, story: st, ...photoOf(it),
+        kindLabel: t('assets.main.storyCard'), icon: 'story', group: null, pinned: !!it.pinned, story: st, ...photoOf(it),
       });
       continue;
     }
     out.push({
-      key: it.id, item: it, source: src, title: it.title || it.file?.name || it.url || 'Untitled',
+      key: it.id, item: it, source: src, title: it.title || it.file?.name || it.url || t('assets.assetHub.untitled'),
       description: it.description ?? '', tags: it.tags, collectionIds: it.collectionIds, abcd: it.abcd ?? null,
       sensitivity: it.sensitivity, file: it.file ?? null, url: it.url ?? null, text: it.text ?? null,
       href: it.url ?? null, updatedAt: it.updatedAt ?? it.createdAt, by: it.updatedBy ?? it.createdBy,
-      kindLabel: it.kind === 'file' ? (g?.label.replace(/s$/, '') ?? 'File') : it.kind === 'link' ? 'Link' : 'Note',
+      kindLabel: it.kind === 'file' ? (g?.label.replace(/s$/, '') ?? t('assets.main.file')) : it.kind === 'link' ? t('assets.main.link') : t('assets.main.note'),
       icon: it.kind === 'file' ? g?.icon ?? 'file' : it.kind === 'link' ? 'link' : 'note',
       group: g?.id ?? null, pinned: !!it.pinned,
       ...photoOf(it),
@@ -200,32 +201,32 @@ export function gatherAssets(hub, docs = {}, { plugins = null } = {}) {
     for (const [mapId, entry] of Object.entries(docs.maps?.maps ?? {})) {
       const content = docs.mapContents?.[mapId];
       const n = Object.keys(content?.actors ?? {}).length;
-      add({ type: 'map', id: mapId }, { source: 'map', title: entry.title, description: entry.description, href: linkTo('mapper', `#${mapId}`), updatedAt: entry.updatedAt, by: entry.ownerId, kindLabel: 'Ecosystem map', icon: 'sec-mapper', sub: `${n} actor${n === 1 ? '' : 's'}`, abcd: null });
+      add({ type: 'map', id: mapId }, { source: 'map', title: entry.title, description: entry.description, href: linkTo('mapper', `#${mapId}`), updatedAt: entry.updatedAt, by: entry.ownerId, kindLabel: t('assets.assets.ecosystemMap'), icon: 'sec-mapper', sub: t('assets.count.actors', { n }), abcd: null });
       for (const a of Object.values(content?.actors ?? {})) {
-        add({ type: 'actor', id: a.id, mapId }, { source: 'actor', title: a.label || 'Untitled', description: a.meta?.description ?? '', href: linkTo('mapper', `#${mapId}/${a.id}`), kindLabel: a.kind === 'agent' ? 'Agent' : 'Actor', icon: a.kind === 'agent' ? 'agent' : 'actor', sub: entry.title, abcd: actorAbcd(a) });
+        add({ type: 'actor', id: a.id, mapId }, { source: 'actor', title: a.label || t('assets.assetHub.untitled'), description: a.meta?.description ?? '', href: linkTo('mapper', `#${mapId}/${a.id}`), kindLabel: a.kind === 'agent' ? t('assets.assets.agent') : t('assets.assets.actor'), icon: a.kind === 'agent' ? 'agent' : 'actor', sub: entry.title, abcd: actorAbcd(a) });
       }
     }
   }
   for (const s of Object.values(docs.org?.staff ?? {})) {
-    add({ type: 'staff', id: s.id }, { source: 'staff', title: s.name, description: [s.title, s.bio].filter(Boolean).join(' · '), href: `org.html#people/${s.id}`, kindLabel: 'Person', icon: 'person', sub: s.title, abcd: 'individual', thumb: s.avatar ?? null });
+    add({ type: 'staff', id: s.id }, { source: 'staff', title: s.name, description: [s.title, s.bio].filter(Boolean).join(' · '), href: `org.html#people/${s.id}`, kindLabel: t('assets.assets.person'), icon: 'person', sub: s.title, abcd: 'individual', thumb: s.avatar ?? null });
   }
   if (on('library')) {
     for (const li of Object.values(docs.library?.items ?? {})) {
-      add({ type: 'library', id: li.id }, { source: 'library', title: li.meta?.title || li.file?.name || 'Untitled', description: li.meta?.abstract ?? '', href: linkTo('library', `#item/${li.id}`), file: li.file ?? null, url: li.url ?? null, updatedAt: li.updatedAt ? new Date(li.updatedAt).toISOString() : null, by: li.createdBy, kindLabel: li.kind === 'doc' ? 'Dashi doc' : li.kind === 'file' ? (fileGroup(li.file)?.label.replace(/s$/, '') ?? 'File') : 'Reference', icon: li.kind === 'doc' ? 'notePencil' : li.kind === 'file' ? fileGroup(li.file)?.icon ?? 'file' : 'book', group: li.file ? fileGroup(li.file)?.id : null, abcd: 'cultural', tagsFrom: li.tags, text: li.kind === 'doc' ? li.body ?? null : null });
+      add({ type: 'library', id: li.id }, { source: 'library', title: li.meta?.title || li.file?.name || t('assets.assetHub.untitled'), description: li.meta?.abstract ?? '', href: linkTo('library', `#item/${li.id}`), file: li.file ?? null, url: li.url ?? null, updatedAt: li.updatedAt ? new Date(li.updatedAt).toISOString() : null, by: li.createdBy, kindLabel: li.kind === 'doc' ? t('assets.assetHub.dashiDoc') : li.kind === 'file' ? (fileGroup(li.file)?.label.replace(/s$/, '') ?? t('assets.main.file')) : t('assets.assetHub.reference'), icon: li.kind === 'doc' ? 'notePencil' : li.kind === 'file' ? fileGroup(li.file)?.icon ?? 'file' : 'book', group: li.file ? fileGroup(li.file)?.id : null, abcd: 'cultural', tagsFrom: li.tags, text: li.kind === 'doc' ? li.body ?? null : null });
     }
   }
   if (on('podcasts')) {
     const tones = themeColours(stationTheme(docs.podcasts?.station, docs.org?.theme ?? {}));
     for (const e of Object.values(docs.podcasts?.episodes ?? {})) {
       const show = docs.podcasts?.podcasts?.[e.podcastId];
-      add({ type: 'episode', id: e.id }, { source: 'episode', title: e.title || 'Untitled episode', description: e.summary ?? e.description ?? '', href: episodeHref(e), kindLabel: 'Episode', icon: 'music', sub: show?.title, abcd: 'cultural', sensitivity: e.status === 'published' ? 'public' : 'internal', tagsFrom: e.tags ?? [],
+      add({ type: 'episode', id: e.id }, { source: 'episode', title: e.title || t('assets.assetHub.untitledEpisode'), description: e.summary ?? e.description ?? '', href: episodeHref(e), kindLabel: t('assets.assetHub.episode'), icon: 'music', sub: show?.title, abcd: 'cultural', sensitivity: e.status === 'published' ? 'public' : 'internal', tagsFrom: e.tags ?? [],
         thumb: e.cover ?? show?.cover ?? (show ? coverArt({ ...show, title: e.title || show.title }, { label: show.title, seed: `${show.id}/${e.id}`, tones }) : null) });
     }
   }
   if (on('podcasts')) {
     // The recording studio's audio files (alpha 0.3): live here, kept in the podcasts document.
     for (const f of Object.values(docs.podcasts?.files ?? {})) {
-      add({ type: 'audio', id: f.id }, { source: 'audio', title: f.name || 'Untitled audio', description: '', href: linkTo('podcasts', '#studio/files'), file: { mediaId: f.mediaId, name: `${f.name}.${/mpeg|mp3/.test(f.type ?? '') ? 'mp3' : 'wav'}`, size: f.size, type: f.type || 'audio/wav' }, updatedAt: f.createdAt, by: f.createdBy, kindLabel: 'Studio audio', icon: 'music', group: 'audio', sub: { recording: 'Recorded in the studio', import: 'Imported to the studio', mixdown: 'Studio mixdown' }[f.origin] ?? 'Studio audio', abcd: 'cultural', tagsFrom: f.tags ?? [] });
+      add({ type: 'audio', id: f.id }, { source: 'audio', title: f.name || t('assets.assetHub.untitledAudio'), description: '', href: linkTo('podcasts', '#studio/files'), file: { mediaId: f.mediaId, name: `${f.name}.${/mpeg|mp3/.test(f.type ?? '') ? 'mp3' : 'wav'}`, size: f.size, type: f.type || 'audio/wav' }, updatedAt: f.createdAt, by: f.createdBy, kindLabel: t('assets.assetHub.studioAudio'), icon: 'music', group: 'audio', sub: { recording: t('assets.assetHub.recordedInTheStudio'), import: t('assets.assetHub.importedToTheStudio'), mixdown: t('assets.assetHub.studioMixdown') }[f.origin] ?? t('assets.assetHub.studioAudio'), abcd: 'cultural', tagsFrom: f.tags ?? [] });
     }
   }
   if (on('mobilize')) {
@@ -238,7 +239,7 @@ export function gatherAssets(hub, docs = {}, { plugins = null } = {}) {
     for (const { ref, card } of profileCards(docs.ai, { staffName })) add(ref, { ...card, href: linkTo('ai', `#profiles/${ref.id}`) });
   }
   // Notes about things that have since been removed elsewhere: keep them, marked missing.
-  for (const [key, it] of refs) out.push({ key, item: it, ref: it.ref, source: it.ref.type, title: it.title || 'Removed item', description: it.description ?? '', tags: it.tags, collectionIds: it.collectionIds, abcd: it.abcd ?? null, sensitivity: it.sensitivity, missing: true, kindLabel: 'Removed', icon: 'warn', pinned: !!it.pinned });
+  for (const [key, it] of refs) out.push({ key, item: it, ref: it.ref, source: it.ref.type, title: it.title || t('assets.assetHub.removedItem'), description: it.description ?? '', tags: it.tags, collectionIds: it.collectionIds, abcd: it.abcd ?? null, sensitivity: it.sensitivity, missing: true, kindLabel: t('assets.assetHub.removed'), icon: 'warn', pinned: !!it.pinned });
   return out;
 }
 
@@ -284,7 +285,7 @@ export function collectionTree(hub, id) {
 /** Tags in use, most used first: [{ tag, n }]. */
 export function tagCounts(cards) {
   const n = new Map();
-  for (const c of cards) for (const t of [...(c.tags ?? []), ...(c.tagsFrom ?? [])]) n.set(t.toLowerCase(), (n.get(t.toLowerCase()) ?? 0) + 1);
+  for (const c of cards) for (const tt of [...(c.tags ?? []), ...(c.tagsFrom ?? [])]) n.set(tt.toLowerCase(), (n.get(tt.toLowerCase()) ?? 0) + 1);
   return [...n].map(([tag, k]) => ({ tag, n: k })).sort((a, b) => b.n - a.n || a.tag.localeCompare(b.tag));
 }
 
@@ -296,7 +297,7 @@ export function searchCards(cards, query) {
     const hay = [c.title, c.description, c.kindLabel, c.sub, c.file?.name, c.url, ...(c.tags ?? []), ...(c.tagsFrom ?? [])].filter(Boolean).join(' ').toLowerCase();
     return words.every((w) => {
       const [k, v] = w.includes(':') ? w.split(':') : [null, w];
-      if (k === 'tag') return [...(c.tags ?? []), ...(c.tagsFrom ?? [])].some((t) => t.toLowerCase().startsWith(v));
+      if (k === 'tag') return [...(c.tags ?? []), ...(c.tagsFrom ?? [])].some((tt) => tt.toLowerCase().startsWith(v));
       if (k === 'type') return (c.kindLabel ?? '').toLowerCase().startsWith(v) || c.source === v;
       if (k === 'abcd') return (c.abcd ?? '').startsWith(v) || (abcdById[c.abcd]?.label ?? '').toLowerCase().startsWith(v);
       return hay.includes(v);
@@ -304,4 +305,5 @@ export function searchCards(cards, query) {
   });
 }
 
-export const prettySize = (n) => (n == null ? '' : n < 1024 ? `${n} B` : n < 1048576 ? `${Math.round(n / 1024)} KB` : n < 1073741824 ? `${(n / 1048576).toFixed(n < 10485760 ? 1 : 0)} MB` : `${(n / 1073741824).toFixed(1)} GB`);
+const dec = (x, d) => x.toLocaleString(locale(), { minimumFractionDigits: d, maximumFractionDigits: d });
+export const prettySize = (n) => (n == null ? '' : n < 1024 ? t('assets.size.b', { n }) : n < 1048576 ? t('assets.size.kb', { n: Math.round(n / 1024) }) : n < 1073741824 ? t('assets.size.mb', { n: dec(n / 1048576, n < 10485760 ? 1 : 0) }) : t('assets.size.gb', { n: dec(n / 1073741824, 1) }));

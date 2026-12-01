@@ -3,6 +3,7 @@ import { icon } from '../ui/icons.js';
 import { openAssetChooser } from '../ui/AssetChooser.js';
 import { ASSET_KINDS, kindById, resolveAsset, assetsUnder, groupAssets } from '../platform/assets.js';
 import { NODE_TYPES, strategyOps } from '../platform/strategy.js';
+import { t } from '../i18n/index.js';
 
 /**
  * The asset toolbox for a task or workplan, and the roll-up of every asset
@@ -34,18 +35,18 @@ export function AssetsPanel(ctx, n) {
 
   return h('section', { class: 'panel' },
     h('div', { class: 'panel-head' },
-      h('h2', {}, n.type === 'task' ? 'Toolbox' : `Assets ${holdsOwn ? 'for this workplan' : 'used in this ' + NODE_TYPES[n.type].label.toLowerCase()}`),
+      h('h2', {}, n.type === 'task' ? t('plan.assets.toolbox') : holdsOwn ? t('plan.assets.forWorkplan') : t('plan.assets.usedInThis', { what: NODE_TYPES[n.type].label.toLowerCase() })),
       h('div', { class: 'panel-tools' },
-        h('div', { class: 'join' }, [['tiles', 'Tiles'], ['list', 'List']].map(([v, label]) =>
+        h('div', { class: 'join' }, [['tiles', t('plan.assets.tiles')], ['list', t('plan.blockEditor.list')]].map(([v, label]) =>
           h('button', { class: `btn btn-xs join-item${view === v ? ' btn-active' : ''}`, 'aria-pressed': String(view === v), onclick: () => { setView(v); ctx.render(); } }, label))),
-        holdsOwn && h('button', { class: 'btn btn-sm', onclick: add }, icon('plus', 16), 'Add asset'))),
+        holdsOwn && h('button', { class: 'btn btn-sm', onclick: add }, icon('plus', 16), t('plan.assets.addAsset')))),
     holdsOwn && (own.length
       ? list(own.map((a) => item(a, docs, { remove: () => remove(a.id) })))
       : h('p', { class: 'muted' }, n.type === 'task'
-        ? 'Nothing yet. Add the actors, people, documents, links, research and media this task uses.'
-        : 'Nothing at the workplan level. Tasks below can have their own.')),
+        ? t('plan.assets.nothingYetAddTheActors')
+        : t('plan.assets.nothingAtTheWorkplanLevel'))),
     below.length > 0 && h('div', { class: 'asset-groups' },
-      n.type === 'workplan' && h('h2', {}, 'Used by tasks in this workplan'),
+      n.type === 'workplan' && h('h2', {}, t('plan.assets.usedByTasksInThis')),
       ASSET_KINDS.map((k) => {
         const items = below.filter((g) => g.asset.kind === k.id);
         return items.length > 0 && [
@@ -53,7 +54,7 @@ export function AssetsPanel(ctx, n) {
           list(items.map((g) => item(g.asset, docs, { from: g.from, select: ctx.select }))),
         ];
       })),
-    !holdsOwn && !below.length && h('p', { class: 'muted' }, 'No assets yet. Add them to tasks and workplans and they gather here.'),
+    !holdsOwn && !below.length && h('p', { class: 'muted' }, t('plan.assets.noAssetsYetAddThem')),
   );
 }
 
@@ -83,12 +84,12 @@ function tile(asset, docs, { remove, from } = {}) {
   const tip = h('div', { class: 'tile-tip', role: 'tooltip', id: tipId },
     h('strong', {}, r.label),
     h('span', {}, `${kindById[asset.kind]?.label ?? asset.kind} · ${r.sub}`),
-    from && h('span', {}, `Used in ${from.map((f) => f.title).join(', ')}`));
+    from && h('span', {}, t('plan.assets.usedIn', { list: from.map((f) => f.title).join(', ') })));
   const faceEl = r.href
     ? h('a', { ...attrs, href: r.href, target: external ? '_blank' : null, rel: external ? 'noopener' : null, onclick: r.file ? (e) => openInline(e, asset) : null }, face)
     : h('span', { ...attrs, tabindex: '0' }, face);
   const li = h('li', { class: `asset-tile${r.missing ? ' missing' : ''}` }, faceEl, tip,
-    remove && h('button', { class: 'tile-remove', title: 'Remove from toolbox', 'aria-label': `Remove ${r.label}`, onclick: remove }, '×'));
+    remove && h('button', { class: 'tile-remove', title: t('plan.assets.removeFromToolbox'), 'aria-label': t('plan.assets.remove', { label: r.label }), onclick: remove }, '×'));
   // The tip floats on the page itself, so no panel or scroll box can hide it.
   let watch = null;
   const open = () => {
@@ -126,9 +127,9 @@ function row(asset, docs, { remove, from, select } = {}) {
         ? h('a', { class: 'asset-label', href: r.href, target: external ? '_blank' : null, rel: external ? 'noopener' : null, onclick: r.file ? (e) => openInline(e, asset) : null }, r.label)
         : h('span', { class: 'asset-label' }, r.label),
       h('small', {}, r.sub)),
-    from && h('span', { class: 'from' }, 'in ',
+    from && h('span', { class: 'from' }, t('plan.assets.in'),
       from.map((f, i) => [i ? ', ' : '', h('button', { class: 'link-button', onclick: () => select(f.id) }, f.title)])),
-    remove && h('button', { class: 'icon-button', title: 'Remove from toolbox', 'aria-label': `Remove ${r.label}`, onclick: remove }, '×'),
+    remove && h('button', { class: 'icon-button', title: t('plan.assets.removeFromToolbox'), 'aria-label': t('plan.assets.remove', { label: r.label }), onclick: remove }, '×'),
   );
 }
 

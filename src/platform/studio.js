@@ -30,32 +30,33 @@
 import { uid } from '../core/ops.js';
 import { col } from '../core/collections.js';
 import { strategyOps, childrenOf, descendants, liveNodeId, measureIndex } from './strategy.js';
+import { t } from '../i18n/index.js';
 
 export const COLLECTIONS = ['plans', 'context', 'cards', 'results', 'blocks', 'wires', 'toc', 'tocLinks'];
 
 export const QUADRANTS = [
-  { id: 's', label: 'Strengths', ask: 'What are we best at? What do we do that others value?', color: '#4da65c' },
-  { id: 'o', label: 'Opportunities', ask: 'What could we take up? What are partners and the world asking of us?', color: '#f4a93b' },
-  { id: 'a', label: 'Aspirations', ask: 'What do we care most about? What future do we want to create?', color: '#7b2fe8' },
-  { id: 'r', label: 'Results', ask: 'How will we know we have got there? What would we measure?', color: '#c8432f' },
+  { id: 's', label: t('plan.main.strengths'), ask: t('plan.soar.askS'), color: '#4da65c' },
+  { id: 'o', label: t('plan.main.opportunities'), ask: t('plan.soar.askO'), color: '#f4a93b' },
+  { id: 'a', label: t('plan.main.aspirations'), ask: t('plan.soar.askA'), color: '#7b2fe8' },
+  { id: 'r', label: t('plan.swNav.results'), ask: t('plan.soar.askR'), color: '#c8432f' },
 ];
 export const quadrant = (id) => QUADRANTS.find((q) => q.id === id);
 
 export const CONTEXT_KINDS = [
-  { id: 'political', label: 'Political' },
-  { id: 'economic', label: 'Economic' },
-  { id: 'social', label: 'Social' },
-  { id: 'technology', label: 'Technology' },
-  { id: 'environment', label: 'Environment' },
-  { id: 'legal', label: 'Legal' },
-  { id: 'internal', label: 'Inside the organisation' },
+  { id: 'political', label: t('plan.studio.political') },
+  { id: 'economic', label: t('plan.studio.economic') },
+  { id: 'social', label: t('plan.studio.social') },
+  { id: 'technology', label: t('plan.studio.technology') },
+  { id: 'environment', label: t('plan.studio.environment') },
+  { id: 'legal', label: t('plan.studio.legal') },
+  { id: 'internal', label: t('plan.studio.insideTheOrganisation') },
 ];
 
 export const TEAM_ROLES = [
-  { id: 'facilitator', label: 'Facilitator' },
-  { id: 'lead', label: 'Plan lead' },
-  { id: 'member', label: 'Member' },
-  { id: 'advisor', label: 'Advisor' },
+  { id: 'facilitator', label: t('plan.studio.facilitator') },
+  { id: 'lead', label: t('plan.studio.planLead') },
+  { id: 'member', label: t('plan.studio.member') },
+  { id: 'advisor', label: t('plan.studio.advisor') },
 ];
 
 export const blankStudio = () => ({ id: 'studio', plans: {}, context: {}, cards: {}, results: {}, blocks: {}, wires: {}, toc: {}, tocLinks: {}, gone: {} });
@@ -367,9 +368,9 @@ export function freeSpot(doc, planId, q, near = null) {
   const start = near ?? { x: sx * 420, y: sy * 320 };
   for (let i = 0; i < 600; i++) {
     const r = i * 9;
-    const t = i * 0.5;
-    const x = Math.round(start.x + r * Math.cos(t));
-    const y = Math.round(start.y + r * Math.sin(t) * 0.7);
+    const tt = i * 0.5;
+    const x = Math.round(start.x + r * Math.cos(tt));
+    const y = Math.round(start.y + r * Math.sin(tt) * 0.7);
     if (fits(x, y)) return { wx: x, wy: y };
   }
   return { wx: start.x, wy: start.y };
@@ -385,16 +386,16 @@ export function freeSpot(doc, planId, q, near = null) {
  * adaptive strategy).
  */
 export const TOC_LANES = [
-  { id: 'activity', label: 'What we do', short: 'Activities', hint: 'Programs, workplans, the work itself' },
-  { id: 'output', label: 'What it produces', short: 'Outputs', hint: 'Sessions run, people reached, things made' },
-  { id: 'short', label: 'Early changes', short: 'Short-term outcomes', hint: 'What shifts for people in a year or two' },
-  { id: 'long', label: 'Lasting changes', short: 'Long-term outcomes', hint: 'What stays different, in people and systems' },
-  { id: 'impact', label: 'The change we seek', short: 'Impact', hint: 'The vision this all serves' },
+  { id: 'activity', label: t('plan.assemble.whatWeDo'), short: t('plan.toc.activities'), hint: t('plan.studio.programsWorkplansTheWorkItself') },
+  { id: 'output', label: t('plan.studio.whatItProduces'), short: t('plan.toc.outputs'), hint: t('plan.studio.sessionsRunPeopleReachedThings') },
+  { id: 'short', label: t('plan.studio.earlyChanges'), short: t('plan.toc.shortTerm'), hint: t('plan.studio.whatShiftsForPeopleIn') },
+  { id: 'long', label: t('plan.studio.lastingChanges'), short: t('plan.toc.longTerm'), hint: t('plan.studio.whatStaysDifferentInPeople') },
+  { id: 'impact', label: t('plan.studio.theChangeWeSeek'), short: t('plan.toc.impact'), hint: t('plan.studio.theVisionThisAllServes') },
 ];
 export const TOC_CONFIDENCE = [
-  { id: 'untested', label: 'Untested', blurb: 'We believe it, but have not checked' },
-  { id: 'likely', label: 'Some evidence', blurb: 'Research or experience points this way' },
-  { id: 'tested', label: 'Tested', blurb: 'Our own data shows it' },
+  { id: 'untested', label: t('plan.studio.untested'), blurb: t('plan.studio.weBelieveItButHave') },
+  { id: 'likely', label: t('plan.studio.someEvidence'), blurb: t('plan.studio.researchOrExperiencePointsThis') },
+  { id: 'tested', label: t('plan.studio.tested'), blurb: t('plan.studio.ourOwnDataShowsIt') },
 ];
 export const laneIndex = (id) => TOC_LANES.findIndex((l) => l.id === id);
 
@@ -470,7 +471,7 @@ export function tocStory(doc, planId) {
   const items = ofPlan(doc, 'toc', planId);
   const links = ofPlan(doc, 'tocLinks', planId).filter((l) => doc.toc[l.from] && doc.toc[l.to]);
   const into = (id) => links.filter((l) => l.to === id);
-  const lower = (t) => (t && !/^.[A-Z]/.test(t) ? t[0].toLowerCase() + t.slice(1) : t ?? '');
+  const lower = (tt) => (tt && !/^.[A-Z]/.test(tt) ? tt[0].toLowerCase() + tt.slice(1) : tt ?? '');
   const list = (xs) => { xs = [...new Set(xs)].map((x, i) => (i ? lower(x) : x)); return xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`; };
   const from = (xs, lane) => xs.flatMap((x) => into(x.id).map((l) => doc.toc[l.from])).filter((x) => x.lane === lane);
   return items.filter((x) => x.lane === 'long').sort((a, b) => a.order - b.order).map((lo) => {
