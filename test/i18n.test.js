@@ -124,3 +124,17 @@ test('lint refuses inline interface text in translated files', () => {
   const ok = linter.verify("h('button', { title: t('x.save'), class: 'btn btn-sm' }, t('x.save'), ' · ', icon('x'));", config);
   assert.deepEqual(ok, []);
 });
+
+test('every data-i18n key written in a page’s HTML exists in English', () => {
+  const pages = readdirSync('.').filter((f) => f.endsWith('.html'));
+  const keys = pages.flatMap((f) => [...readFileSync(f, 'utf8').matchAll(/data-i18n="([^"]+)"/g)].map((m) => [f, m[1]]));
+  assert.ok(keys.length >= 5);
+  for (const [f, k] of keys) assert.ok(k in en, `${f}: ${k} is not in the English catalogue`);
+});
+
+test('a public site speaks its org’s language, not the visitor’s browser', () => {
+  const on = ['en', 'fr'];
+  const org = { languages: { default: 'fr', allowed: ['en', 'fr'] } };
+  assert.equal(resolveLanguage({ org, on }), 'fr');
+  assert.equal(resolveLanguage({ org: { languages: { allowed: ['en', 'fr'] } }, on }), 'en');
+});

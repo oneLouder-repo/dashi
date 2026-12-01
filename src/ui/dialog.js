@@ -1,5 +1,6 @@
 import { h } from './dom.js';
 import { icon } from './icons.js';
+import { t } from '../i18n/index.js';
 
 /**
  * Dashi's own dialogs, in the page's theme, in place of the browser's
@@ -46,7 +47,7 @@ function modal({ title, message, kind = 'info', body = [], ok = 'OK', cancel = '
         h('div', { class: 'dui-titles' },
           title && h('h2', { class: 'dui-title' }, title),
           message && h('p', { class: 'dui-message' }, message)),
-        h('button', { type: 'button', class: 'btn btn-ghost btn-sm btn-square dui-x', 'aria-label': 'Close', onclick: () => finish(kind === 'info' || kind === 'error' ? true : null) }, icon('close', 16))),
+        h('button', { type: 'button', class: 'btn btn-ghost btn-sm btn-square dui-x', 'aria-label': t('shell.dialog.close'), onclick: () => finish(kind === 'info' || kind === 'error' ? true : null) }, icon('close', 16))),
       body.length ? h('div', { class: 'dui-body' }, body) : null,
       error,
       h('div', { class: 'dui-actions' },
@@ -66,15 +67,15 @@ function modal({ title, message, kind = 'info', body = [], ok = 'OK', cancel = '
 
 /** A message with one button. */
 export function uiAlert(message, { title = null, ok = 'OK', kind = 'info' } = {}) {
-  const [t, m] = title ? [title, message] : splitMessage(message);
-  return modal({ title: t, message: m, kind, ok, cancel: null });
+  const [tt, m] = title ? [title, message] : splitMessage(message);
+  return modal({ title: tt, message: m, kind, ok, cancel: null });
 }
 
 /** A question: true for yes, false for no. `danger` turns the button red. */
 export function uiConfirm(message, { title = null, ok = null, cancel = 'Cancel', danger = null } = {}) {
-  const [t, m] = title ? [title, message] : splitMessage(message);
+  const [tt, m] = title ? [title, message] : splitMessage(message);
   const risky = danger ?? /\b(delete|remove|replace|throw away|stop using|lost|can’t be undone|can't be undone|for good)\b/i.test(message);
-  return modal({ title: t, message: m, kind: 'confirm', danger: risky, ok: ok ?? (risky ? (/remove/i.test(message) ? 'Remove' : /delete/i.test(message) ? 'Delete' : 'Yes, go ahead') : 'OK'), cancel });
+  return modal({ title: tt, message: m, kind: 'confirm', danger: risky, ok: ok ?? (risky ? (/remove/i.test(message) ? t('shell.dialog.remove') : /delete/i.test(message) ? t('shell.dialog.delete') : t('shell.dialog.yesGoAhead')) : t('shell.dialog.ok')), cancel });
 }
 
 /** One line of text: the text, or null if cancelled. */

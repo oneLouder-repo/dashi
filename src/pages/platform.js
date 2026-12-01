@@ -153,7 +153,7 @@ async function render() {
       { label: 'Billing log', sub: 'Every plan and payment change', icon: 'history', href: '#billing', on: route === 'billing' },
       { label: 'AI and keys', sub: 'The platform key, each client’s key', icon: 'sparkle', href: '#ai', on: route === 'ai' },
       { label: 'Security', sub: 'Two-step, sessions, audit', icon: 'shield', href: '#security', on: route === 'security' },
-      { label: 'Server settings', sub: 'Idle sign-out, dashi.toml', icon: 'sliders', href: '#settings', on: route === 'settings' },
+      { label: 'Server settings', sub: 'Idle sign-out, languages, dashi.toml', icon: 'sliders', href: '#settings', on: route === 'settings' },
       { label: 'Activity', sub: 'Who changed what', icon: 'history', href: '#activity', on: route === 'activity' },
       { label: 'Legal', sub: 'Terms, privacy, versions', icon: 'scales', href: '#legal', on: route === 'legal' },
     ] },

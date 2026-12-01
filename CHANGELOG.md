@@ -4,6 +4,18 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 
 
+## Unreleased: translation, stage 2 (the frame in French)
+
+French can now be switched on and used for the parts of Dashi every page shares. Plugins follow in stages 3 to 6; until then their screens stay in English inside a French frame.
+
+- **Three levels of language choice**: the platform admin switches French on and sets the platform default (Control centre → Server settings → Languages); an org admin picks the org's languages and default (Organisation → Profile); each person picks their own with the **EN | FR** switch in the header or on My profile. On a phone the switch shows just the other language.
+- **In French**: the header, plugin bar, side navigation, breadcrumbs, search, dialogs, drawers, support and feedback, idle sign-out, Home, My profile, sign-in and password pages, the org picker, all of Organisation settings (profile, people, teams, plugins, plan, billing, domain, network) and every plugin's description. About 880 strings, written in Canadian French (OQLF terms: courriel, téléverser, balado, forfait).
+- **Plugin names in French, kept short** (d's call, to try out): Écosystème, Atouts, Écoute, Bibliothèque (Biblio in tight spots), Lycéum, Lieu, Carrefour, Réunir, Mobiliser, Enseigner, Apprendre, IA, Aide. Plan, Web, Rhizome, EoViz and Critique stay as they are. English keeps whatever the platform registry says.
+- **Public site frame**: navigation, footer, portal pages and notices follow the org's default language. Org-written pages stay as written.
+- **Short dates** (30 Nov 26 → 30 nov. 26) and the site's at-a-glance numbers follow the language.
+- Page titles in HTML use `data-i18n`. Lint now guards 22 translated files; tests check `data-i18n` keys and the public-site rule.
+- Known gaps, for later stages: the Ask Dashi box and its examples (stage 6), plan names, limits and features from the pricing data (stage 7), role names, and the plugin screens themselves.
+
 ## Unreleased: translation, stage 1 (groundwork)
 
 Alpha 0.9 makes Dashi usable in Canadian French. This first stage lays the groundwork; nothing changes on screen yet, because French can't be picked until stage 2. Plan: docs/I18N.md.

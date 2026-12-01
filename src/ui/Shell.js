@@ -11,8 +11,10 @@ import { toast } from './toast.js';
 import { uiAlert, uiPrompt } from './dialog.js';
 import { SearchBox, wireSearchKey } from './SearchBox.js';
 import { setPlugin } from './crumbs.js';
+import { LanguageSwitch } from './LanguageSwitch.js';
 import { session } from '../platform/storage.js';
 import { orgList, openOrg, createOrg, currentUser, signInAs, can, signOut, signedInUser, platformUrl } from '../platform/session.js';
+import { t } from '../i18n/index.js';
 
 /**
  * The header shared by every page, in two rows:
@@ -46,38 +48,39 @@ export function Shell(el, { current, org }) {
   el.classList.add('shell');
   el.replaceChildren(
     h('div', { class: 'shell-top' },
-      h('a', { class: 'shell-home', href: 'index.html', title: 'Dashi home' }, RippleMark(30), h('span', { class: 'shell-word' }, 'dashi'), StageBadge()),
+      h('a', { class: 'shell-home', href: 'index.html', title: t('shell.shell.dashiHome') }, RippleMark(30), h('span', { class: 'shell-word' }, 'dashi'), StageBadge()),
       // The server-call light: for the platform admin only, a bare light beside the logo (click for the recent calls).
       account?.isSuper && (netLight ??= NetLight({ compact: true })),
       h('span', { class: 'shell-slash', 'aria-hidden': 'true' }, '/'),
-      h('a', { class: 'shell-orgname', href: 'org.html', title: `${org.name}: organisation settings` }, org.name),
+      h('a', { class: 'shell-orgname', href: 'org.html', title: t('shell.shell.orgSettingsOf', { org: org.name }) }, org.name),
       h('span', { class: 'shell-gap' }),
       SearchBox(org),
-      h('a', { class: `shell-icon${current === 'help' ? ' active' : ''}`, href: 'help.html', 'aria-label': 'Help', 'data-tip': 'Help' }, icon('question', 19)),
+      h('a', { class: `shell-icon${current === 'help' ? ' active' : ''}`, href: 'help.html', 'aria-label': t('shell.shell.help'), 'data-tip': t('shell.shell.help') }, icon('question', 19)),
+      LanguageSwitch(),
       h('details', { class: 'dropdown dropdown-end shell-user' },
         // Named by hidden text, not aria-label, so the name and what shows never disagree (the initials are aria-hidden).
-        h('summary', { title: 'Your profile' }, Avatar(me, 30), h('span', { class: 'sr-only' }, 'Your profile and organisations')),
+        h('summary', { title: t('shell.shell.yourProfile') }, Avatar(me, 30), h('span', { class: 'sr-only' }, t('shell.shell.yourProfileAndOrganisations'))),
         h('ul', { class: 'menu dropdown-content shell-menu' },
-          h('li', { class: 'shell-me' }, h('div', {}, Avatar(me, 36), h('span', {}, h('strong', {}, me?.name ?? 'Not signed in'), h('small', {}, [role?.label, account?.email].filter(Boolean).join(' · '))))),
-          h('li', {}, h('a', { href: 'me.html' }, icon('person', 16), 'My profile and work')),
-          h('li', {}, h('a', { href: 'org.html' }, icon('settings', 16), 'Organisation settings')),
+          h('li', { class: 'shell-me' }, h('div', {}, Avatar(me, 36), h('span', {}, h('strong', {}, me?.name ?? t('shell.shell.notSignedIn')), h('small', {}, [role?.label, account?.email].filter(Boolean).join(' · '))))),
+          h('li', {}, h('a', { href: 'me.html' }, icon('person', 16), t('shell.shell.myProfileAndWork'))),
+          h('li', {}, h('a', { href: 'org.html' }, icon('settings', 16), t('shell.shell.organisationSettings'))),
           switcher && [
-            h('li', { class: 'menu-title' }, account?.isSuper ? 'Organisations (platform admin)' : 'Organisations'),
+            h('li', { class: 'menu-title' }, account?.isSuper ? t('shell.shell.organisationsPlatformAdmin') : t('shell.shell.organisations')),
             orgs.map((o) => h('li', {}, h('button', { class: o.id === org.id ? 'menu-active' : '', onclick: () => o.id !== org.id && openOrg(o.id) }, h('span', { class: 'shell-org-dot' }, initials(o.name)), o.name))),
             can.manageOrgs() && (platformUrl()
-              ? h('li', {}, h('a', { href: platformUrl() }, icon('shield', 16), 'Platform admin'))
+              ? h('li', {}, h('a', { href: platformUrl() }, icon('shield', 16), t('shell.shell.platformAdmin')))
               : h('li', {}, h('button', { onclick: async () => {
-                  const name = await uiPrompt('Name of the new organisation', '', { title: 'New organisation', ok: 'Create' });
+                  const name = await uiPrompt(t('shell.shell.nameOfTheNewOrganisation'), '', { title: t('shell.shell.newOrganisation2'), ok: t('shell.shell.create') });
                   if (name?.trim()) { createOrg(name.trim()); location.assign('org.html'); }
-                } }, icon('plus', 16), 'New organisation…'))),
+                } }, icon('plus', 16), t('shell.shell.newOrganisation')))),
           ],
           can.viewAs() && [
-            h('li', { class: 'menu-title' }, account ? 'View as (to see what they see)' : 'Sign in as (mock accounts)'),
+            h('li', { class: 'menu-title' }, account ? t('shell.shell.viewAsToSeeWhat') : t('shell.shell.signInAsMockAccounts')),
             Object.values(org.staff).sort((a, b) => a.name.localeCompare(b.name)).map((s) =>
               h('li', {}, h('button', { class: s.id === me?.id ? 'menu-active' : '', onclick: async () => {
-                try { await signInAs(org.id, s.id); location.reload(); } catch (err) { uiAlert(err.message, { title: 'Couldn’t switch' }); }
+                try { await signInAs(org.id, s.id); location.reload(); } catch (err) { uiAlert(err.message, { title: t('shell.shell.couldntSwitch') }); }
               } }, Avatar(s, 20), s.name)))],
-          can.signOut() && h('li', { class: 'shell-out' }, h('button', { onclick: signOut }, icon('swap', 16), 'Sign out'))))),
+          can.signOut() && h('li', { class: 'shell-out' }, h('button', { onclick: signOut }, icon('swap', 16), t('shell.shell.signOut')))))),
     PluginBar(org, link),
   );
   wireSearchKey();
@@ -117,13 +120,13 @@ export function PluginBar(org, link) {
   const tiles = h('div', { class: 'shell-more-grid' });
   const count = h('b', { class: 'shell-more-count' });
   const more = h('details', { class: 'dropdown dropdown-end shell-more' },
-    h('summary', { class: 'shell-link', style: '--tone:#5b6270', title: 'More plugins', 'aria-label': 'More plugins' }, icon('sec-plugins', 18), h('span', {}, 'More'), count),
+    h('summary', { class: 'shell-link', style: '--tone:#5b6270', title: t('shell.shell.morePlugins'), 'aria-label': t('shell.shell.morePlugins') }, icon('sec-plugins', 18), h('span', {}, t('shell.shell.more')), count),
     h('div', { class: 'dropdown-content shell-more-menu' },
-      h('p', { class: 'shell-more-title' }, 'More plugins'),
+      h('p', { class: 'shell-more-title' }, t('shell.shell.morePlugins')),
       tiles,
-      h('a', { class: 'shell-more-manage', href: 'org.html#plugins' }, icon('settings', 15), 'Organisation → Plugins')));
-  const nav = h('nav', { class: 'shell-bar', 'aria-label': 'Plugins' },
-    link('home', 'index.html', 'Home', 'sec-home'),
+      h('a', { class: 'shell-more-manage', href: 'org.html#plugins' }, icon('settings', 15), t('shell.shell.organisationPlugins'))));
+  const nav = h('nav', { class: 'shell-bar', 'aria-label': t('shell.shell.plugins') },
+    link('home', 'index.html', t('shell.home'), 'sec-home'),
     h('span', { class: 'shell-bar-sep', 'aria-hidden': 'true' }),
     links, more);
   const fits = () => nav.scrollWidth <= nav.clientWidth + 1;
@@ -165,12 +168,12 @@ function RoleGate(org, current, role) {
   document.body.append(h('div', { class: 'role-gate', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'role-gate-title' },
     h('div', { class: 'role-gate-card', style: `--tone:${p.tone}` },
       h('span', { class: 'role-gate-icon', 'aria-hidden': 'true' }, icon(p.icon, 26)),
-      h('h1', { id: 'role-gate-title' }, forOrg ? `${p.name} isn’t switched on here` : `${p.name} isn’t in your toolkit`),
+      h('h1', { id: 'role-gate-title' }, forOrg ? t('shell.gate.offTitle', { plugin: p.name }) : t('shell.gate.notYoursTitle', { plugin: p.name })),
       h('p', {}, forOrg
-        ? `Your organisation doesn’t use ${p.name} at the moment. An admin can switch it on under Organisation → Plugins.`
-        : forMe ? `An admin has switched ${p.name} off for you. If you need it, ask them: it’s under Organisation → Plugins.`
-        : `Your organisation gives ${role?.label ? `the ${role.label} role` : 'your role'} its own set of tools, and ${p.name} isn’t one of them yet. If you need it, ask an admin: they can change it under Organisation → Plugins.`),
-      h('a', { class: 'btn btn-primary', href: 'index.html' }, 'Back to your dashboard'))));
+        ? t('shell.gate.offBody', { plugin: p.name })
+        : forMe ? t('shell.gate.offForYou', { plugin: p.name })
+        : role?.label ? t('shell.gate.notInRole', { plugin: p.name, role: role.label }) : t('shell.gate.notInYourRole', { plugin: p.name })),
+      h('a', { class: 'btn btn-primary', href: 'index.html' }, t('shell.shell.backToYourDashboard')))));
 }
 
 /** For keyboards: the first Tab stop jumps past the header to the page's main content. */
@@ -179,7 +182,7 @@ function SkipLink() {
   if (!main) return;
   if (!main.id) main.id = 'main';
   if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
-  document.body.prepend(h('a', { class: 'skip-link', href: `#${main.id}` }, 'Skip to content'));
+  document.body.prepend(h('a', { class: 'skip-link', href: `#${main.id}` }, t('shell.shell.skipToContent')));
 }
 
 /** "alpha" beside the wordmark, and the version number after it while Dashi is in alpha or beta. */
@@ -187,15 +190,15 @@ function StageBadge() {
   const v = version();
   const stage = /alpha|beta/.exec(v)?.[0];
   if (!stage) return null;
-  const title = `Dashi ${v}: still being built. Tell us what you find with Feedback (bottom right).`;
+  const title = t('shell.shell.stageTitle', { version: v });
   return [h('span', { class: 'stage-badge', title }, stage), h('span', { class: 'stage-ver', title }, v.replace(/-?(alpha|beta).*$/, ''))];
 }
 
 /** A test server says so on every page. */
 function StagingBanner() {
   document.body.prepend(h('div', { class: 'staging-banner', role: 'note' },
-    h('strong', {}, 'Test server.'), ' Data here is for testing and may be reset. Please don’t put anything private in it. ',
-    h('a', { href: 'help.html#alpha' }, 'Testing guide')));
+    h('strong', {}, t('shell.shell.testServer')), t('shell.shell.dataHereIsForTesting'),
+    h('a', { href: 'help.html#alpha' }, t('shell.shell.testingGuide'))));
 }
 
 /** The platform admin's maintenance or incident notice (Platform admin → Health). */
@@ -205,13 +208,13 @@ function MaintenanceBanner({ text, level }) {
 
 /** New terms or privacy policy: ask once, with links to read them. */
 function LegalPrompt(due) {
-  const names = { terms: 'Terms of service', privacy: 'Privacy policy' };
-  const bar = h('div', { class: 'legal-prompt', role: 'dialog', 'aria-label': 'Updated terms' },
-    h('span', {}, 'We’ve updated our ', due.map((d, i) => [i ? ' and ' : '', h('a', { href: `/legal.html?doc=${d.kind}`, target: '_blank' }, names[d.kind] ?? d.kind)]), '. Please read and accept them to keep using Dashi.'),
+  const names = { terms: t('shell.legal.terms'), privacy: t('shell.legal.privacy') };
+  const bar = h('div', { class: 'legal-prompt', role: 'dialog', 'aria-label': t('shell.shell.updatedTerms') },
+    h('span', {}, t('shell.shell.weveUpdatedOur'), due.map((d, i) => [i ? t('shell.legal.and') : '', h('a', { href: `/legal.html?doc=${d.kind}`, target: '_blank' }, names[d.kind] ?? d.kind)]), t('shell.legal.pleaseAccept')),
     h('button', { class: 'btn btn-sm btn-primary', onclick: async () => {
       const res = await fetch('/api/legal/accept', { method: 'POST', headers: { 'content-type': 'application/json', 'x-toolbox': '1' }, body: '{}' });
-      if (res.ok) bar.remove(); else toast('That didn’t save. Try again.', 'error');
-    } }, 'I accept'));
+      if (res.ok) bar.remove(); else toast(t('shell.shell.thatDidntSaveTryAgain'), 'error');
+    } }, t('shell.shell.iAccept')));
   document.body.append(bar);
 }
 
@@ -220,8 +223,8 @@ function LegalPrompt(due) {
 function conflictBanner({ why }) {
   if (document.querySelector('.conflict-banner')) return;
   document.body.append(h('div', { class: 'alert alert-warning conflict-banner', role: 'alert' },
-    h('span', {}, why ?? 'Someone else saved changes here while you were working.'),
-    h('button', { class: 'btn btn-sm', onclick: () => location.reload() }, 'Reload')));
+    h('span', {}, why ?? t('shell.shell.someoneElseSavedChangesHere')),
+    h('button', { class: 'btn btn-sm', onclick: () => location.reload() }, t('shell.shell.reload'))));
 }
 
 /**
@@ -238,7 +241,7 @@ export function Avatar(person, size = 28) {
 /** The org's logo, or the mark drawn from its name (see platform/orgMark.js). */
 export function Logo(org, size = 28) {
   const style = `width:${size}px;height:${size}px`;
-  return h('img', { class: `logo-img${org.logo ? '' : ' logo-mark'}`, src: orgLogoUrl(org), alt: `${org.name} logo`, width: size, height: size, style });
+  return h('img', { class: `logo-img${org.logo ? '' : ' logo-mark'}`, src: orgLogoUrl(org), alt: t('shell.logoOf', { org: org.name }), width: size, height: size, style });
 }
 
 /**
@@ -247,7 +250,7 @@ export function Logo(org, size = 28) {
  */
 export function BackMark(org) {
   if (!org || !markOnDocs(org)) return null;
-  return h('div', { class: 'back-mark' }, h('img', { src: orgLogoUrl(org), alt: `${org.name} logo`, height: 32 }), h('span', {}, org.name));
+  return h('div', { class: 'back-mark' }, h('img', { src: orgLogoUrl(org), alt: t('shell.logoOf', { org: org.name }), height: 32 }), h('span', {}, org.name));
 }
 
 export { toast } from './toast.js';

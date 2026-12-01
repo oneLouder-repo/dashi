@@ -2,6 +2,7 @@ import { h } from './dom.js';
 import { icon } from './icons.js';
 import { session } from '../platform/storage.js';
 import { VERSION } from '../version.js';
+import { t } from '../i18n/index.js';
 
 /**
  * Help & feedback, from every staff page: a round button at the bottom
@@ -41,15 +42,15 @@ export function technicalDetails() {
 }
 
 const KINDS = [
-  { id: 'problem', label: 'Something’s wrong', icon: 'alert', hint: 'What were you doing, what did you expect, and what happened instead?' },
-  { id: 'question', label: 'A question', icon: 'help', hint: 'What would you like to know?' },
-  { id: 'idea', label: 'An idea', icon: 'spark', hint: 'What would make Dashi better for you? What would it let you do?' },
+  { id: 'problem', label: t('shell.support.somethingsWrong'), icon: 'alert', hint: t('shell.support.whatWereYouDoingWhat') },
+  { id: 'question', label: t('shell.support.aQuestion'), icon: 'help', hint: t('shell.support.whatWouldYouLikeTo') },
+  { id: 'idea', label: t('shell.support.anIdea'), icon: 'spark', hint: t('shell.support.whatWouldMakeDashiBetter') },
 ];
 
 export async function sendTicket(body) {
   const res = await fetch('/api/tickets', { method: 'POST', headers: { 'content-type': 'application/json', 'x-toolbox': '1' }, body: JSON.stringify(body) });
   const out = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(out.error ?? `The server said ${res.status}`);
+  if (!res.ok) throw new Error(out.error ?? t('shell.serverSaid', { status: res.status }));
   return out;
 }
 
@@ -58,13 +59,13 @@ export function openFeedback({ kind = 'problem' } = {}) {
   const hosted = !!session()?.user;
   let current = kind;
   const message = h('p', { class: 'text-error small', role: 'alert' });
-  const title = h('input', { class: 'input input-sm w-full', maxlength: 200, required: true, placeholder: 'In a few words', 'aria-label': 'Title' });
-  const details = h('textarea', { class: 'textarea w-full', rows: 6, required: true, 'aria-label': 'Details' });
+  const title = h('input', { class: 'input input-sm w-full', maxlength: 200, required: true, placeholder: t('shell.support.inAFewWords'), 'aria-label': t('shell.support.title') });
+  const details = h('textarea', { class: 'textarea w-full', rows: 6, required: true, 'aria-label': t('shell.support.details') });
   const blocking = h('input', { type: 'checkbox', class: 'checkbox checkbox-sm' });
   const tech = h('input', { type: 'checkbox', class: 'checkbox checkbox-sm', checked: true });
   const techView = h('pre', { class: 'tech-details' });
-  const kindRow = h('div', { class: 'join feedback-kinds', role: 'radiogroup', 'aria-label': 'What is it?' });
-  const blockingRow = h('label', { class: 'check small' }, blocking, ' It stops me getting on with my work');
+  const kindRow = h('div', { class: 'join feedback-kinds', role: 'radiogroup', 'aria-label': t('shell.support.whatIsIt') });
+  const blockingRow = h('label', { class: 'check small' }, blocking, t('shell.support.itStopsMeGettingOn'));
   const draw = () => {
     kindRow.replaceChildren(...KINDS.map((k) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(k.id === current), class: `btn btn-sm join-item${k.id === current ? ' btn-active' : ''}`, onclick: () => { current = k.id; draw(); } }, k.label)));
     details.placeholder = KINDS.find((k) => k.id === current).hint;
@@ -78,42 +79,42 @@ export function openFeedback({ kind = 'problem' } = {}) {
     const button = e.target.querySelector('button[type=submit]');
     button.disabled = true;
     try {
-      const t = await sendTicket({ kind: current, title: title.value, body: details.value, blocking: blocking.checked, context: tech.checked ? technicalDetails() : { version: version() } });
+      const tt = await sendTicket({ kind: current, title: title.value, body: details.value, blocking: blocking.checked, context: tech.checked ? technicalDetails() : { version: version() } });
       body.replaceChildren(h('div', { class: 'feedback-done' },
-        h('h3', {}, `Thanks. That’s #${t.n}.`),
-        h('p', {}, 'It’s with the Dashi team. Replies show under Help → Support, and come by email.'),
+        h('h3', {}, t('shell.support.thanks', { num: String(tt.n) })),
+        h('p', {}, t('shell.support.itsWithTheDashiTeam')),
         h('div', { class: 'modal-action' },
-          h('a', { class: 'btn btn-sm', href: `help.html#support/${t.id}` }, 'See it'),
-          h('button', { class: 'btn btn-sm btn-primary', type: 'button', onclick: () => dialog.close() }, 'Done'))));
+          h('a', { class: 'btn btn-sm', href: `help.html#support/${tt.id}` }, t('shell.support.seeIt')),
+          h('button', { class: 'btn btn-sm btn-primary', type: 'button', onclick: () => dialog.close() }, t('shell.support.done')))));
     } catch (err) {
       message.textContent = err.message;
       button.disabled = false;
     }
   } },
     kindRow,
-    h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, 'Title'), title),
-    h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, 'Details'), details),
+    h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, t('shell.support.title')), title),
+    h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, t('shell.support.details')), details),
     blockingRow,
-    h('label', { class: 'check small' }, tech, ' Include technical details (page, version, browser, recent errors)'),
-    h('details', { class: 'small muted' }, h('summary', { onclick: () => { techView.textContent = JSON.stringify(technicalDetails(), null, 2); } }, 'What’s sent'), techView),
+    h('label', { class: 'check small' }, tech, t('shell.support.includeTechnicalDetailsPageVersion')),
+    h('details', { class: 'small muted' }, h('summary', { onclick: () => { techView.textContent = JSON.stringify(technicalDetails(), null, 2); } }, t('shell.support.whatsSent')), techView),
     message,
     h('div', { class: 'modal-action' },
-      h('button', { class: 'btn btn-sm btn-ghost', type: 'button', onclick: () => dialog.close() }, 'Cancel'),
-      h('button', { class: 'btn btn-sm btn-primary', type: 'submit' }, 'Send'))));
+      h('button', { class: 'btn btn-sm btn-ghost', type: 'button', onclick: () => dialog.close() }, t('shell.support.cancel')),
+      h('button', { class: 'btn btn-sm btn-primary', type: 'submit' }, t('shell.support.send')))));
   if (hosted) formView();
-  else body.replaceChildren(h('p', {}, 'Support tickets need the Dashi server. This copy runs in your browser only.'));
+  else body.replaceChildren(h('p', {}, t('shell.support.supportTicketsNeedTheDashi')));
 
   const dialog = h('dialog', { class: 'modal feedback-dialog' },
     h('div', { class: 'modal-box' },
       h('div', { class: 'feedback-head' },
-        h('h2', {}, 'Help & feedback'),
-        h('span', { class: 'badge badge-sm badge-ghost', title: 'The version of Dashi you’re using' }, `Dashi ${version()}`)),
+        h('h2', {}, t('shell.support.helpFeedback')),
+        h('span', { class: 'badge badge-sm badge-ghost', title: t('shell.support.theVersionOfDashiYoure') }, `Dashi ${version()}`)),
       h('p', { class: 'feedback-links small' },
-        h('a', { href: 'help.html' }, icon('help', 14), ' Browse help'), ' · ',
-        h('a', { href: 'help.html#alpha' }, 'Testing guide'), ' · ',
-        h('a', { href: 'help.html#support' }, 'My tickets')),
+        h('a', { href: 'help.html' }, icon('help', 14), t('shell.support.browseHelp')), ' · ',
+        h('a', { href: 'help.html#alpha' }, t('shell.shell.testingGuide')), ' · ',
+        h('a', { href: 'help.html#support' }, t('shell.support.myTickets'))),
       body),
-    h('form', { method: 'dialog', class: 'modal-backdrop' }, h('button', {}, 'close')));
+    h('form', { method: 'dialog', class: 'modal-backdrop' }, h('button', {}, t('shell.dialog.close'))));
   dialog.addEventListener('close', () => dialog.remove());
   document.body.append(dialog);
   dialog.showModal();
@@ -123,6 +124,6 @@ export function openFeedback({ kind = 'problem' } = {}) {
 /** The round button at the bottom right of staff pages. */
 export function FeedbackButton() {
   if (document.querySelector('.feedback-fab')) return;
-  document.body.append(h('button', { class: 'feedback-fab', type: 'button', title: 'Help & feedback: report a problem, ask a question, suggest an idea', 'aria-label': 'Help and feedback', onclick: () => openFeedback() },
-    icon('help', 20), h('span', {}, 'Feedback')));
+  document.body.append(h('button', { class: 'feedback-fab', type: 'button', title: t('shell.support.helpFeedbackReportAProblem'), 'aria-label': t('shell.support.helpAndFeedback'), onclick: () => openFeedback() },
+    icon('help', 20), h('span', {}, t('shell.support.feedback'))));
 }
