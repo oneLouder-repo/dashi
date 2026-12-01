@@ -275,4 +275,8 @@ export default {
   'place.shape.point': 'point',
   'place.shape.line': 'line',
   'place.shape.area': 'area',
+  'place.count.publicLayer': { one: '{n} public layer', other: '{n} public layers' },
+  'place.main.newPlace': 'New place',
+  'place.main.untitledPlace': 'Untitled place',
+  'place.main.yourDrawings': 'Your drawings',
 };

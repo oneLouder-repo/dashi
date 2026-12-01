@@ -508,4 +508,5 @@ export default {
   'eoviz.auto.viz.readingsParameterAtSiteOver': '{readings}: {params} at {sites}, over {days}, {cadence}.',
   'eoviz.count.site': { one: '{n} site', other: '{n} sites' },
   'eoviz.count.day': { one: '{n} day', other: '{n} days' },
+  'eoviz.count.depth': { one: '{n} depth', other: '{n} depths' },
 };

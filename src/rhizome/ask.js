@@ -111,7 +111,7 @@ function neighbours(ctx, { a }) {
   const two = new Set();
   for (const id of nb) for (const x of g.get(id) ?? []) if (x !== A.id && !g.get(A.id).has(x) && !hubOnly(facts)(x)) two.add(x);
   return [
-    { type: 'ego', title: `${A.name}: ${plural(nb.length, 'tie')}`, center: item(facts, A.id), ring: nb.sort((x, y) => (g.get(y)?.size ?? 0) - (g.get(x)?.size ?? 0)).slice(0, 18).map((id) => item(facts, id)), note: two.size ? t('rhizome.auto.ask.twoStepsAway', { plural: plural(two.size, t('rhizome.auto.ask.moreThing')) }) : null, href: factHref(A.id) },
+    { type: 'ego', title: `${A.name}: ${plural(nb.length, 'tie')}`, center: item(facts, A.id), ring: nb.sort((x, y) => (g.get(y)?.size ?? 0) - (g.get(x)?.size ?? 0)).slice(0, 18).map((id) => item(facts, id)), note: two.size ? t('rhizome.auto.ask.twoStepsAway', { plural: plural(two.size, 'more thing') }) : null, href: factHref(A.id) },
     { type: 'list', title: t('rhizome.ask.byKind'), items: [...by.entries()].sort((x, y) => y[1].length - x[1].length).flatMap(([tt, ids]) => ids.slice(0, 4).map((id) => item(facts, id, `${typeLabel(tt)}${relWord(facts, A.id, id) ? ` · ${relWord(facts, A.id, id)}` : ''}`))).slice(0, 10) },
   ];
 }
@@ -202,7 +202,7 @@ export function labResultCards(res, facts, cmd) {
     return [...said, { type: 'table', wide: true, title: `${plural(res.rows.length, 'row')}${res.sorted ? t('rhizome.auto.ask.by', { sorted: res.sorted }) : ''}`, cols,
       rows: res.rows.slice(0, 15).map((r) => ({ href: factHref(r.id), cells: cols.map((c) => (c === 'type' ? typeLabel(r[c]) : r[c] ?? '')) })), more: open, note: res.rows.length > 15 ? t('rhizome.auto.ask.theFirst15Of', { length: res.rows.length }) : null }];
   }
-  if (res.kind === 'pairs') return [...said, { type: 'list', title: plural(res.pairs.length, t('rhizome.auto.ask.likelyMissingTie')), items: res.pairs.map((p) => ({ label: t('rhizome.auto.ask.and2', { x: facts.entities[p.a]?.name, x2: facts.entities[p.b]?.name }), sub: t('rhizome.auto.ask.share2', { plural: plural(p.via.length, 'contact') }), href: factHref(p.a), icon: 'connect' })), more: open }];
+  if (res.kind === 'pairs') return [...said, { type: 'list', title: plural(res.pairs.length, 'likely missing tie'), items: res.pairs.map((p) => ({ label: t('rhizome.auto.ask.and2', { x: facts.entities[p.a]?.name, x2: facts.entities[p.b]?.name }), sub: t('rhizome.auto.ask.share2', { plural: plural(p.via.length, 'contact') }), href: factHref(p.a), icon: 'connect' })), more: open }];
   if (res.kind === 'groups') return [...said, { type: 'list', title: plural(res.groups.length, 'community', 'communities'), items: res.groups.map((c) => ({ label: facts.entities[c.ids[0]]?.name ?? c.label, sub: `${plural(c.ids.length, 'member')}`, href: factHref(c.ids[0]), icon: 'collection' })), more: open }];
   if (res.kind === 'shapes') return [...said, { type: 'list', title: t('rhizome.labView.shapeChecks'), items: res.results.map((r) => ({ label: r.shape.label, sub: r.failing.length ? t('rhizome.auto.ask.ofDont2', { length: r.failing.length, checked: r.checked }) : t('rhizome.auto.ask.allDo', { checked: r.checked }), icon: r.failing.length ? 'alert' : 'check', late: r.failing.length > 0, href: linkTo('rhizome', '#lab/shapes') })), more: open }];
   return [{ type: 'text', title: t('rhizome.ask.result'), text: res.text ?? '', more: open }];

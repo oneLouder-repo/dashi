@@ -300,7 +300,7 @@ function Setup() {
 /* ------------------------------------------------------------ analyses */
 
 // Your own rules (made in the rack) run as one more analysis, "Your rules".
-const ownAnalysis = () => (Object.keys(doc.ownRules ?? {}).length ? { own: { id: 'own', name: 'Your rules', blurb: t('rhizome.main.rulesYouBuiltInThe'), icon: 'connect', rules: Object.keys(doc.ownRules) } } : {});
+const ownAnalysis = () => (Object.keys(doc.ownRules ?? {}).length ? { own: { id: 'own', name: t('rhizome.main.yourRules'), blurb: t('rhizome.main.rulesYouBuiltInThe'), icon: 'connect', rules: Object.keys(doc.ownRules) } } : {});
 const ctx = () => ({ facts, measures: m, calibration: doc.calibration ?? m.calibration, profile: doc.profile, plugins, customRules: doc.ownRules ?? {}, custom: ownAnalysis() });
 const mySet = () => doc.analyses ?? ANALYSES.map((a) => a.id);
 const THEME_TONE = { network: '#3e8fa6', leverage: '#7b2fe8', water: '#2c4fa3', abcd: '#ef7f2d', soar: '#4da65c', toc: '#c77deb', impact: '#e35a2c', hygiene: '#56657f', equity: '#c8432f', ai: '#2c4fa3', curriculum: '#4da65c', evaluation: '#f4a93b', place: '#3f8f6b' };

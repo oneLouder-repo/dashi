@@ -275,4 +275,8 @@ export default {
   'place.shape.point': 'point',
   'place.shape.line': 'ligne',
   'place.shape.area': 'zone',
+  'place.count.publicLayer': { one: '{n} couche publique', other: '{n} couches publiques' },
+  'place.main.newPlace': 'Nouveau lieu',
+  'place.main.untitledPlace': 'Lieu sans titre',
+  'place.main.yourDrawings': 'Vos dessins',
 };

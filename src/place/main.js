@@ -521,7 +521,7 @@ function onMapClick(e) {
     if (p.kind === 'new-place') {
       const id = newPlaceId(doc, 'new-place');
       const within = Object.values(doc.places).find((x) => x.area && inside(g, x.area) && x.kind !== 'site')?.id ?? null;
-      doc.places[id] = { id, name: 'New place', kind: 'site', geo: g, within, description: '', tags: [] };
+      doc.places[id] = { id, name: t('place.main.newPlace'), kind: 'site', geo: g, within, description: '', tags: [] };
       editing = id;
       save(t('place.auto.main.placeAddedGiveItA'));
       location.hash = `#map/${encodeURIComponent(id)}`;
@@ -666,7 +666,7 @@ function PlaceForm(p) {
   return h('form', { class: 'pl-tray-in pl-form', onsubmit: (e) => {
     e.preventDefault();
     Object.assign(doc.places[p.id], {
-      name: name.value.trim() || 'Untitled place', kind: kind.value, within: within.value || null,
+      name: name.value.trim() || t('place.main.untitledPlace'), kind: kind.value, within: within.value || null,
       description: description.value.trim(), tags: tags.value.split(',').map((tt) => tt.trim()).filter(Boolean),
     });
     editing = null;
@@ -893,7 +893,7 @@ async function finishDraw() {
   const name = await uiPrompt(t('place.auto.main.nameThis', { x: SHAPE_WORD[p.shape] }), '', { title: t('place.auto.main.aNew', { x: SHAPE_WORD[p.shape] }), ok: t('place.main.keepIt'), placeholder: p.shape === 'line' ? t('place.main.theHarbourWalk') : p.shape === 'area' ? t('place.auto.main.whereTheMarketSetsUp') : t('place.auto.main.theNewFoodHub'), required: false });
   if (name === null) return;
   const id = 'data-drawings';
-  const layer = doc.data?.[id] ?? { id, name: 'Your drawings', colour: 'orchid', on: true, source: 'drawing', features: [], addedAt: new Date().toISOString() };
+  const layer = doc.data?.[id] ?? { id, name: t('place.main.yourDrawings'), colour: 'orchid', on: true, source: 'drawing', features: [], addedAt: new Date().toISOString() };
   const feature = { type: 'Feature', geometry, properties: { name: name.trim() || `A ${SHAPE_WORD[p.shape]}`, drawnAt: new Date().toISOString().slice(0, 10) } };
   doc.data = { ...(doc.data ?? {}), [id]: { ...layer, on: true, features: [...layer.features, feature] } };
   save(`${feature.properties.name} drawn.`);

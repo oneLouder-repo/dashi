@@ -194,17 +194,17 @@ export function runCommand(text, { facts, g }) {
  * A pack is plain JSON, so one org can export theirs and another install it.
  */
 export const PATCH_PACKS = [
-  { id: 'starter', name: 'Lab starter', by: 'Dashi', note: t('rhizome.labConsole.fiveFirstQuestionsToAsk'), patches: [
-    { name: 'Who bridges groups', cmd: 'all | where ties >= 2 | weigh broker | top 8 | say', note: t('rhizome.labConsole.brokersPeopleAndOrgsWhose') },
-    { name: 'The core', cmd: 'all | weigh core | top 10 | show name type core community', note: t('rhizome.labConsole.theMostDeeplyTiedIn') },
-    { name: 'Loose ends', cmd: 'actors where ties < 2 | say', note: t('rhizome.labConsole.actorsWithOneTieOr') },
-    { name: 'Ties worth making', cmd: 'all | predict 10 | say', note: t('rhizome.labConsole.pairsWhoShareContactsBut') },
-    { name: 'How it splits', cmd: 'communities | say', note: t('rhizome.labConsole.communitiesAndHowClearlyThe') },
+  { id: 'starter', name: t('rhizome.packName.starter'), by: 'Dashi', note: t('rhizome.labConsole.fiveFirstQuestionsToAsk'), patches: [
+    { name: t('rhizome.patchName.whoBridgesGroups'), cmd: 'all | where ties >= 2 | weigh broker | top 8 | say', note: t('rhizome.labConsole.brokersPeopleAndOrgsWhose') },
+    { name: t('rhizome.patchName.theCore'), cmd: 'all | weigh core | top 10 | show name type core community', note: t('rhizome.labConsole.theMostDeeplyTiedIn') },
+    { name: t('rhizome.patchName.looseEnds'), cmd: 'actors where ties < 2 | say', note: t('rhizome.labConsole.actorsWithOneTieOr') },
+    { name: t('rhizome.patchName.tiesWorthMaking'), cmd: 'all | predict 10 | say', note: t('rhizome.labConsole.pairsWhoShareContactsBut') },
+    { name: t('rhizome.patchName.howItSplits'), cmd: 'communities | say', note: t('rhizome.labConsole.communitiesAndHowClearlyThe') },
   ] },
-  { id: 'care', name: 'Care and gaps', by: 'Dashi', note: t('rhizome.labConsole.whereSupportMayBeThin'), patches: [
-    { name: 'Gaps in the record', cmd: 'shapes | say', note: t('rhizome.labConsole.whatIsMissingATie') },
-    { name: 'People on the edge', cmd: 'people where core <= 1 | say', note: t('rhizome.labConsole.peopleWithTheFewestTies') },
-    { name: 'One person holding it together', cmd: 'people | weigh broker | top 3 | say', note: t('rhizome.labConsole.ifThesePeopleLeftWhich') },
+  { id: 'care', name: t('rhizome.packName.care'), by: 'Dashi', note: t('rhizome.labConsole.whereSupportMayBeThin'), patches: [
+    { name: t('rhizome.patchName.gapsInTheRecord'), cmd: 'shapes | say', note: t('rhizome.labConsole.whatIsMissingATie') },
+    { name: t('rhizome.patchName.peopleOnTheEdge'), cmd: 'people where core <= 1 | say', note: t('rhizome.labConsole.peopleWithTheFewestTies') },
+    { name: t('rhizome.patchName.onePersonHoldingItTogether'), cmd: 'people | weigh broker | top 3 | say', note: t('rhizome.labConsole.ifThesePeopleLeftWhich') },
   ] },
 ];
 
