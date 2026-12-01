@@ -2,6 +2,7 @@ import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { Wordmark } from '../ui/Wordmark.js';
 import { endOf } from '../platform/convene.js';
+import { locale } from '../i18n/index.js';
 
 /**
  * A guest's way in (Convene, alpha 0.6): join.html?id=<eventId> at the host's
@@ -11,8 +12,8 @@ import { endOf } from '../platform/convene.js';
 const app = document.querySelector('#app');
 const id = new URLSearchParams(location.search).get('id') ?? '';
 const at = (s) => new Date(`${s}:00`);
-const day = (s) => at(s).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
-const time = (s) => at(s).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+const day = (s) => at(s).toLocaleDateString(locale(), { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+const time = (s) => at(s).toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit' });
 
 const frame = (...kids) => app.replaceChildren(h('div', { class: 'jn' }, h('header', { class: 'jn-head' }, Wordmark(20)), h('section', { class: 'jn-card' }, ...kids)));
 

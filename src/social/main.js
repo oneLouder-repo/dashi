@@ -22,6 +22,7 @@ import {
   textFor, problemsFor, mockPush, statsFor, totalStats, duePosts,
 } from '../platform/social.js';
 import { KIT_FIELDS, kitPostsOf, fillLocal, missingLocal, kitWhen, addKit, kitState } from '../platform/campaignKit.js';
+import { locale } from '../i18n/index.js';
 
 /**
  * The Social Media Integrator (alpha 0.3, experimental), inside the Public
@@ -96,7 +97,7 @@ function dataCard(m) {
   const bg = hueFor(m.id); const ink = inkOn(bg);
   const change = first && last && first.value ? Math.round(((last.value - first.value) / Math.abs(first.value)) * 100) : null;
   const name = wrapWords(m.name, 22).slice(0, 3).map((l, i) => `<text x="90" y="${700 + i * 76}" font-family="Inter,Arial,sans-serif" font-weight="700" font-size="64" fill="${ink}">${esc(l)}</text>`).join('');
-  return svgUrl(`<rect width="1080" height="1080" fill="${bg}"/><rect x="90" y="150" width="140" height="14" fill="${INK}"/><text x="90" y="520" font-family="Inter,Arial,sans-serif" font-weight="800" font-size="300" fill="${ink}">${esc(Number(value).toLocaleString('en-CA'))}</text>${name}<text x="90" y="960" font-family="Inter,Arial,sans-serif" font-size="40" fill="${ink}" opacity=".85">${esc(m.unit ?? '')}${change != null ? ` · ${change >= 0 ? 'up' : 'down'} ${Math.abs(change)}% since ${first.date.slice(0, 7)}` : ''}</text><rect x="0" y="1040" width="1080" height="40" fill="#fff"/><text x="1000" y="1070" text-anchor="end" font-family="Inter,Arial,sans-serif" font-weight="700" font-size="28" fill="${INK}">${esc(org.name)}</text>`);
+  return svgUrl(`<rect width="1080" height="1080" fill="${bg}"/><rect x="90" y="150" width="140" height="14" fill="${INK}"/><text x="90" y="520" font-family="Inter,Arial,sans-serif" font-weight="800" font-size="300" fill="${ink}">${esc(Number(value).toLocaleString(locale()))}</text>${name}<text x="90" y="960" font-family="Inter,Arial,sans-serif" font-size="40" fill="${ink}" opacity=".85">${esc(m.unit ?? '')}${change != null ? ` · ${change >= 0 ? 'up' : 'down'} ${Math.abs(change)}% since ${first.date.slice(0, 7)}` : ''}</text><rect x="0" y="1040" width="1080" height="40" fill="#fff"/><text x="1000" y="1070" text-anchor="end" font-family="Inter,Arial,sans-serif" font-weight="700" font-size="28" fill="${INK}">${esc(org.name)}</text>`);
 }
 /** A dashboard snapshot: its title and a few of its numbers as bars, in wheel colours. */
 function dashCard(d) {
@@ -134,7 +135,7 @@ function draftFrom(kind, id) {
     if (!m) return base;
     const v = valueAt(src.data.series?.[m.id], today)?.value ?? src.data.series?.[m.id]?.points?.at(-1)?.value;
     return { ...base, title: m.name, source: { type: 'measure', id: m.id }, media: { kind: 'image', src: dataCard(m), alt: `${m.name}: ${v ?? ''} ${m.unit ?? ''}` },
-      text: `${v != null ? Number(v).toLocaleString('en-CA') : 'New numbers'} ${m.unit ?? ''}: ${m.name.toLowerCase()}.\n\nThis is what the community built together this year. Thank you to everyone who made it happen.` };
+      text: `${v != null ? Number(v).toLocaleString(locale()) : 'New numbers'} ${m.unit ?? ''}: ${m.name.toLowerCase()}.\n\nThis is what the community built together this year. Thank you to everyone who made it happen.` };
   }
   if (kind === 'dashboard') {
     const d = dashboards.find((x) => x.id === id) ?? dashboards[0];
@@ -251,8 +252,8 @@ function render() {
 
 /* ----------------------------------------------------------- pieces */
 const chip = (network, { on = true, small = false } = {}) => { const n = networkById[network]; return h('span', { class: `so-net${on ? '' : ' off'}${small ? ' sm' : ''}`, style: `--net:${n?.colour ?? INK}`, title: n?.label }, n?.short ?? '?'); };
-const when = (iso) => (iso ? new Date(iso).toLocaleString('en-CA', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
-const num = (n) => (n >= 10000 ? `${(n / 1000).toFixed(1)}k` : Number(n).toLocaleString('en-CA'));
+const when = (iso) => (iso ? new Date(iso).toLocaleString(locale(), { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
+const num = (n) => (n >= 10000 ? `${(n / 1000).toFixed(1)}k` : Number(n).toLocaleString(locale()));
 
 /** A post's picture as a JPEG data URL the networks take (ours are SVG), or null. */
 async function rasterise(media) {
@@ -482,7 +483,7 @@ function Calendar() {
   return h('div', { class: 'so-cal-wrap' },
     h('div', { class: 'so-cal-head' },
       h('button', { class: 'btn btn-sm btn-ghost btn-square', 'aria-label': 'Previous month', onclick: () => { month = new Date(y, m - 1, 1); render(); } }, '‹'),
-      h('h3', {}, first.toLocaleDateString('en-CA', { month: 'long', year: 'numeric' })),
+      h('h3', {}, first.toLocaleDateString(locale(), { month: 'long', year: 'numeric' })),
       h('button', { class: 'btn btn-sm btn-ghost btn-square', 'aria-label': 'Next month', onclick: () => { month = new Date(y, m + 1, 1); render(); } }, '›')),
     h('div', { class: 'so-cal' },
       ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => h('b', {}, d)),
@@ -567,8 +568,8 @@ function Channels() {
     const acc = live.accounts[n.id];
     return h('article', { class: `so-channel${on ? ' on' : ''}${real ? ' live' : ''}`, style: `--net:${n.colour}` },
       h('header', {}, chip(n.id, { on }), h('div', {}, h('strong', {}, n.label, real ? h('span', { class: 'so-live-badge' }, 'Live') : on && h('span', { class: 'so-practice-badge' }, 'Practice')),
-        h('small', { class: 'muted' }, on ? `${ch.handle} · since ${new Date(ch.connectedAt).toLocaleDateString('en-CA', { month: 'short', year: 'numeric' })}` : n.shape))),
-      h('p', { class: 'muted small' }, `${n.limit.toLocaleString('en-CA')} characters · ${n.media === 'required' ? 'a picture or video is required' : n.media === 'video' ? 'video only' : 'pictures optional'}`),
+        h('small', { class: 'muted' }, on ? `${ch.handle} · since ${new Date(ch.connectedAt).toLocaleDateString(locale(), { month: 'short', year: 'numeric' })}` : n.shape))),
+      h('p', { class: 'muted small' }, `${n.limit.toLocaleString(locale())} characters · ${n.media === 'required' ? 'a picture or video is required' : n.media === 'video' ? 'video only' : 'pictures optional'}`),
       real && acc?.lastError && h('p', { class: 'so-error small' }, icon('alert', 13), ` Last try: ${acc.lastError}`),
       real && acc?.lastUsedAt && h('p', { class: 'muted small' }, `Last posted ${when(acc.lastUsedAt)}`),
       real && n.id === 'mastodon' && h('label', { class: 'so-field so-vis' }, h('span', {}, 'Who sees posts'),

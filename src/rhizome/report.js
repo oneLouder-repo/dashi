@@ -24,6 +24,7 @@ import { resourcesFor, harvestSourceById } from './harvestSources.js';
 import { readingFor, sourceLabel } from './harvest.js';
 import { factCounts, typeLabel } from './facts.js';
 import { ABCD } from '../platform/assetHub.js';
+import { locale } from '../i18n/index.js';
 
 export const REPORT_SECTIONS = [
   { id: 'summary', label: 'At a glance' },
@@ -36,7 +37,7 @@ export const REPORT_SECTIONS = [
 ];
 export const defaultReportOptions = () => ({ scope: 'set', limit: 25, sections: REPORT_SECTIONS.map((s) => s.id), title: '' });
 
-const plural = (n, word, many = `${word}s`) => `${n.toLocaleString()} ${n === 1 ? word : many}`;
+const plural = (n, word, many = `${word}s`) => `${n.toLocaleString(locale())} ${n === 1 ? word : many}`;
 
 /**
  * Build the report. `ctx` is the rules context ({ facts, measures, calibration,
@@ -187,7 +188,7 @@ export function reportToMarkdown(r) {
   const out = [`# ${r.meta.title}`, '', `${r.meta.org} · ${r.meta.date} · ${r.meta.summaryLine}`, ''];
   for (const s of r.sections) {
     out.push(`## ${s.title}`, '');
-    if (s.id === 'summary') { out.push(s.stats.map((x) => `- ${x.value.toLocaleString()} ${x.label}`).join('\n'), ''); s.top.forEach((t, i) => out.push(`${i + 1}. **${t.title}**: ${t.text}`)); out.push(''); }
+    if (s.id === 'summary') { out.push(s.stats.map((x) => `- ${x.value.toLocaleString(locale())} ${x.label}`).join('\n'), ''); s.top.forEach((t, i) => out.push(`${i + 1}. **${t.title}**: ${t.text}`)); out.push(''); }
     if (s.id === 'findings') for (const g of s.groups) { out.push(`### ${g.label}`, ''); for (const f of g.items) { out.push(`**${f.title}** (score ${f.score})`, '', f.text, ''); if (f.read.length) out.push(`Read more: ${f.read.map((x) => `[${x.title}](${x.url})`).join(', ')}`, ''); } }
     if (s.id === 'data') { out.push('| Actor | Map | Links | Betweenness |', '|---|---|---|---|', ...s.actors.map((a) => `| ${a.name}${a.cut ? ' (single point)' : ''} | ${a.map} | ${a.links} | ${a.betweenness} |`), ''); }
     if (s.id === 'reading') out.push(...s.items.map((x) => `- [${x.title}](${x.url ?? ''}), ${x.author}${x.year ? ` (${x.year})` : ''}: ${x.idea}`), '');

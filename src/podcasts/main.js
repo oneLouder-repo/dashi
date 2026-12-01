@@ -40,6 +40,7 @@ import { StudioFiles } from './studio/Files.js';
 import { currentUser } from '../platform/session.js';
 import { projectLength, clock, newProject, addClip } from './studio/project.js';
 import { AddToToolbox } from '../ui/addToToolbox.js';
+import { locale } from '../i18n/index.js';
 
 /**
  * Podcasts: the studio for an org's own podcast station.
@@ -625,7 +626,7 @@ function SeasonFolds(list, { picked = null, allSeries = true } = {}) {
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(e);
   }
-  const month = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) : '');
+  const month = (iso) => (iso ? new Date(iso).toLocaleDateString(locale(), { month: 'short', year: 'numeric' }) : '');
   const sections = [...groups.values()].map((eps) => {
     const sorted = [...eps].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
     return { eps: sorted, show: doc().podcasts[sorted[0].podcastId], season: sorted[0].season ?? 1, newest: sorted[0].publishedAt, oldest: sorted.at(-1).publishedAt };
@@ -1271,7 +1272,7 @@ function SeasonsPanel(p, eps, { setSeason, addSeason, removeSeason }) {
       }),
       h('li', {}, h('button', { class: 'pc-season-card pc-season-add', onclick: addSeason }, icon('plus', 22), h('strong', {}, `Start season ${next}`), h('small', { class: 'muted' }, 'For a new run of episodes')))));
 }
-const monthYear = (d) => new Date(`${d.slice(0, 7)}-15T12:00:00Z`).toLocaleDateString('en-CA', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+const monthYear = (d) => new Date(`${d.slice(0, 7)}-15T12:00:00Z`).toLocaleDateString(locale(), { month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 function showRss(p) {
   const xml = podcastRss(doc(), p.id, { baseUrl: org.contact.website || 'https://example.org', today: now });

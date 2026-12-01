@@ -9,6 +9,7 @@ import { AUDIENCES, OUTPUTS, outputById, audienceLabel, LEVELS, PRACTICE, DELIVE
 import {
   windowOf, fracOf, timeline, portfolio, DELIVERABLE_STATES, matrix, rhythm, constellation, uptakeReport, PATHWAY, pathwayOf, storiesOf, reachOf, rollup, rollupMarkdown, LANES,
 } from './reports.js';
+import { locale } from '../i18n/index.js';
 
 /**
  * Mobilize stage 2 pages: the planners (pathway, deliverables, connections)
@@ -437,7 +438,7 @@ export function UptakePage(ctx) {
   return ctx.page('uptake',
     h('section', { class: 'mb-tiles' },
       tile(String(rep.total), 'Things came back', `since ${ctx.when(rep.window.start)}`),
-      tile(rep.reach.toLocaleString(), 'Counted', 'views, plays, responses'),
+      tile(rep.reach.toLocaleString(locale()), 'Counted', 'views, plays, responses'),
       tile(String(rep.stories), 'Stories of use', 'What people did differently'),
       tile(String(l34), 'Behaviour and results', 'Kirkpatrick levels 3 and 4')),
     h('div', { class: 'mb-two' },
@@ -521,7 +522,7 @@ export function RollupPage(ctx, arg) {
       h('header', {}, h('p', { class: 'mb-kind' }, 'Funder pack'), h('h2', {}, `Knowledge mobilization: ${r.quarter.label}`), h('p', { class: 'mb-note' }, `${ctx.org.name} · ${r.quarter.span}`)),
       h('div', { class: 'mb-roll-stats' }, [[r.shared.length, 'outputs shared'], [r.audiences.length, 'audiences'], [r.heard.length, 'things came back'], [r.changed.length, 'signs of change'], [r.proposals.length, 'plan proposals']].map(([v, l]) => h('div', {}, h('strong', {}, String(v)), h('span', {}, String(l))))),
       sec('What we shared, and with whom', r.shared.map((x) => h('li', {}, h('strong', {}, x.output.title || outputById[x.output.kind]?.label), ` (${outputById[x.output.kind]?.label ?? ''}) from `, h('a', { href: `#object/${x.object.id}` }, x.object.title), x.audiences.length ? `, for ${x.audiences.map(audienceLabel).join(', ').toLowerCase()}` : '')), 'Nothing went out this quarter.'),
-      sec('What came back', r.heard.map((x) => h('li', {}, x.uptake.text, x.uptake.n ? ` (${x.uptake.n.toLocaleString()})` : '', h('span', { class: 'mb-note' }, ` · ${x.object.title}`))), 'Nothing came back this quarter.'),
+      sec('What came back', r.heard.map((x) => h('li', {}, x.uptake.text, x.uptake.n ? ` (${x.uptake.n.toLocaleString(locale())})` : '', h('span', { class: 'mb-note' }, ` · ${x.object.title}`))), 'Nothing came back this quarter.'),
       sec('What changed', r.changed.map((x) => h('li', {}, h('strong', {}, `${LEVELS.find((l) => l.id === x.level)?.label}: `), x.uptake.text)), 'No behaviour or results signals this quarter.'),
       sec('What the plan learned', [...r.proposals.map((p) => h('li', { class: 'mb-plan-change' }, p.review.planChange, h('span', { class: 'mb-note' }, ` · from ${p.object.title}`))), ...r.reviews.filter((x) => x.review.loop !== 'double').map((p) => h('li', {}, `Review of ${p.object.title}: ${p.review.change}`))], 'No reviews this quarter.'),
       sec('Deliverables', [...r.done.map((d) => h('li', {}, icon('check', 13), ` Done: ${d.title}${d.size === 'major' ? ' (major)' : ''}`)), ...r.upcoming.map((d) => h('li', {}, icon('clock', 13), ` Due ${ctx.when(d.due)}: ${d.title}${d.size === 'major' ? ' (major)' : ''}${ctx.staffName(d.ownerId) ? `, ${ctx.staffName(d.ownerId)}` : ''}`))], `None done this quarter or due in ${r.next.label}.`),

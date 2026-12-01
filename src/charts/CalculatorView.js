@@ -2,14 +2,15 @@ import { h } from '../ui/dom.js';
 import { measureIndex } from '../platform/strategy.js';
 import { calculatorRates } from '../platform/dashboards.js';
 import { monthLabel } from '../strategy/dates.js';
+import { locale } from '../i18n/index.js';
 
 /**
  * An impact calculator: a slider for a gift, and what that gift means in
  * the org's own outcomes, worked out from its program data. Used in the
  * Workbench preview and on public sites.
  */
-const dollars = (v) => `$${Math.round(v).toLocaleString('en-CA')}`;
-const count = (n) => n.toLocaleString('en-CA', { maximumFractionDigits: n < 10 ? 1 : 0 });
+const dollars = (v) => `$${Math.round(v).toLocaleString(locale())}`;
+const count = (n) => n.toLocaleString(locale(), { maximumFractionDigits: n < 10 ? 1 : 0 });
 
 export function CalculatorView(calc, docs, { amount } = {}) {
   const rates = calculatorRates(calc, measureIndex(docs.strategy), docs.data).filter((r) => r.costOfOne);
@@ -51,6 +52,6 @@ export function CalculatorView(calc, docs, { amount } = {}) {
     presets,
     result,
     rates.length > 0 && h('p', { class: 'calc-basis' },
-      'Worked out from ', rates.map((r, i) => [i ? '; ' : '', `${dollars(r.budget)} a year and ${Math.round(r.perYear).toLocaleString('en-CA')} ${r.measure.name.toLowerCase()} a year`]),
+      'Worked out from ', rates.map((r, i) => [i ? '; ' : '', `${dollars(r.budget)} a year and ${Math.round(r.perYear).toLocaleString(locale())} ${r.measure.name.toLowerCase()} a year`]),
       latest ? `, with program data to ${monthLabel(latest)}.` : '.'));
 }

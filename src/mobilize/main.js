@@ -24,6 +24,7 @@ import { starterFor } from './starters.js';
 import { PathwayPage, DeliverablesPage, ConnectionsPage, UptakePage, StoriesPage, RollupPage } from './stage2.js';
 import { AcademicPage, CallPage } from './academicPage.js';
 import { academicTally } from './academic.js';
+import { locale } from '../i18n/index.js';
 
 /**
  * Mobilize (alpha 0.5, stage 1, experimental): knowledge mobilization.
@@ -69,8 +70,8 @@ function save(note) {
 }
 const put = (o, note) => { doc.objects[o.id] = { ...o, updatedAt: new Date().toISOString() }; save(note); };
 
-const n = (count, word, plural = `${word}s`) => `${Number(count).toLocaleString()} ${count === 1 ? word : plural}`;
-const when = (iso) => (iso ? new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '');
+const n = (count, word, plural = `${word}s`) => `${Number(count).toLocaleString(locale())} ${count === 1 ? word : plural}`;
+const when = (iso) => (iso ? new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso).toLocaleDateString(locale(), { year: 'numeric', month: 'short', day: 'numeric' }) : '');
 const kindOf = (id) => KINDS.find((k) => k.id === id) ?? KINDS[0];
 const staffName = (id) => org.staff?.[id]?.name ?? null;
 const node = (id) => strategy?.nodes?.[id] ?? null;
@@ -345,7 +346,7 @@ function Listening(o) {
     list.length ? h('ul', { class: 'mb-list mb-uptake' }, list.map((u) => {
       const kind = UPTAKE.find((k) => k.id === u.kind);
       const output = o.outputs.find((x) => x.id === u.outputId);
-      return h('li', {}, icon(kind?.icon ?? 'chats', 14), h('div', {}, u.n != null && h('b', {}, `${u.n.toLocaleString()} `), u.text, h('p', { class: 'mb-note' }, `${kind?.label ?? ''} · ${when(u.at)}${output ? ` · from ${output.title}` : ''}`)), remove(o, 'uptake', u.id));
+      return h('li', {}, icon(kind?.icon ?? 'chats', 14), h('div', {}, u.n != null && h('b', {}, `${u.n.toLocaleString(locale())} `), u.text, h('p', { class: 'mb-note' }, `${kind?.label ?? ''} · ${when(u.at)}${output ? ` · from ${output.title}` : ''}`)), remove(o, 'uptake', u.id));
     })) : h('p', { class: 'mb-note' }, o.stage === 'out' ? 'Nothing back yet. Ask: “What did you do differently after this?”' : 'Once it is out, log what comes back here.'),
     canEdit && h('button', { class: 'btn btn-xs', onclick: () => logUptake(o) }, icon('plus', 13), 'Log what came back'));
 }

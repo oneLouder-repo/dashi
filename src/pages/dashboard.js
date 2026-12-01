@@ -14,6 +14,7 @@ import { CommandBox } from '../ui/CommandBox.js';
 import { orgIndex, helpIndex } from '../ui/SearchBox.js';
 import { aiOn } from '../ai/askUi.js';
 import { loadDoc } from '../platform/storage.js';
+import { locale } from '../i18n/index.js';
 
 /**
  * The organisation's home: what needs you, what's moving, where the
@@ -39,7 +40,7 @@ const ago = (iso) => {
   if (s < 3600) return `${Math.max(1, Math.round(s / 60))} min ago`;
   if (s < 86400) return `${Math.round(s / 3600)} h ago`;
   if (s < 86400 * 14) return `${Math.round(s / 86400)} d ago`;
-  return new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  return new Date(t).toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
 };
 const hour = new Date().getHours();
 const hello = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';

@@ -15,6 +15,7 @@ import {
   COST_SHARE_MODES, BRAND_PARTS, levelOf, levelIndex, levelCounts, childrenOf, pathOf, checkUnits, hubBill, networkCaps,
   publishDown, inbox, adopt, brandFor, alignment, isHubDoc, adoptionOf, rollup,
 } from '../platform/federation.js';
+import { locale } from '../i18n/index.js';
 
 /**
  * Hub (alpha 0.6, first slice, experimental): federations. One page, two
@@ -49,9 +50,9 @@ const social = plugins.has('social') ? loadSocial() : null;
 let net = null;
 let asked = false;
 
-const n = (count, word, plural = `${word}s`) => `${Number(count).toLocaleString()} ${count === 1 ? word : plural}`;
-const when = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '');
-const money = (cents) => (cents / 100).toLocaleString('en-CA', { style: 'currency', currency: 'CAD', minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 });
+const n = (count, word, plural = `${word}s`) => `${Number(count).toLocaleString(locale())} ${count === 1 ? word : plural}`;
+const when = (iso) => (iso ? new Date(iso).toLocaleDateString(locale(), { year: 'numeric', month: 'short', day: 'numeric' }) : '');
+const money = (cents) => (cents / 100).toLocaleString(locale(), { style: 'currency', currency: 'CAD', minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 });
 const KIND_LABEL = { brand: 'Brand kit', 'plan-framework': 'Plan framework', campaign: 'Campaign', course: 'Course', 'site-template': 'Site template', folders: 'Library folders' };
 const KIND_ICON = { brand: 'palette', 'plan-framework': 'target', campaign: 'flag', course: 'book', 'site-template': 'globe', folders: 'fileText' };
 const kindPlugin = (kind) => PLUGINS.find((p) => p.id === networkCaps().down.get(kind))?.name ?? '';
@@ -227,10 +228,10 @@ function KitMaker() {
 const fmt = (v, unit) => {
   if (v == null) return '–';
   if (unit === '%') return `${Math.round(v)}%`;
-  if (unit === 'CAD') return v.toLocaleString('en-CA', { style: 'currency', currency: 'CAD', maximumFractionDigits: 0 });
-  return `${Number(v).toLocaleString()}${unit ? ` ${unit}` : ''}`;
+  if (unit === 'CAD') return v.toLocaleString(locale(), { style: 'currency', currency: 'CAD', maximumFractionDigits: 0 });
+  return `${Number(v).toLocaleString(locale())}${unit ? ` ${unit}` : ''}`;
 };
-const month = (d) => (d ? new Date(`${d.slice(0, 7)}-15T12:00:00`).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) : '');
+const month = (d) => (d ? new Date(`${d.slice(0, 7)}-15T12:00:00`).toLocaleDateString(locale(), { month: 'short', year: 'numeric' }) : '');
 const SVG = 'http://www.w3.org/2000/svg';
 const svg = (tag, attrs = {}, ...kids) => { const el = document.createElementNS(SVG, tag); for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v)); el.append(...kids.filter(Boolean)); return el; };
 

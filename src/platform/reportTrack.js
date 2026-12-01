@@ -19,6 +19,7 @@
  */
 import { measuresUnder, rootOf } from './strategy.js';
 import { seriesOf } from './data.js';
+import { locale } from '../i18n/index.js';
 
 export const CADENCES = [
   { id: 'quarterly', label: 'Every quarter', months: 3 },
@@ -148,7 +149,7 @@ export function dataCheck(strategy, data, grant, due, today) {
 }
 
 /** How many dollars, as words: $18,500. */
-export const dollars = (n) => (n ? `$${Math.round(n).toLocaleString('en-CA')}` : '');
+export const dollars = (n) => (n ? `$${Math.round(n).toLocaleString(locale())}` : '');
 
 /**
  * Example grants for the Kestrel Bay test org, dated around `today` so a

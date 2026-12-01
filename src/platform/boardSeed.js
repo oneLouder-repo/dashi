@@ -6,6 +6,7 @@
  * these tags; staff manage them in the Library like any other document.
  */
 import { blankLibrary, blankMeta, migrateLibrary } from './library.js';
+import { locale } from '../i18n/index.js';
 
 const ORG = 'Example STEM Outreach Network';
 const doc = (id, title, issued, tags, body, { folderId = null, author = 'Grace Chen', type = 'document', createdBy = 's-fin', abstract = '' } = {}) => ({
@@ -13,7 +14,7 @@ const doc = (id, title, issued, tags, body, { folderId = null, author = 'Grace C
   meta: blankMeta({ type, title, creators: [{ role: 'author', literal: author }], issued, publisher: ORG, abstract, keywords: tags }),
 });
 
-const minutes = (id, date, present, items, decisions) => doc(id, `Board meeting minutes, ${new Date(`${date}T12:00:00Z`).toLocaleDateString('en-CA', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}`, date, ['board', 'minutes'],
+const minutes = (id, date, present, items, decisions) => doc(id, `Board meeting minutes, ${new Date(`${date}T12:00:00Z`).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}`, date, ['board', 'minutes'],
   `**Present:** ${present}
 
 **Regrets:** none recorded.

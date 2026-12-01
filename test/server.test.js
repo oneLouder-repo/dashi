@@ -718,3 +718,16 @@ test('idle sign-out: a session unused past the limit ends on the server; the pla
   assert.equal((await call(EX, 'GET', '/api/admin/settings', { cookie: ben })).status, 403);
   assert.equal((await call('localhost', 'PUT', '/api/admin/settings', { cookie: admin, body: { idleMinutes: null } })).json.minutes, 30, 'back to the server’s setting');
 });
+
+test('alpha 0.9 i18n: a person keeps their language with their account; the session carries it and the org settings', async () => {
+  const cookie = await signIn('ben@example.org');
+  const before = await call(EX, 'GET', '/api/session', { cookie });
+  assert.equal(before.json.user.lang, null, 'nobody has picked yet');
+  assert.ok('languages' in before.json.org && 'region' in before.json.org);
+  assert.equal((await call(EX, 'PUT', '/api/me/language', { cookie, body: { lang: 'xx' } })).status, 400);
+  assert.equal((await call(EX, 'PUT', '/api/me/language', { body: { lang: 'fr' } })).status, 401);
+  assert.equal((await call(EX, 'PUT', '/api/me/language', { cookie, body: { lang: 'fr' } })).status, 200);
+  assert.equal((await call(EX, 'GET', '/api/session', { cookie })).json.user.lang, 'fr');
+  assert.equal((await call(EX, 'PUT', '/api/me/language', { cookie, body: { lang: null } })).status, 200);
+  assert.equal((await call(EX, 'GET', '/api/session', { cookie })).json.user.lang, null);
+});

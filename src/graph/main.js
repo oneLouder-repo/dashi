@@ -14,6 +14,7 @@ import { VOCABS, ABCD_CLASSES, CLASS_CHOICES, NODE_KINDS, defaultGraphSettings, 
 import { adjacency, pageRank, betweenness, communities, components, ask, around, findNodes, findLoops, ASK_CHIPS } from '../platform/graphAlgo.js';
 import { rhizomeTabs } from '../rhizome/tabs.js';
 import { enabledPlugins, linkTo } from '../plugins.js';
+import { locale } from '../i18n/index.js';
 
 /**
  * The graph (alpha 0.2, PR 7, as the experimental asset graph under Assets).
@@ -411,7 +412,7 @@ function Insights() {
           h('b', {}, abcdCount[a.id]))))),
     ));
 }
-const Stat = (v, label) => h('div', { class: 'gi-stat' }, h('b', {}, v.toLocaleString()), h('span', {}, label));
+const Stat = (v, label) => h('div', { class: 'gi-stat' }, h('b', {}, v.toLocaleString(locale())), h('span', {}, label));
 const Card = (title, note, body, more = null) => h('section', { class: 'gi-card' },
   h('header', {}, h('h3', {}, title), more && h('a', { class: 'gi-more', href: more }, 'See on the graph', icon('chevronRight', 13))),
   h('p', {}, note), body);
@@ -556,7 +557,7 @@ function ApiKeys() {
   load();
   return box;
 }
-const day = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+const day = (iso) => (iso ? new Date(iso).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 
 
 /* ----------------------------------------------------------------- loops */

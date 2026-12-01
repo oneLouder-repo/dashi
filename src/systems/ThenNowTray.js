@@ -6,9 +6,10 @@ import { loadDoc, saveDoc, canWriteDoc } from '../platform/storage.js';
 import { currentUser } from '../platform/session.js';
 import { takeSnapshot, addSnapshot, compareMaps, snapDocName, FIELD_WORDS, MAX_SNAPSHOTS } from './snapshots.js';
 import { boardNote } from './boardNote.js';
+import { locale } from '../i18n/index.js';
 
-const when = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : 'Now');
-const whenLong = (iso) => (iso ? new Date(iso).toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'Now');
+const when = (iso) => (iso ? new Date(iso).toLocaleDateString(locale(), { year: 'numeric', month: 'short', day: 'numeric' }) : 'Now');
+const whenLong = (iso) => (iso ? new Date(iso).toLocaleString(locale(), { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'Now');
 
 /** Save a snapshot of the map as it is now. Returns it, or null if it couldn't be kept. */
 export function saveSnapshot(ctx, label = '') {

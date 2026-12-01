@@ -17,6 +17,7 @@ import { WHEEL } from '../ui/wheel.js';
 import { PLUGINS, pausedForOrg, featureOn, chosenByOrg, roleHas, linkTo, orderPlugins } from '../plugins.js';
 import { LIMITS, FEATURES, PLAN_IDS, PLAN_PLUGINS, amount } from '../platform/plans.js';
 import { uiAlert, uiConfirm, uiPrompt } from '../ui/dialog.js';
+import { locale } from '../i18n/index.js';
 
 const api = async (method, url, body) => {
   const res = await fetch(url, { method, headers: { 'content-type': 'application/json', 'x-toolbox': '1' }, body: body && JSON.stringify(body) });
@@ -235,7 +236,7 @@ const teamDots = (org, s, max = 3) => {
 
 function PersonRow(org, s) {
   const st = signInStatus?.[s.id];
-  const seen = !isHosted() || !session()?.canAdmin || !s.email ? null : st?.lastSignIn ? `Signed in ${new Date(st.lastSignIn).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : signInStatus ? 'Not signed in yet' : '';
+  const seen = !isHosted() || !session()?.canAdmin || !s.email ? null : st?.lastSignIn ? `Signed in ${new Date(st.lastSignIn).toLocaleDateString(locale(), { month: 'short', day: 'numeric' })}` : signInStatus ? 'Not signed in yet' : '';
   return h('button', { type: 'button', role: 'listitem', class: 'ppl-row', onclick: () => { history.replaceState(null, '', `#people/${s.id}`); PersonDrawer(s.id); } },
     Avatar(s, 38),
     h('span', { class: 'ppl-who' }, h('strong', {}, s.name), h('small', {}, [s.title, s.email].filter(Boolean).join(' · ') || 'No title or email yet')),
@@ -278,7 +279,7 @@ function PersonDrawer(id) {
         })) : h('p', { class: 'muted small' }, 'No teams yet. Make one under Teams.')),
       isHosted() && session()?.canAdmin && s.email && h('section', { class: 'drawer-section' },
         h('h3', {}, 'Sign-in'),
-        h('p', { class: 'muted small' }, st?.lastSignIn ? `Last signed in ${new Date(st.lastSignIn).toLocaleDateString(undefined, { dateStyle: 'medium' })}.` : 'Hasn’t signed in yet.'),
+        h('p', { class: 'muted small' }, st?.lastSignIn ? `Last signed in ${new Date(st.lastSignIn).toLocaleDateString(locale(), { dateStyle: 'medium' })}.` : 'Hasn’t signed in yet.'),
         h('button', { class: 'btn btn-sm', onclick: (e) => sendInvite(s, e.currentTarget) }, icon('mail', 14), st?.lastSignIn ? 'Email a sign-in link' : 'Send the invitation')));
   };
   const d = Drawer({
@@ -589,7 +590,7 @@ function Plan(org) {
       const state = max === 0 ? 'off' : share >= 1 ? 'bad' : share > 0.8 ? 'warn' : 'ok';
       return h('div', { class: `cc-tile pl-tile cc-${state}` },
         h('span', { class: 'cc-tile-title', title: l.label }, h('i'), l.short[0].toUpperCase() + l.short.slice(1)),
-        h('strong', {}, l.unit ? amount(used, l) : used.toLocaleString()),
+        h('strong', {}, l.unit ? amount(used, l) : used.toLocaleString(locale())),
         h('small', {}, max == null ? 'No limit on your plan' : max === 0 ? 'Not in your plan' : `of ${amount(max, l)}${share >= 1 ? ': full' : share > 0.8 ? ': nearly full' : ''}`),
         max ? h('span', { class: 'pl-meter', role: 'meter', 'aria-valuenow': String(used), 'aria-valuemax': String(max), 'aria-label': l.label }, h('span', { style: `width:${Math.max(2, share * 100).toFixed(1)}%` })) : null);
     };
@@ -656,7 +657,7 @@ function Billing(plans, current) {
     const st = b.billing;
     const g = b.grassroots ?? { percent: 30, plans: [], declared: false };
     const paid = Object.keys(b.prices).filter((id) => plans[id] && (b.prices[id].month || b.prices[id].year));
-    const day = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { dateStyle: 'long' }) : '');
+    const day = (iso) => (iso ? new Date(iso).toLocaleDateString(locale(), { dateStyle: 'long' }) : '');
     const go = async (url, body) => { try { location.assign((await api('POST', url, body)).url); } catch (err) { uiAlert(err.message); } };
     const STATUS = { active: 'Paid by card', trialing: `Free trial until ${day(st.trialEnd)}`, past_due: 'The last payment didn’t go through', canceled: 'Cancelled' };
     if (st.comp) return box.replaceChildren(h('p', { class: 'note' }, 'Your organisation has a free account from Dashi. Thank you for helping us build it.'));
@@ -673,7 +674,7 @@ function Billing(plans, current) {
       try { await api('PUT', '/api/billing/grassroots', { declared: on }); g.declared = on; draw(); toast(on ? `Thank you. The grassroots rate (${g.percent}% off) is on for Community and Organization.` : 'The grassroots rate is off.'); } catch (err) { uiAlert(err.message); }
     };
     const setCurrency = (c) => { currency = c; try { localStorage.setItem('dashi.currency', c); } catch {} draw(); };
-    const budget = currency === 'usd' ? `US$${(g.budgetUsd ?? 200000).toLocaleString()}` : `C$${(g.budgetCad ?? 250000).toLocaleString()}`;
+    const budget = currency === 'usd' ? `US$${(g.budgetUsd ?? 200000).toLocaleString(locale())}` : `C$${(g.budgetCad ?? 250000).toLocaleString(locale())}`;
     const draw = () => box.replaceChildren(h('section', { class: 'card card-border bg-base-100 billing-card' }, h('div', { class: 'card-body' },
       h('div', { class: 'billing-head' },
         h('h2', { class: 'card-title' }, 'Billing'),

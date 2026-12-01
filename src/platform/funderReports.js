@@ -14,18 +14,19 @@ import { descendants, measuresUnder, rootOf, childrenOf } from './strategy.js';
 import { valueAt, seriesOf } from './data.js';
 import { workplanProgress } from './strategyReports.js';
 import { monthLabel, short } from '../strategy/dates.js';
+import { locale } from '../i18n/index.js';
 
 const fmt = (v, unit = '') => {
   if (v == null) return '—';
   if (unit.startsWith('%')) return `${(+v).toFixed(v % 1 ? 1 : 0)}%`;
-  return Number(v).toLocaleString('en-CA');
+  return Number(v).toLocaleString(locale());
 };
 const unitText = (unit = '') => (unit.startsWith('%') ? '' : ` ${unit}`.replace(/\s*\/\s*(yr|y|mo|month)$/, (m) => m));
 const monthOf = (d) => `${d.slice(0, 7)}-01`;
 
 /** The period's dates as words: "April to September 2026". */
-const longMonth = (d) => new Date(`${d.slice(0, 7)}-15T12:00:00Z`).toLocaleDateString('en-CA', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-const longDate = (d) => new Date(`${d.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-CA', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const longMonth = (d) => new Date(`${d.slice(0, 7)}-15T12:00:00Z`).toLocaleDateString(locale(), { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const longDate = (d) => new Date(`${d.slice(0, 10)}T12:00:00Z`).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 export function periodLabel(from, to) {
   if (!from || !to) return monthLabel(from || to || '');
   const a = longMonth(from), b = longMonth(to);

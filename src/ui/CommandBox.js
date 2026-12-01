@@ -1,6 +1,7 @@
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { answer, examplesFor } from '../platform/intents.js';
+import { locale } from '../i18n/index.js';
 
 /**
  * The Home command box. Ask in plain words ("what needs me", "who funds
@@ -14,7 +15,7 @@ import { answer, examplesFor } from '../platform/intents.js';
  * through the answer's links, Esc clears. "/" focuses the box from anywhere
  * on the page. The last few questions are kept in this browser only.
  */
-const fmt = (n) => (n == null ? '–' : Math.abs(n) >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : Math.abs(n) >= 1e4 ? `${Math.round(n / 1e3)}k` : Number(n).toLocaleString('en-CA', { maximumFractionDigits: 1 }));
+const fmt = (n) => (n == null ? '–' : Math.abs(n) >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : Math.abs(n) >= 1e4 ? `${Math.round(n / 1e3)}k` : Number(n).toLocaleString(locale(), { maximumFractionDigits: 1 }));
 
 function Row(it) {
   return h('li', { class: it.late ? 'late' : '' },

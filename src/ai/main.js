@@ -22,6 +22,7 @@ import { ROLES, SELF_CHECK, ANSWERS, pathFor, withAiLiteracy, literacyOf, LITERA
 import { briefingOf, monthName } from './briefing.js';
 import { compileRules, contradictions, ruleText } from './rulecheck.js';
 import { SLIPS, SLIP_KINDS, scoreSlips, GYM, gymScore, whyOf } from './gym.js';
+import { locale } from '../i18n/index.js';
 
 /**
  * AI (alpha 0.4, experimental): one home for AI at an organisation, where
@@ -109,7 +110,7 @@ async function loadProxy() {
 const proxyHeld = () => (proxy.list ?? []).filter((r) => r.status === 'held');
 const route = () => (location.hash.slice(1) || 'home').split('/')[0];
 const n = (count, word, plural = `${word}s`) => `${count} ${count === 1 ? word : plural}`;
-const when = (iso) => new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+const when = (iso) => new Date(iso).toLocaleString(locale(), { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
 function render() {
   const view = TABS.some((t) => t.id === route()) ? route() : 'home';
@@ -1006,7 +1007,7 @@ function Usage(u) {
   const tok = u.used ?? u.inTok + u.outTok;
   return h('section', { class: 'panel ai-usage' },
     h('h3', {}, 'This month'),
-    h('p', {}, h('strong', {}, String(u.prompts)), ' prompts answered · ', h('strong', {}, tok.toLocaleString()), ' tokens', u.capped && u.allowance ? ` of ${u.allowance.toLocaleString()}` : ''),
+    h('p', {}, h('strong', {}, String(u.prompts)), ' prompts answered · ', h('strong', {}, tok.toLocaleString(locale())), ' tokens', u.capped && u.allowance ? ` of ${u.allowance.toLocaleString(locale())}` : ''),
     u.capped && u.allowance > 0 && h('div', { class: `ai-meter lv-${u.level === 'stop' ? 'stop' : u.level === 'warn' ? 'care' : 'ok'}`, role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(u.pct), 'aria-label': 'AI allowance used' }, h('span', { style: `width:${u.pct}%` })),
     u.why && h('p', { class: u.level === 'stop' ? 'ai-err' : 'ai-warn small' }, u.why),
     !u.capped && h('p', { class: 'muted small' }, 'Your own or turnkey key has its own spend limit at Anthropic, so Dashi doesn’t cap it.'));

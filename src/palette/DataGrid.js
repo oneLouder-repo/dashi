@@ -6,6 +6,7 @@ import { measureIndex } from '../platform/strategy.js';
 import { dataMonths, monthRange, calcSeries, calcMeasure } from '../platform/data.js';
 import { formulaText, formulaStore } from '../core/formula.js';
 import { monthLabel } from '../strategy/dates.js';
+import { locale } from '../i18n/index.js';
 
 /**
  * Program data as a spreadsheet: a row for every month, a column for every
@@ -30,7 +31,7 @@ export function parseNumber(text) {
   const n = Number(t.replace(/^\((.*)\)$/, '-$1'));
   return Number.isFinite(n) ? n : null;
 }
-const show = (v) => (v == null ? '' : Number(v).toLocaleString('en-CA', { maximumFractionDigits: Math.abs(v) >= 1000 ? 0 : Math.abs(v) >= 10 ? 1 : 2 }));
+const show = (v) => (v == null ? '' : Number(v).toLocaleString(locale(), { maximumFractionDigits: Math.abs(v) >= 1000 ? 0 : Math.abs(v) >= 10 ? 1 : 2 }));
 
 export function DataGrid(ctx) {
   const { data } = ctx;

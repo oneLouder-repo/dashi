@@ -5,8 +5,9 @@ import { NODE_TYPES, measureIndex, ancestors, withoutDrafts } from '../platform/
 import { measureFacts } from '../platform/data.js';
 import { roadmap, workplanProgress, lightOf, LIGHTS, PROGRESS_STATES } from '../platform/strategyReports.js';
 import { monthLabel, range, short, today } from './dates.js';
+import { locale } from '../i18n/index.js';
 
-const num = (v) => v.toLocaleString('en-CA', { maximumFractionDigits: 1 });
+const num = (v) => v.toLocaleString(locale(), { maximumFractionDigits: 1 });
 const withUnit = (v, unit) => (unit === '%' ? `${num(v)}%` : `${num(v)}${unit ? ` ${unit}` : ''}`);
 const path = (nodes) => nodes.filter((n) => n.type === 'objective' || n.type === 'goal').map((n) => n.title).join(' › ');
 
