@@ -6,6 +6,7 @@ import { readImage } from '../ui/images.js';
 import { WHEEL } from '../ui/wheel.js';
 import { setCrumbs } from '../ui/crumbs.js';
 import { TOOLBOX_TEMPLATES, LOOK_CHOICES, migrateLook, blankLook, accentOf, lookChecks } from '../platform/resources.js';
+import { t } from '../i18n/index.js';
 
 /**
  * Web → Resources → a toolbox → Look and feel (#res/<id>/look). The public face of a toolbox carries
@@ -16,10 +17,10 @@ import { TOOLBOX_TEMPLATES, LOOK_CHOICES, migrateLook, blankLook, accentOf, look
  *   ToolboxDesigner({ tb, doc, org, siteUrl, touch, rerender })   tb's look lives at doc().toolboxes[id].look
  */
 export function ToolboxDesigner({ tb, doc, org, siteUrl, touch: save }) {
-  const crumbs = () => setCrumbs([{ label: tb.title, href: `#res/${tb.id}` }, { label: 'Look and feel' }]);
+  const crumbs = () => setCrumbs([{ label: tb.title, href: `#res/${tb.id}` }, { label: t('web.main.lookAndFeel') }]);
   crumbs();
   // Saving redraws the side list, which starts the trail again: put this page's steps back.
-  const touch = (t, patch) => { save(t, patch); crumbs(); };
+  const touch = (tt, patch) => { save(tt, patch); crumbs(); };
   const cur = () => doc().toolboxes[tb.id];
   const look = () => cur().look;
   const site = org.sites[tb.siteId];
@@ -31,9 +32,9 @@ export function ToolboxDesigner({ tb, doc, org, siteUrl, touch: save }) {
     try { f?.contentWindow?.postMessage({ type: 'dashi:resources', doc: structuredClone(doc()) }, location.origin); } catch { /* not loaded yet: it reads the saved doc */ }
   };
   const drawStage = () => {
-    if (!src) { stage.replaceChildren(h('p', { class: 'muted' }, 'Choose a site in the toolbox’s Settings to see it here.')); return; }
+    if (!src) { stage.replaceChildren(h('p', { class: 'muted' }, t('web.resourcesLook.chooseASiteInThe'))); return; }
     const room = Math.max(420, Math.min(900, (document.querySelector('.palette-main')?.clientWidth || 1100) - 520));
-    const dv = DevicePreview({ src, title: `${tb.title}, as visitors see it`, mode, width: room, aspect: 0.8, url: `${site.name} · ${tb.title}`, phoneHeight: 760, interactive: true });
+    const dv = DevicePreview({ src, title: t('web.asVisitorsSee', { name: tb.title }), mode, width: room, aspect: 0.8, url: `${site.name} · ${tb.title}`, phoneHeight: 760, interactive: true });
     dv.querySelector('iframe')?.addEventListener('load', tell);
     stage.replaceChildren(dv);
   };
@@ -56,12 +57,12 @@ export function ToolboxDesigner({ tb, doc, org, siteUrl, touch: save }) {
       : h('input', { class: 'input input-sm w-full', maxlength: max, placeholder, value, onchange: (e) => set(path, e.target.value.trim()) }));
   /** A picture always comes with words for people who can't see it: no words, no picture. */
   const picture = (label, imgPath, altPath, value) => h('div', { class: 'cover-row' },
-    h('label', { class: 'btn btn-sm' }, icon('media', 14), value ? `Change the ${label}` : `Add the ${label}`,
+    h('label', { class: 'btn btn-sm' }, icon('media', 14), value ? t('web.resourcesLook.changeThe', { label }) : t('web.resourcesLook.addThe', { label }),
       h('input', { type: 'file', accept: 'image/*', class: 'sr-only', onchange: async (e) => {
         try {
           const data = await readImage(e.target.files[0], 1600);
-          const alt = await uiPrompt('Describe the picture in a few words, for people who can’t see it.', '', { title: 'Words for the picture', ok: 'Use the picture', placeholder: 'e.g. Students lowering a water sampler from the wharf' });
-          if (!alt?.trim()) { uiAlert('The picture wasn’t added: it needs a few words for people who can’t see it.'); return; }
+          const alt = await uiPrompt(t('web.resourcesLook.describeThePictureInA'), '', { title: t('web.resources.wordsForThePicture'), ok: t('web.resourcesLook.useThePicture'), placeholder: t('web.resourcesLook.eGStudentsLoweringA') });
+          if (!alt?.trim()) { uiAlert(t('web.resourcesLook.thePictureWasntAddedIt')); return; }
           const next = structuredClone(look());
           let at = next; for (const k of imgPath.slice(0, -1)) at = at[k];
           at[imgPath[imgPath.length - 1]] = data;
@@ -70,70 +71,70 @@ export function ToolboxDesigner({ tb, doc, org, siteUrl, touch: save }) {
           touch(cur(), { look: migrateLook(next) }); tell(); draw();
         } catch (err) { uiAlert(err.message); }
       } })),
-    value && h('button', { type: 'button', class: 'btn btn-sm btn-ghost', onclick: () => set(imgPath, null) }, 'Remove it'));
+    value && h('button', { type: 'button', class: 'btn btn-sm btn-ghost', onclick: () => set(imgPath, null) }, t('web.resourcesLook.removeIt')));
 
   function draw() {
     const L = look();
     const a = accentOf(L);
     const checks = lookChecks(L);
     controls.replaceChildren(
-      checks.length > 0 && h('div', { class: 'alert alert-warning text-sm' }, icon('alert', 16), h('div', {}, h('strong', {}, 'Before it’s fair to everyone'), h('ul', {}, checks.map((c) => h('li', {}, c))))),
-      box('Template', 'How the cards are laid out',
-        h('div', { class: 'wr-tpls', role: 'radiogroup', 'aria-label': 'Template' }, TOOLBOX_TEMPLATES.map((t) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(L.template === t.id), class: `lk-choice wr-tpl${L.template === t.id ? ' on' : ''}`, onclick: () => set(['template'], t.id) },
-          h('span', { class: `wr-tpl-art t-${t.id}`, 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('i')), h('strong', {}, t.label), h('small', {}, t.blurb)))),
-        cur().arrange === 'sections' && h('p', { class: 'muted small' }, 'Each section’s own view (grid, list, a row to scroll, a numbered path) and accent are in Sections, on the toolbox page.')),
-      box('Colour', a ? `Accent ${WHEEL[L.accent].label}` : 'The site’s colours',
-        h('div', { class: 'wr-swatches', role: 'radiogroup', 'aria-label': 'Accent colour' },
-          h('button', { type: 'button', role: 'radio', 'aria-checked': String(L.accent == null), class: `wr-swatch site${L.accent == null ? ' on' : ''}`, title: 'Follow the site', onclick: () => set(['accent'], null) }, 'Site'),
+      checks.length > 0 && h('div', { class: 'alert alert-warning text-sm' }, icon('alert', 16), h('div', {}, h('strong', {}, t('web.resourcesLook.beforeItsFairToEveryone')), h('ul', {}, checks.map((c) => h('li', {}, c))))),
+      box(t('web.main.template'), t('web.resourcesLook.howTheCardsAreLaid'),
+        h('div', { class: 'wr-tpls', role: 'radiogroup', 'aria-label': t('web.main.template') }, TOOLBOX_TEMPLATES.map((tt) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(L.template === tt.id), class: `lk-choice wr-tpl${L.template === tt.id ? ' on' : ''}`, onclick: () => set(['template'], tt.id) },
+          h('span', { class: `wr-tpl-art t-${tt.id}`, 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('i')), h('strong', {}, tt.label), h('small', {}, tt.blurb)))),
+        cur().arrange === 'sections' && h('p', { class: 'muted small' }, t('web.resourcesLook.eachSectionsOwnViewGrid'))),
+      box(t('web.resourcesLook.colour'), a ? t('web.resourcesLook.accent', { label: WHEEL[L.accent].label }) : t('web.resourcesLook.theSitesColours'),
+        h('div', { class: 'wr-swatches', role: 'radiogroup', 'aria-label': t('web.resourcesLook.accentColour') },
+          h('button', { type: 'button', role: 'radio', 'aria-checked': String(L.accent == null), class: `wr-swatch site${L.accent == null ? ' on' : ''}`, title: t('web.resourcesLook.followTheSite'), onclick: () => set(['accent'], null) }, t('web.main.site')),
           WHEEL.map((w, i) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(L.accent === i), 'aria-label': w.label, title: w.label, class: `wr-swatch${L.accent === i ? ' on' : ''}`, style: `--sw:${w.hex}`, onclick: () => set(['accent'], i) }))),
         a && h('p', { class: 'small muted' }, a.darkened
-          ? `${WHEEL[L.accent].label} is pale on white (contrast ${a.ratio}:1), so words and links use a deeper shade of it that reads clearly.`
-          : `Contrast on white ${a.ratio}:1: it reads clearly as text.`)),
-      box('Type', 'Headings, size and spacing',
-        h('div', { class: 'lk-fonts' }, LOOK_CHOICES.type.map((t) => h('button', { type: 'button', class: `lk-choice lk-font f-${t.id === 'site' ? 'sans' : t.id}${L.type === t.id ? ' on' : ''}`, 'aria-pressed': String(L.type === t.id), onclick: () => set(['type'], t.id) },
-          h('span', { class: 'lk-font-aa' }, t.id === 'site' ? '↺' : 'Aa'), h('strong', {}, t.label), h('small', {}, t.id === 'site' ? 'The site’s type' : '')))),
-        seg('Size', 'scale', ['scale'], L.scale),
-        seg('Spacing', 'tracking', ['tracking'], L.tracking)),
-      box('Masthead', 'The top of the toolbox',
-        seg('Shows', 'masthead', ['masthead', 'kind'], L.masthead.kind),
+          ? t('web.resourcesLook.isPaleOnWhiteContrast', { label: WHEEL[L.accent].label, ratio: a.ratio })
+          : t('web.resourcesLook.contrastOnWhite1It', { ratio: a.ratio }))),
+      box(t('web.main.type'), t('web.resourcesLook.headingsSizeAndSpacing'),
+        h('div', { class: 'lk-fonts' }, LOOK_CHOICES.type.map((tt) => h('button', { type: 'button', class: `lk-choice lk-font f-${tt.id === 'site' ? 'sans' : tt.id}${L.type === tt.id ? ' on' : ''}`, 'aria-pressed': String(L.type === tt.id), onclick: () => set(['type'], tt.id) },
+          h('span', { class: 'lk-font-aa' }, tt.id === 'site' ? '↺' : t('web.main.aa')), h('strong', {}, tt.label), h('small', {}, tt.id === 'site' ? t('web.resourcesLook.theSitesType') : '')))),
+        seg(t('web.resourcesLook.size'), 'scale', ['scale'], L.scale),
+        seg(t('web.resourcesLook.spacing'), 'tracking', ['tracking'], L.tracking)),
+      box(t('web.resourcesLook.masthead'), t('web.resourcesLook.theTopOfTheToolbox'),
+        seg(t('web.resourcesLook.shows'), 'masthead', ['masthead', 'kind'], L.masthead.kind),
         L.masthead.kind === 'cover' && picture('cover picture', ['masthead', 'image'], ['masthead', 'alt'], L.masthead.image),
-        L.masthead.kind === 'cover' && L.masthead.image && text('Words for the picture', ['masthead', 'alt'], L.masthead.alt, { max: 200 }),
-        L.masthead.kind === 'cover' && !L.masthead.image && h('p', { class: 'muted small' }, cur().cover ? 'Until you add one, it uses the toolbox’s cover from Settings.' : 'Add a picture, or it shows the site’s banner.'),
-        text('Opening words (in place of the summary at the top)', ['masthead', 'words'], L.masthead.words, { rows: 2, max: 240, placeholder: 'e.g. Everything we wish we’d had in our first year on the board.' })),
-      box('Cards', 'How each resource shows',
-        seg('Shape', 'shape', ['cards', 'shape'], L.cards.shape),
-        seg('Cover', 'ratio', ['cards', 'ratio'], L.cards.ratio),
-        seg('Spacing', 'density', ['cards', 'density'], L.cards.density),
+        L.masthead.kind === 'cover' && L.masthead.image && text(t('web.resources.wordsForThePicture'), ['masthead', 'alt'], L.masthead.alt, { max: 200 }),
+        L.masthead.kind === 'cover' && !L.masthead.image && h('p', { class: 'muted small' }, cur().cover ? t('web.resourcesLook.untilYouAddOneIt') : t('web.resourcesLook.addAPictureOrIt')),
+        text(t('web.resourcesLook.openingWordsInPlaceOf'), ['masthead', 'words'], L.masthead.words, { rows: 2, max: 240, placeholder: t('web.resourcesLook.eGEverythingWeWish') })),
+      box(t('web.resources.cards'), t('web.resourcesLook.howEachResourceShows'),
+        seg(t('web.main.shape'), 'shape', ['cards', 'shape'], L.cards.shape),
+        seg(t('web.resourcesLook.cover'), 'ratio', ['cards', 'ratio'], L.cards.ratio),
+        seg(t('web.resourcesLook.spacing'), 'density', ['cards', 'density'], L.cards.density),
         h('div', { class: 'lk-row' }, toggle('Summary', ['cards', 'summary'], L.cards.summary), toggle('Level', ['cards', 'level'], L.cards.level), toggle('Button', ['cards', 'button'], L.cards.button)),
-        seg('Chips', 'chips', ['cards', 'chips'], L.cards.chips),
-        L.cards.chips === 'accent' && !a && h('p', { class: 'muted small' }, 'Pick an accent colour above for the chips to wear it.')),
-      box('Culture and place', 'Whose words, land and art these are',
-        text('Words of welcome', ['culture', 'welcome'], L.culture.welcome, { rows: 2, placeholder: 'e.g. Welcome. Take what helps, and bring your own wisdom back to the circle.' }),
-        text('Land or territory acknowledgement', ['culture', 'acknowledgement'], L.culture.acknowledgement, { rows: 3, max: 800, placeholder: 'In your own words, and in the words of the people whose land it is.' }),
-        text('The language(s) of the toolbox', ['culture', 'languages'], L.culture.languages, { max: 120, placeholder: 'e.g. English and Mi’kmaw' }),
-        h('span', { class: 'fieldset-legend' }, 'Your own artwork or pattern'),
+        seg(t('web.resourcesLook.chips'), 'chips', ['cards', 'chips'], L.cards.chips),
+        L.cards.chips === 'accent' && !a && h('p', { class: 'muted small' }, t('web.resourcesLook.pickAnAccentColourAbove'))),
+      box(t('web.resourcesLook.cultureAndPlace'), t('web.resourcesLook.whoseWordsLandAndArt'),
+        text(t('web.resourcesLook.wordsOfWelcome'), ['culture', 'welcome'], L.culture.welcome, { rows: 2, placeholder: t('web.resourcesLook.eGWelcomeTakeWhat') }),
+        text(t('web.resourcesLook.landOrTerritoryAcknowledgement'), ['culture', 'acknowledgement'], L.culture.acknowledgement, { rows: 3, max: 800, placeholder: t('web.resourcesLook.inYourOwnWordsAnd') }),
+        text(t('web.resourcesLook.theLanguageSOfThe'), ['culture', 'languages'], L.culture.languages, { max: 120, placeholder: t('web.resourcesLook.eGEnglishAndMikmaw') }),
+        h('span', { class: 'fieldset-legend' }, t('web.resourcesLook.yourOwnArtworkOrPattern')),
         picture('artwork', ['culture', 'artwork'], ['culture', 'artworkAlt'], L.culture.artwork),
-        L.culture.artwork && text('Words for the artwork', ['culture', 'artworkAlt'], L.culture.artworkAlt, { max: 200 }),
-        L.culture.artwork && text('Whose artwork it is (the credit shows beside it)', ['culture', 'artworkCredit'], L.culture.artworkCredit, { max: 200, placeholder: 'e.g. Pattern by a local artist, used with permission' }),
+        L.culture.artwork && text(t('web.resourcesLook.wordsForTheArtwork'), ['culture', 'artworkAlt'], L.culture.artworkAlt, { max: 200 }),
+        L.culture.artwork && text(t('web.resourcesLook.whoseArtworkItIsThe'), ['culture', 'artworkCredit'], L.culture.artworkCredit, { max: 200, placeholder: t('web.resourcesLook.eGPatternByA') }),
         toggle('Thin lines between sections, in the accent', ['culture', 'dividers'], L.culture.dividers)),
-      box('Print', 'The one-pager’s sheet',
-        seg('Paper', 'paper', ['print', 'paper'], L.print.paper),
+      box(t('web.resourcesLook.print'), t('web.resourcesLook.theOnePagersSheet'),
+        seg(t('web.resourcesLook.paper'), 'paper', ['print', 'paper'], L.print.paper),
         h('div', { class: 'lk-row' }, toggle('A QR code to the toolbox', ['print', 'qr'], L.print.qr), toggle('The cover picture', ['print', 'cover'], L.print.cover)),
-        site && h('a', { class: 'btn btn-sm justify-self-start', href: siteUrl(site.id, { view: 'resources', toolbox: tb.slug, sheet: '1' }), target: '_blank', rel: 'noopener' }, icon('filePdf', 14), 'Open the one-pager')),
+        site && h('a', { class: 'btn btn-sm justify-self-start', href: siteUrl(site.id, { view: 'resources', toolbox: tb.slug, sheet: '1' }), target: '_blank', rel: 'noopener' }, icon('filePdf', 14), t('web.resourcesLook.openTheOnePager'))),
       h('button', { type: 'button', class: 'btn btn-sm btn-ghost justify-self-start', onclick: async () => {
-        if (!(await uiConfirm('Go back to the site’s look? Your choices for this toolbox, its pictures and words of welcome included, are cleared.'))) return;
+        if (!(await uiConfirm(t('web.resourcesLook.goBackToTheSites')))) return;
         touch(cur(), { look: blankLook() }); tell(); draw();
-      } }, icon('undo', 14), 'Back to the site’s look'));
+      } }, icon('undo', 14), t('web.resourcesLook.backToTheSitesLook')));
   }
   const bar = h('div', { class: 'lk-preview-bar' });
-  const drawBar = () => bar.replaceChildren(h('strong', {}, 'Preview'), h('span', { class: 'spacer' }), DeviceToggle((m) => { mode = m; drawBar(); drawStage(); }, { mode }));
+  const drawBar = () => bar.replaceChildren(h('strong', {}, t('web.main.preview')), h('span', { class: 'spacer' }), DeviceToggle((m) => { mode = m; drawBar(); drawStage(); }, { mode }));
   draw();
   drawBar();
   drawStage();
   return h('div', { class: 'cms lk' },
     h('header', { class: 'cms-head wr-head' },
-      h('div', {}, h('h2', {}, 'Look and feel'), h('p', { class: 'muted' }, `How “${tb.title}” looks to the people it’s for. It starts from ${site ? site.name : 'the site'}’s look; change what makes it yours.`)),
-      h('a', { class: 'btn btn-sm', href: `#res/${tb.id}` }, icon('chevronLeft', 14), 'Back to the toolbox')),
+      h('div', {}, h('h2', {}, t('web.main.lookAndFeel')), h('p', { class: 'muted' }, t(site ? 'web.look.howItLooks' : 'web.look.howItLooksSite', { title: tb.title, site: site?.name }))),
+      h('a', { class: 'btn btn-sm', href: `#res/${tb.id}` }, icon('chevronLeft', 14), t('web.resourcesLook.backToTheToolbox'))),
     h('div', { class: 'lk-grid' },
       controls,
       h('div', { class: 'lk-preview' },

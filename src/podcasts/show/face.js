@@ -1,5 +1,6 @@
 import { h } from '../../ui/dom.js';
 import { normaliseSlide, inkFor, sanitiseInline, escapeHtml, CARD_KINDS } from './format.js';
+import { t } from '../../i18n/index.js';
 
 /**
  * A slide as a phone card (slideshow podcasts). One renderer for the
@@ -34,7 +35,7 @@ function Block(b, edit) {
     const el = html(h('div', { class: 'sf-text', 'data-block': b.id }), b.html || (edit ? '' : ''));
     if (edit) {
       editable(el, true, { rich: true });
-      el.dataset.placeholder = 'Type here…';
+      el.dataset.placeholder = t('listen.face.typeHere');
       el.addEventListener('focus', () => edit.onFocusBlock?.(b.id));
       el.addEventListener('blur', () => { const v = sanitiseInline(el.innerHTML); if (v !== b.html) edit.onBlock?.(b.id, { html: v }); });
     }
@@ -57,13 +58,13 @@ function Block(b, edit) {
   if (b.type === 'image') {
     const pic = b.src
       ? h('img', { src: b.src, alt: b.alt || '', loading: 'lazy', draggable: 'false' })
-      : h('span', { class: 'sf-img-empty' }, edit ? 'Choose a picture' : '');
+      : h('span', { class: 'sf-img-empty' }, edit ? t('listen.face.chooseAPicture') : '');
     const cap = b.caption || edit ? editable(h('figcaption', {}, b.caption), !!edit) : null;
     const fig = h('figure', { class: 'sf-img', 'data-block': b.id }, pic, cap);
     if (edit) {
       pic.addEventListener('click', () => { edit.onFocusBlock?.(b.id); edit.onPickImage?.(b.id); });
       if (cap) {
-        cap.dataset.placeholder = 'Caption';
+        cap.dataset.placeholder = t('listen.face.caption');
         cap.addEventListener('focus', () => edit.onFocusBlock?.(b.id));
         cap.addEventListener('blur', () => { const v = cap.textContent.trim(); if (v !== b.caption) edit.onBlock?.(b.id, { caption: v }); });
       }
@@ -84,10 +85,10 @@ function Block(b, edit) {
     const pct = Math.max(0, Math.min(100, parseFloat(String(c.value).replace(/[^\d.]/g, '')) || 0));
     return h('div', { class: `sf-card k-${c.kind}`, 'data-block': b.id, title: edit ? CARD_KINDS.find((k) => k.id === c.kind)?.label : null },
       c.kind === 'quote'
-        ? [field('sf-card-value', 'value', 'What they said'), field('sf-card-label', 'label', 'Who said it')]
-        : [field('sf-card-value', 'value', c.kind === 'progress' ? '60%' : '120'), field('sf-card-label', 'label', 'What it counts'),
+        ? [field('sf-card-value', 'value', t('listen.face.whatTheySaid')), field('sf-card-label', 'label', t('listen.face.whoSaidIt'))]
+        : [field('sf-card-value', 'value', c.kind === 'progress' ? '60%' : '120'), field('sf-card-label', 'label', t('listen.face.whatItCounts')),
           c.kind === 'progress' && h('span', { class: 'sf-bar', 'aria-hidden': 'true' }, h('i', { style: `width:${pct}%` }))],
-      (c.note || edit) && field('sf-card-note', 'note', 'A note (optional)'));
+      (c.note || edit) && field('sf-card-note', 'note', t('listen.face.aNoteOptional')));
   }
   return null;
 }
@@ -103,11 +104,11 @@ export function Face(slide, { n = 0, total = 0, edit = null } = {}) {
   const title = editable(h('h2', { class: 'sf-title' }, s.title), !!edit);
   const sub = s.subtitle || edit ? editable(h('p', { class: 'sf-sub' }, s.subtitle), !!edit) : null;
   if (edit) {
-    title.dataset.placeholder = 'Title';
+    title.dataset.placeholder = t('listen.format.title');
     title.addEventListener('focus', () => edit.onFocusBlock?.(null));
     title.addEventListener('blur', () => { const v = title.textContent.trim(); if (v !== s.title) edit.onTitle?.(v); });
     if (sub) {
-      sub.dataset.placeholder = 'Subtitle';
+      sub.dataset.placeholder = t('listen.face.subtitle');
       sub.addEventListener('focus', () => edit.onFocusBlock?.(null));
       sub.addEventListener('blur', () => { const v = sub.textContent.trim(); if (v !== s.subtitle) edit.onSubtitle?.(v); });
     }

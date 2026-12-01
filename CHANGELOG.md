@@ -4,6 +4,15 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 
 
+## Unreleased: translation, stage 4 (Web and Listen in French)
+
+- **Web in French**: the overview and its properties map, Look and feel (templates, banners, type, header styles, colour palettes and shapes), pages and news, the site page, Resources and toolboxes (types, levels, layouts, the one-pager, social packs). About 620 strings.
+- **Listen in French**: home, episodes, series and seasons, the episode drawer, station details, the public station designer, the studio (tracks, editing tools, sound pads, shortcuts, recording, mixdown), audio files and the slideshow editor with its checks. About 740 strings. "Listen" is **Écoute**, podcasts are *balados*.
+- Counts use real plural forms (1 épisode, 2 épisodes; 1 ébauche, 3 ébauches), and contrast figures follow the language (4,5:1).
+- Shared labels that Web and Listen show now translate where they are defined: site templates and banners (siteDesign.js), palettes and shapes (themes.js), station looks (podcasts.js), page kinds (pages.js), resource types and layouts (resources.js) and the Desktop / Phone preview switch. Template names are translated too (Havre, Communs, Carnet de terrain, Bouleau…).
+- Page titles for Web and Listen follow the language. The lint rule now skips plain web addresses.
+- Known gaps: sample content (the STEM Voices seed episodes, sample pages, slide examples and trial shows) stays in English; a toolbox's default title and its search-engine description are still English (public site text, stage 9); the public station preview is the public site, which comes in stage 9.
+
 ## Unreleased: translation, stage 3 (Plan, the mapper and Assets in French)
 
 - **Plan in French**: the Plan plugin, Planning Studio (SOAR board, Assemble, theory of change, results) and the plan designer, with plan levels, task statuses, quadrants, theory-of-change lanes and the people picker. About 950 strings.

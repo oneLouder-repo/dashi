@@ -1,6 +1,7 @@
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { Avatar } from '../ui/Shell.js';
+import { t } from '../i18n/index.js';
 
 /**
  * Who is in an episode: the people chosen so far as chips, a box to find
@@ -20,9 +21,9 @@ export function PeoplePicker({ staff, ids = [], guests = [], hostIds = [], often
   const st = { ids: ids.filter((id) => byId[id]), guests: [...guests], hostIds, often, active: 0, open: false };
   const changed = () => onChange({ ids: [...st.ids], guests: [...st.guests] });
 
-  const chips = h('ul', { class: 'pp-chips', 'aria-label': 'In this episode' });
+  const chips = h('ul', { class: 'pp-chips', 'aria-label': t('listen.main.inThisEpisode') });
   const input = h('input', {
-    class: 'pp-input', type: 'text', name: 'ep-person', autocomplete: 'off', placeholder: 'Add someone: type a name',
+    class: 'pp-input', type: 'text', name: 'ep-person', autocomplete: 'off', placeholder: t('listen.people.addSomeoneTypeAName'),
     role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': 'false', 'aria-controls': `${uid}-list`,
   });
   const menu = h('ul', { class: 'pp-menu', id: `${uid}-list`, role: 'listbox', hidden: true });
@@ -67,9 +68,9 @@ export function PeoplePicker({ staff, ids = [], guests = [], hostIds = [], often
       const li = item.kind === 'staff'
         ? h('li', { id, role: 'option', class: `pp-opt${on ? ' on' : ''}`, 'aria-selected': String(on) },
           Avatar(item.s, 24), h('span', { class: 'pp-opt-text' }, h('strong', {}, item.s.name), item.s.title && h('small', {}, item.s.title)),
-          isHost(item.s.id) ? h('span', { class: 'pp-tag' }, 'Host') : st.often.includes(item.s.id) ? h('span', { class: 'pp-tag soft' }, 'Often on') : null)
+          isHost(item.s.id) ? h('span', { class: 'pp-tag' }, t('listen.people.host')) : st.often.includes(item.s.id) ? h('span', { class: 'pp-tag soft' }, t('listen.people.oftenOn')) : null)
         : h('li', { id, role: 'option', class: `pp-opt pp-opt-guest${on ? ' on' : ''}`, 'aria-selected': String(on) },
-          h('span', { class: 'pp-plus' }, icon('plus', 14)), h('span', { class: 'pp-opt-text' }, h('strong', {}, `Add “${item.name}” as a guest`), h('small', {}, 'Someone from outside your organisation')));
+          h('span', { class: 'pp-plus' }, icon('plus', 14)), h('span', { class: 'pp-opt-text' }, h('strong', {}, t('listen.people.addAsAGuest', { name: item.name })), h('small', {}, t('listen.people.someoneFromOutsideYourOrganisation'))));
       li.addEventListener('mousedown', (ev) => { ev.preventDefault(); pick(item); });
       li.addEventListener('mousemove', () => { if (st.active !== i) { st.active = i; drawMenu(); } });
       return li;
@@ -80,13 +81,13 @@ export function PeoplePicker({ staff, ids = [], guests = [], hostIds = [], often
   function draw() {
     chips.replaceChildren(
       ...st.ids.map((id) => h('li', { class: 'pp-chip' }, Avatar(byId[id], 22), h('span', {}, byId[id].name),
-        isHost(id) && h('span', { class: 'pp-tag' }, 'Host'),
-        h('button', { type: 'button', 'aria-label': `Take ${byId[id].name} off this episode`, onclick: () => removeId(id) }, icon('close', 12)))),
-      ...st.guests.map((g) => h('li', { class: 'pp-chip guest' }, Avatar({ name: g }, 22), h('span', {}, g), h('span', { class: 'pp-tag soft' }, 'Guest'),
-        h('button', { type: 'button', 'aria-label': `Take ${g} off this episode`, onclick: () => removeGuest(g) }, icon('close', 12)))));
+        isHost(id) && h('span', { class: 'pp-tag' }, t('listen.people.host')),
+        h('button', { type: 'button', 'aria-label': t('listen.people.takeOffThisEpisode', { name: byId[id].name }), onclick: () => removeId(id) }, icon('close', 12)))),
+      ...st.guests.map((g) => h('li', { class: 'pp-chip guest' }, Avatar({ name: g }, 22), h('span', {}, g), h('span', { class: 'pp-tag soft' }, t('listen.people.guest')),
+        h('button', { type: 'button', 'aria-label': t('listen.people.takeOffThisEpisode2', { g }), onclick: () => removeGuest(g) }, icon('close', 12)))));
     chips.hidden = !st.ids.length && !st.guests.length;
     const missing = st.hostIds.filter((id) => byId[id] && !st.ids.includes(id));
-    quick.replaceChildren(...(missing.length ? [h('small', {}, 'Series hosts'), ...missing.map((id) => h('button', { type: 'button', class: 'pp-suggest', onclick: () => pick({ kind: 'staff', s: byId[id] }) }, icon('plus', 12), Avatar(byId[id], 18), byId[id].name))] : []));
+    quick.replaceChildren(...(missing.length ? [h('small', {}, t('listen.people.seriesHosts')), ...missing.map((id) => h('button', { type: 'button', class: 'pp-suggest', onclick: () => pick({ kind: 'staff', s: byId[id] }) }, icon('plus', 12), Avatar(byId[id], 18), byId[id].name))] : []));
     quick.hidden = !missing.length;
     drawMenu();
   }

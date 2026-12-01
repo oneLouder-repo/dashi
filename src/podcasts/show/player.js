@@ -2,6 +2,7 @@ import { h } from '../../ui/dom.js';
 import { icon } from '../../ui/icons.js';
 import { normaliseSlides, frameAt, indexAt } from './format.js';
 import { Face, CARD_W, CARD_H, shrinkToFit } from './face.js';
+import { t } from '../../i18n/index.js';
 
 /**
  * The slideshow player (slideshow podcasts): the audio with its slides
@@ -47,9 +48,9 @@ export function Screen(el) {
   return {
     el,
     /** Show the frame at t. `animate` false cuts straight to it (a seek). */
-    show(slides, t, { animate = true } = {}) {
+    show(slides, tt, { animate = true } = {}) {
       const sorted = Array.isArray(slides) && slides.__sorted ? slides : normaliseSlides(slides);
-      const f = frameAt(sorted, t);
+      const f = frameAt(sorted, tt);
       const id = f.slide?.id ?? null;
       if (id === showing) return f;
       showing = id;
@@ -67,19 +68,19 @@ export function Screen(el) {
 /** Slides sorted once, marked so Screen.show doesn't sort them again on every frame. */
 export function sortedSlides(slides) { const s = normaliseSlides(slides); Object.defineProperty(s, '__sorted', { value: true }); return s; }
 
-const clock = (t) => { t = Math.max(0, Math.floor(t || 0)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+const clock = (tt) => { tt = Math.max(0, Math.floor(tt || 0)); return `${Math.floor(tt / 60)}:${String(tt % 60).padStart(2, '0')}`; };
 
 /** The player: a screen, the audio, and small controls under it. */
 export function mountShow(el, show, { audioUrl = show.audioUrl, autoplay = false, onEnd, onTime, onSlide } = {}) {
   const slides = sortedSlides(show.slides ?? []);
   const audio = h('audio', { preload: 'metadata' });
-  const screenEl = h('div', { class: 'sp-view', role: 'img', 'aria-label': show.title || 'Slideshow' });
-  const playBtn = h('button', { type: 'button', class: 'sp-btn sp-play', 'aria-label': 'Play' }, icon('play', 18));
-  const bar = h('input', { type: 'range', class: 'sp-bar', min: 0, max: Math.max(1, show.duration || 1), step: 0.1, value: 0, 'aria-label': 'Position' });
+  const screenEl = h('div', { class: 'sp-view', role: 'img', 'aria-label': show.title || t('listen.main.slideshow') });
+  const playBtn = h('button', { type: 'button', class: 'sp-btn sp-play', 'aria-label': t('listen.player.play') }, icon('play', 18));
+  const bar = h('input', { type: 'range', class: 'sp-bar', min: 0, max: Math.max(1, show.duration || 1), step: 0.1, value: 0, 'aria-label': t('listen.player.position') });
   const time = h('span', { class: 'sp-time' }, `0:00 / ${clock(show.duration)}`);
   const count = h('span', { class: 'sp-count' }, slides.length ? `1/${slides.length}` : '');
-  const prev = h('button', { type: 'button', class: 'sp-btn', 'aria-label': 'Previous slide' }, icon('chevronLeft', 16));
-  const next = h('button', { type: 'button', class: 'sp-btn', 'aria-label': 'Next slide' }, icon('chevronRight', 16));
+  const prev = h('button', { type: 'button', class: 'sp-btn', 'aria-label': t('listen.player.previousSlide') }, icon('chevronLeft', 16));
+  const next = h('button', { type: 'button', class: 'sp-btn', 'aria-label': t('listen.player.nextSlide') }, icon('chevronRight', 16));
   // The words on the slide, for screen readers and for anyone who wants to read along.
   const live = h('p', { class: 'sr-only', 'aria-live': 'polite' });
   const root = h('div', { class: 'sp' }, screenEl, h('div', { class: 'sp-controls' }, prev, playBtn, next, bar, time, count), live, audio);
@@ -91,17 +92,17 @@ export function mountShow(el, show, { audioUrl = show.audioUrl, autoplay = false
 
   const pos = () => audio.currentTime || 0;
   const draw = (animate = true) => {
-    const t = pos();
-    const f = screen.show(slides, t, { animate });
+    const tt = pos();
+    const f = screen.show(slides, tt, { animate });
     if (f.index !== lastIndex) {
       lastIndex = f.index;
       count.textContent = slides.length ? `${Math.max(1, f.index + 1)}/${slides.length}` : '';
       if (f.slide) live.textContent = `${f.slide.title}. ${f.slide.subtitle ?? ''}`;
       onSlide?.(f.index, f.slide);
     }
-    if (document.activeElement !== bar) bar.value = String(t);
-    time.textContent = `${clock(t)} / ${clock(audio.duration || show.duration)}`;
-    onTime?.(t);
+    if (document.activeElement !== bar) bar.value = String(tt);
+    time.textContent = `${clock(tt)} / ${clock(audio.duration || show.duration)}`;
+    onTime?.(tt);
   };
   // A player taken off the page (a tray redrawn or closed) stops its sound.
   const loop = () => { if (!root.isConnected) { audio.pause(); return; } draw(true); if (!audio.paused) raf = requestAnimationFrame(loop); };
@@ -129,7 +130,7 @@ export function mountShow(el, show, { audioUrl = show.audioUrl, autoplay = false
     audio,
     async play() { await ready; try { await audio.play(); } catch { /* the browser wants a click first */ } },
     pause() { audio.pause(); },
-    seek(t) { audio.currentTime = Math.max(0, t); draw(false); },
+    seek(tt) { audio.currentTime = Math.max(0, tt); draw(false); },
     destroy() { cancelAnimationFrame(raf); audio.pause(); audio.removeAttribute('src'); screen.destroy(); el.replaceChildren(); },
   };
   if (autoplay) api.play();

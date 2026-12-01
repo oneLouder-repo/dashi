@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.js';
 /**
  * Themes for an org's public sites: a colour palette and a shape.
  * Palettes are DaisyUI themes (vendor/daisyui/themes.css), so any DaisyUI
@@ -14,25 +15,25 @@
  * vendor/daisyui/themes.css includes it).
  */
 export const PALETTES = [
-  { id: 'corporate', label: 'Corporate blue' },
-  { id: 'light', label: 'Bright' },
-  { id: 'emerald', label: 'Emerald' },
-  { id: 'garden', label: 'Garden' },
-  { id: 'nord', label: 'Nordic' },
-  { id: 'winter', label: 'Winter' },
-  { id: 'autumn', label: 'Autumn' },
-  { id: 'caramellatte', label: 'Caramel' },
-  { id: 'lofi', label: 'Black and white' },
-  { id: 'pastel', label: 'Pastel' },
-  { id: 'retro', label: 'Retro' },
-  { id: 'dim', label: 'Dim (dark)' },
-  { id: 'business', label: 'Business (dark)' },
+  { id: 'corporate', label: t('web.themes.corporateBlue') },
+  { id: 'light', label: t('web.themes.bright') },
+  { id: 'emerald', label: t('web.themes.emerald') },
+  { id: 'garden', label: t('web.themes.garden') },
+  { id: 'nord', label: t('web.siteDesign.nordic') },
+  { id: 'winter', label: t('web.themes.winter') },
+  { id: 'autumn', label: t('web.themes.autumn') },
+  { id: 'caramellatte', label: t('web.themes.caramel') },
+  { id: 'lofi', label: t('web.themes.blackAndWhite') },
+  { id: 'pastel', label: t('web.themes.pastel') },
+  { id: 'retro', label: t('web.themes.retro') },
+  { id: 'dim', label: t('web.themes.dimDark') },
+  { id: 'business', label: t('web.themes.businessDark') },
 ];
 
 export const SHAPES = [
-  { id: 'rounded', label: 'Rounded', blurb: 'Soft corners and gentle depth', vars: { '--radius-box': '1rem', '--radius-field': '0.5rem', '--radius-selector': '1rem', '--border': '1px', '--depth': '1' } },
-  { id: 'squared', label: 'Squared', blurb: 'Square corners, firm edges', vars: { '--radius-box': '0', '--radius-field': '0', '--radius-selector': '0', '--border': '1px', '--depth': '0' } },
-  { id: 'flat', label: 'Minimal and flat', blurb: 'Barely-there corners, no depth', vars: { '--radius-box': '0.25rem', '--radius-field': '0.25rem', '--radius-selector': '0.25rem', '--border': '1px', '--depth': '0', '--noise': '0' } },
+  { id: 'rounded', label: t('web.themes.rounded'), blurb: t('web.themes.softCornersAndGentleDepth'), vars: { '--radius-box': '1rem', '--radius-field': '0.5rem', '--radius-selector': '1rem', '--border': '1px', '--depth': '1' } },
+  { id: 'squared', label: t('web.themes.squared'), blurb: t('web.themes.squareCornersFirmEdges'), vars: { '--radius-box': '0', '--radius-field': '0', '--radius-selector': '0', '--border': '1px', '--depth': '0' } },
+  { id: 'flat', label: t('web.themes.minimalAndFlat'), blurb: t('web.themes.barelyThereCornersNoDepth'), vars: { '--radius-box': '0.25rem', '--radius-field': '0.25rem', '--radius-selector': '0.25rem', '--border': '1px', '--depth': '0', '--noise': '0' } },
 ];
 
 export const paletteById = Object.fromEntries(PALETTES.map((p) => [p.id, p]));
@@ -58,9 +59,9 @@ export function applyTheme(el, theme = {}) {
 
 /** A theme in words: "Emerald", "Emerald, adjusted", "Your own". */
 export function themeLabel(theme = {}) {
-  if (!isCustomTheme(theme)) return paletteById[theme.palette]?.label ?? 'Corporate blue';
+  if (!isCustomTheme(theme)) return paletteById[theme.palette]?.label ?? t('web.themes.corporateBlue');
   const from = paletteById[theme.from]?.label;
-  return from ? `${from}, adjusted` : 'Your own';
+  return from ? t('web.themes.adjusted', { from }) : t('web.themes.yourOwn');
 }
 
 /** The colour roles a cover or chip can follow ('theme:primary' and so on). */
