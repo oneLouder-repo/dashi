@@ -4,6 +4,16 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 
 
+## Unreleased: translation, stage 5 (learning in French)
+
+- **Teach in French** (Enseigner): cartridges, the timeline and its tracks, packs, the block drawer and every block type, the course checks (alt text, transcripts, load, many ways in, presence, holidays), learners and sharing, learning records (LRS), LTI platforms, Common Cartridge import and export labels. A cartridge is a *cartouche*, a pack a *trousse*, UDL is *CUA*.
+- **Learn in French** (Apprendre): home, the catalogue, the course path, the player, quizzes, badges and the learner's record ("Vous avez terminé…").
+- **Lyceum, Convene and the public learning pages**: the Lycéum shelf and learning graph, open courseware (*didacticiel ouvert*), Réunir events, sign-up and the join page, badge checking and the LTI course page. About 1,600 strings in all.
+- Week labels, block groups and counts follow the language (Sem. 3, −2 sem., 1 bloc, 3 blocs), while stored values (groups, statuses, kinds) stay as English ids and are translated where they show.
+- The plugin tabs' **More** menu is translated everywhere (Plus). Teach's "Today" tag on the timeline now starts at the line instead of centring on it, so longer words aren't cut off at the edge.
+- Page titles for Teach, Learn, Lyceum, Convene, courseware, join, badge and LTI pages follow the language.
+- Known gaps: the sample courses (triage and seed courses) stay in English until stage 8; badge JSON (Open Badges 3 types) and Common Cartridge XML stay as the standards need them; LTI launch errors come from the server (stage 7); help content waits for the help refresh; the Weave block's AI messages come with the AI plugin (stage 6).
+
 ## Unreleased: translation, stage 4 (Web and Listen in French)
 
 - **Web in French**: the overview and its properties map, Look and feel (templates, banners, type, header styles, colour palettes and shapes), pages and news, the site page, Resources and toolboxes (types, levels, layouts, the one-pager, social packs). About 620 strings.

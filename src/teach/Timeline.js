@@ -17,9 +17,10 @@ import { icon } from '../ui/icons.js';
 import { AiMark } from '../learning/aiMark.js';
 import { phases, dateOf, dayOf, shortDate, weekLoad, blockType, isAiBlock, trackKind, moveBlock, resizeBlock, blockEnd, ROOM, streamSpan, streamBlocks, moveStream } from '../learning/cartridge.js';
 import { bestInk, issuesFor } from '../learning/checks.js';
+import { t } from '../i18n/index.js';
 
 export const HEAD_WIDTH = 224;
-export const ZOOMS = [{ id: 'fit', label: 'Fit', ppd: null }, { id: 'term', label: 'Term', ppd: 12 }, { id: 'month', label: 'Month', ppd: 20 }, { id: 'week', label: 'Week', ppd: 34 }, { id: 'day', label: 'Day', ppd: 56 }];
+export const ZOOMS = [{ id: 'fit', label: t('learn.timeline.fit'), ppd: null }, { id: 'term', label: t('learn.timeline.term'), ppd: 12 }, { id: 'month', label: t('learn.timeline.month'), ppd: 20 }, { id: 'week', label: t('learn.timeline.week'), ppd: 34 }, { id: 'day', label: t('learn.timeline.day'), ppd: 56 }];
 const ROW = 30;       // one row of clips
 const PAD = 7;        // above and below the clips in a track
 const HEAD = 224;     // the track headers' width
@@ -51,22 +52,22 @@ export function Timeline({ cartridge: c, issues = [], ppd = 20, today = new Date
   const ticks = [];
   for (let d = Math.ceil(from / 7) * 7; d < to; d += 7) ticks.push(d);
   const ruler = h('div', { class: 'tl-ruler', style: `width:${width}px` },
-    [{ id: 'room', label: 'Room before', from, to: ph[0].from }, ...ph, { id: 'room', label: 'Room after', from: ph.at(-1).to, to }].map((p) => h('div', { class: `tl-phase-label p-${p.id}`, style: `left:${x(p.from)}px;width:${(p.to - p.from) * ppd}px` }, p.label)),
+    [{ id: 'room', label: t('learn.timeline.roomBefore'), from, to: ph[0].from }, ...ph, { id: 'room', label: t('learn.timeline.roomAfter'), from: ph.at(-1).to, to }].map((p) => h('div', { class: `tl-phase-label p-${p.id}`, style: `left:${x(p.from)}px;width:${(p.to - p.from) * ppd}px` }, p.label)),
     ticks.map((d) => h('div', { class: 'tl-tick', style: `left:${x(d)}px` },
-      h('b', {}, d < 0 ? `−${Math.abs(d / 7)}w` : d >= c.span.length ? `+${(d - c.span.length) / 7 + 1}w` : `Wk ${d / 7 + 1}`),
+      h('b', {}, d < 0 ? t('learn.tpl.weeksBefore', { n: Math.abs(d / 7) }) : d >= c.span.length ? t('learn.tpl.weeksAfter', { n: (d - c.span.length) / 7 + 1 }) : t('learn.tpl.wk', { n: d / 7 + 1 })),
       h('span', {}, shortDate(dateOf(c.run.start, d))))),
-    t0 >= from && t0 < to ? h('div', { class: 'tl-today-tag', style: `left:${x(t0) + ppd / 2}px` }, 'Today') : null);
+    t0 >= from && t0 < to ? h('div', { class: 'tl-today-tag', style: `left:${x(t0) + ppd / 2}px` }, t('learn.timeline.today')) : null);
 
   // The load meter: a bar per week of learner effort, against the hours promised.
   const loads = weekLoad(c);
-  const meter = h('div', { class: 'tl-meter', style: `width:${width}px`, 'aria-label': 'Learner hours per week' },
+  const meter = h('div', { class: 'tl-meter', style: `width:${width}px`, 'aria-label': t('learn.timeline.learnerHoursPerWeek') },
     loads.map((w) => {
       if (w.week === 0) return null;
       const left = x((w.week - 1) * 7);
       if ((w.week - 1) * 7 >= to) return null;
       const pct = Math.min(1, w.minutes / (promise * 1.6));
       const level = w.minutes > promise * 1.5 ? 'hot' : w.minutes > promise * 1.15 ? 'warm' : 'ok';
-      return h('div', { class: `tl-load ${level}`, style: `left:${left + 3}px;width:${7 * ppd - 6}px`, title: `Week ${w.week}: about ${Math.round(w.minutes / 6) / 10} hours (${c.hoursPerWeek} promised)` },
+      return h('div', { class: `tl-load ${level}`, style: `left:${left + 3}px;width:${7 * ppd - 6}px`, title: t('learn.timeline.weekAboutHoursPromised', { week: w.week, num: String(Math.round(w.minutes / 6) / 10), hoursPerWeek: c.hoursPerWeek }) },
         h('i', { style: `width:${Math.max(2, pct * 100)}%` }), h('span', {}, `${Math.round(w.minutes / 6) / 10} h`));
     }));
 
@@ -85,7 +86,7 @@ export function Timeline({ cartridge: c, issues = [], ppd = 20, today = new Date
       const n = streamBlocks(c, st.id).length;
       const ai = streamBlocks(c, st.id).filter(isAiBlock).length;
       const bar = h('div', { class: 'tl-stream', 'data-sid': st.id, style: `left:${x(sp.start) + 1}px;width:${(sp.end - sp.start) * ppd - 2}px;--tone:${st.tone}`, tabindex: '0', role: 'button',
-        title: `${st.name}: ${n} linked blocks. Drag to move them together; click to edit.`, 'aria-label': `Pack ${st.name}, ${n} blocks` },
+        title: t('learn.timeline.linkedBlocksDragToMove', { name: st.name, num: n }), 'aria-label': t('learn.timeline.packBlocks', { name: st.name, num: n }) },
       icon('link', 12), h('span', {}, st.name), ai ? AiMark({ size: 11, count: ai }) : null, h('small', {}, String(n)));
       bar.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onStream?.(st.id); }
@@ -125,12 +126,12 @@ export function Timeline({ cartridge: c, issues = [], ppd = 20, today = new Date
     }));
 
   // The tracks.
-  const lanes = c.tracks.map((t) => {
-    const blocks = Object.values(c.blocks).filter((b) => b.trackId === t.id);
+  const lanes = c.tracks.map((tt) => {
+    const blocks = Object.values(c.blocks).filter((b) => b.trackId === tt.id);
     const { rowOf, rows } = stack(blocks);
     const height = rows * ROW + PAD * 2;
-    const lane = h('div', { class: `tl-lane${t.muted ? ' muted' : ''}`, 'data-track': t.id, style: `width:${width}px;height:${height}px;--tone:${t.tone}` });
-    for (const b of blocks) lane.append(Clip(b, t, rowOf[b.id]));
+    const lane = h('div', { class: `tl-lane${tt.muted ? ' muted' : ''}`, 'data-track': tt.id, style: `width:${width}px;height:${height}px;--tone:${tt.tone}` });
+    for (const b of blocks) lane.append(Clip(b, tt, rowOf[b.id]));
     if (canEdit) {
       lane.addEventListener('dragover', (e) => { if (e.dataTransfer.types.includes('text/x-dashi-block') || e.dataTransfer.types.includes('text/x-dashi-stream')) { e.preventDefault(); lane.classList.add('drop'); } });
       lane.addEventListener('dragleave', () => lane.classList.remove('drop'));
@@ -142,31 +143,31 @@ export function Timeline({ cartridge: c, issues = [], ppd = 20, today = new Date
         const type = e.dataTransfer.getData('text/x-dashi-block');
         if (!type) return;
         e.preventDefault();
-        onAdd?.({ type, trackId: t.id, start: Math.floor((e.clientX - r.left) / ppd) + from });
+        onAdd?.({ type, trackId: tt.id, start: Math.floor((e.clientX - r.left) / ppd) + from });
       });
     }
-    const k = trackKind(t.kind);
-    const head = h('div', { class: 'tl-head', style: `height:${height}px;--tone:${t.tone}` },
+    const k = trackKind(tt.kind);
+    const head = h('div', { class: 'tl-head', style: `height:${height}px;--tone:${tt.tone}` },
       h('span', { class: 'tl-head-bar', 'aria-hidden': 'true' }),
       h('span', { class: 'tl-head-icon' }, icon(k.icon, 15)),
-      h('span', { class: 'tl-head-text' }, h('b', {}, t.name), h('small', {}, `${blocks.length} block${blocks.length === 1 ? '' : 's'}${t.muted ? ' · hidden from learners' : ''}`)),
-      canEdit && h('button', { type: 'button', class: 'btn btn-ghost btn-xs btn-square', title: t.muted ? 'Show to learners' : 'Hide from learners while you draft', 'aria-label': t.muted ? `Show ${t.name} to learners` : `Hide ${t.name} from learners`, onclick: () => onTrack?.(t.id, 'mute') }, icon(t.muted ? 'eyeOff' : 'eye', 14)),
-      canEdit && h('button', { type: 'button', class: 'btn btn-ghost btn-xs btn-square', title: 'Track settings', 'aria-label': `Settings for ${t.name}`, onclick: () => onTrack?.(t.id, 'edit') }, icon('dots', 14)));
+      h('span', { class: 'tl-head-text' }, h('b', {}, tt.name), h('small', {}, tt.muted ? t('learn.timeline.blocksHidden', { n: blocks.length }) : t('learn.count.block', { n: blocks.length }))),
+      canEdit && h('button', { type: 'button', class: 'btn btn-ghost btn-xs btn-square', title: tt.muted ? t('learn.timeline.showToLearners') : t('learn.timeline.hideFromLearnersWhileYou'), 'aria-label': tt.muted ? t('learn.timeline.showToLearners2', { name: tt.name }) : t('learn.timeline.hideFromLearners', { name: tt.name }), onclick: () => onTrack?.(tt.id, 'mute') }, icon(tt.muted ? 'eyeOff' : 'eye', 14)),
+      canEdit && h('button', { type: 'button', class: 'btn btn-ghost btn-xs btn-square', title: t('learn.timeline.trackSettings'), 'aria-label': t('learn.timeline.settingsFor', { name: tt.name }), onclick: () => onTrack?.(tt.id, 'edit') }, icon('dots', 14)));
     return { head, lane };
   });
 
-  function Clip(b, t, row) {
+  function Clip(b, tt, row) {
     const type = blockType(b.type);
     const mine = issuesFor(issues, b.id);
     const worst = mine.find((i) => i.level === 'block') ?? mine.find((i) => i.level === 'warn') ?? mine[0];
-    const ink = bestInk(t.tone);
+    const ink = bestInk(tt.tone);
     const el = h('div', {
       class: `tl-clip${b.id === selected ? ' on' : ''}${b.required ? '' : ' optional'}${b.streamId ? ' linked' : ''}${picked.has(b.id) ? ' picked' : ''}`,
-      style: `left:${x(b.start) + 1}px;width:${Math.max(ppd - 2, b.length * ppd - 2)}px;top:${PAD + row * ROW}px;--tone:${t.tone};--ink:${ink}${b.streamId ? `;--stream:${c.streams?.[b.streamId]?.tone ?? '#16181d'}` : ''}`,
+      style: `left:${x(b.start) + 1}px;width:${Math.max(ppd - 2, b.length * ppd - 2)}px;top:${PAD + row * ROW}px;--tone:${tt.tone};--ink:${ink}${b.streamId ? `;--stream:${c.streams?.[b.streamId]?.tone ?? '#16181d'}` : ''}`,
       ...(b.streamId ? { 'data-stream': b.streamId } : {}),
       tabindex: '0', role: 'button',
-      'aria-label': `${isAiBlock(b) ? 'Uses AI. ' : ''}${type.label}: ${b.title}, ${shortDate(dateOf(c.run.start, b.start))}${b.length > 1 ? ` to ${shortDate(dateOf(c.run.start, b.start + b.length - 1))}` : ''}${mine.length ? `, ${mine.length} to look at` : ''}`,
-      title: `${isAiBlock(b) ? '⚠ Uses AI: learners’ words go to Claude\n' : ''}${type.label}: ${b.title}\n${shortDate(dateOf(c.run.start, b.start))}${b.length > 1 ? ` – ${shortDate(dateOf(c.run.start, b.start + b.length - 1))}` : ''}${b.at ? ` at ${b.at}` : ''} · ${b.minutes} min${worst ? `\n${worst.title}` : ''}`,
+      'aria-label': `${isAiBlock(b) ? `${t('learn.timeline.usesAi2')} ` : ''}${type.label}: ${b.title}, ${shortDate(dateOf(c.run.start, b.start))}${b.length > 1 ? ` ${t('learn.tpl.toDate', { date: shortDate(dateOf(c.run.start, b.start + b.length - 1)) })}` : ''}${mine.length ? `, ${t('learn.tpl.toLookAt', { n: mine.length })}` : ''}`,
+      title: [isAiBlock(b) && t('learn.timeline.usesAi'), t('learn.timeline.typeTitle', { type: type.label, title: b.title }), [b.length > 1 ? t('learn.timeline.dateRange', { from: shortDate(dateOf(c.run.start, b.start)), to: shortDate(dateOf(c.run.start, b.start + b.length - 1)) }) : shortDate(dateOf(c.run.start, b.start)), b.at && t('learn.timeline.atTime', { time: b.at }), t('learn.timeline.minutes', { n: b.minutes })].filter(Boolean).join(' · '), worst?.title].filter(Boolean).join('\n'),
     }, isAiBlock(b) ? AiMark({ size: 12 }) : icon(type.icon, 13), h('span', { class: 'tl-clip-title' }, b.title),
     worst && h('i', { class: `tl-dot l-${worst.level}`, 'aria-hidden': 'true' }),
     canEdit && h('span', { class: 'tl-grip', 'aria-hidden': 'true' }));
@@ -259,13 +260,13 @@ export function Timeline({ cartridge: c, issues = [], ppd = 20, today = new Date
     t0 >= from && t0 < to ? h('div', { class: 'tl-today', style: `left:${x(t0) + ppd / 2}px` }) : null);
 
   const body = h('div', { class: 'tl-body', style: `grid-template-columns:${HEAD}px ${width}px` },
-    h('div', { class: 'tl-corner tl-sticky-top' }, h('b', {}, 'Tracks'), h('small', {}, `${c.run.start} · day 0`)),
+    h('div', { class: 'tl-corner tl-sticky-top' }, h('b', {}, t('learn.timeline.tracks')), h('small', {}, t('learn.timeline.day0', { start: c.run.start }))),
     h('div', { class: 'tl-sticky-top tl-top' }, ruler),
-    h('div', { class: 'tl-head tl-head-meta' }, icon('gauge', 14), h('span', { class: 'tl-head-text' }, h('b', {}, 'Load'), h('small', {}, `${c.hoursPerWeek} h a week promised`))),
+    h('div', { class: 'tl-head tl-head-meta' }, icon('gauge', 14), h('span', { class: 'tl-head-text' }, h('b', {}, t('learn.timeline.load')), h('small', {}, t('learn.timeline.hAWeekPromised', { hoursPerWeek: c.hoursPerWeek })))),
     meter,
-    h('div', { class: 'tl-head tl-head-meta' }, icon('flag', 14), h('span', { class: 'tl-head-text' }, h('b', {}, 'Pace notes'), h('small', {}, canEdit ? 'Double-click the lane to add' : `${(c.pace ?? []).length} notes`))),
+    h('div', { class: 'tl-head tl-head-meta' }, icon('flag', 14), h('span', { class: 'tl-head-text' }, h('b', {}, t('learn.timeline.paceNotes')), h('small', {}, canEdit ? t('learn.timeline.doubleClickTheLaneTo') : t('learn.tpl.notes', { n: (c.pace ?? []).length })))),
     pace,
-    streams.length > 0 && h('div', { class: 'tl-head tl-head-meta' }, icon('link', 14), h('span', { class: 'tl-head-text' }, h('b', {}, 'Packs'), h('small', {}, `${streams.length} · drag to move together`))),
+    streams.length > 0 && h('div', { class: 'tl-head tl-head-meta' }, icon('link', 14), h('span', { class: 'tl-head-text' }, h('b', {}, t('learn.timeline.packs')), h('small', {}, t('learn.timeline.dragToMoveTogether', { n: streams.length })))),
     streams.length > 0 && streamLane,
     lanes.flatMap(({ head, lane }) => [head, lane]));
   // The bands sit behind the lanes, outside the grid, so they never push a row out of place.

@@ -193,4 +193,13 @@ export default {
   'shell.saveFailed': 'Save failed ({name}): {why}',
   'shell.idle.minutes': { one: '{n} minute', other: '{n} minutes' },
   'shell.idle.seconds': { one: '{n} second', other: '{n} seconds' },
+  'shell.title.badge': 'Check a badge · Dashi',
+  'shell.title.convene': 'Convene · Dashi',
+  'shell.title.courseware': 'Open courseware · Dashi Lyceum',
+  'shell.title.join': 'Join an event',
+  'shell.title.learn': 'Learn · Dashi',
+  'shell.title.lti': 'Dashi course',
+  'shell.title.lyceum': 'Lyceum · Dashi',
+  'shell.title.teach': 'Teach · Dashi',
+  'shell.tabs': 'tabs',
 };

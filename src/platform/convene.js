@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.js';
 /**
  * Convene (alpha 0.6, first slice, d 2026-11-28): gatherings for many orgs.
  * An org hosts an event; people sign up from the host org, from other Dashi
@@ -22,16 +23,16 @@
 export const CONVENE_VERSION = 1;
 
 export const AUDIENCES = [
-  { id: 'org', label: 'Our people', about: 'Only people in this organisation see it and sign up.' },
-  { id: 'federation', label: 'Our federation', about: 'Every office in your federation sees it beside its own events.' },
-  { id: 'network', label: 'Our network', about: 'Organisations linked with yours: your hub, members and their siblings.' },
-  { id: 'public', label: 'Anyone with the link', about: 'Your network sees it, and guests with no Dashi account sign up from a link you share.' },
+  { id: 'org', label: t('learn.convene.ourPeople'), about: t('learn.tpl.aud.org') },
+  { id: 'federation', label: t('learn.convene.ourFederation'), about: t('learn.tpl.aud.federation') },
+  { id: 'network', label: t('learn.convene.ourNetwork'), about: t('learn.tpl.aud.network') },
+  { id: 'public', label: t('learn.convene.anyoneWithTheLink'), about: t('learn.tpl.aud.public') },
 ];
 export const ROLES = [
-  { id: 'host', label: 'Host' },
-  { id: 'facilitator', label: 'Facilitator' },
-  { id: 'learner', label: 'Taking part' },
-  { id: 'guest', label: 'Guest' },
+  { id: 'host', label: t('learn.main.host') },
+  { id: 'facilitator', label: t('learn.convene.facilitator') },
+  { id: 'learner', label: t('learn.convene.takingPart') },
+  { id: 'guest', label: t('learn.convene.guest') },
 ];
 
 /** Guest seats per event, by plan (d: a per-plan guest allowance; numbers to be confirmed). null = no limit. */
@@ -60,11 +61,11 @@ export const newEvent = (id, fields = {}) => ({
 /** Problems that stop an event from opening for sign-up. */
 export function checkEvent(e) {
   const out = [];
-  if (!String(e.title ?? '').trim()) out.push('Give it a title.');
-  if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(e.start ?? '')) out.push('Choose a date and a start time.');
-  if (!(Number(e.minutes) > 0)) out.push('How long does it run?');
-  if (e.online && !/^https:\/\/[^\s]+$/.test(e.online)) out.push('The call link should start with https://.');
-  if (e.capacity != null && !(Number(e.capacity) > 0)) out.push('Seats should be a number, or left empty for no limit.');
+  if (!String(e.title ?? '').trim()) out.push(t('learn.tpl.ev.title'));
+  if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(e.start ?? '')) out.push(t('learn.tpl.ev.start'));
+  if (!(Number(e.minutes) > 0)) out.push(t('learn.tpl.ev.minutes'));
+  if (e.online && !/^https:\/\/[^\s]+$/.test(e.online)) out.push(t('learn.tpl.ev.online'));
+  if (e.capacity != null && !(Number(e.capacity) > 0)) out.push(t('learn.tpl.ev.capacity'));
   return out;
 }
 
@@ -119,9 +120,9 @@ export function seatsLeft(event, regs, plan) {
 /** When it ends, as 'YYYY-MM-DDTHH:MM' in the same local time. */
 export function endOf(event) {
   if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(event.start ?? '')) return null;
-  const [d, t] = event.start.split('T');
+  const [d, tt] = event.start.split('T');
   const [y, mo, da] = d.split('-').map(Number);
-  const [hh, mm] = t.split(':').map(Number);
+  const [hh, mm] = tt.split(':').map(Number);
   const end = new Date(Date.UTC(y, mo - 1, da, hh, mm + Number(event.minutes || 0)));
   return end.toISOString().slice(0, 16);
 }

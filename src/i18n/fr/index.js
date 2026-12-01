@@ -16,5 +16,6 @@ import mapper from './mapper.js';
 import assets from './assets.js';
 import web from './web.js';
 import listen from './listen.js';
+import learn from './learn.js';
 
-export default merge(core, shell, home, me, auth, org, plugins, site, plan, mapper, assets, web, listen);
+export default merge(core, shell, home, me, auth, org, plugins, site, plan, mapper, assets, web, listen, learn);
