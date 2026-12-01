@@ -219,7 +219,7 @@ export function wireInfo(patch, from, to, packet = null) {
   const p = packet ?? emptyPacket();
   const words = (p.text ?? '').trim() ? p.text.trim().split(/\s+/).length : 0;
   const lines = p.answer != null ? String(p.answer).split(/\n+/).filter((l) => l.trim()).length : 0;
-  const counts = [[words, 'word'], [p.concepts?.length ?? 0, 'concept'], [p.context?.length ?? 0, 'fact'], [p.frames?.length ?? 0, 'instruction'], [p.notes?.length ?? 0, 'note'], [lines, t('ai.auto.pipes.answerLine')], [p.flags?.length ?? 0, 'flag']].filter(([n]) => n > 0);
+  const counts = [[words, 'word'], [p.concepts?.length ?? 0, 'concept'], [p.context?.length ?? 0, 'fact'], [p.frames?.length ?? 0, 'instruction'], [p.notes?.length ?? 0, 'note'], [lines, 'answer line'], [p.flags?.length ?? 0, 'flag']].filter(([n]) => n > 0);
   return { from: a ? BLOCKS[a.type].label : '', to: za, kind, stopped: !!p.stopped, warn, does: (z && DOES[z.type]) || '', counts };
 }
 
@@ -381,7 +381,7 @@ export const SCENARIOS = [
   },
   {
     id: 'cove', sector: 'any', title: t('ai.pipes.chainOfVerificationASecond'),
-    who: t('ai.pipes.anyoneWhoReliesOnFigures'), learn: 'Claims in an answer become separate questions; a second call answers each on its own (Dhuliawala et al., 2023).',
+    who: t('ai.pipes.anyoneWhoReliesOnFigures'), learn: t('ai.pipes.claimsBecomeQuestions'),
     blocks: [
       { k: 'n1', t: 'note', at: [0, 0], params: { text: t('ai.pipes.askTheFirstClaudeSelf') } },
       { k: 'q', t: 'prompt', at: [1, 0], params: { text: SECTOR_PROFILES.law.examples[1] } },
@@ -412,7 +412,7 @@ export const SCENARIOS = [
   /* Muse (stage 6): creative scenarios. set: 'muse' puts them on the Muse tab, not on Pipes. */
   {
     id: 'muse-oulipo', set: 'muse', sector: 'muse', title: t('ai.pipes.constraintDeckAVolunteerCall'),
-    who: t('ai.pipes.aVolunteerCoordinator'), learn: 'Limits spark ideas in people; checks make Claude keep them.',
+    who: t('ai.pipes.aVolunteerCoordinator'), learn: t('ai.pipes.limitsSparkIdeas'),
     blocks: [
       { k: 'n1', t: 'note', at: [0, 0], params: { text: t('ai.pipes.n1PickTheLimitsThe') } },
       { k: 'q', t: 'prompt', at: [1, 0], params: { text: t('ai.pipes.writeACallOutFor') } },
@@ -451,7 +451,7 @@ export const SCENARIOS = [
   },
   {
     id: 'muse-devil', set: 'muse', sector: 'muse', title: t('ai.pipes.devilsAdvocateAskedThreeTimes'),
-    who: t('ai.pipes.aTeamDecidingOnA'), learn: 'Points every answer makes are worth weighing; points only one makes need a closer look.',
+    who: t('ai.pipes.aTeamDecidingOnA'), learn: t('ai.pipes.pointsEveryAnswerMakes'),
     blocks: [
       { k: 'n1', t: 'note', at: [0, 0], params: { text: t('ai.pipes.n1ArgueTheOtherSide') } },
       { k: 'q', t: 'prompt', at: [1, 0], params: { text: t('ai.pipes.wePlanToMoveOur') } },
@@ -464,7 +464,7 @@ export const SCENARIOS = [
   },
   {
     id: 'muse-lipogram', set: 'muse', sector: 'muse', title: t('ai.pipes.lipogramNewsletterTitlesWithoutAn'),
-    who: t('ai.pipes.anyoneNamingAThing'), learn: 'An odd rule forces odd, fresh words; a check shows where it slipped.',
+    who: t('ai.pipes.anyoneNamingAThing'), learn: t('ai.pipes.anOddRuleForces'),
     blocks: [
       { k: 'n1', t: 'note', at: [0, 0], params: { text: t('ai.pipes.n1PlayALipogramLeaves') } },
       { k: 'q', t: 'prompt', at: [1, 0], params: { text: t('ai.pipes.suggestTitlesForOurSpring') } },

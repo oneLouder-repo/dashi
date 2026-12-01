@@ -24,6 +24,12 @@ import {
 import { KIT_FIELDS, kitPostsOf, fillLocal, missingLocal, kitWhen, addKit, kitState } from '../platform/campaignKit.js';
 import { fmt, locale, t } from '../i18n/index.js';
 
+// The shared lists (also read on the server) are English; this page shows them in its own language.
+for (const k of POST_KINDS) Object.assign(k, { label: t(`critique.kind.${k.id}`), sub: t(`critique.kindSub.${k.id}`) });
+for (const s of STATUSES) s.label = t(`critique.status.${s.id}`);
+for (const n of NETWORKS) n.shape = t(`critique.shape.${n.id}`);
+for (const f of KIT_FIELDS) Object.assign(f, { label: t(`critique.kitField.${f.id}`), example: t(`critique.kitExample.${f.id}`) });
+
 /**
  * The Social Media Integrator (alpha 0.3, experimental), inside the Public
  * Portal. Create here, from what Dashi already holds (episodes, blog

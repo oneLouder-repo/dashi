@@ -43,7 +43,7 @@ const SVGNS = 'http://www.w3.org/2000/svg';
 const svgEl = (tag, attrs = {}) => { const n = document.createElementNS(SVGNS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v)); return n; };
 const LEVEL_WORD = { ok: 'ok', note: 'note', mask: 'masked', stop: 'stopped' };
 const KIND_WORD = { prompt: t('ai.pipesUi.carriesThePromptOnIts'), answer: t('ai.pipesUi.carriesClaudesAnswerOnIts') };
-const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const plural = (n, w) => t(`ai.count.${w.replace(/ (\w)/g, (_, c) => c.toUpperCase())}`, { n });
 const firstScenario = (profile) => ({ law: 'law-newsletter', health: 'health-brief', education: 'education-rubric' }[profile] ?? 'facts-loop');
 
 /** @param {{ orgId: string, set?: 'pipes' | 'muse', env?: { packOf?: Function, facts?: Function, verify?: Function, profile?: string, rules?: any[], graph?: Function, saveWeave?: Function, weaves?: Function }, question?: () => string }} p */
@@ -466,7 +466,7 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
       const all = st.patch.pipes.map((p) => ({ p, info: wireInfo(st.patch, p.from, p.to, result.out[p.from]) }));
       const warn = all.filter((x) => x.info.warn);
       connBox.replaceChildren(
-        h('p', { class: 'np-lede' }, all.length ? `${plural(all.length, 'pipe')}${warn.length ? t('ai.auto.pipesUi.toLookAt', { length: warn.length }) : ''}. Pick one to see what flows along it.` : t('ai.pipesUi.noPipesYetDragFrom')),
+        h('p', { class: 'np-lede' }, all.length ? `${plural(all.length, 'pipe')}${warn.length ? t('ai.auto.pipesUi.toLookAt', { length: warn.length }) : ''}. ${t('ai.pipesUi.pickOneToSeeWhatFlows')}` : t('ai.pipesUi.noPipesYetDragFrom')),
         h('ul', { class: 'np-conn-list' }, [...warn, ...all.filter((x) => !x.info.warn)].slice(0, 14).map(({ p, info }) => h('li', {},
           h('button', { type: 'button', class: `np-conn-row k-${info.kind}${info.warn ? ' warn' : ''}${info.stopped ? ' stopped' : ''}`, onclick: () => select({ pipe: [p.from, p.to] }) },
             h('i', { 'aria-hidden': 'true' }), `${info.from} → ${info.to}`, info.warn ? h('small', {}, t('ai.pipesUi.cantUseItYet')) : info.stopped ? h('small', {}, t('ai.tpl.stopped')) : null)))),
