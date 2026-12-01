@@ -2,6 +2,7 @@ import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { Wordmark } from '../ui/Wordmark.js';
 import { summaryOf } from '../learning/badges.js';
+import { t } from '../i18n/index.js';
 
 /**
  * The public check page for a Dashi badge (alpha 0.8, stage 2): badge.html?id=<badge> on any
@@ -11,11 +12,11 @@ import { summaryOf } from '../learning/badges.js';
  */
 const app = document.querySelector('#app');
 const id = new URLSearchParams(location.search).get('id') ?? '';
-const frame = (...kids) => app.replaceChildren(h('div', { class: 'cw bdg' }, h('header', { class: 'cw-top' }, Wordmark(20), h('span', { class: 'cw-top-label' }, 'Badge check')), ...kids));
+const frame = (...kids) => app.replaceChildren(h('div', { class: 'cw bdg' }, h('header', { class: 'cw-top' }, Wordmark(20), h('span', { class: 'cw-top-label' }, t('learn.main.badgeCheck'))), ...kids));
 
 async function main() {
-  if (!/^bdg_[\w-]+$/.test(id)) return frame(h('p', { class: 'lx-note' }, 'This link doesn’t point to a badge.'));
-  frame(h('p', { class: 'lx-note' }, 'Checking…'));
+  if (!/^bdg_[\w-]+$/.test(id)) return frame(h('p', { class: 'lx-note' }, t('learn.main.thisLinkDoesntPointTo')));
+  frame(h('p', { class: 'lx-note' }, t('learn.main.checking')));
   let b;
   try {
     const res = await fetch(`/api/badges/${encodeURIComponent(id)}`);
@@ -35,13 +36,13 @@ async function main() {
       h('div', { class: 'ln-bdg-seal', 'aria-hidden': 'true' }, icon('seal', 34)),
       h('div', { class: 'ln-bdg-text' },
         h('h1', {}, s.name),
-        s.from && h('p', { class: 'ln-bdg-from' }, `From ${s.from}, signed by ${s.issuer} on ${s.issuedOn}`),
+        s.from && h('p', { class: 'ln-bdg-from' }, t('learn.main.fromSignedByOn', { from: s.from, issuer: s.issuer, issuedOn: s.issuedOn })),
         s.description && h('p', {}, s.description),
-        s.criteria && h('p', {}, h('b', {}, 'What it took: '), s.criteria),
+        s.criteria && h('p', {}, h('b', {}, t('learn.main.whatItTook')), s.criteria),
         s.skills.length > 0 && h('p', { class: 'ln-bdg-skills' }, s.skills.map((k) => h('span', { class: 'ln-chip' }, k))))),
-    h('details', { class: 'bdg-tech' }, h('summary', {}, 'For the technically minded'),
-      h('p', {}, 'An Open Badges 3.0 credential (a W3C Verifiable Credential), signed as a VC-JWT with RS256. The public key is at ',
-        h('a', { href: '/api/badges/key' }, '/api/badges/key'), ' and the issuer at ', h('a', { href: '/api/badges/issuer' }, '/api/badges/issuer'), '.'),
+    h('details', { class: 'bdg-tech' }, h('summary', {}, t('learn.main.forTheTechnicallyMinded')),
+      h('p', {}, t('learn.main.anOpenBadges30'),
+        h('a', { href: '/api/badges/key' }, '/api/badges/key'), t('learn.main.andTheIssuerAt'), h('a', { href: '/api/badges/issuer' }, '/api/badges/issuer'), '.'),
       h('pre', {}, JSON.stringify(b.credential, null, 2))));
 }
 main();

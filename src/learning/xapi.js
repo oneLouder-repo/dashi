@@ -18,6 +18,7 @@
  *   cmi5Done(moveOn, verbs)                    → true when the verbs seen so far meet moveOn
  */
 import { toStatement } from './records.js';
+import { t } from '../i18n/index.js';
 
 export const XAPI_VERSION = '1.0.3';
 export const VERB = {
@@ -29,11 +30,11 @@ export const VERB = {
   terminated: 'http://adlnet.gov/expapi/verbs/terminated',
 };
 export const MOVE_ON = [
-  { id: 'Completed', label: 'When they finish it' },
-  { id: 'Passed', label: 'When they pass it' },
-  { id: 'CompletedAndPassed', label: 'When they finish and pass it' },
-  { id: 'CompletedOrPassed', label: 'When they finish or pass it' },
-  { id: 'NotApplicable', label: 'As soon as they open it' },
+  { id: 'Completed', label: t('learn.xapi.whenTheyFinishIt') },
+  { id: 'Passed', label: t('learn.xapi.whenTheyPassIt') },
+  { id: 'CompletedAndPassed', label: t('learn.xapi.whenTheyFinishAndPass') },
+  { id: 'CompletedOrPassed', label: t('learn.xapi.whenTheyFinishOrPass') },
+  { id: 'NotApplicable', label: t('learn.xapi.asSoonAsTheyOpen') },
 ];
 
 const lineKey = (l) => `${l.at}|${l.verb}|${l.object}`;

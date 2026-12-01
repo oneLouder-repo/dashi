@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.js';
 /**
  * Collab, mocked (eLearning stage 1). Collab will be Dashi's whiteboard
  * plugin; a cartridge can already hold whiteboard sessions. This file is
@@ -16,13 +17,13 @@
 export const COLLAB_MOCK = true;
 
 export const TEMPLATES = [
-  { id: 'blank', label: 'Blank board' },
-  { id: 'soar', label: 'SOAR (strengths, opportunities, aspirations, results)' },
-  { id: 'affinity', label: 'Affinity map (sticky notes in groups)' },
-  { id: 'journey', label: 'Journey map' },
-  { id: 'fishbowl', label: 'Fishbowl questions' },
+  { id: 'blank', label: t('learn.collab.blankBoard') },
+  { id: 'soar', label: t('learn.collab.soarStrengthsOpportunitiesAspirationsResults') },
+  { id: 'affinity', label: t('learn.collab.affinityMapStickyNotesIn') },
+  { id: 'journey', label: t('learn.collab.journeyMap') },
+  { id: 'fishbowl', label: t('learn.collab.fishbowlQuestions') },
 ];
-export const templateLabel = (id) => TEMPLATES.find((t) => t.id === id)?.label ?? 'Blank board';
+export const templateLabel = (id) => TEMPLATES.find((tt) => tt.id === id)?.label ?? 'Blank board';
 
 const hash = (s) => [...String(s)].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7);
 

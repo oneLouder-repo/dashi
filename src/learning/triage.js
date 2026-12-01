@@ -13,6 +13,7 @@ import { publish, linkStream, updateBlock } from './cartridge.js';
 import { build } from './seed.js';
 import { enrol, markDone, saveNote } from './records.js';
 import { addOffer, setShelf } from './distribution.js';
+import { t } from '../i18n/index.js';
 
 export const TRIAGE_PACK = 'npo-triage-1';
 const SELF = [['content', 'Learning content'], ['assess', 'Practice'], ['support', 'Reflection and care']];
@@ -32,7 +33,7 @@ function triage(by, { id, title, subtitle, summary, weeks, hours = 2, competenci
 
 export function stratPlanning1(by) {
   const b = (k) => `blk_sp1_${k}`;
-  return triage(by, { id: 'crt_sp1', title: 'Strategic Planning 1: Where are we now?', subtitle: 'Strategic planning 101, a SOAR and a situational analysis', weeks: 3,
+  return triage(by, { id: 'crt_sp1', title: t('learn.triage.strategicPlanning1WhereAre'), subtitle: 'Strategic planning 101, a SOAR and a situational analysis', weeks: 3,
     summary: 'The first of three short courses on strategic planning. What a strategic plan is (and isn’t), how to look honestly at where you are with a SOAR, and how to read the world around you before you choose where to go.',
     competencies: [['cmp_sp_why', 'Purpose of strategic planning'], ['cmp_sp_soar', 'Strengths-based analysis (SOAR)'], ['cmp_sp_env', 'Reading the environment']], credential: 'Strategic Planning 1' }, [
     ['content', 'lesson', 0, 'What a strategic plan is for', { id: b('why'), body: 'A strategic plan is a shared promise about **where you’re going and what you’ll stop doing** to get there. It is not a list of everything you do. Good plans are short, owned by the people who carry them out, and revisited often.', competencies: ['cmp_sp_why'] }],
@@ -51,7 +52,7 @@ export function stratPlanning1(by) {
 
 export function stratPlanning2(by) {
   const b = (k) => `blk_sp2_${k}`;
-  return triage(by, { id: 'crt_sp2', title: 'Strategic Planning 2: Forming the plan', subtitle: 'From a SOAR to goals, objectives and a theory of change', weeks: 3,
+  return triage(by, { id: 'crt_sp2', title: t('learn.triage.strategicPlanning2FormingThe'), subtitle: 'From a SOAR to goals, objectives and a theory of change', weeks: 3,
     summary: 'Turn what you learned in part 1 into a plan people can carry: a few goals, clear objectives, and the story of how your work leads to change.',
     competencies: [['cmp_sp_goals', 'Setting goals and objectives'], ['cmp_sp_toc', 'Theory of change']] }, [
     ['content', 'lesson', 0, 'From aspirations to goals', { id: b('goals'), body: 'Your SOAR’s aspirations become three to five goals. Each goal gets two or three objectives you can measure.', competencies: ['cmp_sp_goals'] }],
@@ -63,7 +64,7 @@ export function stratPlanning2(by) {
 
 export function boardSpinUp(by) {
   const b = (k) => `blk_bsu_${k}`;
-  return triage(by, { id: 'crt_board_spin', title: 'Board Spin-up', subtitle: 'Forming or refreshing a board that works', weeks: 2, cover: '#2c4fa3',
+  return triage(by, { id: 'crt_board_spin', title: t('learn.triage.boardSpinUp'), subtitle: 'Forming or refreshing a board that works', weeks: 2, cover: '#2c4fa3',
     summary: 'For new boards and boards starting over: what a board is for, the roles around the table, a first-year calendar, and the policies to put in place early.',
     competencies: [['cmp_b_roles', 'Board roles and duties'], ['cmp_b_cal', 'Board calendar and cycle']], credential: 'Board Spin-up' }, [
     ['content', 'slideshow', 0, 'Board 101 in a minute', { id: b('101'), ref: show('board-101'), alts: ['transcript', 'captions'] }],
@@ -80,7 +81,7 @@ export function boardSpinUp(by) {
 
 export function fundraisingFoundations(by) {
   const b = (k) => `blk_ff_${k}`;
-  return triage(by, { id: 'crt_fundraise', title: 'Fundraising Foundations', subtitle: 'Grants, donors and the case for support', weeks: 3, cover: '#e07a3f',
+  return triage(by, { id: 'crt_fundraise', title: t('learn.triage.fundraisingFoundations'), subtitle: 'Grants, donors and the case for support', weeks: 3, cover: '#e07a3f',
     summary: 'The basics every non-profit person should know: where money comes from, writing a case for support, stewarding donors with care, and reporting back to funders on time.',
     competencies: [['cmp_f_case', 'Case for support'], ['cmp_f_steward', 'Donor stewardship'], ['cmp_f_report', 'Reporting to funders']], credential: 'Fundraising Foundations' }, [
     ['content', 'slideshow', 0, 'Grant tips in a minute', { id: b('tips'), ref: show('grant-tips'), alts: ['transcript'] }],
@@ -96,7 +97,7 @@ export function fundraisingFoundations(by) {
 
 export function closingWell(by) {
   const b = (k) => `blk_cw_${k}`;
-  return triage(by, { id: 'crt_offboard', title: 'Closing a Project Well', subtitle: 'Off-boarding projects, partners and people with care', weeks: 2, hours: 1, cover: '#3f8f5a',
+  return triage(by, { id: 'crt_offboard', title: t('learn.triage.closingAProjectWell'), subtitle: 'Off-boarding projects, partners and people with care', weeks: 2, hours: 1, cover: '#3f8f5a',
     summary: 'Every project ends. A short course on ending well: telling partners early, handing over what lasts, saying thank you, and writing down what you learned.',
     competencies: [['cmp_o_hand', 'Handover and closure']] }, [
     ['content', 'lesson', 0, 'Endings are part of the work', { id: b('why'), body: 'A project that ends well leaves trust behind it. One that just stops leaves confusion.' }],
@@ -108,7 +109,7 @@ export function closingWell(by) {
 
 export function adultEducation(by) {
   const b = (k) => `blk_ae_${k}`;
-  return triage(by, { id: 'crt_adulted', title: 'Adult Education for Community Work', subtitle: 'How adults learn, and how to run a workshop that respects it', weeks: 3, cover: '#7a4fb5',
+  return triage(by, { id: 'crt_adulted', title: t('learn.triage.adultEducationForCommunityWork'), subtitle: 'How adults learn, and how to run a workshop that respects it', weeks: 3, cover: '#7a4fb5',
     summary: 'For anyone who runs workshops, info sessions or volunteer training: what we know about how adults learn, designing for different people, and running a session that leaves room for the room.',
     competencies: [['cmp_a_how', 'How adults learn'], ['cmp_a_design', 'Inclusive session design']], credential: 'Community Educator (foundation)' }, [
     ['content', 'lesson', 0, 'How adults learn', { id: b('how'), body: 'Adults bring experience, want to know why, and learn best from problems they actually have. Knowles called it andragogy; Freire called it education as the practice of freedom.', competencies: ['cmp_a_how'] }],
@@ -125,7 +126,7 @@ export const triageCartridges = (by) => [stratPlanning1(by), stratPlanning2(by),
 
 /** Who Kestrel shared the pack with (dates kept near the seed's "now", late November 2026). */
 export function triageOffers(teach, org, by) {
-  const team = (name) => Object.values(org?.teams ?? {}).find((t) => t.name === name)?.id;
+  const team = (name) => Object.values(org?.teams ?? {}).find((tt) => tt.name === name)?.id;
   const admin = Object.values(org?.staff ?? {}).find((s) => s.roleId === 'admin');
   let x = teach;
   const add = (cid, to, mode, due, note, at) => { if (to.id !== undefined || to.kind === 'everyone') x = addOffer(x, { id: `off_${cid}_${to.kind}_${to.id ?? 'all'}`, cid, to, mode, due, note, by, at }); };
@@ -164,10 +165,10 @@ export function triageLearners(learn, teach, org) {
   staff.forEach((s, i) => {
     const teams = s.teamIds ?? [];
     const teamName = (id) => org.teams?.[id]?.name;
-    if (teams.some((t) => ['Donors and Development', 'Grants and Community'].includes(teamName(t))) && i % 4 !== 3) go(s.id, 'crt_fundraise', '2026-11-03', pick(shares, i + 3));
+    if (teams.some((tt) => ['Donors and Development', 'Grants and Community'].includes(teamName(tt))) && i % 4 !== 3) go(s.id, 'crt_fundraise', '2026-11-03', pick(shares, i + 3));
     if (s.roleId === 'lead' && i % 3 !== 0) go(s.id, 'crt_sp1', '2026-11-17', pick(shares, i));
     if (s.roleId === 'board' && i % 2 === 0) go(s.id, 'crt_board_spin', '2026-11-13', pick(shares, i + 1));
-    if (teams.some((t) => teamName(t) === 'Learning and Data') && i % 2 === 1) go(s.id, 'crt_adulted', '2026-11-08', pick(shares, i + 5));
+    if (teams.some((tt) => teamName(tt) === 'Learning and Data') && i % 2 === 1) go(s.id, 'crt_adulted', '2026-11-08', pick(shares, i + 5));
     if (i % 7 === 2) go(s.id, 'crt_offboard', '2026-11-19', pick(shares, i + 2));
   });
   if (admin) {
@@ -203,10 +204,10 @@ export function withStreamDemo(teach) {
   const c = teach.cartridges?.crt_sp1;
   if ((teach.packs ?? []).includes(STREAM_DEMO) || !c) return teach;
   let x = updateBlock(c, 'blk_sp1_why', { settings: { ...(c.blocks.blk_sp1_why?.settings ?? {}), sections: [
-    { id: 'sec_1', kind: 'text', text: 'A strategic plan is a shared promise about **where you’re going and what you’ll stop doing** to get there.' },
-    { id: 'sec_2', kind: 'callout', text: 'It is not a list of everything you do. Good plans are short.' },
-    { id: 'sec_3', kind: 'text', text: 'Good plans are owned by the people who carry them out, and revisited often: at least once a quarter.' },
-    { id: 'sec_4', kind: 'question', text: 'If your organisation could only do three things next year, which three would they be?' },
+    { id: 'sec_1', kind: 'text', text: t('learn.triage.aStrategicPlanIsA') },
+    { id: 'sec_2', kind: 'callout', text: t('learn.triage.itIsNotAList') },
+    { id: 'sec_3', kind: 'text', text: t('learn.triage.goodPlansAreOwnedBy') },
+    { id: 'sec_4', kind: 'question', text: t('learn.triage.ifYourOrganisationCouldOnly') },
   ] } });
   const ids = ['blk_sp1_why', 'blk_sp1_minute', 'blk_sp1_quiz'].filter((id) => x.blocks[id]);
   if (ids.length >= 2) x = linkStream(x, ids, 'Week 1: what a plan is for').cartridge;

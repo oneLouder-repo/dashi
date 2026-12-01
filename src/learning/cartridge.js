@@ -21,6 +21,7 @@
  * asset, a Collab board) and never copies them.
  */
 import { WHEEL } from '../ui/wheel.js';
+import { t, fmt } from '../i18n/index.js';
 
 export const FORMAT = 'dashi.cartridge';
 export const FORMAT_VERSION = 1;
@@ -56,12 +57,12 @@ const clampInt = (n, lo, hi) => Math.max(lo, Math.min(hi, Math.round(Number(n) |
 
 /** The kinds of track, each with its colour from the wheel. */
 export const TRACK_KINDS = [
-  { id: 'content', label: 'Learning content', tone: hex('teal'), icon: 'book' },
-  { id: 'live', label: 'Live sessions', tone: hex('violet'), icon: 'video' },
-  { id: 'assess', label: 'Practice and assessment', tone: hex('orange'), icon: 'checklist' },
-  { id: 'support', label: 'Dialogue and care', tone: hex('green'), icon: 'chats' },
-  { id: 'comms', label: 'Comms and pace', tone: hex('blue'), icon: 'mail' },
-  { id: 'custom', label: 'Other', tone: hex('orchid'), icon: 'tiles' },
+  { id: 'content', label: t('learn.cartridge.learningContent'), tone: hex('teal'), icon: 'book' },
+  { id: 'live', label: t('learn.cartridge.liveSessions'), tone: hex('violet'), icon: 'video' },
+  { id: 'assess', label: t('learn.cartridge.practiceAndAssessment'), tone: hex('orange'), icon: 'checklist' },
+  { id: 'support', label: t('learn.cartridge.dialogueAndCare'), tone: hex('green'), icon: 'chats' },
+  { id: 'comms', label: t('learn.cartridge.commsAndPace'), tone: hex('blue'), icon: 'mail' },
+  { id: 'custom', label: t('learn.cartridge.other'), tone: hex('orchid'), icon: 'tiles' },
 ];
 export const trackKind = (id) => TRACK_KINDS.find((k) => k.id === id) ?? TRACK_KINDS.at(-1);
 
@@ -73,61 +74,61 @@ export const trackKind = (id) => TRACK_KINDS.find((k) => k.id === id) ?? TRACK_K
  * whether it asks learners to show what they know.
  */
 export const BLOCK_TYPES = [
-  { id: 'lesson', label: 'Lesson', group: 'Content', icon: 'story', track: 'content', minutes: 15, length: 3, modes: ['text', 'visual'], presence: ['teaching'], blurb: 'A short text with an image or two: story-card sized.' },
-  { id: 'slideshow', label: 'Slideshow podcast', group: 'Content', icon: 'tiles', track: 'content', minutes: 5, length: 3, modes: ['audio', 'visual'], presence: ['teaching'], media: true, blurb: 'A podcast with slides, from the Studio.' },
-  { id: 'podcast', label: 'Podcast', group: 'Content', icon: 'mic', track: 'content', minutes: 20, length: 3, modes: ['audio'], presence: ['teaching'], media: true, blurb: 'An episode from your station.' },
-  { id: 'video', label: 'Video', group: 'Content', icon: 'video', track: 'content', minutes: 10, length: 3, modes: ['visual', 'audio'], presence: ['teaching'], media: true, blurb: 'A video, with captions.' },
-  { id: 'reading', label: 'Reading', group: 'Content', icon: 'books', track: 'content', minutes: 30, length: 5, modes: ['text'], presence: ['teaching'], blurb: 'A document or article to read.' },
-  { id: 'resource', label: 'Resource', group: 'Content', icon: 'paperclip', track: 'content', minutes: 10, length: 7, modes: ['hands-on'], presence: [], blurb: 'Any asset: a map, a dataset, a template.' },
-  { id: 'live', label: 'Live session', group: 'Live', icon: 'video', track: 'live', minutes: 60, length: 1, modes: ['live', 'audio', 'visual'], presence: ['teaching', 'social'], blurb: 'A Zoom or Meet session at a set time.' },
-  { id: 'office', label: 'Office hours', group: 'Live', icon: 'clock', track: 'live', minutes: 0, length: 1, modes: ['live'], presence: ['teaching', 'social'], blurb: 'Drop-in time with the teacher.' },
-  { id: 'whiteboard', label: 'Whiteboard session', group: 'Live', icon: 'brush', track: 'live', minutes: 45, length: 1, modes: ['live', 'visual', 'hands-on'], presence: ['social'], blurb: 'A shared board in Collab (coming soon).' },
-  { id: 'meetup', label: 'Cohort meet-up', group: 'Live', icon: 'users', track: 'live', minutes: 60, length: 1, modes: ['live'], presence: ['social'], blurb: 'Learners meet each other.' },
-  { id: 'quiz', label: 'Quiz', group: 'Practice and assessment', icon: 'checklist', track: 'assess', minutes: 10, length: 4, modes: ['hands-on'], presence: ['reflective'], blurb: 'A short self-check, as often as you like.' },
-  { id: 'exam', label: 'Exam', group: 'Practice and assessment', icon: 'seal', track: 'assess', minutes: 60, length: 3, modes: ['hands-on'], presence: [], assessed: true, blurb: 'A marked test.' },
-  { id: 'assignment', label: 'Assignment', group: 'Practice and assessment', icon: 'notePencil', track: 'assess', minutes: 120, length: 7, modes: ['hands-on'], presence: ['reflective'], assessed: true, blurb: 'Hand in a Dashi doc or a file.' },
-  { id: 'peer', label: 'Peer review', group: 'Practice and assessment', icon: 'handshake', track: 'assess', minutes: 45, length: 5, modes: ['hands-on'], presence: ['social', 'reflective'], assessed: true, blurb: 'Learners give each other feedback.' },
-  { id: 'milestone', label: 'Project milestone', group: 'Practice and assessment', icon: 'flag', track: 'assess', minutes: 0, length: 1, modes: [], presence: [], assessed: true, blurb: 'A point a project should reach.' },
-  { id: 'discussion', label: 'Discussion', group: 'Dialogue and care', icon: 'chats', track: 'support', minutes: 20, length: 7, modes: ['text'], presence: ['social'], blurb: 'A question for the group.' },
-  { id: 'reflection', label: 'Reflection', group: 'Dialogue and care', icon: 'lightbulb', track: 'support', minutes: 15, length: 3, modes: ['text'], presence: ['reflective'], blurb: 'A prompt for the learner’s own journal.' },
-  { id: 'checkin', label: 'Check-in', group: 'Dialogue and care', icon: 'heart', track: 'support', minutes: 2, length: 2, modes: [], presence: ['social', 'reflective'], blurb: 'How are you doing? Asked kindly.' },
-  { id: 'feedback', label: 'Feedback', group: 'Dialogue and care', icon: 'quotes', track: 'support', minutes: 10, length: 5, modes: ['text'], presence: ['teaching'], feedback: true, blurb: 'Teacher to learner, and learner to teacher.' },
-  { id: 'announce', label: 'Announcement', group: 'Comms', icon: 'news', track: 'comms', minutes: 2, length: 1, modes: ['text'], presence: ['teaching'], blurb: 'A note to everyone.' },
-  { id: 'email', label: 'Pace email', group: 'Comms', icon: 'mail', track: 'comms', minutes: 0, length: 1, modes: ['text'], presence: ['teaching'], blurb: 'Sent automatically on its day.' },
+  { id: 'lesson', label: t('learn.cartridge.lesson'), group: 'Content', icon: 'story', track: 'content', minutes: 15, length: 3, modes: ['text', 'visual'], presence: ['teaching'], blurb: t('learn.cartridge.aShortTextWithAn') },
+  { id: 'slideshow', label: t('learn.main.slideshowPodcast'), group: 'Content', icon: 'tiles', track: 'content', minutes: 5, length: 3, modes: ['audio', 'visual'], presence: ['teaching'], media: true, blurb: t('learn.cartridge.aPodcastWithSlidesFrom') },
+  { id: 'podcast', label: t('learn.cartridge.podcast'), group: 'Content', icon: 'mic', track: 'content', minutes: 20, length: 3, modes: ['audio'], presence: ['teaching'], media: true, blurb: t('learn.cartridge.anEpisodeFromYourStation') },
+  { id: 'video', label: t('learn.main.video'), group: 'Content', icon: 'video', track: 'content', minutes: 10, length: 3, modes: ['visual', 'audio'], presence: ['teaching'], media: true, blurb: t('learn.cartridge.aVideoWithCaptions') },
+  { id: 'reading', label: t('learn.cartridge.reading'), group: 'Content', icon: 'books', track: 'content', minutes: 30, length: 5, modes: ['text'], presence: ['teaching'], blurb: t('learn.cartridge.aDocumentOrArticleTo') },
+  { id: 'resource', label: t('learn.cartridge.resource'), group: 'Content', icon: 'paperclip', track: 'content', minutes: 10, length: 7, modes: ['hands-on'], presence: [], blurb: t('learn.cartridge.anyAssetAMapA') },
+  { id: 'live', label: t('learn.cartridge.liveSession'), group: 'Live', icon: 'video', track: 'live', minutes: 60, length: 1, modes: ['live', 'audio', 'visual'], presence: ['teaching', 'social'], blurb: t('learn.cartridge.aZoomOrMeetSession') },
+  { id: 'office', label: t('learn.cartridge.officeHours'), group: 'Live', icon: 'clock', track: 'live', minutes: 0, length: 1, modes: ['live'], presence: ['teaching', 'social'], blurb: t('learn.cartridge.dropInTimeWithThe') },
+  { id: 'whiteboard', label: t('learn.cartridge.whiteboardSession'), group: 'Live', icon: 'brush', track: 'live', minutes: 45, length: 1, modes: ['live', 'visual', 'hands-on'], presence: ['social'], blurb: t('learn.cartridge.aSharedBoardInCollab') },
+  { id: 'meetup', label: t('learn.cartridge.cohortMeetUp'), group: 'Live', icon: 'users', track: 'live', minutes: 60, length: 1, modes: ['live'], presence: ['social'], blurb: t('learn.cartridge.learnersMeetEachOther') },
+  { id: 'quiz', label: t('learn.cartridge.quiz'), group: 'Practice and assessment', icon: 'checklist', track: 'assess', minutes: 10, length: 4, modes: ['hands-on'], presence: ['reflective'], blurb: t('learn.cartridge.aShortSelfCheckAs') },
+  { id: 'exam', label: t('learn.cartridge.exam'), group: 'Practice and assessment', icon: 'seal', track: 'assess', minutes: 60, length: 3, modes: ['hands-on'], presence: [], assessed: true, blurb: t('learn.cartridge.aMarkedTest') },
+  { id: 'assignment', label: t('learn.cartridge.assignment'), group: 'Practice and assessment', icon: 'notePencil', track: 'assess', minutes: 120, length: 7, modes: ['hands-on'], presence: ['reflective'], assessed: true, blurb: t('learn.cartridge.handInADashiDoc') },
+  { id: 'peer', label: t('learn.cartridge.peerReview'), group: 'Practice and assessment', icon: 'handshake', track: 'assess', minutes: 45, length: 5, modes: ['hands-on'], presence: ['social', 'reflective'], assessed: true, blurb: t('learn.cartridge.learnersGiveEachOtherFeedback') },
+  { id: 'milestone', label: t('learn.cartridge.projectMilestone'), group: 'Practice and assessment', icon: 'flag', track: 'assess', minutes: 0, length: 1, modes: [], presence: [], assessed: true, blurb: t('learn.cartridge.aPointAProjectShould') },
+  { id: 'discussion', label: t('learn.cartridge.discussion'), group: 'Dialogue and care', icon: 'chats', track: 'support', minutes: 20, length: 7, modes: ['text'], presence: ['social'], blurb: t('learn.cartridge.aQuestionForTheGroup') },
+  { id: 'reflection', label: t('learn.cartridge.reflection'), group: 'Dialogue and care', icon: 'lightbulb', track: 'support', minutes: 15, length: 3, modes: ['text'], presence: ['reflective'], blurb: t('learn.cartridge.aPromptForTheLearners') },
+  { id: 'checkin', label: t('learn.cartridge.checkIn'), group: 'Dialogue and care', icon: 'heart', track: 'support', minutes: 2, length: 2, modes: [], presence: ['social', 'reflective'], blurb: t('learn.cartridge.howAreYouDoingAsked') },
+  { id: 'feedback', label: t('learn.cartridge.feedback'), group: 'Dialogue and care', icon: 'quotes', track: 'support', minutes: 10, length: 5, modes: ['text'], presence: ['teaching'], feedback: true, blurb: t('learn.cartridge.teacherToLearnerAndLearner') },
+  { id: 'announce', label: t('learn.cartridge.announcement'), group: 'Comms', icon: 'news', track: 'comms', minutes: 2, length: 1, modes: ['text'], presence: ['teaching'], blurb: t('learn.cartridge.aNoteToEveryone') },
+  { id: 'email', label: t('learn.cartridge.paceEmail'), group: 'Comms', icon: 'mail', track: 'comms', minutes: 0, length: 1, modes: ['text'], presence: ['teaching'], blurb: t('learn.cartridge.sentAutomaticallyOnItsDay') },
   // New in alpha 0.4, mocked: they sit on the timeline and take words and settings; learners see a placeholder for now.
-  { id: 'page', label: 'Web page', group: 'Content', icon: 'globe', track: 'content', minutes: 10, length: 3, modes: ['text', 'visual'], presence: ['teaching'], preview: true, blurb: 'A page from Web, edited here in brief or in Web in full.' },
-  { id: 'case', label: 'Case study', group: 'Content', icon: 'fileText', track: 'content', minutes: 25, length: 5, modes: ['text'], presence: ['teaching', 'reflective'], preview: true, blurb: 'A real story to work through, with questions.' },
-  { id: 'flashcards', label: 'Flashcards', group: 'Practice and assessment', icon: 'collection', track: 'assess', minutes: 10, length: 7, modes: ['text', 'hands-on'], presence: ['reflective'], preview: true, blurb: 'Spaced practice: cards come back until they stick.' },
-  { id: 'scenario', label: 'Branching scenario', group: 'Practice and assessment', icon: 'branch', track: 'assess', minutes: 20, length: 5, modes: ['text', 'hands-on'], presence: ['reflective'], preview: true, blurb: 'Choose what to do next and see what happens.' },
-  { id: 'mapwalk', label: 'Ecosystem walk', group: 'Practice and assessment', icon: 'mapTrifold', track: 'assess', minutes: 20, length: 5, modes: ['visual', 'hands-on'], presence: ['reflective'], preview: true, blurb: 'Explore an Ecosystem map with prompts along the way.' },
-  { id: 'checkpoint', label: 'Credential checkpoint', group: 'Practice and assessment', icon: 'seal', track: 'assess', minutes: 0, length: 1, modes: [], presence: [], preview: true, blurb: 'Where a microcredential is earned (with stage 5).' },
-  { id: 'poll', label: 'Quick poll', group: 'Dialogue and care', icon: 'chart', track: 'support', minutes: 2, length: 3, modes: ['hands-on'], presence: ['social'], preview: true, blurb: 'One question, everyone answers, everyone sees.' },
-  { id: 'voice', label: 'Voice note', group: 'Dialogue and care', icon: 'mic', track: 'support', minutes: 5, length: 4, modes: ['audio'], presence: ['social', 'reflective'], preview: true, blurb: 'Learners answer out loud instead of typing.' },
-  { id: 'showcase', label: 'Showcase', group: 'Dialogue and care', icon: 'image', track: 'support', minutes: 15, length: 7, modes: ['visual'], presence: ['social'], preview: true, blurb: 'A gallery where learners share what they made.' },
+  { id: 'page', label: t('learn.main.webPage'), group: 'Content', icon: 'globe', track: 'content', minutes: 10, length: 3, modes: ['text', 'visual'], presence: ['teaching'], preview: true, blurb: t('learn.cartridge.aPageFromWebEdited') },
+  { id: 'case', label: t('learn.cartridge.caseStudy'), group: 'Content', icon: 'fileText', track: 'content', minutes: 25, length: 5, modes: ['text'], presence: ['teaching', 'reflective'], preview: true, blurb: t('learn.cartridge.aRealStoryToWork') },
+  { id: 'flashcards', label: t('learn.cartridge.flashcards'), group: 'Practice and assessment', icon: 'collection', track: 'assess', minutes: 10, length: 7, modes: ['text', 'hands-on'], presence: ['reflective'], preview: true, blurb: t('learn.cartridge.spacedPracticeCardsComeBack') },
+  { id: 'scenario', label: t('learn.cartridge.branchingScenario'), group: 'Practice and assessment', icon: 'branch', track: 'assess', minutes: 20, length: 5, modes: ['text', 'hands-on'], presence: ['reflective'], preview: true, blurb: t('learn.cartridge.chooseWhatToDoNext') },
+  { id: 'mapwalk', label: t('learn.cartridge.ecosystemWalk'), group: 'Practice and assessment', icon: 'mapTrifold', track: 'assess', minutes: 20, length: 5, modes: ['visual', 'hands-on'], presence: ['reflective'], preview: true, blurb: t('learn.cartridge.exploreAnEcosystemMapWith') },
+  { id: 'checkpoint', label: t('learn.cartridge.credentialCheckpoint'), group: 'Practice and assessment', icon: 'seal', track: 'assess', minutes: 0, length: 1, modes: [], presence: [], preview: true, blurb: t('learn.cartridge.whereAMicrocredentialIsEarned') },
+  { id: 'poll', label: t('learn.cartridge.quickPoll'), group: 'Dialogue and care', icon: 'chart', track: 'support', minutes: 2, length: 3, modes: ['hands-on'], presence: ['social'], preview: true, blurb: t('learn.cartridge.oneQuestionEveryoneAnswersEveryone') },
+  { id: 'voice', label: t('learn.cartridge.voiceNote'), group: 'Dialogue and care', icon: 'mic', track: 'support', minutes: 5, length: 4, modes: ['audio'], presence: ['social', 'reflective'], preview: true, blurb: t('learn.cartridge.learnersAnswerOutLoudInstead') },
+  { id: 'showcase', label: t('learn.cartridge.showcase'), group: 'Dialogue and care', icon: 'image', track: 'support', minutes: 15, length: 7, modes: ['visual'], presence: ['social'], preview: true, blurb: t('learn.cartridge.aGalleryWhereLearnersShare') },
   // Alpha 0.4.x: a Rhizome Lab experiment as a teaching element (link it with the block's Link button).
-  { id: 'experiment', label: 'Lab experiment', group: 'Practice and assessment', icon: 'flask', track: 'assess', minutes: 20, length: 5, modes: ['hands-on', 'visual', 'audio'], presence: ['reflective'], preview: true, blurb: 'Try a Rhizome Lab experiment: the console, communities, a hive plot, the sound piece.' },
+  { id: 'experiment', label: t('learn.cartridge.labExperiment'), group: 'Practice and assessment', icon: 'flask', track: 'assess', minutes: 20, length: 5, modes: ['hands-on', 'visual', 'audio'], presence: ['reflective'], preview: true, blurb: t('learn.cartridge.tryARhizomeLabExperiment') },
   // Alpha 0.8: a course package from elsewhere (cmi5), launched from Learn and done when the package says so.
-  { id: 'cmi5', label: 'cmi5 activity', group: 'Practice and assessment', icon: 'package', track: 'assess', minutes: 20, length: 5, modes: ['hands-on'], presence: ['reflective'], blurb: 'A cmi5 course package hosted elsewhere: Learn opens it and marks it done when it reports back.' },
+  { id: 'cmi5', label: t('learn.cartridge.cmi5Activity'), group: 'Practice and assessment', icon: 'package', track: 'assess', minutes: 20, length: 5, modes: ['hands-on'], presence: ['reflective'], blurb: t('learn.cartridge.aCmi5CoursePackageHosted') },
   // Final AI stage 7: a weave (a signed-off pipe from AI › Weaves) that learners' words go through, on to Claude.
-  { id: 'weave', label: 'Weave (Claude)', group: 'Practice and assessment', icon: 'flow', track: 'assess', minutes: 10, length: 5, modes: ['text', 'hands-on'], presence: ['reflective'], ai: true, blurb: 'Learners’ words go through a weave your AI lead signed off, and on to Claude. Open to the wild, so it comes with a notice, a mask for personal details, a run cap and an off switch.' },
-  { id: 'release', label: 'Release', group: 'Comms', icon: 'unlock', track: 'comms', minutes: 0, length: 1, modes: [], presence: [], blurb: 'New lessons open (“week 3 opens”).' },
+  { id: 'weave', label: t('learn.cartridge.weaveClaude'), group: 'Practice and assessment', icon: 'flow', track: 'assess', minutes: 10, length: 5, modes: ['text', 'hands-on'], presence: ['reflective'], ai: true, blurb: t('learn.cartridge.learnersWordsGoThroughA') },
+  { id: 'release', label: t('learn.cartridge.release'), group: 'Comms', icon: 'unlock', track: 'comms', minutes: 0, length: 1, modes: [], presence: [], blurb: t('learn.cartridge.newLessonsOpenWeek3') },
 ];
-export const blockType = (id) => BLOCK_TYPES.find((t) => t.id === id) ?? BLOCK_TYPES[0];
+export const blockType = (id) => BLOCK_TYPES.find((tt) => tt.id === id) ?? BLOCK_TYPES[0];
 /**
  * Does this block use AI? (d 2026-11-30: a warning triangle on any block, pack or course that is AI or
  * has AI in it.) A block type marked ai (the Weave block), or a block that links to the AI plugin.
  */
-export const isAiBlock = (b) => !!b && (!!BLOCK_TYPES.find((t) => t.id === b.type)?.ai || b.ref?.plugin === 'ai');
+export const isAiBlock = (b) => !!b && (!!BLOCK_TYPES.find((tt) => tt.id === b.type)?.ai || b.ref?.plugin === 'ai');
 /** The AI blocks among some blocks (an array, or a cartridge's blocks object). */
 export const aiBlocksOf = (blocks) => Object.values(blocks ?? {}).filter(isAiBlock);
-export const BLOCK_GROUPS = [...new Set(BLOCK_TYPES.map((t) => t.group))];
+export const BLOCK_GROUPS = [...new Set(BLOCK_TYPES.map((tt) => tt.group))];
 
 export const KINDS = [
-  { id: 'course', label: 'Course' },
-  { id: 'workshop', label: 'Workshop' },
-  { id: 'pd', label: 'Professional development' },
-  { id: 'self', label: 'Self-paced module' },
-  { id: 'open', label: 'Open offering' },
+  { id: 'course', label: t('learn.cartridge.course') },
+  { id: 'workshop', label: t('learn.cartridge.workshop') },
+  { id: 'pd', label: t('learn.cartridge.professionalDevelopment') },
+  { id: 'self', label: t('learn.cartridge.selfPacedModule') },
+  { id: 'open', label: t('learn.cartridge.openOffering') },
 ];
 export const kindLabel = (id) => KINDS.find((k) => k.id === id)?.label ?? 'Course';
 
@@ -135,9 +136,9 @@ export const kindLabel = (id) => KINDS.find((k) => k.id === id)?.label ?? 'Cours
 export function phases(c) {
   const { pre = 7, length = 28, post = 7 } = c.span ?? {};
   return [
-    { id: 'pre', label: 'Pre-start', from: -pre, to: 0 },
-    { id: 'session', label: 'In session', from: 0, to: length },
-    { id: 'post', label: 'Post-end', from: length, to: length + post },
+    { id: 'pre', label: t('learn.cartridge.preStart'), from: -pre, to: 0 },
+    { id: 'session', label: t('learn.cartridge.inSession'), from: 0, to: length },
+    { id: 'post', label: t('learn.cartridge.postEnd'), from: length, to: length + post },
   ];
 }
 export const phaseOf = (c, day) => (day < 0 ? 'pre' : day < (c.span?.length ?? 28) ? 'session' : day < (c.span?.length ?? 28) + (c.span?.post ?? 7) ? 'post' : 'archive');
@@ -151,10 +152,9 @@ export const dateOf = (start, day) => new Date(Date.parse(`${start}T12:00:00Z`) 
 export const dayOf = (start, iso) => Math.round((Date.parse(`${String(iso).slice(0, 10)}T12:00:00Z`) - Date.parse(`${start}T12:00:00Z`)) / DAY);
 /** Week number of a course day: week 1 is days 0 to 6; pre-start days are week 0 ("Before"). */
 export const weekOf = (day) => (day < 0 ? 0 : Math.floor(day / 7) + 1);
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-/** "Jan 11" from an ISO date, without time zone surprises. */
-export const shortDate = (iso) => `${MONTHS[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8, 10))}`;
-export const weekLabel = (w) => (w === 0 ? 'Before we start' : `Week ${w}`);
+/** "Jan 11" ("11 janv.") from an ISO date, without time zone surprises. */
+export const shortDate = (iso) => fmt.date(`${String(iso).slice(0, 10)}T12:00:00Z`, { month: 'short', day: 'numeric', timeZone: 'UTC' });
+export const weekLabel = (w) => (w === 0 ? t('learn.cartridge.beforeWeStart') : t('learn.cartridge.week', { w }));
 
 /* -------------------------------------------------------------- creating */
 
@@ -179,37 +179,37 @@ export const blankTeach = () => ({ cartridges: {}, offers: {}, version: 1 });
 /* ---------------------------------------------------------------- tracks */
 
 export const addTrack = (c, kind = 'custom', name = null) => edit(c, (x) => { x.tracks.push(makeTrack(kind, name)); });
-export const updateTrack = (c, id, patch) => edit(c, (x) => { const t = x.tracks.find((y) => y.id === id); if (t) Object.assign(t, patch); });
+export const updateTrack = (c, id, patch) => edit(c, (x) => { const tt = x.tracks.find((y) => y.id === id); if (tt) Object.assign(tt, patch); });
 export function removeTrack(c, id) {
   return edit(c, (x) => {
-    x.tracks = x.tracks.filter((t) => t.id !== id);
+    x.tracks = x.tracks.filter((tt) => tt.id !== id);
     for (const b of Object.values(x.blocks)) if (b.trackId === id) delete x.blocks[b.id];
   });
 }
 export function moveTrack(c, id, by) {
   return edit(c, (x) => {
-    const i = x.tracks.findIndex((t) => t.id === id);
+    const i = x.tracks.findIndex((tt) => tt.id === id);
     const j = Math.max(0, Math.min(x.tracks.length - 1, i + by));
     if (i < 0 || i === j) return;
-    const [t] = x.tracks.splice(i, 1);
-    x.tracks.splice(j, 0, t);
+    const [tt] = x.tracks.splice(i, 1);
+    x.tracks.splice(j, 0, tt);
   });
 }
 
 /* ---------------------------------------------------------------- blocks */
 
 /** A track for a block type: the first of its kind, else the first track. */
-export const trackFor = (c, type) => c.tracks.find((t) => t.kind === blockType(type).track) ?? c.tracks[0] ?? null;
+export const trackFor = (c, type) => c.tracks.find((tt) => tt.kind === blockType(type).track) ?? c.tracks[0] ?? null;
 
 /** Add a block; returns { cartridge, id }. */
 export function addBlock(c, { type = 'lesson', trackId = null, start = 0, ...patch } = {}) {
-  const t = blockType(type);
+  const tt = blockType(type);
   const id = patch.id ?? rid('blk');
   const track = trackId ?? trackFor(c, type)?.id ?? null;
   const cartridge = edit(c, (x) => {
     x.blocks[id] = {
-      trackId: track, type, title: t.label, start: clampDay(x, start), length: t.length, at: null,
-      minutes: t.minutes, required: !['office', 'resource', 'announce', 'email', 'release', 'checkin'].includes(type),
+      trackId: track, type, title: tt.label, start: clampDay(x, start), length: tt.length, at: null,
+      minutes: tt.minutes, required: !['office', 'resource', 'announce', 'email', 'release', 'checkin'].includes(type),
       after: [], body: '', ref: null, settings: {}, alts: [], competencies: [], ...patch, id,
     };
   });
@@ -226,7 +226,7 @@ export const moveBlock = (c, id, { start, trackId }) => edit(c, (x) => {
   const b = x.blocks[id];
   if (!b) return;
   if (start != null) b.start = clampDay(x, start);
-  if (trackId && x.tracks.some((t) => t.id === trackId)) b.trackId = trackId;
+  if (trackId && x.tracks.some((tt) => tt.id === trackId)) b.trackId = trackId;
 });
 /** Stretch a block by its left or right edge to a day. A block is at least 1 day long. */
 export function resizeBlock(c, id, edge, day) {
@@ -356,10 +356,10 @@ export function streamToTemplate(c, sid, { name = null, blurb = '' } = {}) {
 export function applyStream(c, tpl, start = 0) {
   let x = c;
   const ids = [];
-  for (const t of tpl.blocks) {
-    const kind = blockType(t.type).track;
+  for (const tt of tpl.blocks) {
+    const kind = blockType(tt.type).track;
     if (!x.tracks.some((tr) => tr.kind === kind)) x = addTrack(x, kind);
-    const r = addBlock(x, { type: t.type, start: start + (t.offset ?? 0), ...(t.length ? { length: t.length } : {}), ...(t.title ? { title: t.title } : {}), ...(t.body ? { body: t.body } : {}), ...(t.settings ? { settings: clone(t.settings) } : {}), ...(t.minutes != null ? { minutes: t.minutes } : {}), ...(t.at ? { at: t.at } : {}), ...(t.required != null ? { required: t.required } : {}) });
+    const r = addBlock(x, { type: tt.type, start: start + (tt.offset ?? 0), ...(tt.length ? { length: tt.length } : {}), ...(tt.title ? { title: tt.title } : {}), ...(tt.body ? { body: tt.body } : {}), ...(tt.settings ? { settings: clone(tt.settings) } : {}), ...(tt.minutes != null ? { minutes: tt.minutes } : {}), ...(tt.at ? { at: tt.at } : {}), ...(tt.required != null ? { required: tt.required } : {}) });
     x = r.cartridge;
     ids.push(r.id);
   }
@@ -369,30 +369,30 @@ export function applyStream(c, tpl, start = 0) {
 
 /** Streams that come with Teach. */
 export const STREAM_TEMPLATES = [
-  { id: 'tpl_slideshow', name: 'Basic slideshow pack', blurb: 'Lesson intro, a slideshow, a quick check, a discussion and a wrap-up lesson.', builtIn: true, blocks: [
-    { type: 'lesson', offset: 0, length: 2, title: 'Intro: what this week is about' },
-    { type: 'slideshow', offset: 1, length: 3, title: 'Slideshow' },
-    { type: 'quiz', offset: 2, length: 3, title: 'Check yourself', settings: { questions: [{ q: 'What was the main idea?', options: ['', '', ''], answer: 0 }] } },
-    { type: 'discussion', offset: 3, length: 4, title: 'Talk it through', body: 'What surprised you in the slideshow?' },
-    { type: 'lesson', offset: 5, length: 2, title: 'Wrap-up: what we learned' },
+  { id: 'tpl_slideshow', name: 'Basic slideshow pack', blurb: t('learn.cartridge.lessonIntroASlideshowA'), builtIn: true, blocks: [
+    { type: 'lesson', offset: 0, length: 2, title: t('learn.cartridge.introWhatThisWeekIs') },
+    { type: 'slideshow', offset: 1, length: 3, title: t('learn.cartridge.slideshow') },
+    { type: 'quiz', offset: 2, length: 3, title: t('learn.cartridge.checkYourself'), settings: { questions: [{ q: 'What was the main idea?', options: ['', '', ''], answer: 0 }] } },
+    { type: 'discussion', offset: 3, length: 4, title: t('learn.cartridge.talkItThrough'), body: 'What surprised you in the slideshow?' },
+    { type: 'lesson', offset: 5, length: 2, title: t('learn.cartridge.wrapUpWhatWeLearned') },
   ] },
-  { id: 'tpl_live', name: 'Live session pack', blurb: 'A reading to prepare, an announcement, the session, and a reflection after.', builtIn: true, blocks: [
-    { type: 'reading', offset: 0, length: 3, title: 'Read before the session' },
-    { type: 'announce', offset: 1, length: 1, title: 'See you on the call' },
-    { type: 'live', offset: 3, length: 1, title: 'Live session', at: '19:00' },
-    { type: 'reflection', offset: 4, length: 3, title: 'What stayed with you?' },
+  { id: 'tpl_live', name: 'Live session pack', blurb: t('learn.cartridge.aReadingToPrepareAn'), builtIn: true, blocks: [
+    { type: 'reading', offset: 0, length: 3, title: t('learn.cartridge.readBeforeTheSession') },
+    { type: 'announce', offset: 1, length: 1, title: t('learn.cartridge.seeYouOnTheCall') },
+    { type: 'live', offset: 3, length: 1, title: t('learn.cartridge.liveSession'), at: '19:00' },
+    { type: 'reflection', offset: 4, length: 3, title: t('learn.cartridge.whatStayedWithYou') },
   ] },
-  { id: 'tpl_assign', name: 'Assignment pack', blurb: 'A brief, the assignment, peer review and feedback.', builtIn: true, blocks: [
-    { type: 'lesson', offset: 0, length: 2, title: 'The brief' },
-    { type: 'assignment', offset: 1, length: 7, title: 'Assignment' },
-    { type: 'peer', offset: 8, length: 5, title: 'Swap with a partner' },
-    { type: 'feedback', offset: 10, length: 5, title: 'Feedback on your work' },
+  { id: 'tpl_assign', name: 'Assignment pack', blurb: t('learn.cartridge.aBriefTheAssignmentPeer'), builtIn: true, blocks: [
+    { type: 'lesson', offset: 0, length: 2, title: t('learn.cartridge.theBrief') },
+    { type: 'assignment', offset: 1, length: 7, title: t('learn.cartridge.assignment') },
+    { type: 'peer', offset: 8, length: 5, title: t('learn.cartridge.swapWithAPartner') },
+    { type: 'feedback', offset: 10, length: 5, title: t('learn.cartridge.feedbackOnYourWork') },
   ] },
-  { id: 'tpl_week', name: 'Week opener', blurb: 'The week opens, a note to everyone, a short lesson and a check-in.', builtIn: true, blocks: [
-    { type: 'release', offset: 0, length: 1, title: 'The week opens' },
-    { type: 'announce', offset: 0, length: 1, title: 'This week' },
-    { type: 'lesson', offset: 0, length: 3, title: 'This week’s lesson' },
-    { type: 'checkin', offset: 3, length: 2, title: 'How’s the week going?' },
+  { id: 'tpl_week', name: 'Week opener', blurb: t('learn.cartridge.theWeekOpensANote'), builtIn: true, blocks: [
+    { type: 'release', offset: 0, length: 1, title: t('learn.cartridge.theWeekOpens') },
+    { type: 'announce', offset: 0, length: 1, title: t('learn.main.thisWeek') },
+    { type: 'lesson', offset: 0, length: 3, title: t('learn.cartridge.thisWeeksLesson') },
+    { type: 'checkin', offset: 3, length: 2, title: t('learn.cartridge.howsTheWeekGoing') },
   ] },
 ];
 
@@ -409,7 +409,7 @@ export function weekLoad(c) {
   const weeks = Math.ceil((c.span?.length ?? 28) / 7) + Math.ceil((c.span?.post ?? 0) / 7);
   const out = Array.from({ length: weeks + 1 }, (_, w) => ({ week: w, minutes: 0, blocks: 0 }));
   for (const b of Object.values(c.blocks)) {
-    if (c.tracks.find((t) => t.id === b.trackId)?.muted) continue;
+    if (c.tracks.find((tt) => tt.id === b.trackId)?.muted) continue;
     const w = Math.min(weekOf(b.start), weeks);
     out[w].minutes += Number(b.minutes) || 0;
     out[w].blocks += 1;
@@ -422,8 +422,8 @@ export function weekLoad(c) {
  * by start day (muted tracks and teacher-only blocks left out).
  */
 export function pathByWeek(c, { teacher = false } = {}) {
-  const muted = new Set(c.tracks.filter((t) => t.muted).map((t) => t.id));
-  const order = new Map(c.tracks.map((t, i) => [t.id, i]));
+  const muted = new Set(c.tracks.filter((tt) => tt.muted).map((tt) => tt.id));
+  const order = new Map(c.tracks.map((tt, i) => [tt.id, i]));
   const blocks = Object.values(c.blocks)
     .filter((b) => teacher || (!muted.has(b.trackId) && b.settings?.visibility !== 'teachers'))
     .sort((a, b) => a.start - b.start || (order.get(a.trackId) ?? 0) - (order.get(b.trackId) ?? 0) || a.title.localeCompare(b.title));
@@ -461,8 +461,8 @@ export const exportCartridge = (c) => JSON.stringify({ ...clone(c), format: FORM
 /** Read a cartridge from its JSON, with fresh ids so it never collides with one already here. */
 export function importCartridge(text) {
   const raw = typeof text === 'string' ? JSON.parse(text) : text;
-  if (raw?.format !== FORMAT) throw new Error('That isn’t a Dashi cartridge.');
+  if (raw?.format !== FORMAT) throw new Error(t('learn.cartridge.thatIsntADashiCartridge'));
   const c = { ...blankCartridge(), ...clone(raw), id: rid('crt'), status: 'draft', version: 0, publishedAt: null };
-  c.tracks = (c.tracks ?? []).map((t) => ({ ...makeTrack(t.kind, t.name), ...t }));
+  c.tracks = (c.tracks ?? []).map((tt) => ({ ...makeTrack(tt.kind, tt.name), ...tt }));
   return c;
 }

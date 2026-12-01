@@ -16,6 +16,7 @@
  */
 import { parseXml, kids, kid, textOf, find, local, esc } from '../core/xml.js';
 import { blankCartridge, addBlock, blockType, pathByWeek, weekLabel, exportCartridge, importCartridge, lessonSections, FORMAT } from './cartridge.js';
+import { t } from '../i18n/index.js';
 
 export const CC_VERSION = '1.3.0';
 const NS = {
@@ -27,7 +28,7 @@ const dec = new TextDecoder();
 
 /* ---------------------------------------------------------------- a little markdown, both ways */
 
-const inline = (t) => esc(t)
+const inline = (tt) => esc(tt)
   .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
   .replace(/\*([^*\n]+)\*/g, '<em>$1</em>')
   .replace(/\[([^\]\n]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2">$1</a>');
@@ -49,7 +50,7 @@ export function mdHtml(md) {
  * One pass over the tags (no regex stripping) and entities decoded once, so nothing is ever unescaped twice.
  * The result is markdown text: Dashi shows it with Markdown(), which never treats it as HTML. */
 const NAMED = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
-const decode = (t) => t.replace(/&(#x[0-9a-f]{1,6}|#\d{1,7}|[a-z]{2,6});/gi, (m, e) => {
+const decode = (tt) => tt.replace(/&(#x[0-9a-f]{1,6}|#\d{1,7}|[a-z]{2,6});/gi, (m, e) => {
   if (e[0] !== '#') return NAMED[e.toLowerCase()] ?? m;
   const n = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : Number(e.slice(1));
   return n > 0 && n < 0x110000 ? String.fromCodePoint(n) : m;
@@ -112,14 +113,14 @@ const page = (title, body) => `<!doctype html>\n<html lang="en"><head><meta char
 const WEBLINK = new Set(['video', 'resource', 'live', 'office', 'meetup']);
 
 function blockBody(c, b) {
-  const t = blockType(b.type);
+  const tt = blockType(b.type);
   const parts = [];
   if (b.body) parts.push(mdHtml(b.body));
   for (const s of lessonSections(b)) {
     if (s.kind === 'text' && s.text) parts.push(mdHtml(s.text));
     else if (s.kind === 'image' && s.alt) parts.push(`<p><em>(A picture: ${esc(s.alt)})</em></p>`);
   }
-  if (!parts.length) parts.push(`<p>${esc(t.blurb)}</p>`);
+  if (!parts.length) parts.push(`<p>${esc(tt.blurb)}</p>`);
   if (b.settings?.url) parts.push(`<p><a href="${esc(b.settings.url)}">${esc(b.settings.url)}</a></p>`);
   if (b.minutes) parts.push(`<p><small>About ${b.minutes} minutes.</small></p>`);
   return parts.join('\n');
@@ -252,7 +253,7 @@ export function fromCommonCartridge(files) {
     try { if (JSON.parse(own)?.format === FORMAT) { const cartridge = importCartridge(own); return { cartridge, report: { blocks: Object.keys(cartridge.blocks).length, skipped: [], dashi: true } }; } } catch { /* fall back to the manifest */ }
   }
   const text = read(files, 'imsmanifest.xml');
-  if (!text) throw new Error('No imsmanifest.xml: this isn’t a Common Cartridge.');
+  if (!text) throw new Error(t('learn.commonCartridge.noImsmanifestXmlThisIsnt'));
   const m = parseXml(text);
   const title = textOf(find(find(kid(m, 'metadata'), 'title'), 'string') ?? find(kid(m, 'metadata'), 'title')).trim() || 'Imported course';
   const summary = textOf(find(find(kid(m, 'metadata'), 'description'), 'string')).trim();
@@ -261,7 +262,7 @@ export function fromCommonCartridge(files) {
   let tops = kids(org, 'item');
   if (tops.length === 1 && !tops[0].attrs.identifierref) tops = kids(tops[0], 'item');
   // A flat course (no weeks): every item in week 1.
-  if (tops.length && tops.every((t) => t.attrs.identifierref)) tops = [{ name: 'item', attrs: {}, children: tops }];
+  if (tops.length && tops.every((tt) => tt.attrs.identifierref)) tops = [{ name: 'item', attrs: {}, children: tops }];
   let c = { ...blankCartridge({ title, weeks: Math.max(1, tops.length) }), summary: summary || '' };
   const leaves = (item) => (item.attrs.identifierref ? [item] : kids(item, 'item').flatMap(leaves));
 

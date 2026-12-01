@@ -14,20 +14,21 @@
  */
 import { progress } from './records.js';
 import { ROLES } from '../platform/org.js';
+import { t } from '../i18n/index.js';
 
 const clone = (x) => (typeof structuredClone === 'function' ? structuredClone(x) : JSON.parse(JSON.stringify(x)));
 const rid = () => `off_${Math.random().toString(36).slice(2, 9)}`;
 const people = (org) => Object.values(org?.staff ?? {});
 
 export const AUDIENCES = [
-  { id: 'everyone', label: 'Everyone' },
-  { id: 'team', label: 'A team' },
-  { id: 'role', label: 'A role' },
-  { id: 'person', label: 'One person' },
+  { id: 'everyone', label: t('learn.main.everyone') },
+  { id: 'team', label: t('learn.distribution.aTeam') },
+  { id: 'role', label: t('learn.distribution.aRole') },
+  { id: 'person', label: t('learn.distribution.onePerson') },
 ];
 export const MODES = [
-  { id: 'assigned', label: 'Assign', blurb: 'On their list, with a date to finish by' },
-  { id: 'offered', label: 'Offer', blurb: 'Suggested in their catalogue, to join if they like' },
+  { id: 'assigned', label: t('learn.distribution.assign'), blurb: t('learn.distribution.onTheirListWithA') },
+  { id: 'offered', label: t('learn.distribution.offer'), blurb: t('learn.distribution.suggestedInTheirCatalogueTo') },
 ];
 
 /** The staff ids an offer reaches. */
@@ -126,18 +127,18 @@ export const suggestedFor = (teach, learn, org, staffId) => Object.values(shared
   .map((s) => ({ ...s, c: teach.cartridges[s.cid] }));
 
 export const SHELF_FILTERS = [
-  { id: 'all', label: 'All', test: (x) => !x.hidden },
-  { id: 'assigned', label: 'Assigned to me', test: (x) => !x.hidden && x.assigned },
-  { id: 'progress', label: 'In progress', test: (x) => !x.hidden && x.status === 'in-progress' },
-  { id: 'todo', label: 'Not started', test: (x) => !x.hidden && (x.status === 'not-started' || x.status === 'not-joined') },
-  { id: 'done', label: 'Finished', test: (x) => !x.hidden && x.status === 'finished' },
-  { id: 'hidden', label: 'Hidden', test: (x) => x.hidden },
+  { id: 'all', label: t('learn.main.all'), test: (x) => !x.hidden },
+  { id: 'assigned', label: t('learn.distribution.assignedToMe'), test: (x) => !x.hidden && x.assigned },
+  { id: 'progress', label: t('learn.main.inProgress'), test: (x) => !x.hidden && x.status === 'in-progress' },
+  { id: 'todo', label: t('learn.main.notStarted'), test: (x) => !x.hidden && (x.status === 'not-started' || x.status === 'not-joined') },
+  { id: 'done', label: t('learn.main.finished'), test: (x) => !x.hidden && x.status === 'finished' },
+  { id: 'hidden', label: t('learn.distribution.hidden'), test: (x) => x.hidden },
 ];
 export const SHELF_SORTS = [
-  { id: 'due', label: 'Due first' },
-  { id: 'recent', label: 'Recently opened' },
-  { id: 'progress', label: 'Most done' },
-  { id: 'title', label: 'A to Z' },
+  { id: 'due', label: t('learn.distribution.dueFirst') },
+  { id: 'recent', label: t('learn.distribution.recentlyOpened') },
+  { id: 'progress', label: t('learn.distribution.mostDone') },
+  { id: 'title', label: t('learn.distribution.aToZ') },
 ];
 /** Pinned first, then by the chosen order. */
 export function sortShelf(list, by = 'due') {

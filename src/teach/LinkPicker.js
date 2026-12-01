@@ -3,6 +3,7 @@ import { icon } from '../ui/icons.js';
 import { gatherAssets, blankAssets } from '../platform/assetHub.js';
 import { linkTo } from '../plugins.js';
 import { LAB_EXPERIMENTS } from '../rhizome/labList.js';
+import { t } from '../i18n/index.js';
 
 /**
  * Linking things into a cartridge block (d, 2026-11-27): one picker over what the org already has,
@@ -18,12 +19,12 @@ import { LAB_EXPERIMENTS } from '../rhizome/labList.js';
  *   openLinkPicker({ items, current: () => Set(keys), onPick(item), only: [groups], single, start: group, title })
  */
 export const GROUPS = [
-  { id: 'show', label: 'Slideshows and episodes', icon: 'music' },
-  { id: 'asset', label: 'Assets', icon: 'sec-assets' },
-  { id: 'doc', label: 'Documents', icon: 'book' },
-  { id: 'map', label: 'Ecosystem maps', icon: 'sec-mapper' },
-  { id: 'plan', label: 'Strategy and work', icon: 'strategy' },
-  { id: 'lab', label: 'Rhizome Lab', icon: 'flask' },
+  { id: 'show', label: t('learn.linkPicker.slideshowsAndEpisodes'), icon: 'music' },
+  { id: 'asset', label: t('learn.linkPicker.assets'), icon: 'sec-assets' },
+  { id: 'doc', label: t('learn.linkPicker.documents'), icon: 'book' },
+  { id: 'map', label: t('learn.linkPicker.ecosystemMaps'), icon: 'sec-mapper' },
+  { id: 'plan', label: t('learn.linkPicker.strategyAndWork'), icon: 'strategy' },
+  { id: 'lab', label: t('learn.linkPicker.rhizomeLab'), icon: 'flask' },
 ];
 const NODE_WORD = { framework: 'Framework', plan: 'Plan', goal: 'Goal', objective: 'Objective', strategy: 'Strategy', workplan: 'Work plan', task: 'Task', activity: 'Activity', outcome: 'Outcome' };
 
@@ -62,7 +63,7 @@ export function openLinkPicker({ items, current = () => new Set(), onPick, only 
   const list = h('div', { class: 'tc-linker-list', role: 'list' });
   const status = h('span', { class: 'chooser-status', role: 'status' });
   const tabs = h('div', { class: 'tc-linker-tabs', role: 'tablist' });
-  const find = h('input', { type: 'search', class: 'input input-sm', placeholder: 'Search everything', 'aria-label': 'Search', oninput: (e) => { query = e.target.value.trim().toLowerCase(); draw(); } });
+  const find = h('input', { type: 'search', class: 'input input-sm', placeholder: t('learn.linkPicker.searchEverything'), 'aria-label': t('learn.linkPicker.search'), oninput: (e) => { query = e.target.value.trim().toLowerCase(); draw(); } });
   const draw = () => {
     tabs.replaceChildren(...groups.map((g) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(!query && g.id === group), class: !query && g.id === group ? 'on' : '', onclick: () => { group = g.id; query = ''; find.value = ''; draw(); } },
       icon(g.icon, 15), h('span', {}, g.label), h('small', {}, String(pool.filter((it) => it.group === g.id).length)))));
@@ -79,12 +80,12 @@ export function openLinkPicker({ items, current = () => new Set(), onPick, only 
           status.textContent = `Linked “${it.title}”.`;
           draw();
         } }, on ? (single ? 'Linked now' : 'Linked') : single ? 'Use this' : 'Link'));
-    }) : [h('p', { class: 'empty' }, query ? 'Nothing matches.' : 'Nothing here yet.')]));
+    }) : [h('p', { class: 'empty' }, query ? t('learn.linkPicker.nothingMatches') : t('learn.linkPicker.nothingHereYet'))]));
   };
   dialog.append(
-    h('div', { class: 'chooser-head' }, h('h2', {}, title), h('button', { type: 'button', class: 'btn btn-ghost btn-sm btn-square', 'aria-label': 'Close', onclick: () => dialog.close() }, icon('close', 16))),
+    h('div', { class: 'chooser-head' }, h('h2', {}, title), h('button', { type: 'button', class: 'btn btn-ghost btn-sm btn-square', 'aria-label': t('learn.linkPicker.close'), onclick: () => dialog.close() }, icon('close', 16))),
     h('div', { class: 'tc-linker-body' }, h('div', { class: 'tc-linker-side' }, find, tabs), h('div', { class: 'tc-linker-main' }, list)),
-    h('div', { class: 'chooser-foot' }, status, h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: () => dialog.close() }, 'Done')));
+    h('div', { class: 'chooser-foot' }, status, h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: () => dialog.close() }, t('learn.linkPicker.done'))));
   dialog.addEventListener('close', () => dialog.remove());
   document.body.append(dialog);
   draw();

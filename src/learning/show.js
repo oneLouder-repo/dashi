@@ -14,6 +14,7 @@ import { icon } from '../ui/icons.js';
 import { slideAt, sampleSlides } from '../podcasts/studio/slides.js';
 import { bestInk } from './checks.js';
 import { audioSrc } from '../platform/media.js';
+import { t } from '../i18n/index.js';
 
 let studio;
 async function loadStudio() {
@@ -41,22 +42,22 @@ export function fallbackShow(podcasts, ref) {
   return { format: 'dashi.slideshow', version: 1, id: ref?.id ?? null, title, duration: Math.min(duration, 60 * 60), audioUrl, slides, sample: !src };
 }
 
-const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+const mmss = (tt) => `${Math.floor(tt / 60)}:${String(Math.floor(tt % 60)).padStart(2, '0')}`;
 
 /** Learn's own little player: a phone-card stage, play and pause, a scrub bar and the slide words as a transcript. */
 export function mountFallback(el, show, { onEnd, onTime, reducedMotion = false } = {}) {
-  let t = 0;
+  let tt = 0;
   let playing = false;
   let timer = null;
   let last = performance.now();
   const audio = show.audioUrl ? h('audio', { src: show.audioUrl, preload: 'metadata' }) : null;
   const stage = h('div', { class: 'ln-stage', role: 'img', 'aria-live': 'polite' });
-  const bar = h('input', { type: 'range', min: '0', max: String(show.duration), step: '0.1', value: '0', class: 'ln-scrub', 'aria-label': 'Where you are in the show' });
+  const bar = h('input', { type: 'range', min: '0', max: String(show.duration), step: '0.1', value: '0', class: 'ln-scrub', 'aria-label': t('learn.show.whereYouAreInThe') });
   const time = h('span', { class: 'ln-time' }, `0:00 / ${mmss(show.duration)}`);
-  const btn = h('button', { type: 'button', class: 'btn btn-sm btn-primary ln-play', 'aria-label': 'Play' }, icon('play', 16), 'Play');
+  const btn = h('button', { type: 'button', class: 'btn btn-sm btn-primary ln-play', 'aria-label': t('learn.show.play') }, icon('play', 16), t('learn.show.play'));
   let shown = null;
   const draw = () => {
-    const s = slideAt(show.slides, t) ?? show.slides[0];
+    const s = slideAt(show.slides, tt) ?? show.slides[0];
     if (s && s.id !== shown) {
       shown = s.id;
       const bg = s.bg?.colour ?? s.tone ?? '#3e8fa6';
@@ -70,21 +71,21 @@ export function mountFallback(el, show, { onEnd, onTime, reducedMotion = false }
         ...(s.blocks ?? []).map((b) => (b.type === 'bullets' ? h('ul', {}, (b.items ?? []).map((x) => h('li', {}, x.replace(/<[^>]+>/g, '')))) : b.type === 'text' ? h('p', {}, String(b.html ?? '').replace(/<[^>]+>/g, '')) : null))));
       stage.setAttribute('aria-label', `Slide: ${s.title ?? ''}`);
     }
-    bar.value = String(t);
-    time.textContent = `${mmss(t)} / ${mmss(show.duration)}`;
-    onTime?.(t);
+    bar.value = String(tt);
+    time.textContent = `${mmss(tt)} / ${mmss(show.duration)}`;
+    onTime?.(tt);
   };
   const tick = () => {
     const now = performance.now();
-    if (audio) t = audio.currentTime;
-    else t = Math.min(show.duration, t + (now - last) / 1000);
+    if (audio) tt = audio.currentTime;
+    else tt = Math.min(show.duration, tt + (now - last) / 1000);
     last = now;
     draw();
-    if (t >= show.duration - 0.05) { pause(); onEnd?.(); }
+    if (tt >= show.duration - 0.05) { pause(); onEnd?.(); }
   };
   function play() {
     if (playing) return;
-    if (t >= show.duration - 0.05) t = 0;
+    if (tt >= show.duration - 0.05) tt = 0;
     playing = true; last = performance.now();
     audio?.play().catch(() => {});
     timer = setInterval(tick, 100);
@@ -95,11 +96,11 @@ export function mountFallback(el, show, { onEnd, onTime, reducedMotion = false }
     btn.replaceChildren(icon('play', 16), 'Play'); btn.setAttribute('aria-label', 'Play');
   }
   btn.addEventListener('click', () => (playing ? pause() : play()));
-  bar.addEventListener('input', () => { t = Number(bar.value); if (audio) audio.currentTime = t; draw(); });
+  bar.addEventListener('input', () => { tt = Number(bar.value); if (audio) audio.currentTime = tt; draw(); });
   audio?.addEventListener('ended', () => { pause(); onEnd?.(); });
-  const transcript = h('details', { class: 'ln-transcript' }, h('summary', {}, 'Transcript (the words on each slide)'),
+  const transcript = h('details', { class: 'ln-transcript' }, h('summary', {}, t('learn.show.transcriptTheWordsOnEach')),
     h('ol', {}, show.slides.map((s) => h('li', {}, h('b', {}, `${mmss(s.at)} ${s.title ?? ''}`), s.body ? ` ${s.body}` : ''))));
-  el.replaceChildren(h('div', { class: 'ln-show' }, stage, h('div', { class: 'ln-controls' }, btn, bar, time), show.sample ? h('p', { class: 'ln-note' }, 'A sample deck: this show isn’t in the station yet.') : null, transcript, audio));
+  el.replaceChildren(h('div', { class: 'ln-show' }, stage, h('div', { class: 'ln-controls' }, btn, bar, time), show.sample ? h('p', { class: 'ln-note' }, t('learn.show.aSampleDeckThisShow')) : null, transcript, audio));
   draw();
   return { play, pause, destroy: () => { pause(); el.replaceChildren(); }, show };
 }

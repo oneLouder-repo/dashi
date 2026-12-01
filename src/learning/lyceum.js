@@ -25,14 +25,15 @@ import { blankCartridge, blockType, weekOf, weekLabel, kindLabel, FORMAT, FORMAT
 import { badgeName } from './badges.js';
 import { requiredOf } from './lti.js';
 import { weaveForLyceum } from '../ai/weaveGate.js';
+import { t } from '../i18n/index.js';
 
 /** Open licences a cart can be shared under (Creative Commons 4.0 and CC0). */
 export const LICENCES = [
-  { id: 'CC BY 4.0', label: 'CC BY 4.0', blurb: 'Anyone can share and adapt it, with credit.', url: 'https://creativecommons.org/licenses/by/4.0/' },
-  { id: 'CC BY-SA 4.0', label: 'CC BY-SA 4.0', blurb: 'Share and adapt with credit; adaptations stay under the same licence.', url: 'https://creativecommons.org/licenses/by-sa/4.0/' },
-  { id: 'CC BY-NC 4.0', label: 'CC BY-NC 4.0', blurb: 'Share and adapt with credit, not for commercial use.', url: 'https://creativecommons.org/licenses/by-nc/4.0/' },
-  { id: 'CC BY-NC-SA 4.0', label: 'CC BY-NC-SA 4.0', blurb: 'Not commercial; adaptations stay under the same licence.', url: 'https://creativecommons.org/licenses/by-nc-sa/4.0/' },
-  { id: 'CC0 1.0', label: 'CC0 (public domain)', blurb: 'No rights kept: use it any way at all.', url: 'https://creativecommons.org/publicdomain/zero/1.0/' },
+  { id: 'CC BY 4.0', label: t('learn.lyceum.ccBy40'), blurb: t('learn.lyceum.anyoneCanShareAndAdapt'), url: 'https://creativecommons.org/licenses/by/4.0/' },
+  { id: 'CC BY-SA 4.0', label: t('learn.lyceum.ccBySa40'), blurb: t('learn.lyceum.shareAndAdaptWithCredit'), url: 'https://creativecommons.org/licenses/by-sa/4.0/' },
+  { id: 'CC BY-NC 4.0', label: t('learn.lyceum.ccByNc40'), blurb: t('learn.lyceum.shareAndAdaptWithCredit2'), url: 'https://creativecommons.org/licenses/by-nc/4.0/' },
+  { id: 'CC BY-NC-SA 4.0', label: t('learn.lyceum.ccByNcSa4'), blurb: t('learn.lyceum.notCommercialAdaptationsStayUnder'), url: 'https://creativecommons.org/licenses/by-nc-sa/4.0/' },
+  { id: 'CC0 1.0', label: t('learn.lyceum.cc0PublicDomain'), blurb: t('learn.lyceum.noRightsKeptUseIt'), url: 'https://creativecommons.org/publicdomain/zero/1.0/' },
 ];
 export const licenceById = Object.fromEntries(LICENCES.map((l) => [l.id, l]));
 /** An adaptation of a share-alike cart must keep that licence. */
@@ -40,24 +41,24 @@ export const licencesFor = (source) => (source && /-SA /.test(source) ? LICENCES
 
 /** Subjects for finding carts (a cart picks up to four). */
 export const SUBJECTS = [
-  { id: 'community', label: 'Community development' },
-  { id: 'governance', label: 'Boards and governance' },
-  { id: 'funding', label: 'Funding and grants' },
-  { id: 'data', label: 'Data and evaluation' },
-  { id: 'ai', label: 'AI literacy' },
-  { id: 'stem', label: 'STEM and making' },
-  { id: 'climate', label: 'Climate and environment' },
-  { id: 'equity', label: 'Equity and inclusion' },
-  { id: 'health', label: 'Health and wellbeing' },
-  { id: 'media', label: 'Media and storytelling' },
-  { id: 'volunteers', label: 'Volunteers and staff' },
-  { id: 'facilitation', label: 'Teaching and facilitation' },
+  { id: 'community', label: t('learn.lyceum.communityDevelopment') },
+  { id: 'governance', label: t('learn.lyceum.boardsAndGovernance') },
+  { id: 'funding', label: t('learn.lyceum.fundingAndGrants') },
+  { id: 'data', label: t('learn.lyceum.dataAndEvaluation') },
+  { id: 'ai', label: t('learn.lyceum.aiLiteracy') },
+  { id: 'stem', label: t('learn.lyceum.stemAndMaking') },
+  { id: 'climate', label: t('learn.lyceum.climateAndEnvironment') },
+  { id: 'equity', label: t('learn.lyceum.equityAndInclusion') },
+  { id: 'health', label: t('learn.lyceum.healthAndWellbeing') },
+  { id: 'media', label: t('learn.lyceum.mediaAndStorytelling') },
+  { id: 'volunteers', label: t('learn.lyceum.volunteersAndStaff') },
+  { id: 'facilitation', label: t('learn.lyceum.teachingAndFacilitation') },
 ];
 export const subjectById = Object.fromEntries(SUBJECTS.map((s) => [s.id, s]));
 export const LEVELS = [
-  { id: 'intro', label: 'Getting started' },
-  { id: 'practice', label: 'In practice' },
-  { id: 'deep', label: 'Going deeper' },
+  { id: 'intro', label: t('learn.lyceum.gettingStarted') },
+  { id: 'practice', label: t('learn.lyceum.inPractice') },
+  { id: 'deep', label: t('learn.lyceum.goingDeeper') },
 ];
 export const levelLabel = (id) => LEVELS.find((l) => l.id === id)?.label ?? 'Getting started';
 
@@ -98,7 +99,7 @@ export function snapshotOf(c) {
   const usedTracks = new Set(blocks.map((b) => b.trackId));
   return {
     title: c.title, subtitle: c.subtitle ?? '', summary: c.summary ?? '', kind: c.kind, span: { ...c.span }, hoursPerWeek: c.hoursPerWeek ?? null,
-    tracks: (c.tracks ?? []).filter((t) => usedTracks.has(t.id)).map((t) => ({ id: t.id, name: t.name, kind: t.kind, tone: t.tone })),
+    tracks: (c.tracks ?? []).filter((tt) => usedTracks.has(tt.id)).map((tt) => ({ id: tt.id, name: tt.name, kind: tt.kind, tone: tt.tone })),
     blocks, competencies: (c.competencies ?? []).map((x) => ({ id: x.id, name: x.name, framework: x.framework ?? '', level: x.level ?? '' })),
     needs,
   };
@@ -151,7 +152,7 @@ export function attribution(cart) {
 export function copyOf(cart, { by = null, start = null } = {}) {
   const s = cart.snapshot;
   const base = blankCartridge({ title: s.title, kind: s.kind, by, start });
-  const tracks = s.tracks.length ? s.tracks.map((t) => ({ ...t, muted: false })) : base.tracks;
+  const tracks = s.tracks.length ? s.tracks.map((tt) => ({ ...tt, muted: false })) : base.tracks;
   const blocks = Object.fromEntries(s.blocks.map((b) => [b.id, {
     ...b, at: null, after: [], ref: null, alts: [], settings: { ...b.settings },
     // What it pointed at stays behind: say so, so the copier can link their own.
