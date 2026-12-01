@@ -29,7 +29,7 @@ import { loadTips, saveTips } from '../platform/tipsLibrary.js';
 import { can } from '../platform/session.js';
 import { harvest, mergeHarvest, knownTexts, approve, reject, needsRewrite, sourceLabel, readingFor } from './harvest.js';
 import { HARVEST_SOURCES, harvestSourceById, resourcesFor } from './harvestSources.js';
-import { locale } from '../i18n/index.js';
+import { locale, t } from '../i18n/index.js';
 
 /**
  * Rhizome (Rhizome stage 1, experimental): a systems analysis toolbox.
@@ -86,7 +86,7 @@ if (!doc.setup?.switchOn && canSet) { runStep(doc, 'switchOn', { docs, plugins }
 // Once set up, keep a daily snapshot so the home page can show change since the baseline.
 if (setupDone(doc) && canSet && !(doc.snapshots ?? []).some((s) => s.at.slice(0, 10) === today)) { snapshot(doc, facts, m); save(); }
 
-const n = (count, word, plural = `${word}s`) => `${count.toLocaleString(locale())} ${count === 1 ? word : plural}`;
+const n = (count, word, _plural = null) => t(`rhizome.count.${word.replace(/ (\w)/g, (_, c) => c.toUpperCase())}`, { n: count });
 const route = () => {
   // Alpha 0.4: Output became Report; old #output links still land there.
   const raw = (location.hash.slice(1) || 'home').replace(/^output\b/, 'report');
@@ -100,7 +100,7 @@ function subOf(e) {
   const bits = [typeLabel(e.type)];
   if (e.type === 'actor') bits.push(mapName(e.attrs.mapId), e.attrs.zoneLabel);
   else if (e.type === 'group') bits.push(mapName(e.attrs.mapId));
-  else if (e.type === 'soar') bits[0] = `SOAR · ${e.attrs.quadrantLabel}`;
+  else if (e.type === 'soar') bits[0] = t('rhizome.auto.main.soar', { quadrantLabel: e.attrs.quadrantLabel });
   else if (e.type === 'outcome') bits.push(e.attrs.lane);
   else if (e.attrs.kindLabel) bits.push(e.attrs.kindLabel);
   return bits.filter(Boolean).join(' · ');
@@ -129,22 +129,22 @@ function drawSide(view) {
   const fc = factCounts(facts);
   // Rack 2.0 gives the rack the room: the side nav starts folded there, and keeps its own fold.
   const rack2 = view === 'rack' && rackVersion() === '2';
-  side = swapSide(side, SideNav({ label: 'Rhizome', ...(rack2 ? { foldKey: 'dashi.rhizome.rack2-nav', foldDefault: true } : {}), sections: [
-    { title: 'Rhizome · experimental', items: [
-      { label: 'Home', sub: setupDone(doc) ? 'Signals worth a look' : 'Finish setting up', icon: 'home', href: '#home', on: view === 'home' },
-      { label: 'Analyses', sub: `${n(ANALYSES.length, 'canned analysis', 'canned analyses')} · ${n(RULES.length, 'rule')}`, icon: 'spark', href: '#analyses', on: view === 'analyses' },
-      { label: 'Lab', sub: `${LAB_EXPERIMENTS.length} experiments · console and patches`, icon: 'flask', href: '#lab', on: view === 'lab' },
-      { label: 'The rack', sub: `In the Lab · ${n(Math.max(1, Object.keys(doc.patches ?? {}).length), 'patch', 'patches')}`, icon: 'connect', href: '#rack', on: view === 'rack' },
-      linkTo('graph') && { label: 'Graph', sub: 'Search, loops, hubs and bridges, linked data', icon: 'sec-graph', href: linkTo('graph', '#explore') },
-      { label: 'Facts', sub: `${n(fc.entities, 'thing')} · ${n(fc.relations, 'tie')}`, icon: 'sec-rhizome', href: '#facts', on: view === 'facts' },
-      { label: 'Report', sub: 'Everything Rhizome found, to print or save as PDF', icon: 'file', href: '#report', on: view === 'report' },
-      { label: 'Tips', sub: `${n(TIPS.length + (tipsDoc?.approved.length ?? 0) + Object.keys(doc.ownTips ?? {}).length, 'tip')} · reading list`, icon: 'book', href: '#tips', on: view === 'tips' },
-      { label: 'Measures', sub: 'Calibrated to this organisation', icon: 'chart', href: '#measures', on: view === 'measures' },
-      { label: 'Set-up', sub: setupDone(doc) ? 'Context profile, run again' : `Next: ${nextStep(doc)?.label}`, icon: 'settings', href: '#setup', on: view === 'setup' },
-      { label: 'About', sub: 'Quick reference and tutorials', icon: 'help', href: '#about', on: view === 'about' },
+  side = swapSide(side, SideNav({ label: t('rhizome.main.rhizome'), ...(rack2 ? { foldKey: 'dashi.rhizome.rack2-nav', foldDefault: true } : {}), sections: [
+    { title: t('rhizome.main.rhizomeExperimental'), items: [
+      { label: t('rhizome.main.home'), sub: setupDone(doc) ? t('rhizome.main.signalsWorthALook') : t('rhizome.main.finishSettingUp'), icon: 'home', href: '#home', on: view === 'home' },
+      { label: t('rhizome.outputView.analyses'), sub: `${n(ANALYSES.length, 'canned analysis', 'canned analyses')} · ${n(RULES.length, 'rule')}`, icon: 'spark', href: '#analyses', on: view === 'analyses' },
+      { label: t('rhizome.main.lab'), sub: t('rhizome.auto.main.experimentsConsoleAndPatches', { length: LAB_EXPERIMENTS.length }), icon: 'flask', href: '#lab', on: view === 'lab' },
+      { label: t('rhizome.main.theRack'), sub: t('rhizome.auto.main.inTheLab', { x: n(Math.max(1, Object.keys(doc.patches ?? {}).length), 'patch', 'patches') }), icon: 'connect', href: '#rack', on: view === 'rack' },
+      linkTo('graph') && { label: t('rhizome.main.graph'), sub: t('rhizome.main.searchLoopsHubsAndBridges'), icon: 'sec-graph', href: linkTo('graph', '#explore') },
+      { label: t('rhizome.main.facts'), sub: `${n(fc.entities, 'thing')} · ${n(fc.relations, 'tie')}`, icon: 'sec-rhizome', href: '#facts', on: view === 'facts' },
+      { label: t('rhizome.main.report'), sub: t('rhizome.main.everythingRhizomeFoundToPrint'), icon: 'file', href: '#report', on: view === 'report' },
+      { label: t('rhizome.main.tips'), sub: t('rhizome.auto.main.readingList', { x: n(TIPS.length + (tipsDoc?.approved.length ?? 0) + Object.keys(doc.ownTips ?? {}).length, 'tip') }), icon: 'book', href: '#tips', on: view === 'tips' },
+      { label: t('rhizome.main.measures'), sub: t('rhizome.main.calibratedToThisOrganisation'), icon: 'chart', href: '#measures', on: view === 'measures' },
+      { label: t('rhizome.main.setUp'), sub: setupDone(doc) ? t('rhizome.main.contextProfileRunAgain') : t('rhizome.auto.main.next', { x: nextStep(doc)?.label }), icon: 'settings', href: '#setup', on: view === 'setup' },
+      { label: t('rhizome.main.about'), sub: t('rhizome.main.quickReferenceAndTutorials'), icon: 'help', href: '#about', on: view === 'about' },
     ] },
-    { title: 'Coming next', items: [
-      { label: 'Claude engine', sub: 'In the rack now; real answers once Dashi’s Claude key is on', icon: 'eye' },
+    { title: t('rhizome.main.comingNext'), items: [
+      { label: t('rhizome.main.claudeEngine'), sub: t('rhizome.main.inTheRackNowReal'), icon: 'eye' },
     ] },
   ] }));
 }
@@ -158,26 +158,26 @@ function Home() {
   if (!setupDone(doc)) {
     return h('div', { class: 'rz-page' }, tabs('home'),
       h('div', { class: 'rz-intro' },
-        h('h2', {}, 'Let’s get Rhizome ready for ', org.name),
-        h('p', {}, 'Rhizome reads your maps, strategy, studio and assets as one set of facts, and measures the links between them. A short set-up tunes it to your context. Each step can be run again later.')),
+        h('h2', {}, t('rhizome.main.letsGetRhizomeReadyFor'), org.name),
+        h('p', {}, t('rhizome.main.rhizomeReadsYourMapsStrategy'))),
       Checklist(), Preview());
   }
   const delta = sinceBaseline(doc, m);
   const fc = factCounts(facts);
   return h('div', { class: 'rz-page' }, tabs('home'),
     h('div', { class: 'rz-stats' },
-      Stat(fc.entities, 'things', delta.entities), Stat(fc.relations, 'ties'), Stat(m.counts.actors, 'actors on maps'), Stat(m.counts.links, 'map links', delta.links),
+      Stat(fc.entities, 'things', delta.entities), Stat(fc.relations, 'ties'), Stat(m.counts.actors, t('rhizome.report.actorsOnMaps')), Stat(m.counts.links, t('rhizome.report.mapLinks'), delta.links),
       Stat(m.counts.assets, 'assets', delta.assets)),
-    h('p', { class: 'rz-note' }, `Baseline ${String(doc.baseline?.at ?? '').slice(0, 10)}. `, doc.profile ? `Tuned for ${SECTORS.find((s) => s.id === doc.profile.sector)?.label.toLowerCase()}: ${doc.profile.themes.map((t) => themeById[t]?.label).filter(Boolean).join(', ')}.` : ''),
+    h('p', { class: 'rz-note' }, `${t('rhizome.auto.main.baseline', { slice: String(doc.baseline?.at ?? '').slice(0, 10) })} `, doc.profile ? t('rhizome.auto.main.tunedFor', { x: SECTORS.find((s) => s.id === doc.profile.sector)?.label.toLowerCase(), join: doc.profile.themes.map((tt) => themeById[tt]?.label).filter(Boolean).join(', ') }) : ''),
     // Signals with something in them first, the quiet ones after.
     Welcome(),
-    h('h2', { class: 'rz-h2' }, 'Signals'),
+    h('h2', { class: 'rz-h2' }, t('rhizome.outputView.signals')),
     h('div', { class: 'rz-grid' }, SIGNALS.filter((s) => plugins.has(s.source)).sort((a, b) => !(m.lists[a.id] ?? []).length - !(m.lists[b.id] ?? []).length).map((s) => Signal(s, delta[s.id]))),
     Coming());
 }
 
 const Stat = (v, label, delta = 0) => h('div', { class: 'rz-stat' }, h('strong', {}, v.toLocaleString(locale())), h('span', {}, label),
-  delta ? h('em', { class: delta > 0 ? 'up' : 'down' }, `${delta > 0 ? '+' : ''}${delta} since baseline`) : null);
+  delta ? h('em', { class: delta > 0 ? 'up' : 'down' }, t('rhizome.auto.outputView.sinceBaseline', { x: delta > 0 ? '+' : '', delta })) : null);
 
 /** One signal: a count, why it matters, and the first few things in it. */
 function Signal(s, delta) {
@@ -186,18 +186,18 @@ function Signal(s, delta) {
   const rows = items.slice(0, 5).map((x) => {
     if (typeof x === 'string') return Row(x);
     if (s.id === 'oneWay') return h('li', { class: 'rz-row' }, Name(x.from), h('span', { class: 'rz-arrow' }, '→'), Name(x.to), h('small', {}, x.rel.replace('-', ' ')));
-    if (s.id === 'zoneGaps') return h('li', { class: 'rz-row' }, h('span', { class: 'rz-name' }, x.kind === 'empty' ? `Nobody in ${x.label}` : `${x.label} never link`), h('small', {}, facts.entities[x.map]?.name));
-    if (s.id === 'overdue') return h('li', { class: 'rz-row' }, Name(x.id), h('small', {}, `${n(x.open, 'open task')} · ${x.late} days late`));
-    if (s.id === 'blockedWork') return h('li', { class: 'rz-row' }, Name(x.id), h('small', {}, `${x.blocked} of ${x.of} tasks blocked`));
+    if (s.id === 'zoneGaps') return h('li', { class: 'rz-row' }, h('span', { class: 'rz-name' }, x.kind === 'empty' ? t('rhizome.auto.main.nobodyIn', { label: x.label }) : t('rhizome.auto.main.neverLink', { label: x.label })), h('small', {}, facts.entities[x.map]?.name));
+    if (s.id === 'overdue') return h('li', { class: 'rz-row' }, Name(x.id), h('small', {}, t('rhizome.main.daysLate', { num: n(x.open, 'open task'), late: x.late })));
+    if (s.id === 'blockedWork') return h('li', { class: 'rz-row' }, Name(x.id), h('small', {}, t('rhizome.main.ofTasksBlocked', { blocked: x.blocked, of: x.of })));
     if (s.id === 'untestedLinks') return h('li', { class: 'rz-row' }, Name(x.from), h('span', { class: 'rz-arrow' }, '→'), Name(x.to), h('small', {}, x.confidence));
     return null;
   });
   return h('section', { class: `rz-signal${items.length ? '' : ' quiet'}`, style: `--src:${src?.id === 'mapper' ? '#3e8fa6' : src?.id === 'strategy' ? '#7b2fe8' : src?.id === 'assets' ? '#2c4fa3' : '#b05bd8'}` },
     h('header', {},
       h('span', { class: 'rz-signal-count' }, items.length.toLocaleString(locale())),
-      h('div', {}, h('h3', {}, s.label), h('small', {}, icon(src?.icon ?? 'dots', 12), src?.label, delta ? ` · ${delta > 0 ? '+' : ''}${delta} since baseline` : ''))),
+      h('div', {}, h('h3', {}, s.label), h('small', {}, icon(src?.icon ?? 'dots', 12), src?.label, delta ? ` ${t('rhizome.auto.main.sinceBaseline', { x: delta > 0 ? '+' : '', delta })}` : ''))),
     h('p', {}, s.why),
-    items.length ? h('ul', { class: 'rz-rows' }, rows, items.length > 5 && h('li', { class: 'rz-more' }, `and ${items.length - 5} more`)) : h('p', { class: 'rz-none' }, 'Nothing here right now.'));
+    items.length ? h('ul', { class: 'rz-rows' }, rows, items.length > 5 && h('li', { class: 'rz-more' }, t('rhizome.main.andMore', { num: String(items.length - 5) }))) : h('p', { class: 'rz-none' }, t('rhizome.main.nothingHereRightNow')));
 }
 const Name = (id) => {
   const e = facts.entities[id];
@@ -212,16 +212,16 @@ const Row = (id) => {
 
 function Coming() {
   const stages = [
-    ['Next', 'Claude, for real', 'The Claude engine is in the rack and asks through Dashi’s proxy. A mock answers until Dashi’s Claude key is switched on.'],
+    [t('rhizome.auto.main.next2'), t('rhizome.auto.main.claudeForReal'), t('rhizome.auto.main.theClaudeEngineIsIn')],
   ];
-  return h('section', { class: 'rz-coming' }, h('h3', {}, 'Coming next'),
-    h('ol', {}, stages.map(([k, t, d]) => h('li', {}, h('small', {}, k), h('b', {}, t), h('span', {}, d)))));
+  return h('section', { class: 'rz-coming' }, h('h3', {}, t('rhizome.main.comingNext')),
+    h('ol', {}, stages.map(([k, tt, d]) => h('li', {}, h('small', {}, k), h('b', {}, tt), h('span', {}, d)))));
 }
 
 /** Before set-up is done: what the fact layer already sees, so the steps feel worth it. */
 function Preview() {
   const fc = factCounts(facts);
-  return h('section', { class: 'rz-panel' }, h('h3', {}, 'What Rhizome can see already'),
+  return h('section', { class: 'rz-panel' }, h('h3', {}, t('rhizome.main.whatRhizomeCanSeeAlready')),
     h('ul', { class: 'rz-sources' }, FACT_SOURCES.filter((s) => fc.sources[s.id]).map((s) => h('li', {},
       icon(s.icon, 16), h('b', {}, s.label), h('span', {}, `${n(fc.sources[s.id].entities, 'thing')} · ${n(fc.sources[s.id].relations, 'tie')}`)))));
 }
@@ -231,20 +231,20 @@ function Preview() {
 function Checklist() {
   const next = nextStep(doc);
   return h('section', { class: 'rz-panel rz-steps' },
-    h('h3', {}, 'Set-up'),
+    h('h3', {}, t('rhizome.main.setUp')),
     h('ol', {}, SETUP_STEPS.map((s) => {
       const done = doc.setup?.[s.id];
       const later = s.stage > STAGE_NOW;
       const isNext = next?.id === s.id;
       return h('li', { class: `rz-step${done ? ' done' : ''}${isNext ? ' next' : ''}${later ? ' later' : ''}` },
         h('span', { class: 'rz-step-mark', 'aria-hidden': 'true' }, done ? icon('check', 14) : later ? '·' : ''),
-        h('div', {}, h('b', {}, s.label, s.optional ? h('small', {}, ' optional') : null), h('span', {}, s.blurb),
-          done ? h('small', {}, `Done ${String(done).slice(0, 10)}`) : later ? h('small', {}, `Arrives in stage ${s.stage}`) : null),
-        isNext && canSet ? h('button', { class: 'btn btn-sm btn-primary', onclick: () => doStep(s.id) }, s.id === 'profile' ? 'Fill in' : 'Run') : null,
-        s.optional && !done && !later && canSet ? h('button', { class: 'btn btn-sm btn-ghost', onclick: () => doStep(s.id) }, 'Run') : null,
-        done && !later && canSet && s.id !== 'switchOn' ? h('button', { class: 'btn btn-sm btn-ghost', onclick: () => doStep(s.id) }, 'Run again') : null);
+        h('div', {}, h('b', {}, s.label, s.optional ? h('small', {}, t('rhizome.main.optional')) : null), h('span', {}, s.blurb),
+          done ? h('small', {}, t('rhizome.main.done', { slice: String(done).slice(0, 10) })) : later ? h('small', {}, t('rhizome.main.arrivesInStage', { stage: s.stage })) : null),
+        isNext && canSet ? h('button', { class: 'btn btn-sm btn-primary', onclick: () => doStep(s.id) }, s.id === 'profile' ? t('rhizome.main.fillIn') : t('rhizome.labView.run')) : null,
+        s.optional && !done && !later && canSet ? h('button', { class: 'btn btn-sm btn-ghost', onclick: () => doStep(s.id) }, t('rhizome.labView.run')) : null,
+        done && !later && canSet && s.id !== 'switchOn' ? h('button', { class: 'btn btn-sm btn-ghost', onclick: () => doStep(s.id) }, t('rhizome.main.runAgain')) : null);
     })),
-    !canSet && h('p', { class: 'rz-note' }, 'Ask an admin to finish setting up Rhizome.'));
+    !canSet && h('p', { class: 'rz-note' }, t('rhizome.main.askAnAdminToFinish')));
 }
 
 function doStep(id) {
@@ -252,7 +252,7 @@ function doStep(id) {
   if (id === 'profile' && route()[0] !== 'setup') { location.hash = '#setup'; return; }
   runStep(doc, id, { docs, plugins, profile: doc.profile });
   rebuild();
-  save(id === 'index' ? `Read in ${n(factCounts(facts).entities, 'thing')} and kept a baseline` : id === 'calibrate' ? 'Thresholds set from your own data' : 'Saved');
+  save(id === 'index' ? t('rhizome.auto.main.readInAndKeptA', { x: n(factCounts(facts).entities, 'thing') }) : id === 'calibrate' ? t('rhizome.auto.main.thresholdsSetFromYourOwn') : t('rhizome.auto.main.saved'));
   render();
 }
 
@@ -262,45 +262,45 @@ function Setup() {
   const draft = structuredClone(p);
   const field = (label, control, hint) => h('label', { class: 'rz-field' }, h('span', {}, label), control, hint && h('small', {}, hint));
   const ta = (key, rows = 3) => h('textarea', { class: 'textarea textarea-bordered', rows, disabled: !canSet, oninput: (e) => { draft[key] = e.target.value; } }, Array.isArray(draft[key]) ? draft[key].join('\n') : draft[key] ?? '');
-  const themeChips = h('div', { class: 'rz-chips' }, THEMES.map((t) => {
-    const b = h('button', { type: 'button', class: `rz-chip${draft.themes.includes(t.id) ? ' on' : ''}`, title: t.blurb, disabled: !canSet, onclick: () => {
-      draft.themes = draft.themes.includes(t.id) ? draft.themes.filter((x) => x !== t.id) : [...draft.themes, t.id];
+  const themeChips = h('div', { class: 'rz-chips' }, THEMES.map((tt) => {
+    const b = h('button', { type: 'button', class: `rz-chip${draft.themes.includes(tt.id) ? ' on' : ''}`, title: tt.blurb, disabled: !canSet, onclick: () => {
+      draft.themes = draft.themes.includes(tt.id) ? draft.themes.filter((x) => x !== tt.id) : [...draft.themes, tt.id];
       b.classList.toggle('on');
-    } }, t.label);
+    } }, tt.label);
     return b;
   }));
   const spec = h('input', { type: 'range', min: 0, max: 1, step: 0.1, value: draft.weights?.speculative ?? 1, class: 'range range-xs', disabled: !canSet, oninput: (e) => { draft.weights = { ...draft.weights, speculative: Number(e.target.value) }; specOut.textContent = `${Math.round(Number(e.target.value) * 100)}%`; } });
   const specOut = h('b', {}, `${Math.round((draft.weights?.speculative ?? 1) * 100)}%`);
   const saveProfile = () => {
     runStep(doc, 'profile', { docs, plugins, profile: cleanProfile(draft) });
-    save('Context profile saved');
+    save(t('rhizome.auto.main.contextProfileSaved'));
     location.hash = '#home';
   };
   return h('div', { class: 'rz-page' }, tabs('setup'),
     h('div', { class: 'rz-two' },
       h('section', { class: 'rz-panel' },
-        h('h3', {}, 'Context profile'),
-        h('p', { class: 'rz-note' }, 'This tunes Rhizome to your work: which themes its tips come from, which words it listens for, and how much it trusts each kind of link.'),
-        field('Sector', h('select', { class: 'select select-bordered select-sm', disabled: !canSet, onchange: (e) => { draft.sector = e.target.value; } }, SECTORS.map((s) => h('option', { value: s.id, selected: s.id === draft.sector }, s.label)))),
-        field('Focus areas', ta('focus', 4), 'One a line.'),
-        field('Who you serve', ta('serves', 2)),
-        field('Your words', ta('words', 3), 'Words and phrases your field uses, one a line. Rhizome listens for them.'),
-        field('Themes that matter', themeChips),
-        field('Speculative links count for', h('div', { class: 'rz-range' }, spec, specOut), 'Map links marked speculative (not yet documented) weigh this much against documented ones.'),
-        canSet && h('div', { class: 'rz-actions' }, h('button', { class: 'btn btn-primary btn-sm', onclick: saveProfile }, doc.setup?.profile ? 'Save profile' : 'Save and go on'))),
+        h('h3', {}, t('rhizome.main.contextProfile')),
+        h('p', { class: 'rz-note' }, t('rhizome.main.thisTunesRhizomeToYour')),
+        field(t('rhizome.main.sector'), h('select', { class: 'select select-bordered select-sm', disabled: !canSet, onchange: (e) => { draft.sector = e.target.value; } }, SECTORS.map((s) => h('option', { value: s.id, selected: s.id === draft.sector }, s.label)))),
+        field(t('rhizome.main.focusAreas'), ta('focus', 4), t('rhizome.main.oneALine')),
+        field(t('rhizome.outputView.whoYouServe'), ta('serves', 2)),
+        field(t('rhizome.main.yourWords'), ta('words', 3), t('rhizome.main.wordsAndPhrasesYourField')),
+        field(t('rhizome.main.themesThatMatter'), themeChips),
+        field(t('rhizome.main.speculativeLinksCountFor'), h('div', { class: 'rz-range' }, spec, specOut), t('rhizome.main.mapLinksMarkedSpeculativeNot')),
+        canSet && h('div', { class: 'rz-actions' }, h('button', { class: 'btn btn-primary btn-sm', onclick: saveProfile }, doc.setup?.profile ? t('rhizome.main.saveProfile') : t('rhizome.main.saveAndGoOn')))),
       h('div', { class: 'rz-stack' }, Checklist(),
-        canSet && setupDone(doc) && h('section', { class: 'rz-panel' }, h('h3', {}, 'Start again'),
-          h('p', { class: 'rz-note' }, 'Runs the whole set-up from the top: a new baseline and new thresholds. The profile is kept as a starting point.'),
+        canSet && setupDone(doc) && h('section', { class: 'rz-panel' }, h('h3', {}, t('rhizome.main.startAgain')),
+          h('p', { class: 'rz-note' }, t('rhizome.main.runsTheWholeSetUp')),
           h('div', { class: 'rz-actions' }, h('button', { class: 'btn btn-sm btn-outline', onclick: async () => {
-            if (!(await uiConfirm('Run the set-up again from the start? The baseline and snapshots are replaced.'))) return;
-            resetSetup(doc); runStep(doc, 'switchOn', { docs, plugins }); save('Set-up started again'); render();
-          } }, 'Run set-up again'))))));
+            if (!(await uiConfirm(t('rhizome.main.runTheSetUpAgain')))) return;
+            resetSetup(doc); runStep(doc, 'switchOn', { docs, plugins }); save(t('rhizome.auto.main.setUpStartedAgain')); render();
+          } }, t('rhizome.main.runSetUpAgain')))))));
 }
 
 /* ------------------------------------------------------------ analyses */
 
 // Your own rules (made in the rack) run as one more analysis, "Your rules".
-const ownAnalysis = () => (Object.keys(doc.ownRules ?? {}).length ? { own: { id: 'own', name: 'Your rules', blurb: 'Rules you built in the rack.', icon: 'connect', rules: Object.keys(doc.ownRules) } } : {});
+const ownAnalysis = () => (Object.keys(doc.ownRules ?? {}).length ? { own: { id: 'own', name: 'Your rules', blurb: t('rhizome.main.rulesYouBuiltInThe'), icon: 'connect', rules: Object.keys(doc.ownRules) } } : {});
 const ctx = () => ({ facts, measures: m, calibration: doc.calibration ?? m.calibration, profile: doc.profile, plugins, customRules: doc.ownRules ?? {}, custom: ownAnalysis() });
 const mySet = () => doc.analyses ?? ANALYSES.map((a) => a.id);
 const THEME_TONE = { network: '#3e8fa6', leverage: '#7b2fe8', water: '#2c4fa3', abcd: '#ef7f2d', soar: '#4da65c', toc: '#c77deb', impact: '#e35a2c', hygiene: '#56657f', equity: '#c8432f', ai: '#2c4fa3', curriculum: '#4da65c', evaluation: '#f4a93b', place: '#3f8f6b' };
@@ -312,9 +312,9 @@ function Welcome() {
   const live = runAnalysis(mySet(), ctx(), { dismissed: doc.dismissed ?? {} });
   return h('section', { class: 'rz-panel rz-welcome' },
     h('header', { class: 'rz-welcome-head' },
-      h('div', {}, h('h3', {}, run.analysis === 'welcome' ? 'Your welcome report' : 'Your latest findings'),
-        h('small', {}, `${n(live.length, 'finding')} from ${n(mySet().length, 'analysis', 'analyses')} · last run ${String(run.at).slice(0, 10)}`)),
-      h('a', { class: 'btn btn-sm btn-outline', href: '#analyses' }, 'See them all', icon('chevronRight', 13))),
+      h('div', {}, h('h3', {}, run.analysis === 'welcome' ? t('rhizome.main.yourWelcomeReport') : t('rhizome.main.yourLatestFindings')),
+        h('small', {}, t('rhizome.main.fromLastRun', { num: n(live.length, 'finding'), num2: n(mySet().length, 'analysis', 'analyses'), slice: String(run.at).slice(0, 10) }))),
+      h('a', { class: 'btn btn-sm btn-outline', href: '#analyses' }, t('rhizome.main.seeThemAll'), icon('chevronRight', 13))),
     // The best finding from each rule, so the report shows a spread, not one rule four times.
     h('ol', { class: 'rz-findings compact' }, live.filter((f, i) => live.findIndex((x) => x.ruleId === f.ruleId) === i).slice(0, 4).map((f) => Finding(f, { compact: true }))));
 }
@@ -323,7 +323,7 @@ let openWhy = null;
 function Analyses(arg) {
   const A = { ...analysisById, ...ownAnalysis() };
   const current = arg === 'set' || !arg ? 'set' : arg === 'dismissed' ? 'dismissed' : A[arg] ? arg : 'set';
-  setCrumbs(current === 'set' ? [] : [{ label: current === 'dismissed' ? 'Dismissed' : A[current].name }]);
+  setCrumbs(current === 'set' ? [] : [{ label: current === 'dismissed' ? t('rhizome.main.dismissed') : A[current].name }]);
   const findings = current === 'dismissed' ? [] : runAnalysis(current === 'set' ? mySet() : current, ctx(), { dismissed: doc.dismissed ?? {} });
   const dismissedCount = Object.keys(doc.dismissed ?? {}).length;
   const card = (a) => {
@@ -331,29 +331,29 @@ function Analyses(arg) {
     const inSet = mySet().includes(a.id);
     return h('li', { class: `rz-analysis${current === a.id ? ' on' : ''}` },
       h('a', { href: `#analyses/${a.id}` }, icon(a.icon, 16), h('span', {}, h('b', {}, a.name), h('small', {}, `${n(a.rules.length, 'rule')} · ${n(count, 'finding')}`))),
-      canSet ? h('label', { class: 'rz-inset', title: 'In my set' }, h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', checked: inSet, onchange: (e) => {
+      canSet ? h('label', { class: 'rz-inset', title: t('rhizome.main.inMySet') }, h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', checked: inSet, onchange: (e) => {
         doc.analyses = e.target.checked ? [...new Set([...mySet(), a.id])] : mySet().filter((x) => x !== a.id);
         save(); render();
-      } }), 'In my set') : null);
+      } }), t('rhizome.main.inMySet')) : null);
   };
   const head = current === 'set'
-    ? h('div', { class: 'rz-ahead' }, h('div', {}, h('h3', {}, 'My set'), h('p', { class: 'rz-note' }, `${n(mySet().length, 'analysis', 'analyses')} chosen for your context. Tick or untick them on the left.`)),
-      canSet && h('button', { class: 'btn btn-sm btn-primary', onclick: () => { recordRun(doc, 'set', findings); save(`Ran your set: ${n(findings.length, 'finding')}`); render(); } }, icon('play', 14), 'Run my set'))
+    ? h('div', { class: 'rz-ahead' }, h('div', {}, h('h3', {}, t('rhizome.main.mySet')), h('p', { class: 'rz-note' }, t('rhizome.main.chosenForYourContextTick', { num: n(mySet().length, 'analysis', 'analyses') }))),
+      canSet && h('button', { class: 'btn btn-sm btn-primary', onclick: () => { recordRun(doc, 'set', findings); save(t('rhizome.auto.main.ranYourSet', { x: n(findings.length, 'finding') })); render(); } }, icon('play', 14), t('rhizome.main.runMySet')))
     : current === 'dismissed'
-      ? h('div', { class: 'rz-ahead' }, h('div', {}, h('h3', {}, 'Dismissed'), h('p', { class: 'rz-note' }, 'Findings you put away. Each comes back by itself if what it rests on changes.')),
-        canSet && dismissedCount ? h('button', { class: 'btn btn-sm btn-outline', onclick: () => { doc.dismissed = {}; save('All findings brought back'); render(); } }, 'Bring them all back') : null)
+      ? h('div', { class: 'rz-ahead' }, h('div', {}, h('h3', {}, t('rhizome.main.dismissed')), h('p', { class: 'rz-note' }, t('rhizome.main.findingsYouPutAwayEach'))),
+        canSet && dismissedCount ? h('button', { class: 'btn btn-sm btn-outline', onclick: () => { doc.dismissed = {}; save(t('rhizome.auto.main.allFindingsBroughtBack')); render(); } }, t('rhizome.main.bringThemAllBack')) : null)
       : h('div', { class: 'rz-ahead' }, h('div', {}, h('h3', {}, A[current].name), h('p', { class: 'rz-note' }, A[current].blurb)));
   const body = current === 'dismissed'
-    ? (dismissedCount ? h('ul', { class: 'rz-rows rz-dismissed' }, Object.entries(doc.dismissed).map(([id, d]) => h('li', { class: 'rz-row' }, h('span', { class: 'rz-name' }, d.title ?? id), h('small', {}, `put away ${String(d.at).slice(0, 10)}`),
-      canSet ? h('button', { class: 'btn btn-xs btn-ghost', onclick: () => { delete doc.dismissed[id]; save('Brought back'); render(); } }, 'Bring back') : null))) : h('p', { class: 'rz-none' }, 'Nothing dismissed.'))
-    : findings.length ? h('ol', { class: 'rz-findings' }, findings.map((f) => Finding(f))) : h('p', { class: 'rz-none' }, 'Nothing found. Either all is well here, or the facts it needs aren’t there yet.');
+    ? (dismissedCount ? h('ul', { class: 'rz-rows rz-dismissed' }, Object.entries(doc.dismissed).map(([id, d]) => h('li', { class: 'rz-row' }, h('span', { class: 'rz-name' }, d.title ?? id), h('small', {}, t('rhizome.main.putAway', { slice: String(d.at).slice(0, 10) })),
+      canSet ? h('button', { class: 'btn btn-xs btn-ghost', onclick: () => { delete doc.dismissed[id]; save(t('rhizome.auto.main.broughtBack')); render(); } }, t('rhizome.main.bringBack')) : null))) : h('p', { class: 'rz-none' }, t('rhizome.main.nothingDismissed')))
+    : findings.length ? h('ol', { class: 'rz-findings' }, findings.map((f) => Finding(f))) : h('p', { class: 'rz-none' }, t('rhizome.main.nothingFoundEitherAllIs'));
   return h('div', { class: 'rz-page' }, tabs('analyses'),
     h('div', { class: 'rz-analyses' },
       h('aside', { class: 'rz-panel rz-alist' },
-        h('ul', {}, h('li', { class: `rz-analysis${current === 'set' ? ' on' : ''}` }, h('a', { href: '#analyses/set' }, icon('star', 16), h('span', {}, h('b', {}, 'My set'), h('small', {}, `${n(mySet().length, 'analysis', 'analyses')}`))))),
-        h('h4', {}, 'Canned analyses'),
+        h('ul', {}, h('li', { class: `rz-analysis${current === 'set' ? ' on' : ''}` }, h('a', { href: '#analyses/set' }, icon('star', 16), h('span', {}, h('b', {}, t('rhizome.main.mySet')), h('small', {}, `${n(mySet().length, 'analysis', 'analyses')}`))))),
+        h('h4', {}, t('rhizome.main.cannedAnalyses')),
         h('ul', {}, [...ANALYSES, ...Object.values(ownAnalysis())].map(card)),
-        h('ul', {}, h('li', { class: `rz-analysis${current === 'dismissed' ? ' on' : ''}` }, h('a', { href: '#analyses/dismissed' }, icon('eyeOff', 16), h('span', {}, h('b', {}, 'Dismissed'), h('small', {}, n(dismissedCount, 'finding'))))))),
+        h('ul', {}, h('li', { class: `rz-analysis${current === 'dismissed' ? ' on' : ''}` }, h('a', { href: '#analyses/dismissed' }, icon('eyeOff', 16), h('span', {}, h('b', {}, t('rhizome.main.dismissed')), h('small', {}, n(dismissedCount, 'finding'))))))),
       h('div', { class: 'rz-stack' }, h('section', { class: 'rz-panel' }, head, body), RulesList())));
 }
 
@@ -367,19 +367,19 @@ function Finding(f, { compact = false } = {}) {
   const placeHref = f.placed?.length && plugins.has('place') ? linkTo('place', `#show/${f.placed.slice(0, 40).map(encodeURIComponent).join(',')}`) : null;
   const whyOpen = openWhy === f.id;
   return h('li', { class: 'rz-finding', style: `--t:${tone}` },
-    h('div', { class: 'rz-score', title: `Score ${f.score}` }, h('span', { style: `height:${Math.round(f.score * 100)}%` })),
+    h('div', { class: 'rz-score', title: t('rhizome.main.score', { score: f.score }) }, h('span', { style: `height:${Math.round(f.score * 100)}%` })),
     h('div', { class: 'rz-finding-body' },
       h('header', {}, h('b', {}, f.title), h('span', { class: 'rz-theme' }, themeById[rule?.theme]?.label ?? rule?.theme)),
       h('p', {}, f.text),
-      !compact && resourcesFor(rule?.theme).length ? h('p', { class: 'rz-readmore' }, 'Read more: ', resourcesFor(rule.theme).slice(0, 2).flatMap((s, i) => [i ? ' · ' : '', ext(s.url, s.title)])) : null,
+      !compact && resourcesFor(rule?.theme).length ? h('p', { class: 'rz-readmore' }, t('rhizome.outputView.readMore'), resourcesFor(rule.theme).slice(0, 2).flatMap((s, i) => [i ? ' · ' : '', ext(s.url, s.title)])) : null,
       !compact && f.items.length ? h('div', { class: 'rz-items' }, f.items.slice(0, 8).map((id) => facts.entities[id] ? h('a', { class: 'rz-item', href: `#facts/${encodeURIComponent(id)}` }, facts.entities[id].name) : null),
         f.items.length > 8 ? h('span', { class: 'rz-more' }, `+${f.items.length - 8}`) : null) : null,
       !compact && h('div', { class: 'rz-finding-actions' },
-        h('button', { class: `btn btn-xs ${whyOpen ? 'btn-active' : 'btn-ghost'}`, onclick: () => { openWhy = whyOpen ? null : f.id; render(); } }, 'Why?'),
-        mapHref && h('a', { class: 'btn btn-xs btn-ghost', href: mapHref }, icon('sec-mapper', 13), 'Show on map'),
-        rule?.own && rule.patchId && doc.patches?.[rule.patchId] ? h('a', { class: 'btn btn-xs btn-ghost', href: `#rack/${rule.patchId}` }, icon('connect', 13), 'Open in the rack') : null,
-        placeHref && h('a', { class: 'btn btn-xs btn-ghost', href: placeHref }, icon('globe', 13), 'Show on Place'),
-        canSet && h('button', { class: 'btn btn-xs btn-ghost', onclick: () => { (doc.dismissed ??= {})[f.id] = { sig: f.sig, at: new Date().toISOString(), title: f.title, text: f.text }; save('Dismissed'); render(); } }, 'Dismiss')),
+        h('button', { class: `btn btn-xs ${whyOpen ? 'btn-active' : 'btn-ghost'}`, onclick: () => { openWhy = whyOpen ? null : f.id; render(); } }, t('rhizome.main.why')),
+        mapHref && h('a', { class: 'btn btn-xs btn-ghost', href: mapHref }, icon('sec-mapper', 13), t('rhizome.main.showOnMap')),
+        rule?.own && rule.patchId && doc.patches?.[rule.patchId] ? h('a', { class: 'btn btn-xs btn-ghost', href: `#rack/${rule.patchId}` }, icon('connect', 13), t('rhizome.main.openInTheRack')) : null,
+        placeHref && h('a', { class: 'btn btn-xs btn-ghost', href: placeHref }, icon('globe', 13), t('rhizome.main.showOnPlace')),
+        canSet && h('button', { class: 'btn btn-xs btn-ghost', onclick: () => { (doc.dismissed ??= {})[f.id] = { sig: f.sig, at: new Date().toISOString(), title: f.title, text: f.text }; save(t('rhizome.main.dismissed')); render(); } }, t('rhizome.main.dismiss'))),
       !compact && whyOpen ? Why(f) : null));
 }
 
@@ -390,24 +390,24 @@ function Why(f) {
   const tip = tipById[f.why.tip];
   return h('div', { class: 'rz-why' },
     h('dl', {},
-      h('dt', {}, 'Rule'), h('dd', {}, rule.name, h('code', {}, rule.id)),
-      h('dt', {}, 'Looked at'), h('dd', {}, rule.from.list ? `the “${rule.from.list}” measure` : `every ${typeLabel(rule.from.type)}`, f.why.matched > 1 ? `, ${n(f.why.matched, 'match', 'matches')}` : ''),
-      h('dt', {}, 'When'), h('dd', {}, f.why.checks.length ? h('ul', {}, f.why.checks.map((c) => h('li', {}, c.ok ? '✓ ' : '✗ ', describeCheck(c), h('small', {}, ` (here: ${c.got ?? 'none'})`)))) : 'Everything in that measure'),
-      h('dt', {}, 'Weigh'), h('dd', {}, `${w.base} to start`, w.terms.map((t) => `, + ${t.part} for ${t.field} (${t.value})`).join(''), w.themed ? ', + 0.06 for a theme in your profile' : '', w.speculative != null ? `, × ${w.speculative} for a speculative link` : '', ` = ${w.score}`),
-      h('dt', {}, 'Say'), h('dd', {}, `Tip “${tip?.id}”, ${themeById[tip?.theme]?.label ?? tip?.theme}`, f.why.source ? h('small', {}, ` · after ${f.why.source}`) : null),
-      h('dt', {}, 'Show'), h('dd', {}, rule.show === 'map' ? 'On the map' : rule.show === 'geo' ? 'On Place’s map' : 'As a list', f.placed?.length ? ` · ${n(f.placed.length, 'thing')} with a location` : '')));
+      h('dt', {}, t('rhizome.main.rule')), h('dd', {}, rule.name, h('code', {}, rule.id)),
+      h('dt', {}, t('rhizome.main.lookedAt')), h('dd', {}, rule.from.list ? `the “${rule.from.list}” measure` : t('rhizome.auto.main.every', { typeLabel: typeLabel(rule.from.type) }), f.why.matched > 1 ? `, ${n(f.why.matched, 'match', 'matches')}` : ''),
+      h('dt', {}, t('rhizome.main.when')), h('dd', {}, f.why.checks.length ? h('ul', {}, f.why.checks.map((c) => h('li', {}, c.ok ? '✓ ' : '✗ ', describeCheck(c), h('small', {}, ` ${t('rhizome.auto.main.here', { x: c.got ?? 'none' })}`)))) : t('rhizome.main.everythingInThatMeasure')),
+      h('dt', {}, t('rhizome.main.weigh')), h('dd', {}, t('rhizome.main.toStart', { base: w.base }), w.terms.map((tt) => t('rhizome.auto.main.for', { part: tt.part, field: tt.field, value: tt.value })).join(''), w.themed ? t('rhizome.main.n006ForATheme') : '', w.speculative != null ? t('rhizome.auto.main.forASpeculativeLink', { speculative: w.speculative }) : '', ` = ${w.score}`),
+      h('dt', {}, t('rhizome.main.say')), h('dd', {}, t('rhizome.auto.main.tip', { x: tip?.id, x2: themeById[tip?.theme]?.label ?? tip?.theme }), f.why.source ? h('small', {}, ` ${t('rhizome.main.after2', { source: f.why.source })}`) : null),
+      h('dt', {}, t('rhizome.main.show')), h('dd', {}, rule.show === 'map' ? t('rhizome.main.onTheMap') : rule.show === 'geo' ? t('rhizome.auto.main.onPlacesMap') : t('rhizome.auto.main.asAList'), f.placed?.length ? ` ${t('rhizome.auto.main.withALocation', { x: n(f.placed.length, 'thing') })}` : '')));
 }
 
 let rulesAsData = false;
 function RulesList() {
   return h('section', { class: 'rz-panel rz-rules' },
-    h('header', { class: 'rz-ahead' }, h('div', {}, h('h3', {}, 'Every rule'), h('p', { class: 'rz-note' }, `${n(RULES.length, 'rule')} and ${n(TIPS.length, 'tip')} (tip pack ${TIP_PACK_VERSION}). Rules are data: this is exactly what Rhizome runs. Open any of them in the rack, or build your own there.`)),
-      h('button', { class: 'btn btn-xs btn-outline', onclick: () => { rulesAsData = !rulesAsData; render(); } }, rulesAsData ? 'View as a table' : 'View as data')),
+    h('header', { class: 'rz-ahead' }, h('div', {}, h('h3', {}, t('rhizome.main.everyRule')), h('p', { class: 'rz-note' }, t('rhizome.main.andTipPackRulesAre', { num: n(RULES.length, 'rule'), num2: n(TIPS.length, 'tip'), TIP_PACK_VERSION }))),
+      h('button', { class: 'btn btn-xs btn-outline', onclick: () => { rulesAsData = !rulesAsData; render(); } }, rulesAsData ? t('rhizome.main.viewAsATable') : t('rhizome.main.viewAsData'))),
     rulesAsData ? h('pre', { class: 'rz-json' }, JSON.stringify(RULES, null, 2))
-      : h('table', { class: 'rz-table' }, h('thead', {}, h('tr', {}, ['Rule', 'Theme', 'Looks at', 'When', 'Says'].map((x) => h('th', {}, x)))),
+      : h('table', { class: 'rz-table' }, h('thead', {}, h('tr', {}, [t('rhizome.main.rule'), t('rhizome.main.theme'), t('rhizome.auto.outputView.looksAt'), t('rhizome.main.when'), t('rhizome.auto.main.says')].map((x) => h('th', {}, x)))),
         h('tbody', {}, RULES.map((r) => h('tr', {}, h('td', {}, h('b', {}, r.name)), h('td', {}, themeById[r.theme]?.label ?? r.theme),
-          h('td', {}, r.from.list ? r.from.list : `every ${typeLabel(r.from.type)}`, r.group ? h('small', {}, ' (grouped)') : null),
-          h('td', {}, r.when.length ? r.when.map((c) => `${c.field} ${OPS[c.op]?.label} ${c.pct ? `your ${c.pct}` : c.value ?? ''}`.trim()).join('; ') : '·'),
+          h('td', {}, r.from.list ? r.from.list : t('rhizome.auto.main.every', { typeLabel: typeLabel(r.from.type) }), r.group ? h('small', {}, t('rhizome.main.grouped')) : null),
+          h('td', {}, r.when.length ? r.when.map((c) => `${c.field} ${OPS[c.op]?.label} ${c.pct ? t('rhizome.auto.main.your', { pct: c.pct }) : c.value ?? ''}`.trim()).join('; ') : '·'),
           h('td', {}, h('code', {}, r.say)))))));
 }
 
@@ -444,23 +444,23 @@ function ReportPage() {
 // The platform's tip library and review queue (the tip harvester), loaded once.
 let tipsDoc = null;
 const reviewer = can.editHelp();
-loadTips().then((t) => { tipsDoc = t; if (['tips', 'home', 'analyses', 'report'].includes(route()[0])) render(); }).catch(() => { tipsDoc = { queue: [], approved: [], rejected: [], runs: [] }; });
+loadTips().then((tt) => { tipsDoc = tt; if (['tips', 'home', 'analyses', 'report'].includes(route()[0])) render(); }).catch(() => { tipsDoc = { queue: [], approved: [], rejected: [], runs: [] }; });
 let tipTheme = null;
-const tipWords = (text) => String(text).split(/(\{\w+\})/).map((bit) => (/^\{\w+\}$/.test(bit) ? h('span', { class: 'rz-slot', title: 'Filled in from what matched' }, bit.slice(1, -1)) : bit));
+const tipWords = (text) => String(text).split(/(\{\w+\})/).map((bit) => (/^\{\w+\}$/.test(bit) ? h('span', { class: 'rz-slot', title: t('rhizome.main.filledInFromWhatMatched') }, bit.slice(1, -1)) : bit));
 const ThemePill = (theme) => h('span', { class: 'rz-theme', style: `--t:${THEME_TONE[theme] ?? '#56657f'}` }, themeById[theme]?.label ?? theme);
 const ext = (url, label) => h('a', { href: url, target: '_blank', rel: 'noopener noreferrer', class: 'rz-ext' }, label, icon('link', 11));
 
 function Tips(arg) {
   const part = ['reading', 'own', 'queue'].includes(arg) ? arg : 'library';
-  setCrumbs(part === 'library' ? [] : [{ label: { reading: 'Reading list', own: 'Your tips', queue: 'Review queue' }[part] }]);
+  setCrumbs(part === 'library' ? [] : [{ label: { reading: t('rhizome.report.readingList'), own: t('rhizome.auto.main.yourTips'), queue: t('rhizome.main.reviewQueue') }[part] }]);
   const approved = tipsDoc?.approved ?? [];
   const own = Object.values(doc.ownTips ?? {});
   const queue = tipsDoc?.queue ?? [];
   const sub = [
-    ['library', 'Library', TIPS.length + approved.length + own.length],
-    ['reading', 'Reading list', (doc.reading ?? readingFor(doc.profile)).length],
-    ['own', 'Your tips', own.length],
-    ...(reviewer ? [['queue', 'Review queue', queue.length]] : []),
+    ['library', t('rhizome.auto.main.library'), TIPS.length + approved.length + own.length],
+    ['reading', t('rhizome.report.readingList'), (doc.reading ?? readingFor(doc.profile)).length],
+    ['own', t('rhizome.auto.main.yourTips'), own.length],
+    ...(reviewer ? [['queue', t('rhizome.main.reviewQueue'), queue.length]] : []),
   ];
   return h('div', { class: 'rz-page' }, tabs('tips'),
     h('div', { class: 'rz-chips' }, sub.map(([id, label, count]) => h('a', { class: `rz-chip${part === id ? ' on' : ''}`, href: `#tips/${id}` }, `${label} ${count}`))),
@@ -469,21 +469,21 @@ function Tips(arg) {
 
 function Library(approved, own) {
   const all = [
-    ...TIPS.map((t) => ({ ...t, from: 'Built-in', sourceText: SOURCES[t.source] })),
-    ...approved.map((t) => ({ ...t, from: `Harvested ${String(t.approvedAt).slice(0, 10)}`, sourceText: sourceLabel(t.source) })),
-    ...own.map((t) => ({ ...t, from: t.visibility === 'private' ? 'Yours · private' : 'Yours · public', sourceText: t.source })),
+    ...TIPS.map((tt) => ({ ...tt, from: t('rhizome.auto.main.builtIn'), sourceText: SOURCES[tt.source] })),
+    ...approved.map((tt) => ({ ...tt, from: t('rhizome.auto.main.harvested', { slice: String(tt.approvedAt).slice(0, 10) }), sourceText: sourceLabel(tt.source) })),
+    ...own.map((tt) => ({ ...tt, from: tt.visibility === 'private' ? t('rhizome.auto.main.yoursPrivate') : t('rhizome.auto.main.yoursPublic'), sourceText: tt.source })),
   ];
-  const themes = THEMES.filter((t) => all.some((x) => x.theme === t.id));
-  const shown = all.filter((t) => !tipTheme || t.theme === tipTheme);
+  const themes = THEMES.filter((tt) => all.some((x) => x.theme === tt.id));
+  const shown = all.filter((tt) => !tipTheme || tt.theme === tipTheme);
   return h('section', { class: 'rz-panel' },
-    h('div', { class: 'rz-ahead' }, h('div', {}, h('h3', {}, 'The tip library'),
-      h('p', { class: 'rz-note' }, `Tip pack ${TIP_PACK_VERSION}, the tips the harvester has brought in and a reviewer approved, and your own. Built-in tips are filled in with names from what a rule matched (the shaded words).`))),
+    h('div', { class: 'rz-ahead' }, h('div', {}, h('h3', {}, t('rhizome.main.theTipLibrary')),
+      h('p', { class: 'rz-note' }, t('rhizome.main.tipPackTheTipsThe', { TIP_PACK_VERSION })))),
     h('div', { class: 'rz-chips' },
-      h('button', { class: `rz-chip${tipTheme ? '' : ' on'}`, onclick: () => { tipTheme = null; render(); } }, `All ${all.length}`),
-      themes.map((t) => h('button', { class: `rz-chip${tipTheme === t.id ? ' on' : ''}`, onclick: () => { tipTheme = t.id; render(); } }, `${t.label} ${all.filter((x) => x.theme === t.id).length}`))),
-    h('ul', { class: 'rz-tips' }, shown.map((t) => h('li', { class: 'rz-tip', style: `--t:${THEME_TONE[t.theme] ?? '#56657f'}` },
-      h('p', {}, tipWords(t.text)),
-      h('footer', {}, ThemePill(t.theme), h('small', {}, t.from), t.sourceText ? h('small', {}, `After ${t.sourceText}`) : null)))));
+      h('button', { class: `rz-chip${tipTheme ? '' : ' on'}`, onclick: () => { tipTheme = null; render(); } }, t('rhizome.main.all', { n: all.length })),
+      themes.map((tt) => h('button', { class: `rz-chip${tipTheme === tt.id ? ' on' : ''}`, onclick: () => { tipTheme = tt.id; render(); } }, `${tt.label} ${all.filter((x) => x.theme === tt.id).length}`))),
+    h('ul', { class: 'rz-tips' }, shown.map((tt) => h('li', { class: 'rz-tip', style: `--t:${THEME_TONE[tt.theme] ?? '#56657f'}` },
+      h('p', {}, tipWords(tt.text)),
+      h('footer', {}, ThemePill(tt.theme), h('small', {}, tt.from), tt.sourceText ? h('small', {}, t('rhizome.main.after3', { sourceText: tt.sourceText })) : null)))));
 }
 
 function Reading() {
@@ -494,73 +494,73 @@ function Reading() {
     h('p', {}, s.points?.[0] ?? ''), ThemePill(s.theme));
   return h('div', { class: 'rz-stack' },
     h('section', { class: 'rz-panel' },
-      h('div', { class: 'rz-ahead' }, h('div', {}, h('h3', {}, 'Your reading list'),
-        h('p', { class: 'rz-note' }, doc.setup?.harvest ? `Picked for your themes on ${String(doc.setup.harvest).slice(0, 10)}.` : 'Picked for your themes. Run the context harvest in Set-up to keep it.')),
-        canSet && h('button', { class: 'btn btn-sm btn-outline', onclick: () => { runStep(doc, 'harvest', { docs, plugins }); save('Reading list picked for your themes'); render(); } }, doc.setup?.harvest ? 'Pick again' : 'Keep this list')),
+      h('div', { class: 'rz-ahead' }, h('div', {}, h('h3', {}, t('rhizome.main.yourReadingList')),
+        h('p', { class: 'rz-note' }, doc.setup?.harvest ? t('rhizome.auto.main.pickedForYourThemesOn', { slice: String(doc.setup.harvest).slice(0, 10) }) : t('rhizome.main.pickedForYourThemesRun'))),
+        canSet && h('button', { class: 'btn btn-sm btn-outline', onclick: () => { runStep(doc, 'harvest', { docs, plugins }); save(t('rhizome.auto.main.readingListPickedForYour')); render(); } }, doc.setup?.harvest ? t('rhizome.main.pickAgain') : t('rhizome.main.keepThisList'))),
       h('ul', { class: 'rz-reading' }, picked.map((id) => harvestSourceById[id]).filter(Boolean).map(card))),
-    rest.length ? h('section', { class: 'rz-panel' }, h('h3', {}, 'More from the harvester’s sources'), h('ul', { class: 'rz-reading' }, rest.map(card))) : null);
+    rest.length ? h('section', { class: 'rz-panel' }, h('h3', {}, t('rhizome.main.moreFromTheHarvestersSources')), h('ul', { class: 'rz-reading' }, rest.map(card))) : null);
 }
 
 function OwnTips() {
   const draft = { theme: doc.profile?.themes?.[0] ?? 'network', text: '', source: '', visibility: 'public' };
   const add = () => {
     const text = draft.text.trim();
-    if (!text) return toast('Write the tip first');
+    if (!text) return toast(t('rhizome.main.writeTheTipFirst'));
     const id = `own-${Date.now().toString(36)}`;
     (doc.ownTips ??= {})[id] = { id, theme: draft.theme, text: text.slice(0, 500), source: draft.source.trim().slice(0, 200), visibility: draft.visibility, at: new Date().toISOString() };
-    save('Tip added'); render();
+    save(t('rhizome.auto.main.tipAdded')); render();
   };
   const list = Object.values(doc.ownTips ?? {}).sort((a, b) => String(b.at).localeCompare(String(a.at)));
   return h('div', { class: 'rz-two' },
-    canSet ? h('section', { class: 'rz-panel' }, h('h3', {}, 'Add a tip of your own'),
-      h('p', { class: 'rz-note' }, 'Something your organisation has learned. Your own tips sit apart from the built-in pack and the harvester, so a refresh never touches them.'),
-      h('label', { class: 'rz-field' }, h('span', {}, 'Theme'), h('select', { class: 'select select-bordered select-sm', onchange: (e) => { draft.theme = e.target.value; } }, THEMES.map((t) => h('option', { value: t.id, selected: t.id === draft.theme }, t.label)))),
-      h('label', { class: 'rz-field' }, h('span', {}, 'The tip'), h('textarea', { class: 'textarea textarea-bordered', rows: 3, maxlength: 500, oninput: (e) => { draft.text = e.target.value; } })),
-      h('label', { class: 'rz-field' }, h('span', {}, 'Where it comes from'), h('input', { class: 'input input-bordered input-sm', placeholder: 'A person, a project, a book (optional)', oninput: (e) => { draft.source = e.target.value; } })),
-      h('label', { class: 'rz-field rz-inline' }, h('input', { type: 'checkbox', class: 'toggle toggle-sm', checked: true, onchange: (e) => { draft.visibility = e.target.checked ? 'public' : 'private'; } }), h('span', {}, 'Public'), h('small', {}, 'Public tips will be offered to the shared library when it opens. Private ones stay with your organisation.')),
-      h('div', { class: 'rz-actions' }, h('button', { class: 'btn btn-sm btn-primary', onclick: add }, 'Add tip'))) : null,
+    canSet ? h('section', { class: 'rz-panel' }, h('h3', {}, t('rhizome.main.addATipOfYour')),
+      h('p', { class: 'rz-note' }, t('rhizome.main.somethingYourOrganisationHasLearned')),
+      h('label', { class: 'rz-field' }, h('span', {}, t('rhizome.main.theme')), h('select', { class: 'select select-bordered select-sm', onchange: (e) => { draft.theme = e.target.value; } }, THEMES.map((tt) => h('option', { value: tt.id, selected: tt.id === draft.theme }, tt.label)))),
+      h('label', { class: 'rz-field' }, h('span', {}, t('rhizome.main.theTip')), h('textarea', { class: 'textarea textarea-bordered', rows: 3, maxlength: 500, oninput: (e) => { draft.text = e.target.value; } })),
+      h('label', { class: 'rz-field' }, h('span', {}, t('rhizome.main.whereItComesFrom')), h('input', { class: 'input input-bordered input-sm', placeholder: t('rhizome.main.aPersonAProjectA'), oninput: (e) => { draft.source = e.target.value; } })),
+      h('label', { class: 'rz-field rz-inline' }, h('input', { type: 'checkbox', class: 'toggle toggle-sm', checked: true, onchange: (e) => { draft.visibility = e.target.checked ? 'public' : 'private'; } }), h('span', {}, t('rhizome.rackView.public')), h('small', {}, t('rhizome.main.publicTipsWillBeOffered'))),
+      h('div', { class: 'rz-actions' }, h('button', { class: 'btn btn-sm btn-primary', onclick: add }, t('rhizome.main.addTip')))) : null,
     h('section', { class: 'rz-panel' }, h('h3', {}, n(list.length, 'tip of your own', 'tips of your own')),
-      list.length ? h('ul', { class: 'rz-tips' }, list.map((t) => h('li', { class: 'rz-tip', style: `--t:${THEME_TONE[t.theme] ?? '#56657f'}` },
-        h('p', {}, t.text),
-        h('footer', {}, ThemePill(t.theme), t.source ? h('small', {}, `From ${t.source}`) : null,
-          canSet ? h('label', { class: 'rz-vis' }, h('input', { type: 'checkbox', class: 'toggle toggle-xs', checked: t.visibility !== 'private', onchange: (e) => { t.visibility = e.target.checked ? 'public' : 'private'; save(e.target.checked ? 'Public' : 'Private'); render(); } }), t.visibility === 'private' ? 'Private' : 'Public') : h('small', {}, t.visibility),
-          canSet ? h('button', { class: 'btn btn-xs btn-ghost', onclick: async () => { if (await uiConfirm('Delete this tip?')) { delete doc.ownTips[t.id]; save('Deleted'); render(); } } }, 'Delete') : null)))) : h('p', { class: 'rz-none' }, 'None yet.')));
+      list.length ? h('ul', { class: 'rz-tips' }, list.map((tt) => h('li', { class: 'rz-tip', style: `--t:${THEME_TONE[tt.theme] ?? '#56657f'}` },
+        h('p', {}, tt.text),
+        h('footer', {}, ThemePill(tt.theme), tt.source ? h('small', {}, t('rhizome.main.from2', { source: tt.source })) : null,
+          canSet ? h('label', { class: 'rz-vis' }, h('input', { type: 'checkbox', class: 'toggle toggle-xs', checked: tt.visibility !== 'private', onchange: (e) => { tt.visibility = e.target.checked ? 'public' : 'private'; save(e.target.checked ? t('rhizome.rackView.public') : t('rhizome.rackView.private')); render(); } }), tt.visibility === 'private' ? t('rhizome.rackView.private') : t('rhizome.rackView.public')) : h('small', {}, tt.visibility),
+          canSet ? h('button', { class: 'btn btn-xs btn-ghost', onclick: async () => { if (await uiConfirm(t('rhizome.main.deleteThisTip'))) { delete doc.ownTips[tt.id]; save(t('rhizome.auto.main.deleted')); render(); } } }, t('rhizome.main.delete')) : null)))) : h('p', { class: 'rz-none' }, t('rhizome.main.noneYet'))));
 }
 
 function Queue() {
-  if (!tipsDoc) return h('p', { class: 'rz-none' }, 'Loading…');
-  const store = async (note) => { try { await saveTips(tipsDoc); toast(note); } catch (err) { toast(`Not saved: ${err.message}`); } render(); };
+  if (!tipsDoc) return h('p', { class: 'rz-none' }, t('rhizome.main.loading'));
+  const store = async (note) => { try { await saveTips(tipsDoc); toast(note); } catch (err) { toast(t('rhizome.auto.main.notSaved', { message: err.message })); } render(); };
   const distil = () => {
     const res = harvest({ known: knownTexts(tipsDoc, TIPS), rejectedIds: tipsDoc.rejected.map((r) => r.id) });
     const run = mergeHarvest(tipsDoc, res, { mode: 'offline', by: 'Rhizome' });
-    store(`${n(run.added, 'new candidate')} in the queue`);
+    store(t('rhizome.auto.main.inTheQueue', { x: n(run.added, 'new candidate') }));
   };
   const last = tipsDoc.runs?.[0];
   return h('div', { class: 'rz-stack' },
     h('section', { class: 'rz-panel' },
-      h('div', { class: 'rz-ahead' }, h('div', {}, h('h3', {}, 'Review queue'),
-        h('p', { class: 'rz-note' }, 'Candidates from the tip harvester. Approve the ones worth keeping (in your own words) and reject the rest; a rejected one is never offered again. Approved tips are public unless you say otherwise.')),
-        h('button', { class: 'btn btn-sm btn-outline', onclick: distil }, icon('download', 14), 'Distil from the registry')),
-      h('p', { class: 'rz-note' }, last ? `Last run ${String(last.at).slice(0, 16).replace('T', ' ')}, ${last.mode}: ${last.sources} sources, ${last.fetched} pages fetched, ${last.added} new.` : 'Not run yet.',
-        ' For fresh excerpts from the web, run ', h('code', {}, 'npm run tips:refresh -- --online'), ' on the server.')),
-    queue().length ? h('ol', { class: 'rz-queue' }, [...queue()].sort((a, b) => (a.kind !== 'excerpt') - (b.kind !== 'excerpt') || b.score - a.score).map(Candidate)) : h('section', { class: 'rz-panel' }, h('p', { class: 'rz-none' }, 'Nothing waiting.')));
+      h('div', { class: 'rz-ahead' }, h('div', {}, h('h3', {}, t('rhizome.main.reviewQueue')),
+        h('p', { class: 'rz-note' }, t('rhizome.main.candidatesFromTheTipHarvester'))),
+        h('button', { class: 'btn btn-sm btn-outline', onclick: distil }, icon('download', 14), t('rhizome.main.distilFromTheRegistry'))),
+      h('p', { class: 'rz-note' }, last ? t('rhizome.auto.main.lastRunSourcesPagesFetched', { replace: String(last.at).slice(0, 16).replace('T', ' '), mode: last.mode, sources: last.sources, fetched: last.fetched, added: last.added }) : t('rhizome.main.notRunYet'),
+        t('rhizome.main.forFreshExcerptsFromThe'), h('code', {}, t('rhizome.main.npmRunTipsRefreshOnline')), t('rhizome.main.onTheServer'))),
+    queue().length ? h('ol', { class: 'rz-queue' }, [...queue()].sort((a, b) => (a.kind !== 'excerpt') - (b.kind !== 'excerpt') || b.score - a.score).map(Candidate)) : h('section', { class: 'rz-panel' }, h('p', { class: 'rz-none' }, t('rhizome.main.nothingWaiting'))));
   function queue() { return tipsDoc.queue ?? []; }
   function Candidate(c) {
     let text = c.text;
     let visibility = 'public';
-    const warn = h('small', { class: 'rz-warn', hidden: !needsRewrite(c, text) }, 'Still close to the source: put it in your own words before approving.');
+    const warn = h('small', { class: 'rz-warn', hidden: !needsRewrite(c, text) }, t('rhizome.main.stillCloseToTheSource'));
     const ok = h('button', { class: 'btn btn-xs btn-primary', disabled: needsRewrite(c, text), onclick: () => {
-      try { approve(tipsDoc, c.id, { text, visibility, by: signedName() }); store('Approved: it’s in the library now'); } catch (err) { toast(err.message); }
-    } }, 'Approve');
+      try { approve(tipsDoc, c.id, { text, visibility, by: signedName() }); store(t('rhizome.auto.main.approvedItsInTheLibrary')); } catch (err) { toast(err.message); }
+    } }, t('rhizome.main.approve'));
     return h('li', { class: 'rz-panel rz-cand', style: `--t:${THEME_TONE[c.theme] ?? '#56657f'}` },
-      h('header', {}, ThemePill(c.theme), h('span', { class: `rz-kind ${c.kind}` }, c.kind === 'excerpt' ? 'Excerpt: rewrite' : 'From the registry'), h('small', {}, `Score ${c.score}`),
-        h('small', {}, 'After ', harvestSourceById[c.source]?.url ? ext(harvestSourceById[c.source].url, sourceLabel(c.source)) : sourceLabel(c.source))),
+      h('header', {}, ThemePill(c.theme), h('span', { class: `rz-kind ${c.kind}` }, c.kind === 'excerpt' ? t('rhizome.main.excerptRewrite') : t('rhizome.main.fromTheRegistry')), h('small', {}, t('rhizome.main.score', { score: c.score })),
+        h('small', {}, t('rhizome.main.after'), harvestSourceById[c.source]?.url ? ext(harvestSourceById[c.source].url, sourceLabel(c.source)) : sourceLabel(c.source))),
       h('textarea', { class: 'textarea textarea-bordered', rows: 2, oninput: (e) => { text = e.target.value; const bad = needsRewrite(c, text); warn.hidden = !bad; ok.disabled = bad; } }, c.text),
       warn,
       h('div', { class: 'rz-actions' },
-        h('select', { class: 'select select-bordered select-xs', onchange: (e) => { visibility = e.target.value; } }, h('option', { value: 'public' }, 'Public'), h('option', { value: 'private' }, 'Private')),
+        h('select', { class: 'select select-bordered select-xs', onchange: (e) => { visibility = e.target.value; } }, h('option', { value: 'public' }, t('rhizome.rackView.public')), h('option', { value: 'private' }, t('rhizome.rackView.private'))),
         ok,
-        h('button', { class: 'btn btn-xs btn-ghost', onclick: () => { reject(tipsDoc, c.id); store('Rejected'); } }, 'Reject')));
+        h('button', { class: 'btn btn-xs btn-ghost', onclick: () => { reject(tipsDoc, c.id); store(t('rhizome.auto.main.rejected')); } }, t('rhizome.main.reject'))));
   }
 }
 const signedName = () => org.staff?.[Object.keys(org.staff ?? {}).find((k) => org.staff[k].userId)]?.name ?? null;
@@ -579,30 +579,30 @@ function About(arg) {
   const section = missing.length ? { ...saved, pages: [...missing.filter((p) => p.id === 'rhizome-how'), ...saved.pages, ...missing.filter((p) => p.id !== 'rhizome-how')] } : saved;
   const page = section.pages.find((p) => p.id === arg) ?? null;
   setCrumbs(page ? [{ label: page.title }] : []);
-  const flow = [['Facts', 'Everything your plugins know, as things and ties', 'sec-rhizome'], ['Measures', 'Numbers over the facts, calibrated to you', 'chart'], ['Rules', 'When, weigh, say, show', 'spark'], ['Findings', 'Ranked tips, each with a Why?', 'check']];
+  const flow = [[t('rhizome.main.facts'), t('rhizome.auto.main.everythingYourPluginsKnowAs'), 'sec-rhizome'], [t('rhizome.main.measures'), t('rhizome.auto.main.numbersOverTheFactsCalibrated'), 'chart'], [t('rhizome.auto.main.rules'), t('rhizome.auto.main.whenWeighSayShow'), 'spark'], [t('rhizome.auto.main.findings'), t('rhizome.auto.main.rankedTipsEachWithA'), 'check']];
   const ref = (title, rows) => h('section', { class: 'rz-panel' }, h('h3', {}, title), h('dl', { class: 'rz-ref' }, rows.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])));
   return h('div', { class: 'rz-page' }, tabs('about'),
     h('div', { class: 'rz-intro' },
-      h('h2', {}, 'What Rhizome does'),
-      h('p', {}, 'Rhizome reads your maps, strategy, studio and assets as one set of facts, measures the links between them, and runs rules that offer tips you can act on. It works offline and never changes another plugin. Like a rhizome’s roots, it follows the connections in every direction.')),
-    h('ol', { class: 'rz-flow' }, flow.map(([t, d, ic], i) => h('li', {}, h('span', {}, icon(ic, 16)), h('b', {}, t), h('small', {}, d), i < flow.length - 1 ? h('i', { 'aria-hidden': 'true' }, '→') : null))),
+      h('h2', {}, t('rhizome.main.whatRhizomeDoes')),
+      h('p', {}, t('rhizome.main.rhizomeReadsYourMapsStrategy2'))),
+    h('ol', { class: 'rz-flow' }, flow.map(([tt, d, ic], i) => h('li', {}, h('span', {}, icon(ic, 16)), h('b', {}, tt), h('small', {}, d), i < flow.length - 1 ? h('i', { 'aria-hidden': 'true' }, '→') : null))),
     page
-      ? h('article', { class: 'rz-panel rz-help' }, h('header', { class: 'rz-ahead' }, h('h3', {}, page.title), h('a', { class: 'btn btn-xs btn-outline', href: helpHref(page.id) }, 'Open in Help')), Markdown(page.body, { embeds: ['shot'], embed: ({ id }) => HELP_SHOTS[id] ? h('figure', { class: 'rz-shot' }, h('img', { src: `media/help/${id}.jpg`, alt: HELP_SHOTS[id], loading: 'lazy' }), h('figcaption', {}, HELP_SHOTS[id])) : null }),
-        h('a', { class: 'rz-back', href: '#about' }, '← Quick reference'))
+      ? h('article', { class: 'rz-panel rz-help' }, h('header', { class: 'rz-ahead' }, h('h3', {}, page.title), h('a', { class: 'btn btn-xs btn-outline', href: helpHref(page.id) }, t('rhizome.main.openInHelp'))), Markdown(page.body, { embeds: ['shot'], embed: ({ id }) => HELP_SHOTS[id] ? h('figure', { class: 'rz-shot' }, h('img', { src: `media/help/${id}.jpg`, alt: HELP_SHOTS[id], loading: 'lazy' }), h('figcaption', {}, HELP_SHOTS[id])) : null }),
+        h('a', { class: 'rz-back', href: '#about' }, t('rhizome.main.quickReference')))
       : h('div', { class: 'rz-stack' },
         h('a', { class: 'rz-panel rz-how', href: '#about/rhizome-how' },
-          h('div', {}, h('h3', {}, 'How Rhizome thinks'), h('p', { class: 'rz-note' }, 'What happens between your data and a tip, how a question is built out of modules (with examples), what every module does, and how this fits with modern AI such as Claude.'), h('span', { class: 'rz-how-go' }, 'Read the introduction →')),
-          h('ol', { class: 'rz-sentence', 'aria-label': 'A graph question, as modules' }, [['Which things', 'Facts · Measure'], ['that meet conditions', 'Filter · Gate'], ['ranked by', 'Weigh'], ['and so…', 'Say']].map(([w, m]) => h('li', {}, h('b', {}, w), h('small', {}, m))))),
+          h('div', {}, h('h3', {}, t('rhizome.main.howRhizomeThinks')), h('p', { class: 'rz-note' }, t('rhizome.main.whatHappensBetweenYourData')), h('span', { class: 'rz-how-go' }, t('rhizome.main.readTheIntroduction'))),
+          h('ol', { class: 'rz-sentence', 'aria-label': t('rhizome.main.aGraphQuestionAsModules') }, [[t('rhizome.auto.main.whichThings'), t('rhizome.auto.main.factsMeasure')], [t('rhizome.auto.main.thatMeetConditions'), t('rhizome.auto.main.filterGate')], [t('rhizome.auto.main.rankedBy'), t('rhizome.main.weigh')], [t('rhizome.auto.main.andSo'), t('rhizome.main.say')]].map(([w, m]) => h('li', {}, h('b', {}, w), h('small', {}, m))))),
         h('div', { class: 'rz-two' },
         h('div', { class: 'rz-stack' },
-          ref('The tabs', [['Home', 'Your welcome report and the signals worth a look'], ['Analyses', 'Canned analyses, your set, findings with Why?, every rule'], ['Lab', 'Experiments: the console and patch packs, the rack, communities, brokers, ties worth making, shape checks, a hive plot'], ['Facts', 'Every thing Rhizome knows, and its ties'], ['Measures', 'The network actor by actor, your calibration, the ABCD balance'], ['Set-up', 'Your context profile and the set-up steps'], ['About', 'This page']]),
-          ref('Words you’ll see', [['Single point of failure', 'An actor whose loss splits its network'], ['Hub', 'Top 10% for links, for your organisation'], ['Betweenness', 'How often an actor sits on the shortest way between two others'], ['One-way flow', 'Resources, information or power with nothing coming back'], ['Zone gap', 'A part of a lens with nobody in it, or zones that never link'], ['Calibration', 'Cut-offs from your own data, so “few” means few for you']]),
-          ref('A rule has four parts', [['When', 'What it looks for'], ['Weigh', 'A score from 0 to 1, for ranking'], ['Say', 'A tip from the library, with names filled in'], ['Show', 'On the map, or as a list']])),
+          ref(t('rhizome.auto.main.theTabs'), [[t('rhizome.main.home'), t('rhizome.auto.main.yourWelcomeReportAndThe')], [t('rhizome.outputView.analyses'), t('rhizome.auto.main.cannedAnalysesYourSetFindings')], [t('rhizome.main.lab'), t('rhizome.auto.main.experimentsTheConsoleAndPatch')], [t('rhizome.main.facts'), t('rhizome.auto.main.everyThingRhizomeKnowsAnd')], [t('rhizome.main.measures'), t('rhizome.auto.main.theNetworkActorByActor')], [t('rhizome.main.setUp'), t('rhizome.auto.main.yourContextProfileAndThe')], [t('rhizome.main.about'), t('rhizome.auto.main.thisPage')]]),
+          ref(t('rhizome.auto.main.wordsYoullSee'), [[t('rhizome.main.singlePointOfFailure'), t('rhizome.auto.main.anActorWhoseLossSplits')], [t('rhizome.auto.main.hub'), t('rhizome.auto.main.top10ForLinksFor')], [t('rhizome.report.betweenness'), t('rhizome.auto.main.howOftenAnActorSits')], [t('rhizome.auto.main.oneWayFlow'), t('rhizome.auto.main.resourcesInformationOrPowerWith')], [t('rhizome.auto.main.zoneGap'), t('rhizome.auto.main.aPartOfALens')], [t('rhizome.main.calibration'), t('rhizome.auto.main.cutOffsFromYourOwn')]]),
+          ref(t('rhizome.auto.main.aRuleHasFourParts'), [[t('rhizome.main.when'), t('rhizome.auto.main.whatItLooksFor')], [t('rhizome.main.weigh'), t('rhizome.auto.main.aScoreFrom0To')], [t('rhizome.main.say'), t('rhizome.auto.main.aTipFromTheLibrary')], [t('rhizome.main.show'), t('rhizome.auto.main.onTheMapOrAs')]])),
         h('div', { class: 'rz-stack' },
-          h('section', { class: 'rz-panel' }, h('h3', {}, 'Tutorials'), h('p', { class: 'rz-note' }, 'The same pages are in Help, under Rhizome.'),
-            h('ul', { class: 'rz-tutorials' }, section.pages.map((p) => h('li', {}, h('a', { href: `#about/${p.id}` }, icon('book', 15), p.title), h('a', { class: 'rz-out', href: helpHref(p.id), title: 'Open in Help' }, 'Help'))))),
-          h('section', { class: 'rz-panel' }, h('h3', {}, 'Your data'), h('p', { class: 'rz-note' }, 'Rhizome only reads the plugins you can open. Everything runs in your browser. Nothing is sent anywhere. Only your instance (profile, baseline, runs and dismissals) is saved, in your organisation’s Rhizome document.')),
-          h('section', { class: 'rz-panel' }, h('h3', {}, 'Where the tips come from'), h('ul', { class: 'rz-sourcelist' }, Object.values(SOURCES).map((s) => h('li', {}, s))))))));
+          h('section', { class: 'rz-panel' }, h('h3', {}, t('rhizome.main.tutorials')), h('p', { class: 'rz-note' }, t('rhizome.main.theSamePagesAreIn')),
+            h('ul', { class: 'rz-tutorials' }, section.pages.map((p) => h('li', {}, h('a', { href: `#about/${p.id}` }, icon('book', 15), p.title), h('a', { class: 'rz-out', href: helpHref(p.id), title: t('rhizome.main.openInHelp') }, t('rhizome.main.help')))))),
+          h('section', { class: 'rz-panel' }, h('h3', {}, t('rhizome.main.yourData')), h('p', { class: 'rz-note' }, t('rhizome.main.rhizomeOnlyReadsThePlugins'))),
+          h('section', { class: 'rz-panel' }, h('h3', {}, t('rhizome.main.whereTheTipsComeFrom')), h('ul', { class: 'rz-sourcelist' }, Object.values(SOURCES).map((s) => h('li', {}, s))))))));
 }
 
 /* --------------------------------------------------------------- facts */
@@ -613,28 +613,28 @@ function Facts(arg) {
   const focus = arg && facts.entities[arg] ? arg : null;
   setCrumbs(focus ? [{ label: facts.entities[focus].name }] : []);
   const fc = factCounts(facts);
-  const types = Object.keys(ENTITY_TYPES).filter((t) => fc.types[t]);
+  const types = Object.keys(ENTITY_TYPES).filter((tt) => fc.types[tt]);
   const listBox = h('ul', { class: 'rz-entities' });
   const fill = () => {
     const found = searchEntities(facts, factQuery, { type: factType, limit: 300 });
     // replaceChildren turns null into the text "null" (unlike h()), so leave the note out rather than pass null.
     const rows = found.map((e) => h('li', { class: e.id === focus ? 'on' : '' },
       h('a', { href: `#facts/${encodeURIComponent(e.id)}` }, h('b', {}, e.name), h('small', {}, subOf(e)))));
-    if (found.length === 300) rows.push(h('li', { class: 'rz-more' }, 'Showing the first 300. Narrow it with a type or a search.'));
-    if (!found.length) rows.push(h('li', { class: 'rz-more' }, 'Nothing matches that.'));
+    if (found.length === 300) rows.push(h('li', { class: 'rz-more' }, t('rhizome.main.showingTheFirst300Narrow')));
+    if (!found.length) rows.push(h('li', { class: 'rz-more' }, t('rhizome.main.nothingMatchesThat')));
     listBox.replaceChildren(...rows);
   };
   fill();
-  const search = h('input', { class: 'input input-bordered input-sm rz-search', type: 'search', placeholder: 'Find a thing by name or tag', value: factQuery, oninput: (e) => { factQuery = e.target.value; fill(); } });
+  const search = h('input', { class: 'input input-bordered input-sm rz-search', type: 'search', placeholder: t('rhizome.main.findAThingByName'), value: factQuery, oninput: (e) => { factQuery = e.target.value; fill(); } });
   return h('div', { class: 'rz-page' }, tabs('facts'),
     h('div', { class: 'rz-sources-strip' }, FACT_SOURCES.filter((s) => fc.sources[s.id]).map((s) => h('div', { class: 'rz-stat' },
       h('strong', {}, fc.sources[s.id].entities.toLocaleString(locale())), h('span', {}, icon(s.icon, 13), ' ', s.label), h('em', {}, n(fc.sources[s.id].relations, 'tie'))))),
     h('div', { class: 'rz-chips' },
-      h('button', { class: `rz-chip${factType ? '' : ' on'}`, onclick: () => { factType = null; render(); } }, `All ${fc.entities}`),
-      types.map((t) => h('button', { class: `rz-chip${factType === t ? ' on' : ''}`, onclick: () => { factType = t; render(); } }, `${typeLabel(t, 2)} ${fc.types[t]}`))),
+      h('button', { class: `rz-chip${factType ? '' : ' on'}`, onclick: () => { factType = null; render(); } }, t('rhizome.main.all2', { entities: fc.entities })),
+      types.map((tt) => h('button', { class: `rz-chip${factType === tt ? ' on' : ''}`, onclick: () => { factType = tt; render(); } }, `${typeLabel(tt, 2)} ${fc.types[tt]}`))),
     h('div', { class: 'rz-facts' },
       h('div', { class: 'rz-panel rz-list' }, search, listBox),
-      focus ? Entity(focus) : h('div', { class: 'rz-panel rz-empty' }, h('p', {}, 'Pick a thing to see every fact about it: what it is, and everything it’s tied to, both ways.'))));
+      focus ? Entity(focus) : h('div', { class: 'rz-panel rz-empty' }, h('p', {}, t('rhizome.main.pickAThingToSee')))));
 }
 
 function Entity(id) {
@@ -644,15 +644,15 @@ function Entity(id) {
   const attrs = Object.entries(e.attrs).filter(([k, v]) => v != null && v !== '' && !(Array.isArray(v) && !v.length) && !['asset', 'mapId', 'planId', 'layerId', 'zone', 'quadrant', 'centre', 'collections'].includes(k));
   const val = (v) => (Array.isArray(v) ? v.join(', ') : typeof v === 'boolean' ? (v ? 'yes' : 'no') : v && typeof v === 'object' && 'lat' in v ? `${v.lat.toFixed(4)}, ${v.lng.toFixed(4)} (${v.precision})` : String(v));
   return h('section', { class: 'rz-panel rz-entity' },
-    h('header', {}, h('small', {}, subOf(e)), h('h3', {}, e.name), h('small', {}, 'From ', sourceOf(e.source)?.label ?? e.source)),
+    h('header', {}, h('small', {}, subOf(e)), h('h3', {}, e.name), h('small', {}, t('rhizome.main.from'), sourceOf(e.source)?.label ?? e.source)),
     a && h('div', { class: 'rz-measure-strip' },
-      Mini('Links', a.degree, BANDS[a.band.degree]), Mini('In', a.inDeg), Mini('Out', a.outDeg), Mini('Between', a.betweenness, BANDS[a.band.betweenness]),
-      a.cut ? h('span', { class: 'rz-flag' }, 'Single point of failure') : null),
+      Mini(t('rhizome.auto.outputView.links'), a.degree, BANDS[a.band.degree]), Mini(t('rhizome.auto.rackView.in'), a.inDeg), Mini(t('rhizome.auto.rackView.out'), a.outDeg), Mini(t('rhizome.auto.main.between'), a.betweenness, BANDS[a.band.betweenness]),
+      a.cut ? h('span', { class: 'rz-flag' }, t('rhizome.main.singlePointOfFailure')) : null),
     attrs.length ? h('dl', { class: 'rz-attrs' }, attrs.flatMap(([k, v]) => [h('dt', {}, k.replace(/([A-Z])/g, ' $1').toLowerCase()), h('dd', {}, val(v))])) : null,
     h('h4', {}, n(ties.length, 'tie')),
-    ties.length ? h('ul', { class: 'rz-ties' }, ties.map((t) => h('li', {},
-      h('span', { class: 'rz-rel' }, t.out ? t.rel : `← ${t.rel}`), Name(t.other),
-      h('small', {}, [t.weight && t.weight !== 1 ? `strength ${t.weight}` : null, t.basis, t.confidence].filter(Boolean).join(' · '))))) : h('p', { class: 'rz-none' }, 'Not tied to anything yet.'));
+    ties.length ? h('ul', { class: 'rz-ties' }, ties.map((tt) => h('li', {},
+      h('span', { class: 'rz-rel' }, tt.out ? tt.rel : `← ${tt.rel}`), Name(tt.other),
+      h('small', {}, [tt.weight && tt.weight !== 1 ? t('rhizome.auto.main.strength', { weight: tt.weight }) : null, tt.basis, tt.confidence].filter(Boolean).join(' · '))))) : h('p', { class: 'rz-none' }, t('rhizome.main.notTiedToAnythingYet')));
 }
 const Mini = (label, v, band = null) => h('div', { class: 'rz-mini' }, h('b', {}, v), h('span', {}, label), band && h('small', {}, band));
 
@@ -666,25 +666,25 @@ function Measures() {
   const cut = (label, k) => h('tr', {}, h('th', {}, label), ['p25', 'p50', 'p75', 'p90'].map((p) => h('td', {}, c[k]?.[p] ?? '·')));
   return h('div', { class: 'rz-page' }, tabs('measures'),
     h('div', { class: 'rz-two' },
-      h('section', { class: 'rz-panel' }, h('h3', {}, 'Calibration'),
-        h('p', { class: 'rz-note' }, doc.calibration ? `Set from your own data on ${String(doc.calibration.at).slice(0, 10)}. “Few links” is at or under the 25th percentile; a hub is in the top 10%.` : 'Not calibrated yet: these are worked out live. Run the Calibrate step to keep them.'),
-        h('table', { class: 'rz-table' }, h('thead', {}, h('tr', {}, h('th', {}), ['25%', 'Median', '75%', '90%'].map((x) => h('th', {}, x)))),
-          h('tbody', {}, cut('Links per actor', 'degree'), cut('Betweenness', 'betweenness')))),
-      h('section', { class: 'rz-panel' }, h('h3', {}, 'ABCD balance'),
-        h('p', { class: 'rz-note' }, 'Assets by asset-based community development type, from the Asset manager.'),
-        h('ul', { class: 'rz-bars' }, ABCD.map((t) => h('li', {}, h('span', {}, t.label),
-          h('span', { class: 'rz-bar', style: `--c:${t.color}` }, h('span', { style: `width:${Math.round((100 * (m.abcd[t.id] ?? 0)) / abcdMax)}%` })), h('b', {}, m.abcd[t.id] ?? 0)))))),
-    h('section', { class: 'rz-panel' }, h('h3', {}, 'The network, actor by actor'),
-      h('p', { class: 'rz-note' }, 'Links count each map link once, either way. Betweenness is how often an actor sits on the shortest way between two others. A single point of failure is an actor whose loss splits its network.'),
+      h('section', { class: 'rz-panel' }, h('h3', {}, t('rhizome.main.calibration')),
+        h('p', { class: 'rz-note' }, doc.calibration ? `Set from your own data on ${String(doc.calibration.at).slice(0, 10)}. “Few links” is at or under the 25th percentile; a hub is in the top 10%.` : t('rhizome.main.notCalibratedYetTheseAre')),
+        h('table', { class: 'rz-table' }, h('thead', {}, h('tr', {}, h('th', {}), ['25%', t('rhizome.auto.main.median'), '75%', '90%'].map((x) => h('th', {}, x)))),
+          h('tbody', {}, cut(t('rhizome.report.linksPerActor'), 'degree'), cut(t('rhizome.report.betweenness'), 'betweenness')))),
+      h('section', { class: 'rz-panel' }, h('h3', {}, t('rhizome.main.abcdBalance')),
+        h('p', { class: 'rz-note' }, t('rhizome.main.assetsByAssetBasedCommunity')),
+        h('ul', { class: 'rz-bars' }, ABCD.map((tt) => h('li', {}, h('span', {}, tt.label),
+          h('span', { class: 'rz-bar', style: `--c:${tt.color}` }, h('span', { style: `width:${Math.round((100 * (m.abcd[tt.id] ?? 0)) / abcdMax)}%` })), h('b', {}, m.abcd[tt.id] ?? 0)))))),
+    h('section', { class: 'rz-panel' }, h('h3', {}, t('rhizome.main.theNetworkActorByActor')),
+      h('p', { class: 'rz-note' }, t('rhizome.main.linksCountEachMapLink')),
       ids.length ? h('table', { class: 'rz-table rz-net' },
-        h('thead', {}, h('tr', {}, ['Actor', 'Map', 'Zone', 'Links', 'In', 'Out', 'Betweenness', ''].map((x) => h('th', {}, x)))),
+        h('thead', {}, h('tr', {}, [t('rhizome.facts.actor'), t('rhizome.facts.map'), t('rhizome.auto.outputView.zone'), t('rhizome.auto.outputView.links'), t('rhizome.auto.rackView.in'), t('rhizome.auto.rackView.out'), t('rhizome.report.betweenness'), ''].map((x) => h('th', {}, x)))),
         h('tbody', {}, ids.map((id) => {
           const e = facts.entities[id];
           const a = m.actors[id];
           return h('tr', {}, h('td', {}, Name(id)), h('td', {}, mapName(e.attrs.mapId)), h('td', {}, e.attrs.zoneLabel ?? ''),
             h('td', {}, h('span', { class: `rz-band ${a.band.degree}` }, a.degree)), h('td', {}, a.inDeg), h('td', {}, a.outDeg),
-            h('td', {}, h('span', { class: `rz-band ${a.band.betweenness}` }, a.betweenness)), h('td', {}, a.cut ? h('span', { class: 'rz-flag' }, 'Single point') : ''));
-        }))) : h('p', { class: 'rz-none' }, 'No actors on your maps yet.')));
+            h('td', {}, h('span', { class: `rz-band ${a.band.betweenness}` }, a.betweenness)), h('td', {}, a.cut ? h('span', { class: 'rz-flag' }, t('rhizome.main.singlePoint')) : ''));
+        }))) : h('p', { class: 'rz-none' }, t('rhizome.main.noActorsOnYourMaps'))));
 }
 
 window.addEventListener('hashchange', render);

@@ -14,6 +14,7 @@ import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { LANES } from './visualiser.js';
 import { plotLayout } from './rackGraph.js';
+import { t } from '../i18n/index.js';
 
 const svgNS = 'http://www.w3.org/2000/svg';
 const svg = (tag, attrs = {}, parent = null) => {
@@ -27,10 +28,10 @@ const KIND_TONE = { name: 'name', measure: 'measure', type: 'type', category: 'c
 
 export function VisualiserPanel({ trace, state, canSet, graph, onAsk, onWeights, onExpand = null, big = false, mode = 'ask', pick = 0, onMode = null, onPick = null }) {
   let timer = null;
-  const lights = h('div', { class: 'vz-lanes', role: 'tablist', 'aria-label': 'The six steps' });
+  const lights = h('div', { class: 'vz-lanes', role: 'tablist', 'aria-label': t('rhizome.visualiserView.theSixSteps') });
   const screen = h('div', { class: 'vz-screen', 'aria-live': 'polite' });
   const lens = h('div', { class: 'vz-lens' });
-  const playBtn = h('button', { type: 'button', class: 'vz-btn play', title: 'Play', onclick: () => (state.playing ? pause() : play()) });
+  const playBtn = h('button', { type: 'button', class: 'vz-btn play', title: t('rhizome.labView.play'), onclick: () => (state.playing ? pause() : play()) });
 
   const paint = () => {
     lights.replaceChildren(...LANES.map((l, i) => h('button', {
@@ -41,9 +42,9 @@ export function VisualiserPanel({ trace, state, canSet, graph, onAsk, onWeights,
     screen.replaceChildren(
       h('div', { class: 'vz-screen-head' }, h('b', {}, `${state.lane + 1} · ${lane.label}`), h('span', {}, lane.blurb)),
       Lane(lane.id));
-    lens.replaceChildren(h('b', {}, 'Critical lens'), h('span', {}, trace.lens[lane.id]));
+    lens.replaceChildren(h('b', {}, t('rhizome.visualiserView.criticalLens')), h('span', {}, trace.lens[lane.id]));
     playBtn.replaceChildren(icon(state.playing ? 'pause' : 'play', big ? 16 : 13));
-    playBtn.title = state.playing ? 'Pause' : 'Play';
+    playBtn.title = state.playing ? t('rhizome.auto.visualiserView.pause') : t('rhizome.labView.play');
   };
   const tick = () => {
     if (!root.isConnected) return stop();
@@ -67,39 +68,39 @@ export function VisualiserPanel({ trace, state, canSet, graph, onAsk, onWeights,
   function Lane(id) {
     const L = trace.lanes;
     if (id === 'tokens') {
-      return h('div', { class: 'vz-chips' }, L.tokens.map((t, i) => h('span', { class: `vz-chip${t.filler ? ' filler' : ''}`, style: `--d:${i * 70}ms`, title: t.filler ? 'Filler: thrown away' : 'Kept' }, t.text)),
-        h('p', { class: 'vz-note' }, `${L.tokens.filter((t) => !t.filler).length} pieces kept, ${L.tokens.filter((t) => t.filler).length} faded out.`));
+      return h('div', { class: 'vz-chips' }, L.tokens.map((tt, i) => h('span', { class: `vz-chip${tt.filler ? ' filler' : ''}`, style: `--d:${i * 70}ms`, title: tt.filler ? t('rhizome.visualiserView.fillerThrownAway') : t('rhizome.visualiserView.kept') }, tt.text)),
+        h('p', { class: 'vz-note' }, t('rhizome.visualiserView.piecesKeptFadedOut', { n: L.tokens.filter((tt) => !tt.filler).length, n2: L.tokens.filter((tt) => tt.filler).length })));
     }
     if (id === 'meaning') {
       return h('ul', { class: 'vz-meaning' }, L.meaning.map((m, i) => h('li', { style: `--d:${i * 90}ms` },
         h('span', { class: `vz-chip${m.kind ? ' lit' : ' grey'}` }, m.text),
         h('i', { class: 'vz-arrow' }, m.kind ? '→' : '·'),
-        m.kind ? h('span', { class: `vz-tag ${KIND_TONE[m.kind]}`, title: m.ids ? `${m.ids.length}${m.more ? ` of ${m.ids.length + m.more}` : ''} things share this word` : '' }, m.label) : h('span', { class: 'vz-tag none' }, 'no word for this'))));
+        m.kind ? h('span', { class: `vz-tag ${KIND_TONE[m.kind]}`, title: m.ids ? t('rhizome.auto.visualiserView.thingsShareThisWord', { length: m.ids.length, x: m.more ? ` ${t('rhizome.auto.visualiserView.of', { x: m.ids.length + m.more })}` : '' }) : '' }, m.label) : h('span', { class: 'vz-tag none' }, t('rhizome.visualiserView.noWordForThis')))));
     }
     if (id === 'retrieval') return Retrieval(L.retrieval);
     if (id === 'attention') {
       const W = L.attention.weights;
       return h('div', { class: 'vz-attn' },
-        h('ol', { class: 'vz-bars' }, L.attention.facts.slice(0, big ? 10 : 7).map((a, i) => h('li', { style: `--d:${i * 80}ms`, title: `closeness ${a.parts.near.toFixed(2)} · links ${a.parts.links.toFixed(2)} · words ${a.parts.words.toFixed(2)}` },
+        h('ol', { class: 'vz-bars' }, L.attention.facts.slice(0, big ? 10 : 7).map((a, i) => h('li', { style: `--d:${i * 80}ms`, title: t('rhizome.visualiserView.closenessLinksWords', { toFixed: a.parts.near.toFixed(2), toFixed2: a.parts.links.toFixed(2), toFixed3: a.parts.words.toFixed(2) }) },
           h('span', { class: 'vz-bar-name' }, a.name),
           h('span', { class: 'vz-bar' },
             h('i', { class: 'near', style: `width:${(a.parts.near / Math.max(1e-9, a.raw)) * a.weight * 100}%` }),
             h('i', { class: 'links', style: `width:${(a.parts.links / Math.max(1e-9, a.raw)) * a.weight * 100}%` }),
             h('i', { class: 'words', style: `width:${(a.parts.words / Math.max(1e-9, a.raw)) * a.weight * 100}%` })),
           h('b', {}, a.weight.toFixed(2))))),
-        h('div', { class: 'vz-sliders' }, [['near', 'Closeness'], ['links', 'Links'], ['words', 'Word match']].map(([k, label]) => h('label', { class: `vz-slider ${k}` },
+        h('div', { class: 'vz-sliders' }, [['near', t('rhizome.auto.visualiserView.closeness')], ['links', t('rhizome.auto.outputView.links')], ['words', t('rhizome.auto.visualiserView.wordMatch')]].map(([k, label]) => h('label', { class: `vz-slider ${k}` },
           h('span', {}, label),
-          h('input', { type: 'range', min: 0, max: 1, step: 0.05, value: W[k], disabled: !canSet, 'aria-label': `${label} weight`, onchange: (e) => onWeights({ ...W, [k]: Number(e.target.value) }) }),
+          h('input', { type: 'range', min: 0, max: 1, step: 0.05, value: W[k], disabled: !canSet, 'aria-label': t('rhizome.visualiserView.weight', { label }), onchange: (e) => onWeights({ ...W, [k]: Number(e.target.value) }) }),
           h('b', {}, Number(W[k]).toFixed(2))))));
     }
     if (id === 'reasoning') {
-      return h('ol', { class: 'vz-chain' }, L.reasoning.length ? L.reasoning.map((r, i) => h('li', { class: `${r.fits === true ? 'fires' : r.fits === false ? 'misses' : 'quiet'}${r.rack ? ' rack' : ''}`, style: `--d:${i * 150}ms`, title: r.rack ? 'A step the rack really took' : 'A step the engine takes' },
-        h('span', { class: 'vz-chain-dot' }), h('b', {}, r.name), h('span', {}, r.text))) : h('li', { class: 'quiet' }, 'Nothing to reason about.'));
+      return h('ol', { class: 'vz-chain' }, L.reasoning.length ? L.reasoning.map((r, i) => h('li', { class: `${r.fits === true ? 'fires' : r.fits === false ? 'misses' : 'quiet'}${r.rack ? ' rack' : ''}`, style: `--d:${i * 150}ms`, title: r.rack ? t('rhizome.visualiserView.aStepTheRackReally') : t('rhizome.visualiserView.aStepTheEngineTakes') },
+        h('span', { class: 'vz-chain-dot' }), h('b', {}, r.name), h('span', {}, r.text))) : h('li', { class: 'quiet' }, t('rhizome.visualiserView.nothingToReasonAbout')));
     }
     const A = L.answer;
     return h('div', { class: 'vz-answer' },
-      h('p', {}, A.phrases.map((p, i) => h('span', { class: `vz-phrase${p.facts.length ? '' : ' bare'}`, style: `--d:${i * 400}ms`, title: p.facts.length ? `From ${p.facts.length} fact${p.facts.length === 1 ? '' : 's'}${p.rule ? ` and the rule “${p.rule}”` : ''}` : 'No facts behind this' }, `${p.text} `))),
-      h('div', { class: `vz-confidence ${A.confidence}` }, h('span', {}, 'Evidence'), h('i', {}), h('i', {}), h('i', {}), h('b', {}, A.confidence)));
+      h('p', {}, A.phrases.map((p, i) => h('span', { class: `vz-phrase${p.facts.length ? '' : ' bare'}`, style: `--d:${i * 400}ms`, title: p.facts.length ? t('rhizome.auto.visualiserView.fromFact', { n: p.facts.length, x2: p.rule ? ` ${t('rhizome.auto.visualiserView.andTheRule', { rule: p.rule })}` : '' }) : t('rhizome.visualiserView.noFactsBehindThis') }, `${p.text} `))),
+      h('div', { class: `vz-confidence ${A.confidence}` }, h('span', {}, t('rhizome.visualiserView.evidence')), h('i', {}), h('i', {}), h('i', {}), h('b', {}, A.confidence)));
   }
 
   function Retrieval(R) {
@@ -119,20 +120,20 @@ export function VisualiserPanel({ trace, state, canSet, graph, onAsk, onWeights,
       const n = byId[nd.id];
       const [x, y] = P(nd);
       const c = svg('circle', { cx: x, cy: y, r: (n.seed ? 4.5 : 3) * (big ? 1.4 : 1), class: `vz-node h${n.hop}${n.seed ? ' seed' : ''}${n.inPatch ? ' patch' : ''}`, style: `--d:${n.hop * 700}ms` }, box);
-      svg('title', {}, c).textContent = `${n.name} · ${n.seed ? `matched by ${n.why}` : `${n.hop} hop${n.hop === 1 ? '' : 's'} out`} · glow ${n.act}`;
+      svg('title', {}, c).textContent = t('rhizome.auto.visualiserView.glow', { name: n.name, x: n.seed ? t('rhizome.auto.visualiserView.matchedBy', { why: n.why }) : t('rhizome.auto.visualiserView.hopOut', { n: n.hop }), act: n.act });
       // Label each matched name once, and only a few, so the picture stays readable.
-      if (n.seed && !labelled.has(n.name) && labelled.size < (big ? 8 : 4)) { labelled.add(n.name); const t = svg('text', { x: x + 6, y: y - 5, class: 'vz-node-label' }, box); t.textContent = n.name.length > 22 ? `${n.name.slice(0, 21)}…` : n.name; }
+      if (n.seed && !labelled.has(n.name) && labelled.size < (big ? 8 : 4)) { labelled.add(n.name); const tt = svg('text', { x: x + 6, y: y - 5, class: 'vz-node-label' }, box); tt.textContent = n.name.length > 22 ? `${n.name.slice(0, 21)}…` : n.name; }
     });
     return h('div', { class: 'vz-retrieval' }, box,
-      h('div', { class: 'vz-legend' }, h('span', { class: 'h0' }, 'matched'), h('span', { class: 'h1' }, '1 hop'), h('span', { class: 'h2' }, '2 hops'),
-        h('small', {}, `${R.reached} of ${R.of} facts reached`)));
+      h('div', { class: 'vz-legend' }, h('span', { class: 'h0' }, t('rhizome.visualiserView.matched')), h('span', { class: 'h1' }, t('rhizome.visualiserView.n1Hop')), h('span', { class: 'h2' }, t('rhizome.visualiserView.n2Hops')),
+        h('small', {}, t('rhizome.visualiserView.ofFactsReached', { reached: R.reached, of: R.of }))));
   }
 
   /* ---------------------------------------------------- the panel */
-  const q = h('input', { class: 'vz-q', value: trace.question, maxlength: 140, disabled: !canSet, 'aria-label': 'Ask the visualiser a question', placeholder: 'Ask a question of your facts…',
+  const q = h('input', { class: 'vz-q', value: trace.question, maxlength: 140, disabled: !canSet, 'aria-label': t('rhizome.visualiserView.askTheVisualiserAQuestion'), placeholder: t('rhizome.visualiserView.askAQuestionOfYour'),
     onkeydown: (e) => { if (e.key === 'Enter') ask(); } });
   const ask = () => { const v = q.value.trim(); if (!v) return; state.lane = 0; state.playing = true; onAsk(v); };
-  const speed = h('div', { class: 'vz-speed', role: 'radiogroup', 'aria-label': 'Speed' }, Object.keys(SPEEDS).map((s) => h('button', {
+  const speed = h('div', { class: 'vz-speed', role: 'radiogroup', 'aria-label': t('rhizome.visualiserView.speed') }, Object.keys(SPEEDS).map((s) => h('button', {
     type: 'button', role: 'radio', 'aria-checked': String(state.speed === s), class: state.speed === s ? 'on' : '', onclick: (e) => {
       state.speed = s;
       for (const b of speed.children) { const on = b === e.currentTarget; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); }
@@ -141,26 +142,26 @@ export function VisualiserPanel({ trace, state, canSet, graph, onAsk, onWeights,
   // The rack's statements (from a Say module upstream): pick one and watch it read.
   const said = trace.statements ?? [];
   const reading = mode === 'statements' && said.length > 0;
-  const modes = said.length && onMode ? h('div', { class: 'vz-modes', role: 'radiogroup', 'aria-label': 'What it reads' },
-    [['ask', 'Ask a question'], ['statements', `Read the rack’s statements (${said.length})`]].map(([id, label]) => h('button', { type: 'button', role: 'radio', 'aria-checked': String((reading ? 'statements' : 'ask') === id), class: (reading ? 'statements' : 'ask') === id ? 'on' : '', disabled: !canSet,
+  const modes = said.length && onMode ? h('div', { class: 'vz-modes', role: 'radiogroup', 'aria-label': t('rhizome.visualiserView.whatItReads') },
+    [['ask', t('rhizome.auto.visualiserView.askAQuestion')], ['statements', t('rhizome.auto.visualiserView.readTheRacksStatements', { length: said.length })]].map(([id, label]) => h('button', { type: 'button', role: 'radio', 'aria-checked': String((reading ? 'statements' : 'ask') === id), class: (reading ? 'statements' : 'ask') === id ? 'on' : '', disabled: !canSet,
       onclick: () => { state.lane = 0; state.playing = true; onMode(id); } }, label))) : null;
-  const picker = reading ? h('select', { class: 'vz-q vz-pick', disabled: !canSet, 'aria-label': 'Which statement to read', onchange: (e) => { state.lane = 0; state.playing = true; onPick(Number(e.target.value)); } },
-    said.map((t, i) => h('option', { value: i, selected: i === Math.min(said.length - 1, pick) }, `${i + 1}. ${t.length > 110 ? `${t.slice(0, 109)}…` : t}`))) : null;
+  const picker = reading ? h('select', { class: 'vz-q vz-pick', disabled: !canSet, 'aria-label': t('rhizome.visualiserView.whichStatementToRead'), onchange: (e) => { state.lane = 0; state.playing = true; onPick(Number(e.target.value)); } },
+    said.map((tt, i) => h('option', { value: i, selected: i === Math.min(said.length - 1, pick) }, `${i + 1}. ${tt.length > 110 ? `${tt.slice(0, 109)}…` : tt}`))) : null;
   const root = h('div', { class: `vz-panel${big ? ' big' : ''}${reading ? ' reading' : ''}` },
     modes,
-    h('div', { class: 'vz-ask' }, reading ? picker : q, reading ? null : h('button', { type: 'button', class: 'vz-go', disabled: !canSet, onclick: ask, title: 'Ask, and watch it think' }, 'Ask'),
-      onExpand ? h('button', { type: 'button', class: 'vz-btn', title: 'Open big, in a tray', onclick: () => { pause(); onExpand(); } }, icon('fit', 13)) : null),
+    h('div', { class: 'vz-ask' }, reading ? picker : q, reading ? null : h('button', { type: 'button', class: 'vz-go', disabled: !canSet, onclick: ask, title: t('rhizome.visualiserView.askAndWatchItThink') }, t('rhizome.visualiserView.ask')),
+      onExpand ? h('button', { type: 'button', class: 'vz-btn', title: t('rhizome.visualiserView.openBigInATray'), onclick: () => { pause(); onExpand(); } }, icon('fit', 13)) : null),
     lights, screen, lens,
     h('div', { class: 'vz-deck' },
-      h('button', { type: 'button', class: 'vz-btn', title: 'Back to the start', onclick: () => { pause(); state.lane = 0; paint(); } }, icon('skipBack', big ? 16 : 13)),
-      h('button', { type: 'button', class: 'vz-btn', title: 'Step back', onclick: () => step(-1) }, '‹'),
+      h('button', { type: 'button', class: 'vz-btn', title: t('rhizome.visualiserView.backToTheStart'), onclick: () => { pause(); state.lane = 0; paint(); } }, icon('skipBack', big ? 16 : 13)),
+      h('button', { type: 'button', class: 'vz-btn', title: t('rhizome.visualiserView.stepBack'), onclick: () => step(-1) }, '‹'),
       playBtn,
-      h('button', { type: 'button', class: 'vz-btn', title: 'Step forward', onclick: () => step(1) }, '›'),
-      h('button', { type: 'button', class: 'vz-btn', title: 'Straight to the answer', onclick: () => { pause(); state.lane = LANES.length - 1; paint(); } }, '⏭'),
+      h('button', { type: 'button', class: 'vz-btn', title: t('rhizome.visualiserView.stepForward'), onclick: () => step(1) }, '›'),
+      h('button', { type: 'button', class: 'vz-btn', title: t('rhizome.visualiserView.straightToTheAnswer'), onclick: () => { pause(); state.lane = LANES.length - 1; paint(); } }, '⏭'),
       speed),
     h('p', { class: 'vz-honest' }, reading
-      ? 'Reading the rack’s own sentence: the rack’s steps are real, and the rest is a toy model of how a language system would read it. Nothing here is a real language model.'
-      : 'A toy engine, not a real language model. It shows the shape of what real AI does, slowly, so you can question it.'));
+      ? t('rhizome.visualiserView.readingTheRacksOwnSentence')
+      : t('rhizome.visualiserView.aToyEngineNotA')));
   paint();
   if (state.playing) timer = setTimeout(tick, SPEEDS[state.speed] ?? SPEEDS.normal);
   return root;

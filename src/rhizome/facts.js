@@ -28,35 +28,36 @@
  */
 import { gatherAssets, migrateAssets, blankAssets } from '../platform/assetHub.js';
 import { zoneOf, LENS_ZONES } from './zones.js';
+import { t } from '../i18n/index.js';
 
 export const FACT_SOURCES = [
-  { id: 'mapper', label: 'Ecosystem maps', icon: 'sec-mapper' },
-  { id: 'assets', label: 'Assets', icon: 'sec-assets' },
-  { id: 'strategy', label: 'Plan', icon: 'sec-strategy' },
-  { id: 'studio', label: 'Assembler and theory of change', icon: 'sec-studio' },
-  { id: 'org', label: 'People', icon: 'person' },
-  { id: 'place', label: 'Place', icon: 'globe' },
+  { id: 'mapper', label: t('rhizome.facts.ecosystemMaps'), icon: 'sec-mapper' },
+  { id: 'assets', label: t('rhizome.facts.assets'), icon: 'sec-assets' },
+  { id: 'strategy', label: t('rhizome.facts.plan'), icon: 'sec-strategy' },
+  { id: 'studio', label: t('rhizome.facts.assemblerAndTheoryOfChange'), icon: 'sec-studio' },
+  { id: 'org', label: t('rhizome.labView.people'), icon: 'person' },
+  { id: 'place', label: t('rhizome.facts.place'), icon: 'globe' },
 ];
 
 export const ENTITY_TYPES = {
-  map: { label: 'Map', plural: 'Maps' },
-  actor: { label: 'Actor', plural: 'Actors' },
-  group: { label: 'Group', plural: 'Groups' },
-  person: { label: 'Person', plural: 'People' },
-  asset: { label: 'Asset', plural: 'Assets' },
-  collection: { label: 'Collection', plural: 'Collections' },
-  framework: { label: 'Framework', plural: 'Frameworks' },
-  plan: { label: 'Plan', plural: 'Plans' },
-  objective: { label: 'Objective', plural: 'Objectives' },
-  goal: { label: 'Goal', plural: 'Goals' },
-  workplan: { label: 'Workplan', plural: 'Workplans' },
-  task: { label: 'Task', plural: 'Tasks' },
-  soar: { label: 'SOAR card', plural: 'SOAR cards' },
-  context: { label: 'Context factor', plural: 'Context factors' },
-  result: { label: 'Result', plural: 'Results' },
-  block: { label: 'Assembler block', plural: 'Assembler blocks' },
-  outcome: { label: 'Theory of change step', plural: 'Theory of change steps' },
-  place: { label: 'Place', plural: 'Places' },
+  map: { label: t('rhizome.facts.map'), plural: t('rhizome.auto.facts.maps') },
+  actor: { label: t('rhizome.facts.actor'), plural: t('rhizome.auto.facts.actors') },
+  group: { label: t('rhizome.facts.group'), plural: 'Groups' },
+  person: { label: t('rhizome.facts.person'), plural: t('rhizome.labView.people') },
+  asset: { label: t('rhizome.facts.asset'), plural: t('rhizome.facts.assets') },
+  collection: { label: t('rhizome.facts.collection'), plural: t('rhizome.auto.facts.collections') },
+  framework: { label: t('rhizome.facts.framework'), plural: t('rhizome.auto.facts.frameworks') },
+  plan: { label: t('rhizome.facts.plan'), plural: t('rhizome.auto.facts.plans') },
+  objective: { label: t('rhizome.facts.objective'), plural: t('rhizome.auto.facts.objectives') },
+  goal: { label: t('rhizome.facts.goal'), plural: t('rhizome.auto.facts.goals') },
+  workplan: { label: t('rhizome.facts.workplan'), plural: t('rhizome.auto.facts.workplans') },
+  task: { label: t('rhizome.facts.task'), plural: 'Tasks' },
+  soar: { label: t('rhizome.facts.soarCard'), plural: t('rhizome.auto.facts.soarCards') },
+  context: { label: t('rhizome.facts.contextFactor'), plural: t('rhizome.auto.facts.contextFactors') },
+  result: { label: t('rhizome.ask.result'), plural: t('rhizome.auto.facts.results') },
+  block: { label: t('rhizome.facts.assemblerBlock'), plural: t('rhizome.auto.facts.assemblerBlocks') },
+  outcome: { label: t('rhizome.facts.theoryOfChangeStep'), plural: t('rhizome.auto.facts.theoryOfChangeSteps') },
+  place: { label: t('rhizome.facts.place'), plural: t('rhizome.auto.facts.places') },
 };
 export const typeLabel = (type, n = 1) => (n === 1 ? ENTITY_TYPES[type]?.label : ENTITY_TYPES[type]?.plural) ?? type;
 
@@ -81,7 +82,7 @@ export function addFactAdapter(id, build, { doc = id } = {}) {
   FACT_ADAPTERS.set(id, { build, doc });
 }
 
-const SOAR = { s: 'Strength', o: 'Opportunity', a: 'Aspiration', r: 'Result' };
+const SOAR = { s: t('rhizome.auto.facts.strength'), o: t('rhizome.auto.facts.opportunity'), a: t('rhizome.auto.facts.aspiration'), r: t('rhizome.ask.result') };
 
 /** The entity id of an asset as Plan and the assembler hold it ({ kind, ref, mapId } or { type, id, mapId }). */
 export function assetKey(a) {
@@ -167,7 +168,7 @@ export function buildFacts(docs = {}, { plugins = null } = {}) {
   if (on('strategy') && docs.strategy?.nodes) {
     const nodes = docs.strategy.nodes;
     for (const n of Object.values(nodes)) {
-      ent(`node:${n.id}`, n.type, n.title || (n.type === 'framework' ? 'Strategic framework' : 'Untitled'), 'strategy', {
+      ent(`node:${n.id}`, n.type, n.title || (n.type === 'framework' ? t('rhizome.auto.facts.strategicFramework') : t('rhizome.auto.facts.untitled')), 'strategy', {
         start: n.start ?? null, end: n.end ?? null, status: n.type === 'task' ? n.status ?? 'planned' : null,
         measures: (n.measures ?? []).length, staff: (n.staffIds ?? n.assigneeIds ?? []).length, draft: !!n.draft, updatedAt: n.updatedAt ?? n.createdAt ?? null,
       });
@@ -207,14 +208,14 @@ export function buildFacts(docs = {}, { plugins = null } = {}) {
       }
       if (b.kind === 'note') return null;
       if (b.strategyId && entities[`node:${b.strategyId}`]) return `node:${b.strategyId}`;
-      return ent(`block:${b.id}`, 'block', b.title || `New ${b.kind}`, 'studio', { blockKind: b.kind, planId: b.planId }).id;
+      return ent(`block:${b.id}`, 'block', b.title || t('rhizome.auto.facts.new', { kind: b.kind }), 'studio', { blockKind: b.kind, planId: b.planId }).id;
     };
     const blockIds = {};
     for (const b of Object.values(st.blocks ?? {})) blockIds[b.id] = blockEntity(b);
     for (const w of Object.values(st.wires ?? {})) rel(blockIds[w.from], 'feeds', blockIds[w.to], 'studio', 'feeds', { planId: w.planId });
     for (const b of Object.values(st.blocks ?? {})) if (blockIds[b.id] && entities[blockIds[b.id]]) entities[blockIds[b.id]].attrs.onCanvas = true;
     // The theory of change: five lanes, and links with a confidence.
-    for (const t of Object.values(st.toc ?? {})) ent(`toc:${t.id}`, 'outcome', t.title, 'studio', { lane: t.lane, planId: t.planId, strategyId: t.strategyId ?? null });
+    for (const tt of Object.values(st.toc ?? {})) ent(`toc:${tt.id}`, 'outcome', tt.title, 'studio', { lane: tt.lane, planId: tt.planId, strategyId: tt.strategyId ?? null });
     for (const l of Object.values(st.tocLinks ?? {})) {
       rel(`toc:${l.from}`, 'leads to', `toc:${l.to}`, 'studio', 'leads', { confidence: l.confidence ?? 'untested', assumption: l.assumption ?? '', evidence: (l.evidence ?? []).length, planId: l.planId });
     }
@@ -260,6 +261,6 @@ export function searchEntities(facts, text, { type = null, limit = 200 } = {}) {
   const all = Object.values(facts.entities).filter((e) => !type || e.type === type);
   if (!q) return all.slice(0, limit);
   return all
-    .map((e) => { const n = e.name.toLowerCase(); return [e, n === q ? 0 : n.startsWith(q) ? 1 : n.includes(q) ? 2 : (e.attrs.tags ?? []).some((t) => String(t).toLowerCase().includes(q)) ? 3 : 9]; })
+    .map((e) => { const n = e.name.toLowerCase(); return [e, n === q ? 0 : n.startsWith(q) ? 1 : n.includes(q) ? 2 : (e.attrs.tags ?? []).some((tt) => String(tt).toLowerCase().includes(q)) ? 3 : 9]; })
     .filter(([, s]) => s < 9).sort((a, b) => a[1] - b[1] || a[0].name.localeCompare(b[0].name)).slice(0, limit).map(([e]) => e);
 }

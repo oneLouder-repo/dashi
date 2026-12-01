@@ -19,5 +19,9 @@ import listen from './listen.js';
 import learn from './learn.js';
 import ai from './ai.js';
 import critique from './critique.js';
+import rhizome from './rhizome.js';
+import eoviz from './eoviz.js';
+import place from './place.js';
+import mobilize from './mobilize.js';
 
-export default merge(core, shell, home, me, auth, org, plugins, site, plan, mapper, assets, web, listen, learn, ai, critique);
+export default merge(core, shell, home, me, auth, org, plugins, site, plan, mapper, assets, web, listen, learn, ai, critique, rhizome, eoviz, place, mobilize);

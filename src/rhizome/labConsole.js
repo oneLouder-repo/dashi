@@ -15,39 +15,40 @@
  */
 import { ENTITY_TYPES, typeLabel } from './facts.js';
 import { labMeasures, predictTies, checkShapes } from './labAlgo.js';
+import { t } from '../i18n/index.js';
 
 export const FIELDS = {
   name: 'its name',
   type: 'what kind of thing it is',
-  ties: 'how many ties it has',
-  broker: 'broker score, 0 to 1 (1 − Burt constraint): higher bridges more groups',
-  effective: 'effective size: contacts that are not tied to each other',
-  core: 'core number: how deep in the network it sits',
-  community: 'its community (Leiden-style)',
+  ties: t('rhizome.auto.labConsole.howManyTiesItHas'),
+  broker: t('rhizome.auto.labConsole.brokerScore0To1'),
+  effective: t('rhizome.auto.labConsole.effectiveSizeContactsThatAre'),
+  core: t('rhizome.auto.labConsole.coreNumberHowDeepIn'),
+  community: t('rhizome.auto.labConsole.itsCommunityLeidenStyle'),
 };
 const NUMERIC = new Set(['ties', 'broker', 'effective', 'core']);
 
 export const VERBS = [
   ['where <field> <op> <value>', 'keep rows that match; ops: = != < <= > >= ~ (contains); join with and'],
-  ['weigh <field>', 'sort by that field, biggest first'],
-  ['sort <field> [asc]', 'sort by that field (A to Z with asc)'],
-  ['top <n>', 'keep the first n'],
-  ['show <field> …', 'choose the columns'],
-  ['predict [n]', 'likely missing ties touching these rows (Adamic–Adar)'],
-  ['count', 'how many rows'],
-  ['say', 'a sentence about the result'],
+  ['weigh <field>', t('rhizome.auto.labConsole.sortByThatFieldBiggest')],
+  ['sort <field> [asc]', t('rhizome.auto.labConsole.sortByThatFieldA')],
+  ['top <n>', t('rhizome.auto.labConsole.keepTheFirstN')],
+  ['show <field> …', t('rhizome.auto.labConsole.chooseTheColumns')],
+  ['predict [n]', t('rhizome.auto.labConsole.likelyMissingTiesTouchingThese')],
+  ['count', t('rhizome.auto.labConsole.howManyRows')],
+  ['say', t('rhizome.auto.labConsole.aSentenceAboutTheResult')],
 ];
 export const SOURCES = [
-  ['all', 'every thing in the facts'],
-  ['actors, people, objectives …', 'one kind of thing (any kind Rhizome knows)'],
-  ['communities', 'the network split into communities'],
-  ['shapes', 'shape checks: what is missing a tie or a field'],
+  ['all', t('rhizome.auto.labConsole.everyThingInTheFacts')],
+  [t('rhizome.auto.labConsole.actorsPeopleObjectives'), t('rhizome.auto.labConsole.oneKindOfThingAny')],
+  ['communities', t('rhizome.auto.labConsole.theNetworkSplitIntoCommunities')],
+  ['shapes', t('rhizome.auto.labConsole.shapeChecksWhatIsMissing')],
 ];
 
 /** The kind of thing a word names: 'actors', 'actor', 'People' → 'actor', 'person'. */
 export function typeFor(word) {
   const w = word.toLowerCase();
-  for (const [id, t] of Object.entries(ENTITY_TYPES)) if (w === id || w === `${id}s` || w === t.label.toLowerCase() || w === t.plural.toLowerCase()) return id;
+  for (const [id, tt] of Object.entries(ENTITY_TYPES)) if (w === id || w === `${id}s` || w === tt.label.toLowerCase() || w === tt.plural.toLowerCase()) return id;
   return null;
 }
 
@@ -89,12 +90,12 @@ function where(rows, words) {
   let i = 0;
   while (i < words.length) {
     const [field, op, ...rest] = words.slice(i);
-    if (!FIELDS[field]) throw new Error(`where: "${field ?? ''}" isn't a field. Try ${Object.keys(FIELDS).join(', ')}.`);
+    if (!FIELDS[field]) throw new Error(t('rhizome.auto.labConsole.whereIsntAFieldTry', { x: field ?? '', join: Object.keys(FIELDS).join(', ') }));
     if (!['=', '!=', '<', '<=', '>', '>=', '~'].includes(op)) throw new Error(`where: "${op ?? ''}" isn't a comparison. Try = != < <= > >= ~`);
     const and = rest.indexOf('and');
     const value = (and < 0 ? rest : rest.slice(0, and)).join(' ');
-    if (value === '') throw new Error(`where ${field} ${op}: a value is missing.`);
-    if (NUMERIC.has(field) && !Number.isFinite(Number(value))) throw new Error(`where: ${field} is a number, so "${value}" can't be compared.`);
+    if (value === '') throw new Error(t('rhizome.auto.labConsole.whereAValueIsMissing', { field, op }));
+    if (NUMERIC.has(field) && !Number.isFinite(Number(value))) throw new Error(t('rhizome.auto.labConsole.whereIsANumberSo', { field, value }));
     const val = field === 'type' ? (typeFor(value) ?? value) : value;
     conds.push((r) => cmp(op, r[field], val));
     if (and < 0) break;
@@ -106,29 +107,29 @@ function where(rows, words) {
 /** What a result says, as one plain sentence. */
 export function sayOf(res, facts) {
   if (res.kind === 'rows') {
-    if (!res.rows.length) return 'Nothing matches.';
+    if (!res.rows.length) return t('rhizome.labView.nothingMatches');
     const kinds = [...new Set(res.rows.map((r) => r.type))];
     const what = kinds.length === 1 ? typeLabel(kinds[0], res.rows.length).toLowerCase() : 'things';
     const names = res.rows.slice(0, 3).map((r) => r.name);
-    const lead = res.sorted ? ` By ${res.sorted}, ${names.join(', ')} ${names.length === 1 ? 'leads' : 'lead'}.` : ` Among them: ${names.join(', ')}.`;
+    const lead = res.sorted ? ` ${t('rhizome.auto.labConsole.by', { sorted: res.sorted, join: names.join(', '), x: names.length === 1 ? 'leads' : 'lead' })}` : ` ${t('rhizome.auto.labConsole.amongThem', { join: names.join(', ') })}`;
     return `${res.rows.length} ${what}.${lead}`;
   }
   if (res.kind === 'pairs') {
-    if (!res.pairs.length) return 'No likely missing ties: everything two steps apart is already tied, or too far apart to guess.';
+    if (!res.pairs.length) return t('rhizome.auto.labConsole.noLikelyMissingTiesEverything');
     const p = res.pairs[0];
-    return `${res.pairs.length} likely missing ${res.pairs.length === 1 ? 'tie' : 'ties'}. The strongest: ${facts.entities[p.a]?.name} and ${facts.entities[p.b]?.name}, who share ${p.via.length} ${p.via.length === 1 ? 'contact' : 'contacts'}.`;
+    return t('rhizome.auto.labConsole.likelyMissingTheStrongestAnd', { length: res.pairs.length, x: res.pairs.length === 1 ? 'tie' : 'ties', x2: facts.entities[p.a]?.name, x3: facts.entities[p.b]?.name, length2: p.via.length, x4: p.via.length === 1 ? 'contact' : 'contacts' });
   }
-  if (res.kind === 'groups') return `${res.groups.length} communities (modularity ${res.q.toFixed(2)}${res.q >= 0.3 ? ', a clear split' : res.q > 0.1 ? ', a loose split' : ', barely split'}). The biggest has ${res.groups[0]?.ids.length ?? 0} members.`;
+  if (res.kind === 'groups') return t('rhizome.auto.labConsole.communitiesModularityTheBiggestHas', { length: res.groups.length, toFixed: res.q.toFixed(2), x: res.q >= 0.3 ? t('rhizome.auto.ask.aClearSplit') : res.q > 0.1 ? t('rhizome.auto.ask.aLooseSplit') : t('rhizome.auto.ask.barelySplit'), x2: res.groups[0]?.ids.length ?? 0 });
   if (res.kind === 'shapes') {
     const bad = res.results.filter((r) => r.failing.length);
-    return bad.length ? `${bad.length} of ${res.results.length} shapes have gaps: ${bad.map((r) => `${r.shape.label.toLowerCase()} (${r.failing.length} missing)`).join('; ')}.` : `All ${res.results.length} shapes hold.`;
+    return bad.length ? t('rhizome.auto.labConsole.ofShapesHaveGaps', { length: bad.length, length2: res.results.length, join: bad.map((r) => t('rhizome.auto.labConsole.missing', { toLowerCase: r.shape.label.toLowerCase(), length: r.failing.length })).join('; ') }) : t('rhizome.auto.labConsole.allShapesHold', { length: res.results.length });
   }
   return res.text ?? '';
 }
 
 export function runCommand(text, { facts, g }) {
   const stages = tokenize(text);
-  if (!stages.length) return { error: 'Type a command, like: actors | weigh broker | top 5' };
+  if (!stages.length) return { error: t('rhizome.auto.labConsole.typeACommandLikeActors') };
   try {
     const [first, ...rest] = stages;
     /** @type {any} A result: rows, pairs, groups, shapes or text. */
@@ -141,7 +142,7 @@ export function runCommand(text, { facts, g }) {
       res = { kind: 'shapes', results: checkShapes(facts, g) };
     } else {
       const type = src === 'all' ? null : typeFor(src);
-      if (src !== 'all' && !type) throw new Error(`"${first[0]}" isn't something Rhizome knows. Start with all, communities, shapes, or a kind like actors or people.`);
+      if (src !== 'all' && !type) throw new Error(t('rhizome.auto.labConsole.isntSomethingRhizomeKnowsStart', { x: first[0] }));
       const all = labRows(facts, g);
       res = { kind: 'rows', rows: type ? all.filter((r) => r.type === type) : all, cols: ['name', 'type', 'ties', 'broker', 'core', 'community'] };
       if (first.length > 1) rest.unshift(first.slice(1));
@@ -152,17 +153,17 @@ export function runCommand(text, { facts, g }) {
       if (v === 'count') { res = { kind: 'text', text: res.kind === 'rows' ? `${res.rows.length}` : res.kind === 'pairs' ? `${res.pairs.length}` : res.kind === 'groups' ? `${res.groups.length}` : '0' }; continue; }
       if (v === 'top') {
         const n = Number(words[0]);
-        if (!(n > 0)) throw new Error('top: give a number, like top 5.');
+        if (!(n > 0)) throw new Error(t('rhizome.labConsole.topGiveANumberLike'));
         if (res.kind === 'rows') res = { ...res, rows: res.rows.slice(0, n) };
         else if (res.kind === 'pairs') res = { ...res, pairs: res.pairs.slice(0, n) };
         else if (res.kind === 'groups') res = { ...res, groups: res.groups.slice(0, n) };
         continue;
       }
-      if (res.kind !== 'rows') throw new Error(`${v}: works on rows of things, not on ${res.kind}.`);
+      if (res.kind !== 'rows') throw new Error(t('rhizome.auto.labConsole.worksOnRowsOfThings', { v, kind: res.kind }));
       if (v === 'where') res = { ...res, rows: where(res.rows, words) };
       else if (v === 'weigh' || v === 'sort') {
         const f = words[0];
-        if (!FIELDS[f]) throw new Error(`${v}: "${f ?? ''}" isn't a field. Try ${Object.keys(FIELDS).join(', ')}.`);
+        if (!FIELDS[f]) throw new Error(t('rhizome.auto.labConsole.isntAFieldTry', { v, x: f ?? '', join: Object.keys(FIELDS).join(', ') }));
         const asc = v === 'sort' && words[1] === 'asc';
         const dir = v === 'weigh' || !asc ? -1 : 1;
         const rows = [...res.rows].sort((a, b) => {
@@ -173,12 +174,12 @@ export function runCommand(text, { facts, g }) {
         res = { ...res, rows, sorted: f, cols: res.cols.includes(f) ? res.cols : [...res.cols, f] };
       } else if (v === 'show') {
         const bad = words.find((w) => !FIELDS[w]);
-        if (bad) throw new Error(`show: "${bad}" isn't a field. Try ${Object.keys(FIELDS).join(', ')}.`);
+        if (bad) throw new Error(t('rhizome.auto.labConsole.showIsntAFieldTry', { bad, join: Object.keys(FIELDS).join(', ') }));
         res = { ...res, cols: words.length ? words : res.cols };
       } else if (v === 'predict') {
         const n = Number(words[0]) || 10;
         res = { kind: 'pairs', pairs: predictTies(g, { limit: n, among: res.rows.length === Object.keys(facts.entities).length ? null : res.rows.map((r) => r.id) }) };
-      } else throw new Error(`"${verb}" isn't a verb. Try ${VERBS.map(([v]) => v.split(' ')[0]).join(', ')}.`);
+      } else throw new Error(t('rhizome.auto.labConsole.isntAVerbTry', { verb, join: VERBS.map(([v]) => v.split(' ')[0]).join(', ') }));
     }
     return res;
   } catch (err) {
@@ -193,17 +194,17 @@ export function runCommand(text, { facts, g }) {
  * A pack is plain JSON, so one org can export theirs and another install it.
  */
 export const PATCH_PACKS = [
-  { id: 'starter', name: 'Lab starter', by: 'Dashi', note: 'Five first questions to ask any network.', patches: [
-    { name: 'Who bridges groups', cmd: 'all | where ties >= 2 | weigh broker | top 8 | say', note: 'Brokers: people and orgs whose contacts would not otherwise meet.' },
-    { name: 'The core', cmd: 'all | weigh core | top 10 | show name type core community', note: 'The most deeply tied-in part of the network.' },
-    { name: 'Loose ends', cmd: 'actors where ties < 2 | say', note: 'Actors with one tie or none: an invitation, or a gap in the map.' },
-    { name: 'Ties worth making', cmd: 'all | predict 10 | say', note: 'Pairs who share contacts but are not tied yet.' },
-    { name: 'How it splits', cmd: 'communities | say', note: 'Communities, and how clearly the network splits.' },
+  { id: 'starter', name: 'Lab starter', by: 'Dashi', note: t('rhizome.labConsole.fiveFirstQuestionsToAsk'), patches: [
+    { name: 'Who bridges groups', cmd: 'all | where ties >= 2 | weigh broker | top 8 | say', note: t('rhizome.labConsole.brokersPeopleAndOrgsWhose') },
+    { name: 'The core', cmd: 'all | weigh core | top 10 | show name type core community', note: t('rhizome.labConsole.theMostDeeplyTiedIn') },
+    { name: 'Loose ends', cmd: 'actors where ties < 2 | say', note: t('rhizome.labConsole.actorsWithOneTieOr') },
+    { name: 'Ties worth making', cmd: 'all | predict 10 | say', note: t('rhizome.labConsole.pairsWhoShareContactsBut') },
+    { name: 'How it splits', cmd: 'communities | say', note: t('rhizome.labConsole.communitiesAndHowClearlyThe') },
   ] },
-  { id: 'care', name: 'Care and gaps', by: 'Dashi', note: 'Where support may be thin.', patches: [
-    { name: 'Gaps in the record', cmd: 'shapes | say', note: 'What is missing a tie or a field.' },
-    { name: 'People on the edge', cmd: 'people where core <= 1 | say', note: 'People with the fewest ties into the team.' },
-    { name: 'One person holding it together', cmd: 'people | weigh broker | top 3 | say', note: 'If these people left, which groups would lose touch?' },
+  { id: 'care', name: 'Care and gaps', by: 'Dashi', note: t('rhizome.labConsole.whereSupportMayBeThin'), patches: [
+    { name: 'Gaps in the record', cmd: 'shapes | say', note: t('rhizome.labConsole.whatIsMissingATie') },
+    { name: 'People on the edge', cmd: 'people where core <= 1 | say', note: t('rhizome.labConsole.peopleWithTheFewestTies') },
+    { name: 'One person holding it together', cmd: 'people | weigh broker | top 3 | say', note: t('rhizome.labConsole.ifThesePeopleLeftWhich') },
   ] },
 ];
 
@@ -226,14 +227,14 @@ export function installPack(doc, pack) {
 }
 
 /** An org's patches as a pack another org can install. */
-export function exportPack(doc, name = 'Our patches') {
-  return { id: `pack-${Date.now().toString(36)}`, name, by: 'Dashi Lab', patches: Object.values(doc.labPatches ?? {}).map(({ name: n, cmd, note }) => ({ name: n, cmd, note })) };
+export function exportPack(doc, name = t('rhizome.auto.labConsole.ourPatches')) {
+  return { id: `pack-${Date.now().toString(36)}`, name, by: t('rhizome.auto.labConsole.dashiLab'), patches: Object.values(doc.labPatches ?? {}).map(({ name: n, cmd, note }) => ({ name: n, cmd, note })) };
 }
 
 /** Reads a pasted pack; throws a plain message if it isn't one. */
 export function readPack(text) {
   let p;
-  try { p = JSON.parse(text); } catch { throw new Error('That isn’t a patch pack: it should be JSON.'); }
-  if (!p || !Array.isArray(p.patches) || !p.patches.every((x) => x && typeof x.cmd === 'string')) throw new Error('That isn’t a patch pack: it needs a list of patches, each with a cmd.');
+  try { p = JSON.parse(text); } catch { throw new Error(t('rhizome.labConsole.thatIsntAPatchPack')); }
+  if (!p || !Array.isArray(p.patches) || !p.patches.every((x) => x && typeof x.cmd === 'string')) throw new Error(t('rhizome.labConsole.thatIsntAPatchPack2'));
   return { id: String(p.id ?? 'pasted'), name: String(p.name ?? 'Pasted pack'), patches: p.patches };
 }

@@ -21,9 +21,10 @@ import { runCommand, PATCH_PACKS } from './labConsole.js';
 import { runPatch, starterPatch } from './rack.js';
 import { measureFacts } from './measures.js';
 import { linkTo } from '../plugins.js';
+import { t } from '../i18n/index.js';
 
 const clean = (s) => String(s ?? '').replace(/[?!.]+$/, '').replace(/^(the|our|a|an)\s+/i, '').trim();
-const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const plural = (count, word, _plural = null) => t(`rhizome.count.${word.replace(/ (\w)/g, (_, c) => c.toUpperCase())}`, { n: count });
 export const factHref = (id) => linkTo('rhizome', `#facts/${encodeURIComponent(id)}`);
 const ICON = { person: 'person', actor: 'actor', map: 'sec-mapper', asset: 'file', place: 'pin', task: 'checklist', objective: 'target', goal: 'target', plan: 'sec-strategy', workplan: 'sec-strategy' };
 /** One row per name: the same actor drawn on two maps is one actor here. */
@@ -84,7 +85,7 @@ const relWord = (facts, a, b) => {
   return r ? String(r.label || r.rel || '').replace(/[-_]/g, ' ') : '';
 };
 
-const notFound = (text) => [{ type: 'text', title: 'Not in the network', text: `Nothing called “${clean(text)}” is in your network yet. Rhizome builds it from your maps, plan, people, assets and places.` }];
+const notFound = (text) => [{ type: 'text', title: t('rhizome.ask.notInTheNetwork'), text: t('rhizome.auto.ask.nothingCalledIsInYour', { clean: clean(text) }) }];
 
 function connect(ctx, { a, b }) {
   const { facts } = ctx;
@@ -92,10 +93,10 @@ function connect(ctx, { a, b }) {
   if (!A) return notFound(a);
   if (!B) return notFound(b);
   const path = pathBetween(graphOf(facts), A.id, B.id, { skip: hubOnly(facts) });
-  if (!path) return [{ type: 'text', title: 'No chain of ties', text: `${A.name} and ${B.name} aren’t connected in your network, not even through others. That gap may be worth closing.` }];
-  return [{ type: 'path', wide: true, title: path.length === 2 ? `${A.name} and ${B.name} are tied directly` : `${A.name} reaches ${B.name} in ${plural(path.length - 1, 'step')}`,
+  if (!path) return [{ type: 'text', title: t('rhizome.ask.noChainOfTies'), text: t('rhizome.auto.ask.andArentConnectedInYour', { name: A.name, name2: B.name }) }];
+  return [{ type: 'path', wide: true, title: path.length === 2 ? t('rhizome.auto.ask.andAreTiedDirectly', { name: A.name, name2: B.name }) : t('rhizome.auto.ask.reachesIn', { name: A.name, name2: B.name, plural: plural(path.length - 1, 'step') }),
     steps: path.map((id, i) => ({ ...item(facts, id), rel: i ? relWord(facts, path[i - 1], id) : '' })),
-    note: 'The shortest chain of ties, across every plugin Rhizome reads.' }];
+    note: t('rhizome.ask.theShortestChainOfTies') }];
 }
 
 function neighbours(ctx, { a }) {
@@ -104,14 +105,14 @@ function neighbours(ctx, { a }) {
   if (!A) return notFound(a);
   const g = graphOf(facts);
   const nb = byName(facts, [...(g.get(A.id) ?? [])].filter((id) => !hubOnly(facts)(id)).sort((x, y) => (g.get(y)?.size ?? 0) - (g.get(x)?.size ?? 0)), [A.name]);
-  if (!nb.length) return [{ type: 'text', title: A.name, text: `${A.name} has no ties yet.`, href: factHref(A.id) }];
+  if (!nb.length) return [{ type: 'text', title: A.name, text: t('rhizome.auto.ask.hasNoTiesYet', { name: A.name }), href: factHref(A.id) }];
   const by = new Map();
-  for (const id of nb) { const t = facts.entities[id]?.type ?? 'other'; by.set(t, [...(by.get(t) ?? []), id]); }
+  for (const id of nb) { const tt = facts.entities[id]?.type ?? 'other'; by.set(tt, [...(by.get(tt) ?? []), id]); }
   const two = new Set();
   for (const id of nb) for (const x of g.get(id) ?? []) if (x !== A.id && !g.get(A.id).has(x) && !hubOnly(facts)(x)) two.add(x);
   return [
-    { type: 'ego', title: `${A.name}: ${plural(nb.length, 'tie')}`, center: item(facts, A.id), ring: nb.sort((x, y) => (g.get(y)?.size ?? 0) - (g.get(x)?.size ?? 0)).slice(0, 18).map((id) => item(facts, id)), note: two.size ? `${plural(two.size, 'more thing')} two steps away.` : null, href: factHref(A.id) },
-    { type: 'list', title: 'By kind', items: [...by.entries()].sort((x, y) => y[1].length - x[1].length).flatMap(([t, ids]) => ids.slice(0, 4).map((id) => item(facts, id, `${typeLabel(t)}${relWord(facts, A.id, id) ? ` · ${relWord(facts, A.id, id)}` : ''}`))).slice(0, 10) },
+    { type: 'ego', title: `${A.name}: ${plural(nb.length, 'tie')}`, center: item(facts, A.id), ring: nb.sort((x, y) => (g.get(y)?.size ?? 0) - (g.get(x)?.size ?? 0)).slice(0, 18).map((id) => item(facts, id)), note: two.size ? t('rhizome.auto.ask.twoStepsAway', { plural: plural(two.size, t('rhizome.auto.ask.moreThing')) }) : null, href: factHref(A.id) },
+    { type: 'list', title: t('rhizome.ask.byKind'), items: [...by.entries()].sort((x, y) => y[1].length - x[1].length).flatMap(([tt, ids]) => ids.slice(0, 4).map((id) => item(facts, id, `${typeLabel(tt)}${relWord(facts, A.id, id) ? ` · ${relWord(facts, A.id, id)}` : ''}`))).slice(0, 10) },
   ];
 }
 
@@ -120,9 +121,9 @@ function bridges(ctx) {
   const g = graphOf(facts);
   const lab = labMeasures(g);
   const top = [...lab.brokers.entries()].filter(([id, b]) => b.ties >= 2 && facts.entities[id] && ['person', 'actor'].includes(facts.entities[id].type)).sort((x, y) => y[1].broker - x[1].broker || y[1].ties - x[1].ties).slice(0, 8);
-  if (!top.length) return [{ type: 'text', title: 'No brokers yet', text: 'Brokers show once people and actors have a few ties each.' }];
-  return [{ type: 'list', title: 'Who bridges groups', items: top.map(([id, b]) => item(facts, id, `${typeLabel(facts.entities[id].type)} · broker ${b.broker.toFixed(2)} · ${plural(Math.round(b.effective), 'contact')} who don’t know each other`)),
-    more: { href: linkTo('rhizome', '#lab/brokers'), label: 'In the Lab →' }, note: 'Broker = 1 − Burt’s constraint. High means their contacts would not otherwise meet: valuable, and a risk if they leave.' }];
+  if (!top.length) return [{ type: 'text', title: t('rhizome.ask.noBrokersYet'), text: t('rhizome.ask.brokersShowOncePeopleAnd') }];
+  return [{ type: 'list', title: t('rhizome.ask.whoBridgesGroups'), items: top.map(([id, b]) => item(facts, id, t('rhizome.auto.ask.brokerWhoDontKnowEach', { typeLabel: typeLabel(facts.entities[id].type), toFixed: b.broker.toFixed(2), plural: plural(Math.round(b.effective), 'contact') }))),
+    more: { href: linkTo('rhizome', '#lab/brokers'), label: t('rhizome.ask.inTheLab') }, note: t('rhizome.ask.broker1BurtsConstraintHigh') }];
 }
 
 function split(ctx) {
@@ -130,11 +131,11 @@ function split(ctx) {
   const g = graphOf(facts);
   const lab = labMeasures(g);
   const groups = lab.communities.filter((c) => c.ids.length > 1);
-  if (!groups.length) return [{ type: 'text', title: 'No communities yet', text: 'Communities show once there are enough ties to split.' }];
+  if (!groups.length) return [{ type: 'text', title: t('rhizome.ask.noCommunitiesYet'), text: t('rhizome.ask.communitiesShowOnceThereAre') }];
   const lead = (c) => [...c.ids].sort((a, b) => (g.get(b)?.size ?? 0) - (g.get(a)?.size ?? 0))[0];
-  return [{ type: 'list', title: `${plural(groups.length, 'community', 'communities')} · modularity ${lab.q.toFixed(2)}${lab.q >= 0.3 ? ', a clear split' : lab.q > 0.1 ? ', a loose split' : ', barely split'}`,
+  return [{ type: 'list', title: t('rhizome.auto.ask.modularity', { plural: plural(groups.length, 'community', 'communities'), toFixed: lab.q.toFixed(2), x: lab.q >= 0.3 ? t('rhizome.auto.ask.aClearSplit') : lab.q > 0.1 ? t('rhizome.auto.ask.aLooseSplit') : t('rhizome.auto.ask.barelySplit') }),
     items: groups.slice(0, 8).map((c) => ({ ...item(facts, lead(c)), sub: `${plural(c.ids.length, 'member')}: ${c.ids.filter((x) => x !== lead(c)).slice(0, 4).map((x) => facts.entities[x]?.name).join(', ')}${c.ids.length > 5 ? '…' : ''}` })),
-    more: { href: linkTo('rhizome', '#lab/communities'), label: 'In the Lab →' }, note: 'Named after their most tied-in member. Leiden-style: every community holds together on its own ties.' }];
+    more: { href: linkTo('rhizome', '#lab/communities'), label: t('rhizome.ask.inTheLab') }, note: t('rhizome.ask.namedAfterTheirMostTied') }];
 }
 
 function meet(ctx, { a }) {
@@ -150,38 +151,38 @@ function meet(ctx, { a }) {
     .sort((x, y) => y.via.length - x.via.length);
   const seen = new Set();
   const top = pairs.filter((p) => { const k = [facts.entities[p.a].name, facts.entities[p.b].name].sort().join('|'); if (seen.has(k) || (A && [facts.entities[p.a].name, facts.entities[p.b].name].filter((n) => n === A.name).length !== 1)) return false; seen.add(k); return true; }).slice(0, 8);
-  if (!top.length) return [{ type: 'text', title: 'No introductions to suggest', text: A ? `Everyone two steps from ${A.name} is already tied to them.` : 'Everything two steps apart is already tied.' }];
-  return [{ type: 'list', title: A ? `Who ${A.name} might meet` : 'Ties worth making',
-    items: top.map((p) => { const mine = A && facts.entities[p.a].name === A.name; const other = A ? (mine ? p.b : p.a) : p.b; const first = A ? (mine ? p.a : p.b) : p.a; return { ...item(facts, other), label: A ? facts.entities[other].name : `${facts.entities[first].name} and ${facts.entities[other].name}`, sub: `Share ${plural(p.via.length, 'contact')}: ${p.via.slice(0, 3).map((x) => facts.entities[x]?.name).join(', ')}` }; }),
-    more: { href: linkTo('rhizome', '#lab/ties'), label: 'In the Lab →' }, note: 'Adamic–Adar: pairs who share contacts, weighted toward contacts with few ties.' }];
+  if (!top.length) return [{ type: 'text', title: t('rhizome.ask.noIntroductionsToSuggest'), text: A ? t('rhizome.auto.ask.everyoneTwoStepsFromIs', { name: A.name }) : t('rhizome.ask.everythingTwoStepsApartIs') }];
+  return [{ type: 'list', title: A ? t('rhizome.auto.ask.whoMightMeet', { name: A.name }) : t('rhizome.labView.tiesWorthMaking'),
+    items: top.map((p) => { const mine = A && facts.entities[p.a].name === A.name; const other = A ? (mine ? p.b : p.a) : p.b; const first = A ? (mine ? p.a : p.b) : p.a; return { ...item(facts, other), label: A ? facts.entities[other].name : t('rhizome.auto.ask.and', { name: facts.entities[first].name, name2: facts.entities[other].name }), sub: t('rhizome.auto.ask.share', { plural: plural(p.via.length, 'contact'), join: p.via.slice(0, 3).map((x) => facts.entities[x]?.name).join(', ') }) }; }),
+    more: { href: linkTo('rhizome', '#lab/ties'), label: t('rhizome.ask.inTheLab') }, note: t('rhizome.ask.adamicAdarPairsWhoShare') }];
 }
 
 function gaps(ctx) {
   const { facts } = ctx;
   const res = checkShapes(facts, graphOf(facts));
-  return [{ type: 'list', title: 'What’s missing', items: res.map((r) => ({ label: r.shape.label, sub: r.failing.length ? `${r.failing.length} of ${r.checked} don’t: ${r.failing.slice(0, 3).map((x) => facts.entities[x]?.name).join(', ')}${r.failing.length > 3 ? '…' : ''}` : `All ${r.checked} do`, href: linkTo('rhizome', '#lab/shapes'), icon: r.failing.length ? 'alert' : 'check', late: r.failing.length > 0 })) }];
+  return [{ type: 'list', title: t('rhizome.ask.whatsMissing'), items: res.map((r) => ({ label: r.shape.label, sub: r.failing.length ? t('rhizome.auto.ask.ofDont', { length: r.failing.length, checked: r.checked, join: r.failing.slice(0, 3).map((x) => facts.entities[x]?.name).join(', '), x: r.failing.length > 3 ? '…' : '' }) : t('rhizome.auto.ask.allDo', { checked: r.checked }), href: linkTo('rhizome', '#lab/shapes'), icon: r.failing.length ? 'alert' : 'check', late: r.failing.length > 0 })) }];
 }
 
 /** Intents for the command box. Their plugin is Rhizome: off for you, they don't run. */
 export const GRAPH_INTENTS = [
-  { id: 'connect', label: 'How they connect', plugin: 'rhizome', icon: 'connect', run: connect,
+  { id: 'connect', label: t('rhizome.ask.howTheyConnect'), plugin: 'rhizome', icon: 'connect', run: connect,
     test: (q) => { const m = q.match(/^how (?:is|are|do|does) (.+?) (?:connected|linked|tied|related|connect|link) (?:to|with) (.+)$/) ?? q.match(/^(?:path|route|chain|link|connection) (?:from|between) (.+?) (?:to|and) (.+)$/) ?? q.match(/^(?:who|what) connects (.+?) (?:and|to|with) (.+)$/); return m ? { a: m[1], b: m[2] } : null; } },
-  { id: 'meet', label: 'Introductions', plugin: 'rhizome', icon: 'people', run: meet,
+  { id: 'meet', label: t('rhizome.ask.introductions'), plugin: 'rhizome', icon: 'people', run: meet,
     test: (q) => { const m = q.match(/^who should (.+?) (?:meet|know|talk to|be introduced to)$/); if (m) return { a: /^(we|i|us)$/.test(m[1]) ? '' : m[1] }; return /\b(introductions?|ties worth making|missing ties|who should we introduce)\b/.test(q) ? { a: '' } : null; } },
-  { id: 'neighbours', label: 'Ties', plugin: 'rhizome', icon: 'sec-rhizome', run: neighbours,
+  { id: 'neighbours', label: t('rhizome.ask.ties'), plugin: 'rhizome', icon: 'sec-rhizome', run: neighbours,
     test: (q) => { const m = q.match(/^(?:who (?:knows|works with|is tied to|is connected to|is linked to)|neighbou?rs of|ties of|connections of|who'?s near|around) (.+)$/); return m ? { a: m[1] } : null; } },
-  { id: 'bridges', label: 'Brokers', plugin: 'rhizome', icon: 'flow', run: bridges,
+  { id: 'bridges', label: t('rhizome.labView.brokers'), plugin: 'rhizome', icon: 'flow', run: bridges,
     test: (q) => (/\b(brokers?|who bridges|bridgers?|structural holes?|gatekeepers?|holds? (?:it|us|things) together)\b/.test(q) ? {} : null) },
-  { id: 'split', label: 'Communities', plugin: 'rhizome', icon: 'collection', run: split,
+  { id: 'split', label: t('rhizome.labView.communities'), plugin: 'rhizome', icon: 'collection', run: split,
     test: (q) => (/\b(clusters?|cliques?|how (?:does|do) (?:it|we|our network|the network) split|communities in (?:our|the) network|network communities|groups in (?:our|the) network)\b|^communities$/.test(q) ? {} : null) },
-  { id: 'gaps', label: 'Gaps', plugin: 'rhizome', icon: 'alert', run: gaps,
+  { id: 'gaps', label: t('rhizome.ask.gaps'), plugin: 'rhizome', icon: 'alert', run: gaps,
     test: (q) => (/^(gaps|what'?s missing|what is missing|shape checks?|shapes)$/.test(q) ? {} : null) },
 ];
 
 export const GRAPH_EXAMPLES = [
   { q: '> people | weigh broker | top 5 | say', plugin: 'rhizome' },
-  { q: 'Who bridges groups?', plugin: 'rhizome' },
-  { q: 'How does our network split?', plugin: 'rhizome' },
+  { q: t('rhizome.auto.ask.whoBridgesGroups'), plugin: 'rhizome' },
+  { q: t('rhizome.auto.ask.howDoesOurNetworkSplit'), plugin: 'rhizome' },
 ];
 
 /* ------------------------------------------------- the Lab, from the box */
@@ -193,18 +194,18 @@ export const GRAPH_EXAMPLES = [
  * "run <name>" runs a saved Lab patch or a rack patch by name.
  */
 export function labResultCards(res, facts, cmd) {
-  const open = { href: linkTo('rhizome', `#lab/console?run=${encodeURIComponent(cmd)}`), label: 'Open in the Lab →' };
-  if (res.error) return [{ type: 'text', title: 'The Lab didn’t understand', text: res.error, more: { href: linkTo('rhizome', '#lab/console'), label: 'Console help →' }, tone: 'error' }];
-  const said = res.said ? [{ type: 'text', title: 'In a sentence', text: res.said }] : [];
+  const open = { href: linkTo('rhizome', `#lab/console?run=${encodeURIComponent(cmd)}`), label: t('rhizome.ask.openInTheLab') };
+  if (res.error) return [{ type: 'text', title: t('rhizome.ask.theLabDidntUnderstand'), text: res.error, more: { href: linkTo('rhizome', '#lab/console'), label: t('rhizome.ask.consoleHelp') }, tone: 'error' }];
+  const said = res.said ? [{ type: 'text', title: t('rhizome.ask.inASentence'), text: res.said }] : [];
   if (res.kind === 'rows') {
     const cols = res.cols ?? ['name', 'type', 'ties'];
-    return [...said, { type: 'table', wide: true, title: `${plural(res.rows.length, 'row')}${res.sorted ? `, by ${res.sorted}` : ''}`, cols,
-      rows: res.rows.slice(0, 15).map((r) => ({ href: factHref(r.id), cells: cols.map((c) => (c === 'type' ? typeLabel(r[c]) : r[c] ?? '')) })), more: open, note: res.rows.length > 15 ? `The first 15 of ${res.rows.length}.` : null }];
+    return [...said, { type: 'table', wide: true, title: `${plural(res.rows.length, 'row')}${res.sorted ? t('rhizome.auto.ask.by', { sorted: res.sorted }) : ''}`, cols,
+      rows: res.rows.slice(0, 15).map((r) => ({ href: factHref(r.id), cells: cols.map((c) => (c === 'type' ? typeLabel(r[c]) : r[c] ?? '')) })), more: open, note: res.rows.length > 15 ? t('rhizome.auto.ask.theFirst15Of', { length: res.rows.length }) : null }];
   }
-  if (res.kind === 'pairs') return [...said, { type: 'list', title: plural(res.pairs.length, 'likely missing tie'), items: res.pairs.map((p) => ({ label: `${facts.entities[p.a]?.name} and ${facts.entities[p.b]?.name}`, sub: `Share ${plural(p.via.length, 'contact')}`, href: factHref(p.a), icon: 'connect' })), more: open }];
+  if (res.kind === 'pairs') return [...said, { type: 'list', title: plural(res.pairs.length, t('rhizome.auto.ask.likelyMissingTie')), items: res.pairs.map((p) => ({ label: t('rhizome.auto.ask.and2', { x: facts.entities[p.a]?.name, x2: facts.entities[p.b]?.name }), sub: t('rhizome.auto.ask.share2', { plural: plural(p.via.length, 'contact') }), href: factHref(p.a), icon: 'connect' })), more: open }];
   if (res.kind === 'groups') return [...said, { type: 'list', title: plural(res.groups.length, 'community', 'communities'), items: res.groups.map((c) => ({ label: facts.entities[c.ids[0]]?.name ?? c.label, sub: `${plural(c.ids.length, 'member')}`, href: factHref(c.ids[0]), icon: 'collection' })), more: open }];
-  if (res.kind === 'shapes') return [...said, { type: 'list', title: 'Shape checks', items: res.results.map((r) => ({ label: r.shape.label, sub: r.failing.length ? `${r.failing.length} of ${r.checked} don’t` : `All ${r.checked} do`, icon: r.failing.length ? 'alert' : 'check', late: r.failing.length > 0, href: linkTo('rhizome', '#lab/shapes') })), more: open }];
-  return [{ type: 'text', title: 'Result', text: res.text ?? '', more: open }];
+  if (res.kind === 'shapes') return [...said, { type: 'list', title: t('rhizome.labView.shapeChecks'), items: res.results.map((r) => ({ label: r.shape.label, sub: r.failing.length ? t('rhizome.auto.ask.ofDont2', { length: r.failing.length, checked: r.checked }) : t('rhizome.auto.ask.allDo', { checked: r.checked }), icon: r.failing.length ? 'alert' : 'check', late: r.failing.length > 0, href: linkTo('rhizome', '#lab/shapes') })), more: open }];
+  return [{ type: 'text', title: t('rhizome.ask.result'), text: res.text ?? '', more: open }];
 }
 
 /** The org's patches, the starter packs it hasn't installed, and the rack's patches. */
@@ -226,7 +227,7 @@ function rackFindings(ctx, patch) {
   const { signals } = runPatch(patch, rctx);
   const findings = patch.modules.filter((m) => m.type === 'say').flatMap((m) => Object.values(signals[m.id] ?? {}).flatMap((s) => (s?.kind === 'findings' ? s.findings : [])));
   return [{ type: 'list', title: `${patch.name}: ${plural(findings.length, 'finding')}`, items: findings.slice(0, 10).map((f) => ({ label: f.text, sub: (f.rows ?? []).slice(0, 3).map((r) => r.name).join(', '), href: f.rows?.[0] ? factHref(f.rows[0].id) : rackHref(patch), icon: 'connect' })),
-    more: { href: rackHref(patch), label: 'Open in the rack →' }, note: findings.length ? 'Run live from the rack patch, on the facts you can see.' : 'This patch says nothing on today’s facts.' }];
+    more: { href: rackHref(patch), label: t('rhizome.ask.openInTheRack') }, note: findings.length ? t('rhizome.ask.runLiveFromTheRack') : t('rhizome.ask.thisPatchSaysNothingOn') }];
 }
 
 function lab(ctx, { cmd, name }) {
@@ -238,19 +239,19 @@ function lab(ctx, { cmd, name }) {
     const rp = rack.find((p) => fold2(p.name) === want) ?? rack.find((p) => fold2(p.name).includes(want));
     if (rp && (!lp || fold2(rp.name) === want)) return rackFindings(ctx, rp);
     if (lp) return [{ type: 'text', title: lp.name, text: lp.note || lp.cmd, code: lp.cmd }, ...labResultCards(runCommand(lp.cmd, { facts: ctx.facts, g: graphOf(ctx.facts) }), ctx.facts, lp.cmd)];
-    return [{ type: 'text', title: 'No patch by that name', text: `No Lab or rack patch is called “${name}”. Type > to see them.` }];
+    return [{ type: 'text', title: t('rhizome.ask.noPatchByThatName'), text: `No Lab or rack patch is called “${name}”. Type > to see them.` }];
   }
   if (!cmd) {
     return [
-      { type: 'list', title: 'Lab patches', items: labP.slice(0, 10).map((p) => ({ label: p.name, sub: p.cmd, icon: 'code', run: `> ${p.cmd}`, href: linkTo('rhizome', `#lab/console?run=${encodeURIComponent(p.cmd)}`) })), note: 'Pick one to run it here. Saved patches first, then the starter packs.' },
-      rack.length ? { type: 'list', title: 'Rack patches', items: rack.slice(0, 8).map((p) => ({ label: p.name, sub: `${plural(p.modules.length, 'module')}${p.builtIn ? ' · the rack’s starter patch' : ''}`, icon: 'connect', run: `run ${p.name}`, href: rackHref(p) })) } : null,
-      { type: 'text', title: 'Write your own', text: 'Start from all, people, actors or communities, then add stages with |: where ties < 2, weigh broker, top 5, predict 10, say.', more: { href: linkTo('rhizome', '#lab/console'), label: 'The console →' } },
+      { type: 'list', title: t('rhizome.ask.labPatches'), items: labP.slice(0, 10).map((p) => ({ label: p.name, sub: p.cmd, icon: 'code', run: `> ${p.cmd}`, href: linkTo('rhizome', `#lab/console?run=${encodeURIComponent(p.cmd)}`) })), note: t('rhizome.ask.pickOneToRunIt') },
+      rack.length ? { type: 'list', title: t('rhizome.ask.rackPatches'), items: rack.slice(0, 8).map((p) => ({ label: p.name, sub: `${plural(p.modules.length, 'module')}${p.builtIn ? ` ${t('rhizome.auto.ask.theRacksStarterPatch')}` : ''}`, icon: 'connect', run: t('rhizome.auto.ask.run', { name: p.name }), href: rackHref(p) })) } : null,
+      { type: 'text', title: t('rhizome.ask.writeYourOwn'), text: t('rhizome.ask.startFromAllPeopleActors'), more: { href: linkTo('rhizome', '#lab/console'), label: t('rhizome.ask.theConsole') } },
     ].filter(Boolean);
   }
   return labResultCards(runCommand(cmd, { facts: ctx.facts, g: graphOf(ctx.facts) }), ctx.facts, cmd);
 }
 
 export const LAB_INTENTS = [
-  { id: 'lab', label: 'Lab console', plugin: 'rhizome', icon: 'code', run: lab,
-    test: (f, raw = f) => { const t = String(raw).trim(); if (t.startsWith('>')) return { cmd: t.slice(1).trim() }; const m = t.match(/^run\s+(?:patch\s+)?(.+)$/i); return m ? { name: m[1].replace(/^["“]|["”]$/g, '') } : null; } },
+  { id: 'lab', label: t('rhizome.ask.labConsole'), plugin: 'rhizome', icon: 'code', run: lab,
+    test: (f, raw = f) => { const tt = String(raw).trim(); if (tt.startsWith('>')) return { cmd: tt.slice(1).trim() }; const m = tt.match(/^run\s+(?:patch\s+)?(.+)$/i); return m ? { name: m[1].replace(/^["“]|["”]$/g, '') } : null; } },
 ];

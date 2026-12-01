@@ -18,7 +18,7 @@ import { addPlaceFacts } from './facts.js';
 import { PLACE_KINDS, kindById, kindLabel, LAYERS, geoOfPin, onTheMap, pinsAt, placesWithin, placeTrail, newPlaceId, boundsOf, formatGeo, migratePlace, featuresFromCsv, featuresFromGeoJSON, featureName, pointsOfFeatures, newDataId, DATA_COLOURS, MAX_FEATURES } from './model.js';
 import { BASEMAPS, basemapsFor, baseStyle } from './basemaps.js';
 import { PLACE_HELP, PLACE_HELP_ID } from './help.js';
-import { locale } from '../i18n/index.js';
+import { locale, t } from '../i18n/index.js';
 
 /**
  * Place (stages 1 and 2, experimental): Dashi's work on a real map, for
@@ -86,9 +86,9 @@ const INK = '#16181d';
 function sortOf(key) {
   const e = facts.entities[key];
   if (!e) return null;
-  if (e.type === 'actor') return { layer: 'actors', colour: CATEGORY_COLOURS[e.attrs.category] ?? CATEGORY_COLOURS.other, label: e.attrs.category ? `Actor · ${e.attrs.category}` : 'Actor' };
+  if (e.type === 'actor') return { layer: 'actors', colour: CATEGORY_COLOURS[e.attrs.category] ?? CATEGORY_COLOURS.other, label: e.attrs.category ? t('place.auto.main.actor', { category: e.attrs.category }) : t('place.main.actor') };
   const src = key.split(':')[0];
-  const label = src === 'episode' ? 'Story (episode)' : src === 'library' ? 'Document' : e.attrs.kindLabel || typeLabel(e.type);
+  const label = src === 'episode' ? t('place.auto.main.storyEpisode') : src === 'library' ? t('place.auto.main.document') : e.attrs.kindLabel || typeLabel(e.type);
   return { layer: 'assets', colour: SOURCE_COLOURS[src] ?? SOURCE_COLOURS.asset, label };
 }
 const nameOf = (key) => facts.entities[key]?.name ?? key;
@@ -103,11 +103,11 @@ function openIn(key) {
   const e = facts.entities[key];
   if (!e) return null;
   const [src, rest] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];
-  if (e.type === 'actor') { const href = linkTo('mapper', `#${rest.includes('/') ? rest : e.attrs.mapId}`); return href && { href, label: `Open on ${facts.entities[`map:${e.attrs.mapId}`]?.name ?? 'its map'}` }; }
-  if (src === 'episode') { const href = linkTo('podcasts', `#episodes/${rest}`); return href && { href, label: 'Open the episode' }; }
-  if (src === 'library') { const href = linkTo('library', '#files/all'); return href && { href, label: 'Open the Library' }; }
+  if (e.type === 'actor') { const href = linkTo('mapper', `#${rest.includes('/') ? rest : e.attrs.mapId}`); return href && { href, label: t('place.auto.main.openOn', { x: facts.entities[`map:${e.attrs.mapId}`]?.name ?? t('place.auto.main.itsMap') }) }; }
+  if (src === 'episode') { const href = linkTo('podcasts', `#episodes/${rest}`); return href && { href, label: t('place.main.openTheEpisode') }; }
+  if (src === 'library') { const href = linkTo('library', '#files/all'); return href && { href, label: t('place.main.openTheLibrary') }; }
   const href = linkTo('assets');
-  return href && { href, label: 'Open in Assets' };
+  return href && { href, label: t('place.main.openInAssets') };
 }
 
 /* ------------------------------------------------------------ routes */
@@ -118,7 +118,7 @@ const route = () => {
   return i < 0 ? [raw, ''] : [raw.slice(0, i), decodeURIComponent(raw.slice(i + 1))];
 };
 const onMap = (view) => ['map', 'pin', 'show', 'data'].includes(view);
-const n = (count, word, plural = `${word}s`) => `${count.toLocaleString(locale())} ${count === 1 ? word : plural}`;
+const n = (count, word, _plural = null) => t(`place.count.${word.replace(/ (\w)/g, (_, c) => c.toUpperCase())}`, { n: count });
 
 function render() {
   const [view, arg] = route();
@@ -140,13 +140,13 @@ addEventListener('hashchange', render);
 
 const tabs = (current) => PluginHeader('place', {
   tabs: [
-    { id: 'map', label: 'Map', icon: 'mapTrifold' },
-    { id: 'places', label: 'Places', icon: 'pin' },
-    { id: 'about', label: 'About', icon: 'help' },
+    { id: 'map', label: t('place.main.map'), icon: 'mapTrifold' },
+    { id: 'places', label: t('place.main.places'), icon: 'pin' },
+    { id: 'about', label: t('place.main.about'), icon: 'help' },
   ],
   current,
   actions: current === 'map' && canEdit ? [
-    h('button', { class: 'btn btn-sm btn-primary', onclick: () => setPicking({ kind: 'new-place' }) }, icon('plus', 15), 'Add place'),
+    h('button', { class: 'btn btn-sm btn-primary', onclick: () => setPicking({ kind: 'new-place' }) }, icon('plus', 15), t('place.main.addPlace')),
   ] : null,
 });
 
@@ -155,38 +155,38 @@ const tabs = (current) => PluginHeader('place', {
 function drawSide(view, arg) {
   const counts = layerCounts();
   const bases = basemapsFor(doc);
-  side = swapSide(side, SideNav({ label: 'Place', sections: [
-    { title: 'Place · experimental', items: [
-      { label: 'Map', sub: `${n(Object.keys(doc.places).length, 'place')} · ${n(Object.keys(doc.pins).length, 'pin')}`, icon: 'mapTrifold', href: '#map', on: onMap(view) },
-      { label: 'Places', sub: 'Every place, by kind', icon: 'pin', href: '#places', on: view === 'places' },
-      { label: 'About', sub: 'Quick reference and tutorials', icon: 'help', href: '#about', on: view === 'about' },
-      canEdit && { label: 'Show on public sites', sub: doc.publicMap ? `${n(Object.values(doc.data ?? {}).filter((l) => l.public).length, 'public layer')}; never pins` : 'Off: a Web page can embed it once on', icon: 'globe',
-        badge: doc.publicMap ? 'On' : 'Off', badgeClass: doc.publicMap ? 'pl-badge-on' : 'badge-ghost',
-        onclick: () => { doc.publicMap = !doc.publicMap; save(doc.publicMap ? 'The map can show on public sites: places, and the data layers you mark public.' : 'The map is off public sites.'); } },
+  side = swapSide(side, SideNav({ label: t('place.main.place'), sections: [
+    { title: t('place.main.placeExperimental'), items: [
+      { label: t('place.main.map'), sub: `${n(Object.keys(doc.places).length, 'place')} · ${n(Object.keys(doc.pins).length, 'pin')}`, icon: 'mapTrifold', href: '#map', on: onMap(view) },
+      { label: t('place.main.places'), sub: t('place.main.everyPlaceByKind'), icon: 'pin', href: '#places', on: view === 'places' },
+      { label: t('place.main.about'), sub: t('place.main.quickReferenceAndTutorials'), icon: 'help', href: '#about', on: view === 'about' },
+      canEdit && { label: t('place.main.showOnPublicSites'), sub: doc.publicMap ? `${n(Object.values(doc.data ?? {}).filter((l) => l.public).length, 'public layer')}; never pins` : t('place.main.offAWebPageCan'), icon: 'globe',
+        badge: doc.publicMap ? t('place.auto.main.on') : t('place.auto.main.off'), badgeClass: doc.publicMap ? 'pl-badge-on' : 'badge-ghost',
+        onclick: () => { doc.publicMap = !doc.publicMap; save(doc.publicMap ? t('place.auto.main.theMapCanShowOn') : t('place.auto.main.theMapIsOffPublic')); } },
     ].filter(Boolean) },
-    { title: 'Layers', items: LAYERS.map((l) => ({
+    { title: t('place.main.layers'), items: LAYERS.map((l) => ({
       label: l.label, sub: counts[l.id] != null ? `${l.sub} · ${counts[l.id]}` : l.sub, icon: l.icon,
-      badge: doc.layers[l.id]?.on ? 'On' : 'Off', badgeClass: doc.layers[l.id]?.on ? 'pl-badge-on' : 'badge-ghost',
+      badge: doc.layers[l.id]?.on ? t('place.auto.main.on') : t('place.auto.main.off'), badgeClass: doc.layers[l.id]?.on ? 'pl-badge-on' : 'badge-ghost',
       on: !!doc.layers[l.id]?.on,
       onclick: () => toggleLayer(l.id),
     })) },
-    { title: 'Data layers', action: canEdit ? { label: 'Bring in a file', icon: 'upload', onclick: () => fileIn.click() } : null, items: [
+    { title: t('place.main.dataLayers'), action: canEdit ? { label: t('place.main.bringInAFile'), icon: 'upload', onclick: () => fileIn.click() } : null, items: [
       ...Object.values(doc.data ?? {}).map((l) => ({
-        label: l.name, sub: `${n(l.features.length, l.source === 'drawing' ? 'drawing' : 'feature')} · ${l.source === 'csv' ? 'CSV' : l.source === 'drawing' ? 'drawn here' : 'GeoJSON'}`,
+        label: l.name, sub: `${n(l.features.length, l.source === 'drawing' ? 'drawing' : 'feature')} · ${l.source === 'csv' ? 'CSV' : l.source === 'drawing' ? t('place.auto.main.drawnHere') : t('place.auto.main.geojson')}`,
         lead: h('span', { class: 'pl-data-swatch', style: `--c:${hex(l.colour)}` }),
-        badge: l.on ? 'On' : 'Off', badgeClass: l.on ? 'pl-badge-on' : 'badge-ghost',
+        badge: l.on ? t('place.auto.main.on') : t('place.auto.main.off'), badgeClass: l.on ? 'pl-badge-on' : 'badge-ghost',
         href: `#data/${encodeURIComponent(l.id)}`, on: view === 'data' && arg.split('/')[0] === l.id,
       })),
-      canEdit && { label: 'Bring in a file', sub: 'CSV with latitude and longitude, or GeoJSON', icon: 'upload', onclick: () => fileIn.click() },
-      !Object.keys(doc.data ?? {}).length && !canEdit && { label: 'No data layers yet', sub: 'An editor can bring in a file', icon: 'info' },
+      canEdit && { label: t('place.main.bringInAFile'), sub: t('place.main.csvWithLatitudeAndLongitude'), icon: 'upload', onclick: () => fileIn.click() },
+      !Object.keys(doc.data ?? {}).length && !canEdit && { label: t('place.main.noDataLayersYet'), sub: t('place.main.anEditorCanBringIn'), icon: 'info' },
     ].filter(Boolean) },
-    { title: 'Base map', items: BASEMAPS.map((b) => ({
+    { title: t('place.main.baseMap'), items: BASEMAPS.map((b) => ({
       label: b.label, sub: b.sub, icon: b.icon, on: doc.basemap === b.id,
       disabled: !bases.includes(b), onclick: bases.includes(b) ? () => setBasemap(b.id) : null,
     })) },
-    { title: 'Coming next', items: [
-      { label: 'Place profiles', sub: 'Stage 3: what’s here, gaps, the asset map', icon: 'lightbulb' },
-      { label: 'Rhizome on the map', sub: 'Stage 4: findings and tips as a layer', icon: 'sec-rhizome' },
+    { title: t('place.main.comingNext'), items: [
+      { label: t('place.main.placeProfiles'), sub: t('place.main.stage3WhatsHereGaps'), icon: 'lightbulb' },
+      { label: t('place.main.rhizomeOnTheMap'), sub: t('place.main.stage4FindingsAndTips'), icon: 'sec-rhizome' },
     ] },
   ] }));
   side.classList.add('pl-side');
@@ -211,26 +211,26 @@ function setBasemap(id) {
 
 const maplibregl = globalThis.maplibregl;
 if (maplibregl) maplibregl.setWorkerUrl('vendor/maplibre/maplibre-gl-csp-worker.js');
-const mapEl = h('div', { class: 'pl-map', role: 'region', 'aria-label': 'Map' });
+const mapEl = h('div', { class: 'pl-map', role: 'region', 'aria-label': t('place.main.map') });
 const trayEl = h('aside', { class: 'pl-tray', hidden: true, 'aria-live': 'polite' });
 const hintEl = h('div', { class: 'pl-hint', hidden: true });
 const noteEl = h('div', { class: 'pl-banner', hidden: true });
 const tools = h('div', { class: 'pl-tools' },
-  h('button', { class: 'btn btn-xs', title: 'Fit everything', onclick: () => fitAll() }, icon('fit', 14), 'Fit everything'),
-  canEdit && h('span', { class: 'pl-tools-group', role: 'group', 'aria-label': 'Draw on the map' },
-    h('button', { class: 'btn btn-xs', title: 'Draw a point', onclick: () => startDraw('point') }, icon('pin', 14), 'Point'),
-    h('button', { class: 'btn btn-xs', title: 'Draw a line: a route, a walk, a boundary', onclick: () => startDraw('line') }, icon('flow', 14), 'Line'),
-    h('button', { class: 'btn btn-xs', title: 'Draw an area', onclick: () => startDraw('area') }, icon('mapTrifold', 14), 'Area')),
-  canEdit && h('button', { class: 'btn btn-xs', title: 'Bring in a CSV (latitude and longitude columns) or a GeoJSON file', onclick: () => fileIn.click() }, icon('upload', 14), 'Add data'));
+  h('button', { class: 'btn btn-xs', title: t('place.main.fitEverything'), onclick: () => fitAll() }, icon('fit', 14), t('place.main.fitEverything')),
+  canEdit && h('span', { class: 'pl-tools-group', role: 'group', 'aria-label': t('place.main.drawOnTheMap') },
+    h('button', { class: 'btn btn-xs', title: t('place.main.drawAPoint'), onclick: () => startDraw('point') }, icon('pin', 14), t('place.main.point')),
+    h('button', { class: 'btn btn-xs', title: t('place.main.drawALineARoute'), onclick: () => startDraw('line') }, icon('flow', 14), t('place.main.line')),
+    h('button', { class: 'btn btn-xs', title: t('place.main.drawAnArea'), onclick: () => startDraw('area') }, icon('mapTrifold', 14), t('place.main.area'))),
+  canEdit && h('button', { class: 'btn btn-xs', title: t('place.main.bringInACsvLatitude'), onclick: () => fileIn.click() }, icon('upload', 14), t('place.main.addData')));
 /* A file brought in becomes a data layer (stage 2). */
-const fileIn = h('input', { type: 'file', class: 'sr-only', 'aria-label': 'Bring in a data file', accept: '.csv,.tsv,.txt,.geojson,.json,text/csv,application/geo+json,application/json', onchange: (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) bringIn(f); } });
+const fileIn = h('input', { type: 'file', class: 'sr-only', 'aria-label': t('place.main.bringInADataFile'), accept: '.csv,.tsv,.txt,.geojson,.json,text/csv,application/geo+json,application/json', onchange: (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) bringIn(f); } });
 document.body.append(fileIn);
 /* A small key for the data layers that are showing; click one to hide it (the side nav holds them all). */
-const legendEl = h('div', { class: 'pl-legend', hidden: true, role: 'group', 'aria-label': 'Data layers on the map' });
+const legendEl = h('div', { class: 'pl-legend', hidden: true, role: 'group', 'aria-label': t('place.main.dataLayersOnTheMap') });
 function drawLegend() {
   const shown = Object.values(doc.data ?? {}).filter((l) => l.on);
   legendEl.hidden = !shown.length;
-  legendEl.replaceChildren(...shown.map((l) => h('button', { class: 'pl-legend-item', title: `Hide ${l.name}`, onclick: () => toggleData(l.id) }, h('i', { style: `--c:${hex(l.colour)}` }), h('span', {}, l.name))));
+  legendEl.replaceChildren(...shown.map((l) => h('button', { class: 'pl-legend-item', title: t('place.main.hide2', { name: l.name }), onclick: () => toggleData(l.id) }, h('i', { style: `--c:${hex(l.colour)}` }), h('span', {}, l.name))));
 }
 const mapPage = h('div', { class: 'pl-page pl-page-map' }, tabs('map'), h('div', { class: 'pl-stage' }, mapEl, tools, legendEl, hintEl, noteEl, trayEl));
 const dark = document.documentElement.dataset.mode === 'dark';
@@ -255,7 +255,7 @@ function fitAll(animate = true) {
 
 function startMap() {
   if (!maplibregl) {
-    mapEl.replaceChildren(h('div', { class: 'pl-nomap' }, h('h3', {}, 'The map couldn’t start'), h('p', {}, 'This browser couldn’t load the map library. Places and pins are still listed under Places.')));
+    mapEl.replaceChildren(h('div', { class: 'pl-nomap' }, h('h3', {}, t('place.main.theMapCouldntStart')), h('p', {}, t('place.main.thisBrowserCouldntLoadThe'))));
     return;
   }
   const seen = lastView();
@@ -318,11 +318,11 @@ function loadBase() {
  * out at sea (src/place/kestrel.js), so real street tiles there are open water. Say so.
  */
 function streetNote() {
-  if (doc.basemap === 'street' && doc.drawn && typeof doc.drawn !== 'string') showNote('These places sit on your drawn map. On the street map they are out at sea, so it shows only water here. Switch to the drawn map to see the coast and roads.');
+  if (doc.basemap === 'street' && doc.drawn && typeof doc.drawn !== 'string') showNote(t('place.auto.main.thesePlacesSitOnYour'));
 }
 function showNote(text) {
   noteEl.hidden = !text;
-  noteEl.replaceChildren(text ? h('span', {}, icon('info', 14), text) : '', text ? h('button', { class: 'btn btn-ghost btn-xs', onclick: () => showNote(null), 'aria-label': 'Dismiss' }, icon('close', 12)) : '');
+  noteEl.replaceChildren(text ? h('span', {}, icon('info', 14), text) : '', text ? h('button', { class: 'btn btn-ghost btn-xs', onclick: () => showNote(null), 'aria-label': t('place.main.dismiss') }, icon('close', 12)) : '');
 }
 
 /* GeoJSON overlays: outlines, links and who serves where. */
@@ -418,8 +418,8 @@ function arc(a, b, bend = 0.2, steps = 18) {
   const c = { x: (a.lng * k + b.lng * k) / 2 - dy * bend, y: (a.lat + b.lat) / 2 + dx * bend };
   const out = [];
   for (let i = 0; i <= steps; i++) {
-    const t = i / steps, u = 1 - t;
-    out.push([+((u * u * a.lng * k + 2 * u * t * c.x + t * t * b.lng * k) / k).toFixed(6), +(u * u * a.lat + 2 * u * t * c.y + t * t * b.lat).toFixed(6)]);
+    const tt = i / steps, u = 1 - tt;
+    out.push([+((u * u * a.lng * k + 2 * u * tt * c.x + tt * tt * b.lng * k) / k).toFixed(6), +(u * u * a.lat + 2 * u * tt * c.y + tt * tt * b.lat).toFixed(6)]);
   }
   return out;
 }
@@ -475,7 +475,7 @@ function drawMarkers() {
     const pinned = d.keys.includes(selected.pin) || d.keys.some((k) => selected.show.includes(k));
     const el = h('button', {
       class: `pl-dot ${d.sort.layer === 'actors' ? 'actor' : 'asset'}${pinned ? ' on' : ''}`, style: `--c:${d.sort.colour}`,
-      title: `${nameOf(key)} · ${d.sort.label}${d.keys.length > 1 ? ` · on ${d.keys.length} maps` : ''}`,
+      title: `${nameOf(key)} · ${d.sort.label}${d.keys.length > 1 ? ` ${t('place.auto.main.onMaps', { length: d.keys.length })}` : ''}`,
       'aria-label': nameOf(key),
       onclick: (e) => { e.stopPropagation(); if (!picking) location.hash = `#pin/${encodeURIComponent(key)}`; },
     });
@@ -503,8 +503,8 @@ function setPicking(p) {
   hintEl.hidden = !p;
   mapEl.classList.toggle('picking', !!p);
   if (map) map.getCanvas().style.cursor = p ? 'crosshair' : '';
-  if (p) hintEl.replaceChildren(icon('pin', 14), h('span', {}, p.kind === 'new-place' ? 'Click the map where the new place is.' : p.kind === 'move-place' ? `Click the map to move ${doc.places[p.id]?.name}.` : `Click the map to set ${nameOf(p.key)}’s spot.`),
-    h('button', { class: 'btn btn-ghost btn-xs', onclick: () => setPicking(null) }, 'Cancel'));
+  if (p) hintEl.replaceChildren(icon('pin', 14), h('span', {}, p.kind === 'new-place' ? t('place.main.clickTheMapWhereThe') : p.kind === 'move-place' ? t('place.auto.main.clickTheMapToMove', { x: doc.places[p.id]?.name }) : t('place.auto.main.clickTheMapToSet', { nameOf: nameOf(p.key) })),
+    h('button', { class: 'btn btn-ghost btn-xs', onclick: () => setPicking(null) }, t('place.main.cancel')));
 }
 function onMapClick(e) {
   const g = { lat: +e.lngLat.lat.toFixed(5), lng: +e.lngLat.lng.toFixed(5) };
@@ -523,14 +523,14 @@ function onMapClick(e) {
       const within = Object.values(doc.places).find((x) => x.area && inside(g, x.area) && x.kind !== 'site')?.id ?? null;
       doc.places[id] = { id, name: 'New place', kind: 'site', geo: g, within, description: '', tags: [] };
       editing = id;
-      save('Place added. Give it a name.');
+      save(t('place.auto.main.placeAddedGiveItA'));
       location.hash = `#map/${encodeURIComponent(id)}`;
     } else if (p.kind === 'move-place' && doc.places[p.id]) {
       doc.places[p.id].geo = g;
-      save('Moved.');
+      save(t('place.auto.main.moved'));
     } else if (p.kind === 'pin-spot' && doc.pins[p.key]) {
       Object.assign(doc.pins[p.key], g);
-      save('Spot set.');
+      save(t('place.auto.main.spotSet'));
     }
     return;
   }
@@ -575,7 +575,7 @@ function openTray(view, arg) {
   } else if (view === 'show') {
     selected.show = arg.split(',').map((s) => s.trim()).filter((k) => facts.entities[k]);
     body = ShowTray(selected.show);
-    setCrumbs([{ label: 'Picked out' }]);
+    setCrumbs([{ label: t('place.main.pickedOut') }]);
   } else setCrumbs([]);
   trayEl.hidden = !body;
   trayEl.replaceChildren(body ?? '');
@@ -615,11 +615,11 @@ function flyToSelection() {
   }
 }
 
-const closeBtn = () => h('a', { class: 'btn btn-ghost btn-sm btn-square pl-close', href: '#map', 'aria-label': 'Close' }, icon('close', 16));
+const closeBtn = () => h('a', { class: 'btn btn-ghost btn-sm btn-square pl-close', href: '#map', 'aria-label': t('place.main.close') }, icon('close', 16));
 const KindChip = (kind) => h('span', { class: 'pl-kind', style: `--c:${KIND_COLOURS[kind]};--ink:${inkOn(KIND_COLOURS[kind])}` }, kindLabel(kind));
 
 /** A list of pinned things, grouped: actors, then stories, then documents and other assets. */
-function ThingList(keys, { empty = 'Nothing here yet.' } = {}) {
+function ThingList(keys, { empty = t('place.auto.main.nothingHereYet') } = {}) {
   const seen = new Set();
   const rows = keys.filter((k) => facts.entities[k] && !seen.has(twinKey(k)) && seen.add(twinKey(k)))
     .map((k) => ({ k, s: sortOf(k) }))
@@ -628,7 +628,7 @@ function ThingList(keys, { empty = 'Nothing here yet.' } = {}) {
   return h('ul', { class: 'pl-things' }, rows.map(({ k, s }) => h('li', {},
     h('a', { href: `#pin/${encodeURIComponent(k)}` },
       h('span', { class: `pl-swatch ${s.layer === 'actors' ? 'actor' : 'asset'}`, style: `--c:${s.colour}` }),
-      h('b', {}, nameOf(k)), h('small', {}, s.label, geoOfPin(doc, doc.pins[k])?.precision === 'exact' ? '' : ' · no spot of its own')))));
+      h('b', {}, nameOf(k)), h('small', {}, s.label, geoOfPin(doc, doc.pins[k])?.precision === 'exact' ? '' : t('place.main.noSpotOfItsOwn'))))));
 }
 
 function PlaceTray(p) {
@@ -639,17 +639,17 @@ function PlaceTray(p) {
   return h('div', { class: 'pl-tray-in' },
     h('header', { class: 'pl-tray-head' },
       h('div', {}, KindChip(p.kind), h('h2', {}, p.name),
-        trail.length ? h('p', { class: 'pl-trail' }, 'In ', trail.map((id, i) => [i ? ' · ' : '', h('a', { href: `#map/${encodeURIComponent(id)}` }, doc.places[id].name)])) : null),
+        trail.length ? h('p', { class: 'pl-trail' }, t('place.main.in'), trail.map((id, i) => [i ? ' · ' : '', h('a', { href: `#map/${encodeURIComponent(id)}` }, doc.places[id].name)])) : null),
       closeBtn()),
     p.description ? h('p', { class: 'pl-desc' }, p.description) : null,
-    p.tags?.length ? h('p', { class: 'pl-tags' }, p.tags.map((t) => h('span', {}, t))) : null,
-    h('section', {}, h('h3', {}, `Here · ${new Set(here.filter((k) => facts.entities[k]).map(twinKey)).size}`), ThingList(here, { empty: 'Nothing pinned here yet.' }),
+    p.tags?.length ? h('p', { class: 'pl-tags' }, p.tags.map((tt) => h('span', {}, tt))) : null,
+    h('section', {}, h('h3', {}, t('place.main.here2', { size: new Set(here.filter((k) => facts.entities[k]).map(twinKey)).size })), ThingList(here, { empty: t('place.main.nothingPinnedHereYet') }),
       canEdit ? PinPicker(p.id) : null),
-    serving.length ? h('section', {}, h('h3', {}, `Serving ${p.name} from elsewhere`), ThingList(serving)) : null,
-    inner.length ? h('section', {}, h('h3', {}, 'Places inside'), h('ul', { class: 'pl-places' }, inner.map((id) => h('li', {}, h('a', { href: `#map/${encodeURIComponent(id)}` }, KindChip(doc.places[id].kind), doc.places[id].name))))) : null,
+    serving.length ? h('section', {}, h('h3', {}, t('place.main.servingFromElsewhere', { name: p.name })), ThingList(serving)) : null,
+    inner.length ? h('section', {}, h('h3', {}, t('place.main.placesInside')), h('ul', { class: 'pl-places' }, inner.map((id) => h('li', {}, h('a', { href: `#map/${encodeURIComponent(id)}` }, KindChip(doc.places[id].kind), doc.places[id].name))))) : null,
     h('footer', { class: 'pl-tray-foot' },
-      h('small', {}, formatGeo(p.geo), p.area ? ' · has an outline' : ''),
-      canEdit ? h('button', { class: 'btn btn-sm', onclick: () => { editing = p.id; openTray(...route()); } }, icon('pencil', 14), 'Edit') : null));
+      h('small', {}, formatGeo(p.geo), p.area ? t('place.main.hasAnOutline') : ''),
+      canEdit ? h('button', { class: 'btn btn-sm', onclick: () => { editing = p.id; openTray(...route()); } }, icon('pencil', 14), t('place.main.edit')) : null));
 }
 
 function PlaceForm(p) {
@@ -658,50 +658,50 @@ function PlaceForm(p) {
   const kindWhy = h('small', { class: 'pl-why' }, kindById[p.kind]?.why ?? '');
   kind.addEventListener('change', () => { kindWhy.textContent = kindById[kind.value]?.why ?? ''; });
   const blocked = new Set([p.id, ...placesWithin(doc, p.id)]);
-  const within = h('select', { class: 'select select-sm' }, h('option', { value: '' }, 'Nowhere (it’s the biggest)'),
+  const within = h('select', { class: 'select select-sm' }, h('option', { value: '' }, t('place.main.nowhereItsTheBiggest')),
     Object.values(doc.places).filter((x) => !blocked.has(x.id)).sort((a, b) => a.name.localeCompare(b.name)).map((x) => h('option', { value: x.id, selected: x.id === p.within }, x.name)));
   const description = h('textarea', { class: 'textarea textarea-sm', rows: 4 }, p.description ?? '');
-  const tags = h('input', { class: 'input input-sm', value: (p.tags ?? []).join(', '), placeholder: 'housing, east shore' });
+  const tags = h('input', { class: 'input input-sm', value: (p.tags ?? []).join(', '), placeholder: t('place.main.housingEastShore') });
   const done = () => { editing = null; openTray(...route()); };
   return h('form', { class: 'pl-tray-in pl-form', onsubmit: (e) => {
     e.preventDefault();
     Object.assign(doc.places[p.id], {
       name: name.value.trim() || 'Untitled place', kind: kind.value, within: within.value || null,
-      description: description.value.trim(), tags: tags.value.split(',').map((t) => t.trim()).filter(Boolean),
+      description: description.value.trim(), tags: tags.value.split(',').map((tt) => tt.trim()).filter(Boolean),
     });
     editing = null;
-    save('Saved.');
+    save(t('place.auto.main.saved'));
   } },
-    h('header', { class: 'pl-tray-head' }, h('div', {}, h('small', { class: 'pl-eyebrow' }, 'Edit place'), h('h2', {}, p.name)), closeBtn()),
-    h('label', {}, h('span', {}, 'Name'), name),
-    h('label', {}, h('span', {}, 'Kind'), kind, kindWhy),
-    h('label', {}, h('span', {}, 'Inside'), within),
-    h('label', {}, h('span', {}, 'Description'), description),
-    h('label', {}, h('span', {}, 'Tags'), tags, h('small', { class: 'pl-why' }, 'Separate them with commas.')),
+    h('header', { class: 'pl-tray-head' }, h('div', {}, h('small', { class: 'pl-eyebrow' }, t('place.main.editPlace')), h('h2', {}, p.name)), closeBtn()),
+    h('label', {}, h('span', {}, t('place.main.name')), name),
+    h('label', {}, h('span', {}, t('place.main.kind')), kind, kindWhy),
+    h('label', {}, h('span', {}, t('place.main.inside')), within),
+    h('label', {}, h('span', {}, t('place.main.description')), description),
+    h('label', {}, h('span', {}, t('place.main.tags')), tags, h('small', { class: 'pl-why' }, t('place.main.separateThemWithCommas'))),
     h('div', { class: 'pl-row' },
-      h('button', { type: 'button', class: 'btn btn-sm', onclick: () => setPicking({ kind: 'move-place', id: p.id }) }, icon('pin', 14), 'Move its point'),
-      p.area ? h('small', { class: 'pl-why' }, 'Drawing outlines comes in stage 2.') : null),
+      h('button', { type: 'button', class: 'btn btn-sm', onclick: () => setPicking({ kind: 'move-place', id: p.id }) }, icon('pin', 14), t('place.main.moveItsPoint')),
+      p.area ? h('small', { class: 'pl-why' }, t('place.main.drawingOutlinesComesInStage')) : null),
     h('footer', { class: 'pl-tray-foot' },
       h('button', { type: 'button', class: 'btn btn-sm btn-ghost pl-danger', onclick: async () => {
         const { here } = pinsAt(doc, p.id);
-        if (!(await uiConfirm(`Delete ${p.name}? ${here.length ? `${n(here.length, 'pin')} here will be unpinned. ` : ''}The things themselves aren’t changed.`))) return;
+        if (!(await uiConfirm(t('place.auto.main.deleteTheThingsThemselvesArent', { name: p.name, x: here.length ? `${t('place.auto.main.hereWillBeUnpinned', { x: n(here.length, 'pin') })} ` : '' })))) return;
         for (const k of here) if (doc.pins[k]?.placeId === p.id) delete doc.pins[k];
         for (const x of Object.values(doc.places)) if (x.within === p.id) x.within = p.within ?? null;
         delete doc.places[p.id];
         editing = null;
         location.hash = '#map';
-        save('Place deleted.');
-      } }, icon('trash', 14), 'Delete'),
+        save(t('place.auto.main.placeDeleted'));
+      } }, icon('trash', 14), t('place.main.delete')),
       h('span', { class: 'pl-grow' }),
-      h('button', { type: 'button', class: 'btn btn-sm btn-ghost', onclick: done }, 'Cancel'),
-      h('button', { type: 'submit', class: 'btn btn-sm btn-primary' }, 'Save')));
+      h('button', { type: 'button', class: 'btn btn-sm btn-ghost', onclick: done }, t('place.main.cancel')),
+      h('button', { type: 'submit', class: 'btn btn-sm btn-primary' }, t('place.main.save'))));
 }
 
 /** Search for an unpinned thing and pin it to a place. */
 function PinPicker(placeId) {
   const box = h('div', { class: 'pl-picker' });
   const list = h('ul', { class: 'pl-results' });
-  const input = h('input', { class: 'input input-sm', type: 'search', placeholder: 'Search actors, assets, stories…', 'aria-label': 'Search for a thing to pin' });
+  const input = h('input', { class: 'input input-sm', type: 'search', placeholder: t('place.main.searchActorsAssetsStories'), 'aria-label': t('place.main.searchForAThingTo') });
   const pinnable = () => {
     const pinnedTwins = new Set(Object.keys(doc.pins).filter((k) => facts.entities[k]).map(twinKey));
     return Object.values(facts.entities).filter((e) => !['person', 'place', 'map', 'collection', 'framework', 'plan', 'block', 'outcome', 'soar', 'context', 'result', 'task', 'workplan', 'goal', 'objective'].includes(e.type) && !pinnedTwins.has(twinKey(e.id)));
@@ -715,11 +715,11 @@ function PinPicker(placeId) {
       // Every copy of an actor (one per map) goes to the same place.
       const twins = Object.values(facts.entities).filter((x) => twinKey(x.id) === twinKey(e.id)).map((x) => x.id);
       for (const k of twins) doc.pins[k] = { placeId };
-      save(`${e.name} pinned to ${doc.places[placeId].name}.`);
-    } }, h('b', {}, e.name), h('small', {}, sortOf(e.id)?.label ?? typeLabel(e.type))))) : [h('li', { class: 'pl-none' }, 'Nothing unpinned matches.')]));
+      save(t('place.auto.main.pinnedTo', { name: e.name, name2: doc.places[placeId].name }));
+    } }, h('b', {}, e.name), h('small', {}, sortOf(e.id)?.label ?? typeLabel(e.type))))) : [h('li', { class: 'pl-none' }, t('place.main.nothingUnpinnedMatches'))]));
   };
   input.addEventListener('input', fill);
-  const open = h('button', { type: 'button', class: 'btn btn-xs btn-outline', onclick: () => { open.hidden = true; box.append(input, list); input.focus(); } }, icon('plus', 13), 'Pin a thing here');
+  const open = h('button', { type: 'button', class: 'btn btn-xs btn-outline', onclick: () => { open.hidden = true; box.append(input, list); input.focus(); } }, icon('plus', 13), t('place.main.pinAThingHere'));
   box.append(open);
   return box;
 }
@@ -734,17 +734,17 @@ function PinTray(key) {
   const geo = geoOfPin(doc, pin);
   const head = h('header', { class: 'pl-tray-head' },
     h('div', {}, h('span', { class: 'pl-kind', style: `--c:${s?.colour ?? '#888'};--ink:${inkOn(s?.colour ?? '#888888')}` }, s?.label ?? typeLabel(e.type)), h('h2', {}, e.name),
-      e.type === 'actor' ? h('p', { class: 'pl-trail' }, `On ${n(twins.length + 1, 'ecosystem map')}`) : null),
+      e.type === 'actor' ? h('p', { class: 'pl-trail' }, t('place.main.on', { num: n(twins.length + 1, 'ecosystem map') })) : null),
     closeBtn());
-  const links = h('p', { class: 'pl-links' }, out ? h('a', { href: out.href }, icon('link', 13), out.label) : null, rz ? h('a', { href: rz }, icon('sec-rhizome', 13), 'Its facts in Rhizome') : null);
+  const links = h('p', { class: 'pl-links' }, out ? h('a', { href: out.href }, icon('link', 13), out.label) : null, rz ? h('a', { href: rz }, icon('sec-rhizome', 13), t('place.main.itsFactsInRhizome')) : null);
   const desc = e.attrs.description ? h('p', { class: 'pl-desc' }, e.attrs.description) : null;
   if (!pin) {
-    return h('div', { class: 'pl-tray-in' }, head, desc, links, h('p', { class: 'pl-none' }, 'Not pinned to a place yet.'),
-      canEdit ? h('label', { class: 'pl-form' }, h('span', {}, 'Pin it to'), h('select', { class: 'select select-sm', onchange: (ev) => {
+    return h('div', { class: 'pl-tray-in' }, head, desc, links, h('p', { class: 'pl-none' }, t('place.main.notPinnedToAPlace')),
+      canEdit ? h('label', { class: 'pl-form' }, h('span', {}, t('place.main.pinItTo')), h('select', { class: 'select select-sm', onchange: (ev) => {
         if (!ev.target.value) return;
         for (const k of [key, ...Object.keys(facts.entities).filter((k) => k !== key && twinKey(k) === twinKey(key))]) doc.pins[k] = { placeId: ev.target.value };
-        save('Pinned.');
-      } }, h('option', { value: '' }, 'Choose a place…'), Object.values(doc.places).sort((a, b) => a.name.localeCompare(b.name)).map((p) => h('option', { value: p.id }, p.name)))) : null);
+        save(t('place.auto.main.pinned'));
+      } }, h('option', { value: '' }, t('place.main.chooseAPlace')), Object.values(doc.places).sort((a, b) => a.name.localeCompare(b.name)).map((p) => h('option', { value: p.id }, p.name)))) : null);
   }
   const all = [key, ...twins];
   const setAll = (fn) => { for (const k of all) if (doc.pins[k]) fn(doc.pins[k]); };
@@ -754,27 +754,27 @@ function PinTray(key) {
       setAll((x) => { const set = new Set(x.serves ?? []); ev.target.checked ? set.add(p.id) : set.delete(p.id); x.serves = [...set]; });
       save();
     } }), h('span', {}, p.name))));
-  const note = h('textarea', { class: 'textarea textarea-sm', rows: 2, disabled: !canEdit, placeholder: 'Why it’s here, or what it does for the place' }, pin.note ?? '');
+  const note = h('textarea', { class: 'textarea textarea-sm', rows: 2, disabled: !canEdit, placeholder: t('place.main.whyItsHereOrWhat') }, pin.note ?? '');
   note.addEventListener('change', () => { setAll((x) => { x.note = note.value.trim() || undefined; }); save('Note saved.'); });
   return h('div', { class: 'pl-tray-in' }, head, desc, links,
-    h('section', {}, h('h3', {}, 'Where'),
+    h('section', {}, h('h3', {}, t('place.main.where')),
       canEdit
-        ? h('select', { class: 'select select-sm', onchange: (ev) => { setAll((x) => { x.placeId = ev.target.value; }); save('Moved.'); } },
+        ? h('select', { class: 'select select-sm', onchange: (ev) => { setAll((x) => { x.placeId = ev.target.value; }); save(t('place.auto.main.moved')); } },
           Object.values(doc.places).sort((a, b) => a.name.localeCompare(b.name)).map((p) => h('option', { value: p.id, selected: p.id === pin.placeId }, p.name)))
-        : h('p', {}, place ? h('a', { href: `#map/${encodeURIComponent(place.id)}` }, place.name) : 'Somewhere'),
-      h('p', { class: 'pl-why' }, geo?.precision === 'exact' ? `Its own spot: ${formatGeo(geo)}` : geo?.precision === 'area' ? `Somewhere in ${place?.name}: no spot on the map.` : `At ${place?.name}’s point: no spot of its own.`),
+        : h('p', {}, place ? h('a', { href: `#map/${encodeURIComponent(place.id)}` }, place.name) : t('place.main.somewhere')),
+      h('p', { class: 'pl-why' }, geo?.precision === 'exact' ? t('place.auto.main.itsOwnSpot', { formatGeo: formatGeo(geo) }) : geo?.precision === 'area' ? t('place.auto.main.somewhereInNoSpotOn', { x: place?.name }) : t('place.auto.main.atSPointNoSpot', { x: place?.name })),
       canEdit ? h('div', { class: 'pl-row' },
-        h('button', { class: 'btn btn-xs', onclick: () => setPicking({ kind: 'pin-spot', key }) }, icon('pin', 13), geo?.precision === 'exact' ? 'Move its spot' : 'Set its spot on the map'),
-        geo?.precision === 'exact' ? h('button', { class: 'btn btn-xs btn-ghost', onclick: () => { setAll((x) => { delete x.lat; delete x.lng; }); save('Spot cleared.'); } }, 'Clear the spot') : null) : null),
-    h('section', {}, h('h3', {}, 'Serves'), servesBox),
-    h('section', {}, h('h3', {}, 'Note'), note),
+        h('button', { class: 'btn btn-xs', onclick: () => setPicking({ kind: 'pin-spot', key }) }, icon('pin', 13), geo?.precision === 'exact' ? t('place.main.moveItsSpot') : t('place.main.setItsSpotOnThe')),
+        geo?.precision === 'exact' ? h('button', { class: 'btn btn-xs btn-ghost', onclick: () => { setAll((x) => { delete x.lat; delete x.lng; }); save(t('place.auto.main.spotCleared')); } }, t('place.main.clearTheSpot')) : null) : null),
+    h('section', {}, h('h3', {}, t('place.main.serves')), servesBox),
+    h('section', {}, h('h3', {}, t('place.main.note')), note),
     canEdit ? h('footer', { class: 'pl-tray-foot' }, h('span', { class: 'pl-grow' }),
       h('button', { class: 'btn btn-sm btn-ghost pl-danger', onclick: async () => {
-        if (!(await uiConfirm(`Unpin ${e.name}? It stays where it is in its own plugin.`, { ok: 'Unpin', danger: false }))) return;
+        if (!(await uiConfirm(t('place.auto.main.unpinItStaysWhereIt', { name: e.name }), { ok: t('place.main.unpin'), danger: false }))) return;
         for (const k of all) delete doc.pins[k];
         location.hash = place ? `#map/${encodeURIComponent(place.id)}` : '#map';
-        save('Unpinned.');
-      } }, 'Unpin')) : null);
+        save(t('place.auto.main.unpinned'));
+      } }, t('place.main.unpin'))) : null);
 }
 
 /** Things sent here to look at (Rhizome's "Show on Place"). */
@@ -784,11 +784,11 @@ function ShowTray(keys) {
   const placed = things.filter((k) => pointOf(k));
   const unplaced = things.filter((k) => !pointOf(k));
   return h('div', { class: 'pl-tray-in' },
-    h('header', { class: 'pl-tray-head' }, h('div', {}, h('small', { class: 'pl-eyebrow' }, 'Picked out'), h('h2', {}, n(keys.length, 'thing'))), closeBtn()),
-    h('p', { class: 'pl-desc' }, placed.length || places.length ? 'Ringed on the map.' : 'None of these has a place yet.'),
-    places.length ? h('section', {}, h('h3', {}, 'Places'), h('ul', { class: 'pl-places' }, places.map((p) => h('li', {}, h('a', { href: `#map/${encodeURIComponent(p.id)}` }, KindChip(p.kind), p.name))))) : null,
-    placed.length ? h('section', {}, h('h3', {}, 'On the map'), ThingList(placed)) : null,
-    unplaced.length ? h('section', {}, h('h3', {}, 'Not on the map yet'), h('ul', { class: 'pl-things' }, unplaced.map((k) => h('li', {}, h('a', { href: `#pin/${encodeURIComponent(k)}` }, h('span', { class: 'pl-swatch none' }), h('b', {}, nameOf(k)), h('small', {}, typeLabel(facts.entities[k].type))))))) : null);
+    h('header', { class: 'pl-tray-head' }, h('div', {}, h('small', { class: 'pl-eyebrow' }, t('place.main.pickedOut')), h('h2', {}, n(keys.length, 'thing'))), closeBtn()),
+    h('p', { class: 'pl-desc' }, placed.length || places.length ? t('place.main.ringedOnTheMap') : t('place.main.noneOfTheseHasA')),
+    places.length ? h('section', {}, h('h3', {}, t('place.main.places')), h('ul', { class: 'pl-places' }, places.map((p) => h('li', {}, h('a', { href: `#map/${encodeURIComponent(p.id)}` }, KindChip(p.kind), p.name))))) : null,
+    placed.length ? h('section', {}, h('h3', {}, t('place.main.onTheMap')), ThingList(placed)) : null,
+    unplaced.length ? h('section', {}, h('h3', {}, t('place.main.notOnTheMapYet')), h('ul', { class: 'pl-things' }, unplaced.map((k) => h('li', {}, h('a', { href: `#pin/${encodeURIComponent(k)}` }, h('span', { class: 'pl-swatch none' }), h('b', {}, nameOf(k)), h('small', {}, typeLabel(facts.entities[k].type))))))) : null);
 }
 
 /* ------------------------------------------------------------ data layers and drawing (stage 2) */
@@ -806,13 +806,13 @@ function dataFeatures() {
 
 /** Read a file and keep it as a new data layer. */
 async function bringIn(file) {
-  if (file.size > 15 * 1048576) { uiAlert('That file is over 15 MB. Trim it to the area you work in, or simplify its shapes, then try again.'); return; }
+  if (file.size > 15 * 1048576) { uiAlert(t('place.main.thatFileIsOver15')); return; }
   const text = await file.text();
   const csv = /\.(csv|tsv|txt)$/i.test(file.name) || /csv/.test(file.type);
   let r;
   if (csv) r = featuresFromCsv(text);
   else {
-    try { r = featuresFromGeoJSON(JSON.parse(text)); } catch { uiAlert('That file isn’t valid GeoJSON. Check it opens in a GeoJSON viewer, or save it as a CSV with latitude and longitude columns.'); return; }
+    try { r = featuresFromGeoJSON(JSON.parse(text)); } catch { uiAlert(t('place.main.thatFileIsntValidGeojson')); return; }
   }
   if (r.error) { uiAlert(`${file.name}: ${r.error}`); return; }
   if (!r.features.length) { uiAlert(`Nothing in ${file.name} could go on a map. Points need a latitude and longitude; shapes need GeoJSON in WGS84 (longitude, latitude).`); return; }
@@ -820,8 +820,8 @@ async function bringIn(file) {
   const used = new Set(Object.values(doc.data ?? {}).map((l) => l.colour));
   const colour = DATA_COLOURS.find((c) => !used.has(c)) ?? DATA_COLOURS[Object.keys(doc.data ?? {}).length % DATA_COLOURS.length];
   doc.data = { ...(doc.data ?? {}), [id]: { id, name: (file.name.replace(/\.[a-z]+$/i, '').replace(/[-_]+/g, ' ').trim() || 'Data').replace(/^./, (c) => c.toUpperCase()), colour, on: true, source: csv ? 'csv' : 'geojson', features: r.features, addedAt: new Date().toISOString(), ...(r.nameCol ? { nameCol: r.nameCol } : {}) } };
-  const skipped = r.skipped ? ` ${n(r.skipped, 'row')} couldn’t be placed${r.features.length >= MAX_FEATURES ? ` (a layer holds up to ${MAX_FEATURES.toLocaleString(locale())})` : ''}.` : '';
-  save(`${n(r.features.length, 'feature')} brought in.${skipped}`);
+  const skipped = r.skipped ? ` ${t('place.auto.main.couldntBePlaced', { x: n(r.skipped, 'row'), x2: r.features.length >= MAX_FEATURES ? ` ${t('place.auto.main.aLayerHoldsUpTo', { toLocaleString: MAX_FEATURES.toLocaleString(locale()) })}` : '' })}` : '';
+  save(t('place.auto.main.broughtIn', { x: n(r.features.length, 'feature'), skipped }));
   location.hash = `#data/${encodeURIComponent(id)}`;
 }
 
@@ -845,14 +845,14 @@ function drawHint() {
   const p = picking;
   if (p?.kind !== 'draw') return;
   const need = p.shape === 'area' ? 3 : 2;
-  const say = p.shape === 'point' ? 'Click the map where the point goes.'
-    : p.coords.length === 0 ? `Click to start the ${SHAPE_WORD[p.shape]}.`
-    : p.coords.length < need ? `Keep clicking to add corners${p.shape === 'area' ? ' (three at least)' : ''}.`
-    : 'Double-click or press Finish to end it.';
+  const say = p.shape === 'point' ? t('place.auto.main.clickTheMapWhereThe')
+    : p.coords.length === 0 ? t('place.auto.main.clickToStartThe', { x: SHAPE_WORD[p.shape] })
+    : p.coords.length < need ? t('place.auto.main.keepClickingToAddCorners', { x: p.shape === 'area' ? ` ${t('place.auto.main.threeAtLeast')}` : '' })
+    : t('place.auto.main.doubleClickOrPressFinish');
   hintEl.replaceChildren(icon(p.shape === 'point' ? 'pin' : p.shape === 'line' ? 'flow' : 'mapTrifold', 14), h('span', {}, say),
-    p.coords.length > 0 && h('button', { class: 'btn btn-ghost btn-xs', onclick: () => { p.coords.pop(); drawDraft(); drawHint(); } }, 'Undo'),
-    p.shape !== 'point' && p.coords.length >= need && h('button', { class: 'btn btn-xs pl-hint-ok', onclick: finishDraw }, 'Finish'),
-    h('button', { class: 'btn btn-ghost btn-xs', onclick: stopDraw }, 'Cancel'));
+    p.coords.length > 0 && h('button', { class: 'btn btn-ghost btn-xs', onclick: () => { p.coords.pop(); drawDraft(); drawHint(); } }, t('place.main.undo')),
+    p.shape !== 'point' && p.coords.length >= need && h('button', { class: 'btn btn-xs pl-hint-ok', onclick: finishDraw }, t('place.main.finish')),
+    h('button', { class: 'btn btn-ghost btn-xs', onclick: stopDraw }, t('place.main.cancel')));
 }
 function addVertex(g) {
   const p = picking;
@@ -890,7 +890,7 @@ async function finishDraw() {
   if (p.coords.length < need) { drawHint(); return; }
   const geometry = draftGeometry(p, true);
   stopDraw();
-  const name = await uiPrompt(`Name this ${SHAPE_WORD[p.shape]}`, '', { title: `A new ${SHAPE_WORD[p.shape]}`, ok: 'Keep it', placeholder: p.shape === 'line' ? 'The harbour walk' : p.shape === 'area' ? 'Where the market sets up' : 'The new food hub', required: false });
+  const name = await uiPrompt(t('place.auto.main.nameThis', { x: SHAPE_WORD[p.shape] }), '', { title: t('place.auto.main.aNew', { x: SHAPE_WORD[p.shape] }), ok: t('place.main.keepIt'), placeholder: p.shape === 'line' ? t('place.main.theHarbourWalk') : p.shape === 'area' ? t('place.auto.main.whereTheMarketSetsUp') : t('place.auto.main.theNewFoodHub'), required: false });
   if (name === null) return;
   const id = 'data-drawings';
   const layer = doc.data?.[id] ?? { id, name: 'Your drawings', colour: 'orchid', on: true, source: 'drawing', features: [], addedAt: new Date().toISOString() };
@@ -913,20 +913,20 @@ function DataTray(l) {
   for (const f of l.features) kinds[/Point/.test(f.geometry.type) ? 'Point' : /Line/.test(f.geometry.type) ? 'Line' : 'Area']++;
   const shown = l.features.slice(0, 200);
   return h('div', { class: 'pl-tray-in' },
-    h('header', { class: 'pl-tray-head' }, h('div', {}, h('small', { class: 'pl-eyebrow' }, l.source === 'drawing' ? 'Drawn here' : `Data layer · ${l.source === 'csv' ? 'CSV' : 'GeoJSON'}`), h('h2', {}, l.name)), closeBtn()),
-    h('p', { class: 'pl-desc' }, Object.entries(kinds).filter(([, c]) => c).map(([k, c]) => n(c, k.toLowerCase())).join(' · ') || 'Empty', l.addedAt ? ` · added ${new Date(l.addedAt).toLocaleDateString(locale())}` : ''),
+    h('header', { class: 'pl-tray-head' }, h('div', {}, h('small', { class: 'pl-eyebrow' }, l.source === 'drawing' ? t('place.main.drawnHere') : t('place.auto.main.dataLayer', { x: l.source === 'csv' ? 'CSV' : t('place.auto.main.geojson') })), h('h2', {}, l.name)), closeBtn()),
+    h('p', { class: 'pl-desc' }, Object.entries(kinds).filter(([, c]) => c).map(([k, c]) => n(c, k.toLowerCase())).join(' · ') || t('place.main.empty'), l.addedAt ? ` ${t('place.auto.main.added', { toLocaleDateString: new Date(l.addedAt).toLocaleDateString(locale()) })}` : ''),
     canEdit && h('section', { class: 'pl-data-edit' },
-      h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, 'Name'), h('input', { class: 'input input-sm w-full', value: l.name, onchange: (e) => { if (e.target.value.trim()) setL({ name: e.target.value.trim() }, 'Renamed.'); } })),
-      h('div', { class: 'pl-data-colours', role: 'radiogroup', 'aria-label': 'Colour' }, DATA_COLOURS.map((c) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(l.colour === c), 'aria-label': c, title: c, class: l.colour === c ? 'on' : '', style: `--c:${hex(c)}`, onclick: () => setL({ colour: c }) })))),
+      h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, t('place.main.name')), h('input', { class: 'input input-sm w-full', value: l.name, onchange: (e) => { if (e.target.value.trim()) setL({ name: e.target.value.trim() }, t('place.auto.main.renamed')); } })),
+      h('div', { class: 'pl-data-colours', role: 'radiogroup', 'aria-label': t('place.main.colour') }, DATA_COLOURS.map((c) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(l.colour === c), 'aria-label': c, title: c, class: l.colour === c ? 'on' : '', style: `--c:${hex(c)}`, onclick: () => setL({ colour: c }) })))),
     h('div', { class: 'pl-data-actions' },
-      h('button', { class: 'btn btn-sm', onclick: () => setL({ on: !l.on }) }, icon(l.on ? 'eyeOff' : 'eye', 14), l.on ? 'Hide' : 'Show'),
-      h('button', { class: 'btn btn-sm', onclick: () => exportLayer(l), title: 'A .geojson file for QGIS, geojson.io or another map' }, icon('download', 14), 'Export GeoJSON'),
-      canEdit && h('button', { class: `btn btn-sm${l.public ? ' btn-primary' : ''}`, 'aria-pressed': String(!!l.public), title: 'Show this layer on the map on your public sites (when the map is shared)', onclick: () => setL({ public: !l.public }, l.public ? 'Off public sites.' : doc.publicMap ? 'On public sites.' : 'Marked public: turn on “Show on public sites” to share the map.') }, icon('globe', 14), l.public ? 'On public sites' : 'Not public'),
-      canEdit && h('button', { class: 'btn btn-sm btn-ghost text-error', onclick: async () => { if (!await uiConfirm(`Remove the layer “${l.name}”? Its ${n(l.features.length, 'feature')} go with it.`, { danger: true, ok: 'Remove' })) return; const { [l.id]: _gone, ...rest } = doc.data; doc.data = rest; location.hash = '#map'; save('Layer removed.'); } }, icon('trash', 14), 'Remove')),
-    h('section', {}, h('h3', {}, 'In this layer'),
+      h('button', { class: 'btn btn-sm', onclick: () => setL({ on: !l.on }) }, icon(l.on ? 'eyeOff' : 'eye', 14), l.on ? t('place.main.hide') : t('place.main.show')),
+      h('button', { class: 'btn btn-sm', onclick: () => exportLayer(l), title: t('place.main.aGeojsonFileForQgis') }, icon('download', 14), t('place.main.exportGeojson')),
+      canEdit && h('button', { class: `btn btn-sm${l.public ? ' btn-primary' : ''}`, 'aria-pressed': String(!!l.public), title: t('place.main.showThisLayerOnThe'), onclick: () => setL({ public: !l.public }, l.public ? t('place.auto.main.offPublicSites') : doc.publicMap ? t('place.auto.main.onPublicSites') : t('place.auto.main.markedPublicTurnOnShow')) }, icon('globe', 14), l.public ? t('place.main.onPublicSites') : t('place.main.notPublic')),
+      canEdit && h('button', { class: 'btn btn-sm btn-ghost text-error', onclick: async () => { if (!await uiConfirm(t('place.auto.main.removeTheLayerItsGo', { name: l.name, x: n(l.features.length, 'feature') }), { danger: true, ok: t('place.main.remove') })) return; const { [l.id]: _gone, ...rest } = doc.data; doc.data = rest; location.hash = '#map'; save(t('place.auto.main.layerRemoved')); } }, icon('trash', 14), t('place.main.remove'))),
+    h('section', {}, h('h3', {}, t('place.main.inThisLayer')),
       h('ul', { class: 'pl-things' }, shown.map((f, i) => h('li', {}, h('a', { href: `#data/${encodeURIComponent(l.id)}/${i}` },
-        h('span', { class: 'pl-data-swatch', style: `--c:${hex(l.colour)}` }), h('b', {}, featureName(f, l.nameCol)), h('small', {}, /Point/.test(f.geometry.type) ? 'Point' : /Line/.test(f.geometry.type) ? 'Line' : 'Area'))))),
-      l.features.length > shown.length ? h('p', { class: 'pl-note' }, `And ${n(l.features.length - shown.length, 'more')}: click them on the map.`) : null));
+        h('span', { class: 'pl-data-swatch', style: `--c:${hex(l.colour)}` }), h('b', {}, featureName(f, l.nameCol)), h('small', {}, /Point/.test(f.geometry.type) ? t('place.main.point') : /Line/.test(f.geometry.type) ? t('place.main.line') : t('place.main.area')))))),
+      l.features.length > shown.length ? h('p', { class: 'pl-note' }, t('place.main.andClickThemOnThe', { num: n(l.features.length - shown.length, 'more') })) : null));
 }
 
 /** One feature: its properties, and (for drawings) its name and a way to remove it. */
@@ -937,13 +937,13 @@ function FeatureTray(l, i) {
   const len = (() => { const g = f.geometry; if (g.type !== 'LineString') return null; let km = 0; for (let k = 1; k < g.coordinates.length; k++) { const [a, b] = [g.coordinates[k - 1], g.coordinates[k]]; const R = 6371, r = Math.PI / 180; const s = Math.sin((b[1] - a[1]) * r / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin((b[0] - a[0]) * r / 2) ** 2; km += 2 * R * Math.asin(Math.sqrt(s)); } return km; })();
   return h('div', { class: 'pl-tray-in' },
     h('header', { class: 'pl-tray-head' }, h('div', {}, h('a', { class: 'pl-eyebrow', href: `#data/${encodeURIComponent(l.id)}` }, `← ${l.name}`), h('h2', {}, featureName(f, l.nameCol))), closeBtn()),
-    h('p', { class: 'pl-desc' }, /Point/.test(f.geometry.type) ? formatGeo({ lng: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] }) : /Line/.test(f.geometry.type) ? `A line${len != null ? `, ${len < 1 ? `${Math.round(len * 1000)} m` : `${len.toFixed(1)} km`} long` : ''}` : 'An area'),
+    h('p', { class: 'pl-desc' }, /Point/.test(f.geometry.type) ? formatGeo({ lng: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] }) : /Line/.test(f.geometry.type) ? t('place.auto.main.aLine', { x: len != null ? t('place.auto.main.long', { x: len < 1 ? `${Math.round(len * 1000)} m` : t('place.auto.main.km', { toFixed: len.toFixed(1) }) }) : '' }) : t('place.auto.main.anArea')),
     l.source === 'drawing' && canEdit && h('section', { class: 'pl-data-edit' },
-      h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, 'Name'), h('input', { class: 'input input-sm w-full', value: f.properties?.name ?? '', onchange: (e) => setF({ name: e.target.value.trim() }, 'Saved.') })),
-      h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, 'Note'), h('textarea', { class: 'textarea textarea-sm w-full', rows: 3, placeholder: 'What it is, who it’s for, what happens here', onchange: (e) => setF({ note: e.target.value.trim() }, 'Saved.') }, f.properties?.note ?? ''))),
-    props.length && !(l.source === 'drawing' && canEdit) ? h('section', {}, h('h3', {}, 'Details'), h('dl', { class: 'pl-ref pl-props' }, props.slice(0, 40).flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, String(v))]))) : null,
+      h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, t('place.main.name')), h('input', { class: 'input input-sm w-full', value: f.properties?.name ?? '', onchange: (e) => setF({ name: e.target.value.trim() }, t('place.auto.main.saved')) })),
+      h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, t('place.main.note')), h('textarea', { class: 'textarea textarea-sm w-full', rows: 3, placeholder: t('place.main.whatItIsWhoIts'), onchange: (e) => setF({ note: e.target.value.trim() }, t('place.auto.main.saved')) }, f.properties?.note ?? ''))),
+    props.length && !(l.source === 'drawing' && canEdit) ? h('section', {}, h('h3', {}, t('place.main.details')), h('dl', { class: 'pl-ref pl-props' }, props.slice(0, 40).flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, String(v))]))) : null,
     canEdit && h('div', { class: 'pl-data-actions' },
-      h('button', { class: 'btn btn-sm btn-ghost text-error', onclick: async () => { if (!await uiConfirm(`Remove “${featureName(f, l.nameCol)}” from ${l.name}?`, { danger: true, ok: 'Remove' })) return; const features = doc.data[l.id].features.filter((_, k) => k !== i); doc.data = { ...doc.data, [l.id]: { ...doc.data[l.id], features } }; location.hash = `#data/${encodeURIComponent(l.id)}`; save('Removed.'); } }, icon('trash', 14), 'Remove it')));
+      h('button', { class: 'btn btn-sm btn-ghost text-error', onclick: async () => { if (!await uiConfirm(t('place.auto.main.removeFrom', { featureName: featureName(f, l.nameCol), name: l.name }), { danger: true, ok: t('place.main.remove') })) return; const features = doc.data[l.id].features.filter((_, k) => k !== i); doc.data = { ...doc.data, [l.id]: { ...doc.data[l.id], features } }; location.hash = `#data/${encodeURIComponent(l.id)}`; save(t('place.auto.main.removed')); } }, icon('trash', 14), t('place.main.removeIt'))));
 }
 
 /* ------------------------------------------------------------ places */
@@ -963,13 +963,13 @@ function Places() {
     results.replaceChildren(...(shown.length ? shown.map(([k, list]) => h('section', { class: 'pl-panel' },
       h('header', { class: 'pl-panel-head' }, KindChip(k.id), h('small', {}, `${list.length} · ${k.why}`)),
       h('table', { class: 'pl-table' },
-        h('thead', {}, h('tr', {}, h('th', {}, 'Place'), h('th', {}, 'Inside'), anyPins && h('th', {}, 'Here'), anyPins && h('th', {}, 'Served from elsewhere'))),
+        h('thead', {}, h('tr', {}, h('th', {}, t('place.main.place')), h('th', {}, t('place.main.inside')), anyPins && h('th', {}, t('place.main.here')), anyPins && h('th', {}, t('place.main.servedFromElsewhere')))),
         h('tbody', {}, list.map((p) => { const { here, serving } = pinsAt(doc, p.id); const a = count(here); const b = count(serving); return h('tr', {},
           h('td', {}, h('a', { href: `#map/${encodeURIComponent(p.id)}` }, p.name), p.description ? h('small', {}, p.description) : null),
           h('td', {}, p.within ? doc.places[p.within]?.name ?? '' : ''),
           anyPins && h('td', { class: a ? '' : 'pl-zero' }, a ? String(a) : '–'), anyPins && h('td', { class: b ? '' : 'pl-zero' }, b ? String(b) : '–')); }))))) :
-      [all.length ? h('section', { class: 'pl-panel pl-empty' }, h('h3', {}, 'No places match'), h('p', {}, `Nothing called “${placeFilter}”.`)) :
-        h('section', { class: 'pl-panel pl-empty' }, h('h3', {}, 'No places yet'), h('p', {}, 'Open the map and click Add place to name the first place you work in.'), h('a', { class: 'btn btn-sm btn-primary', href: '#map' }, 'Open the map'))]));
+      [all.length ? h('section', { class: 'pl-panel pl-empty' }, h('h3', {}, t('place.main.noPlacesMatch')), h('p', {}, t('place.main.nothingCalled', { placeFilter }))) :
+        h('section', { class: 'pl-panel pl-empty' }, h('h3', {}, t('place.main.noPlacesYet')), h('p', {}, t('place.main.openTheMapAndClick')), h('a', { class: 'btn btn-sm btn-primary', href: '#map' }, t('place.main.openTheMap')))]));
   };
   /** @returns {[any, any[]][]} */
   const byKindNow = () => { const qq = placeFilter.trim().toLowerCase(); return PLACE_KINDS.map((k) => /** @type {[any, any[]]} */ ([k, all.filter((p) => p.kind === k.id && (!qq || `${p.name} ${p.description ?? ''} ${doc.places[p.within]?.name ?? ''}`.toLowerCase().includes(qq))).sort((a, b) => a.name.localeCompare(b.name))])).filter(([, list]) => list.length); };
@@ -977,12 +977,12 @@ function Places() {
   return h('div', { class: 'pl-page' }, tabs('places'),
     h('div', { class: 'pl-stats' },
       Stat(all.length, 'places'),
-      Stat(new Set(all.map((p) => p.within).filter(Boolean)).size, 'regions holding them'),
-      anyPins && Stat(new Set(pinned.map(twinKey)).size, 'things pinned'),
-      anyPins && Stat(new Set(pinned.filter((k) => geoOfPin(doc, doc.pins[k])?.precision === 'exact').map(twinKey)).size, 'with their own spot'),
-      links > 0 && Stat(links, 'links on the map'),
-      Stat(Object.values(doc.data ?? {}).reduce((sum, l) => sum + l.features.length, 0), 'features in data layers')),
-    all.length > 6 && h('label', { class: 'pl-search' }, icon('search', 14), h('input', { type: 'search', class: 'input input-sm', placeholder: 'Find a place', value: placeFilter, 'aria-label': 'Find a place', oninput: (e) => { placeFilter = e.target.value; draw(); } })),
+      Stat(new Set(all.map((p) => p.within).filter(Boolean)).size, t('place.auto.main.regionsHoldingThem')),
+      anyPins && Stat(new Set(pinned.map(twinKey)).size, t('place.auto.main.thingsPinned')),
+      anyPins && Stat(new Set(pinned.filter((k) => geoOfPin(doc, doc.pins[k])?.precision === 'exact').map(twinKey)).size, t('place.auto.main.withTheirOwnSpot')),
+      links > 0 && Stat(links, t('place.auto.main.linksOnTheMap')),
+      Stat(Object.values(doc.data ?? {}).reduce((sum, l) => sum + l.features.length, 0), t('place.auto.main.featuresInDataLayers'))),
+    all.length > 6 && h('label', { class: 'pl-search' }, icon('search', 14), h('input', { type: 'search', class: 'input input-sm', placeholder: t('place.main.findAPlace'), value: placeFilter, 'aria-label': t('place.main.findAPlace'), oninput: (e) => { placeFilter = e.target.value; draw(); } })),
     results);
 }
 const Stat = (v, label) => h('div', { class: 'pl-stat' }, h('strong', {}, v.toLocaleString(locale())), h('span', {}, label));
@@ -1001,23 +1001,23 @@ function About(arg) {
   const ref = (title, rows) => h('section', { class: 'pl-panel' }, h('h3', {}, title), h('dl', { class: 'pl-ref' }, rows.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])));
   return h('div', { class: 'pl-page' }, tabs('about'),
     h('div', { class: 'pl-intro' },
-      h('h2', {}, 'What Place does'),
-      h('p', {}, 'Place puts your work on a real map, for place-based development: start from a place and the people in it, see what’s already there and who’s tied to whom, and build on it. Name the places you work in, pin your actors, assets and stories to them, and see the links between them on the ground.')),
+      h('h2', {}, t('place.main.whatPlaceDoes')),
+      h('p', {}, t('place.main.placePutsYourWorkOn'))),
     page
-      ? h('article', { class: 'pl-panel pl-help' }, h('header', { class: 'pl-panel-head' }, h('h3', {}, page.title), h('a', { class: 'btn btn-xs btn-outline', href: helpHref(page.id) }, 'Open in Help')),
+      ? h('article', { class: 'pl-panel pl-help' }, h('header', { class: 'pl-panel-head' }, h('h3', {}, page.title), h('a', { class: 'btn btn-xs btn-outline', href: helpHref(page.id) }, t('place.main.openInHelp'))),
         Markdown(page.body, { embeds: ['shot'], embed: ({ id }) => HELP_SHOTS[id] ? h('figure', { class: 'pl-shot' }, h('img', { src: `media/help/${id}.jpg`, alt: HELP_SHOTS[id], loading: 'lazy' }), h('figcaption', {}, HELP_SHOTS[id])) : null }),
-        h('a', { class: 'pl-back', href: '#about' }, '← Quick reference'))
+        h('a', { class: 'pl-back', href: '#about' }, t('place.main.quickReference')))
       : h('div', { class: 'pl-two' },
         h('div', { class: 'pl-stack' },
-          ref('Kinds of place', PLACE_KINDS.map((k) => [k.label, k.why])),
-          ref('Words you’ll see', [['Pin', 'A Dashi thing tied to a place, and maybe to an exact spot'], ['Own spot', 'A pin with its own point on the map, drawn as a dot'], ['Serves', 'The places a thing works for, beyond where it is'], ['Inside', 'A place within a bigger one: a street in a town, a town in a region'], ['Link', 'A tie between two actors, from your ecosystem maps'], ['Data layer', 'A file brought in (a CSV with latitude and longitude, or GeoJSON), or the things you drew']]),
-          ref('On the map', [['Coloured outline', 'A community, neighbourhood or landmark'], ['Dashed outline', 'A region'], ['Round dot', 'An actor, coloured by its category'], ['Square dot', 'A story, document or other asset'], ['Black line', 'A link between actors; dashed if speculative'], ['Amber dots', 'Who serves where'], ['Coloured dot, line or area', 'A data layer or a drawing: click it for its details']]),
-          ref('Drawing', [['Point, Line, Area', 'The buttons over the map. Click to add corners'], ['Finish', 'Double-click, press Enter, or the Finish button'], ['Undo', 'Backspace takes back the last corner; Esc stops'], ['Export', 'Any layer downloads as GeoJSON, for QGIS or geojson.io']])),
+          ref(t('place.auto.main.kindsOfPlace'), PLACE_KINDS.map((k) => [k.label, k.why])),
+          ref(t('place.auto.main.wordsYoullSee'), [[t('place.auto.main.pin'), t('place.auto.main.aDashiThingTiedTo')], [t('place.auto.main.ownSpot'), t('place.auto.main.aPinWithItsOwn')], [t('place.main.serves'), t('place.auto.main.thePlacesAThingWorks')], [t('place.main.inside'), t('place.auto.main.aPlaceWithinABigger')], [t('place.auto.main.link'), t('place.auto.main.aTieBetweenTwoActors')], [t('place.auto.main.dataLayer2'), t('place.auto.main.aFileBroughtInA')]]),
+          ref(t('place.main.onTheMap'), [[t('place.auto.main.colouredOutline'), t('place.auto.main.aCommunityNeighbourhoodOrLandmark')], [t('place.auto.main.dashedOutline'), t('place.auto.main.aRegion')], [t('place.auto.main.roundDot'), t('place.auto.main.anActorColouredByIts')], [t('place.auto.main.squareDot'), t('place.auto.main.aStoryDocumentOrOther')], [t('place.auto.main.blackLine'), 'A link between actors; dashed if speculative'], [t('place.auto.main.amberDots'), t('place.model.whoServesWhere')], [t('place.auto.main.colouredDotLineOrArea'), t('place.auto.main.aDataLayerOrA')]]),
+          ref(t('place.auto.main.drawing'), [[t('place.auto.main.pointLineArea'), t('place.auto.main.theButtonsOverTheMap')], [t('place.main.finish'), t('place.auto.main.doubleClickPressEnterOr')], [t('place.main.undo'), 'Backspace takes back the last corner; Esc stops'], [t('place.auto.main.export'), t('place.auto.main.anyLayerDownloadsAsGeojson')]])),
         h('div', { class: 'pl-stack' },
-          h('section', { class: 'pl-panel' }, h('h3', {}, 'Tutorials'), h('p', { class: 'pl-note' }, 'The same pages are in Help, under Place.'),
-            h('ul', { class: 'pl-tutorials' }, section.pages.map((p) => h('li', {}, h('a', { href: `#about/${p.id}` }, icon('book', 15), p.title), h('a', { class: 'pl-out', href: helpHref(p.id), title: 'Open in Help' }, 'Help'))))),
-          h('section', { class: 'pl-panel' }, h('h3', {}, 'Your data'), h('p', { class: 'pl-note' }, 'Place shows only things from plugins you can open, and never changes them: a pin lives in Place. The street map’s tiles come from OpenStreetMap; nothing about your organisation is sent with them. A drawn map works with no internet at all.')),
-          h('section', { class: 'pl-panel' }, h('h3', {}, 'Built with'), h('ul', { class: 'pl-sourcelist' }, h('li', {}, 'MapLibre GL JS, free and open source (BSD licence)'), h('li', {}, 'Map data © OpenStreetMap contributors (street map)'), h('li', {}, 'Kestrel Bay’s drawn map is made up'))))));
+          h('section', { class: 'pl-panel' }, h('h3', {}, t('place.main.tutorials')), h('p', { class: 'pl-note' }, t('place.main.theSamePagesAreIn')),
+            h('ul', { class: 'pl-tutorials' }, section.pages.map((p) => h('li', {}, h('a', { href: `#about/${p.id}` }, icon('book', 15), p.title), h('a', { class: 'pl-out', href: helpHref(p.id), title: t('place.main.openInHelp') }, t('place.main.help')))))),
+          h('section', { class: 'pl-panel' }, h('h3', {}, t('place.main.yourData')), h('p', { class: 'pl-note' }, t('place.main.placeShowsOnlyThingsFrom'))),
+          h('section', { class: 'pl-panel' }, h('h3', {}, t('place.main.builtWith')), h('ul', { class: 'pl-sourcelist' }, h('li', {}, t('place.main.maplibreGlJsFreeAnd')), h('li', {}, t('place.main.mapDataOpenstreetmapContributorsStreet')), h('li', {}, t('place.main.kestrelBaysDrawnMapIs')))))));
 }
 
 /* ------------------------------------------------------------ go */

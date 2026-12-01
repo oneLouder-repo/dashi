@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.js';
 /**
  * EoViz (stage 1, experimental): the eco data lens. Community and lab
  * environmental data (water, air, soil) brought in from instrument files
@@ -33,15 +34,15 @@ export const blankEco = () => ({ id: 'eco', sites: {}, series: {}, files: {}, pa
  * (its place hidden) whatever the partner shares: a harvesting spot, a nest.
  */
 export const PARTNER_KINDS = [
-  { id: 'volunteer', label: 'Community monitors', icon: 'users' },
-  { id: 'guardians', label: 'Guardians', icon: 'shield' },
-  { id: 'lab', label: 'Research lab', icon: 'flask' },
-  { id: 'agency', label: 'Agency or open data', icon: 'globe' },
+  { id: 'volunteer', label: t('eoviz.model.communityMonitors'), icon: 'users' },
+  { id: 'guardians', label: t('eoviz.model.guardians'), icon: 'shield' },
+  { id: 'lab', label: t('eoviz.model.researchLab'), icon: 'flask' },
+  { id: 'agency', label: t('eoviz.model.agencyOrOpenData'), icon: 'globe' },
 ];
 export const SHARES = {
-  open: { label: 'Open', about: 'Anyone, and the public dashboard' },
-  network: { label: 'Bay network', about: 'The partners in this network' },
-  own: { label: 'Own', about: 'This group only' },
+  open: { label: t('eoviz.model.open'), about: t('eoviz.auto.model.anyoneAndThePublicDashboard') },
+  network: { label: t('eoviz.model.bayNetwork'), about: t('eoviz.auto.model.thePartnersInThisNetwork') },
+  own: { label: t('eoviz.main.own'), about: t('eoviz.auto.model.thisGroupOnly') },
 };
 
 export function migrateEco(d) {
@@ -53,9 +54,9 @@ export function migrateEco(d) {
 }
 
 export const KINDS = [
-  { id: 'water', label: 'Water', icon: 'drop' },
-  { id: 'air', label: 'Air', icon: 'wind' },
-  { id: 'soil', label: 'Soil', icon: 'leaf' },
+  { id: 'water', label: t('eoviz.model.water'), icon: 'drop' },
+  { id: 'air', label: t('eoviz.model.air'), icon: 'wind' },
+  { id: 'soil', label: t('eoviz.model.soil'), icon: 'leaf' },
 ];
 
 /**
@@ -67,32 +68,32 @@ export const KINDS = [
  * column header or a CharacteristicName.
  */
 export const PARAMS = [
-  { id: 'temp', label: 'Water temperature', short: 'Temp', unit: '°C', kind: 'water', aliases: ['temp', 'temperature', 'water temperature', 'wtemp', 'tv290c', 't090c', 'temperature, water', 'temp °c', 'tempc'] },
-  { id: 'do', label: 'Dissolved oxygen', short: 'DO', unit: 'mg/L', kind: 'water', guide: { min: 6.5, note: 'CCME, warm water, other life stages' }, aliases: ['do', 'dissolved oxygen', 'oxygen', 'odo mg/l', 'do mg/l', 'sbeox0mg/l', 'dissolved oxygen (do)'] },
-  { id: 'ph', label: 'pH', short: 'pH', unit: 'pH', kind: 'water', guide: { min: 6.5, max: 9, note: 'CCME, freshwater aquatic life' }, aliases: ['ph', 'ph units'] },
-  { id: 'cond', label: 'Specific conductance', short: 'Cond', unit: 'µS/cm', kind: 'water', aliases: ['cond', 'conductivity', 'specific conductance', 'spcond', 'spcond µs/cm', 'sp cond', 'c0us/cm', 'conductivity µs/cm'] },
-  { id: 'sal', label: 'Salinity', short: 'Sal', unit: 'PSU', kind: 'water', aliases: ['salinity', 'sal', 'sal00', 'sal psu'] },
-  { id: 'turb', label: 'Turbidity', short: 'Turb', unit: 'NTU', kind: 'water', aliases: ['turbidity', 'turb', 'turbidity ntu', 'turbidity fnu'] },
-  { id: 'ecoli', label: 'E. coli', short: 'E. coli', unit: 'CFU/100 mL', kind: 'water', guide: { max: 400, note: 'Health Canada recreation, single sample' }, aliases: ['e. coli', 'ecoli', 'escherichia coli', 'e coli'] },
-  { id: 'no3', label: 'Nitrate (as N)', short: 'NO₃-N', unit: 'mg/L', kind: 'water', guide: { max: 3, note: 'CCME long-term, freshwater' }, aliases: ['nitrate', 'nitrate as n', 'no3', 'no3-n', 'nitrate-n', 'nitrate (as n)'] },
-  { id: 'tp', label: 'Total phosphorus', short: 'TP', unit: 'mg/L', kind: 'water', guide: { max: 0.035, note: 'CCME trigger range, meso-eutrophic' }, aliases: ['total phosphorus', 'tp', 'phosphorus', 'phosphorus, total'] },
-  { id: 'chla', label: 'Chlorophyll a', short: 'Chl a', unit: 'µg/L', kind: 'water', aliases: ['chlorophyll a', 'chla', 'chl', 'flecof', 'chlorophyll'] },
-  { id: 'level', label: 'Water level', short: 'Level', unit: 'm', kind: 'water', aliases: ['level', 'water level', 'stage', 'depth', 'level m'] },
-  { id: 'flow', label: 'Discharge', short: 'Flow', unit: 'm³/s', kind: 'water', aliases: ['discharge', 'flow', 'q'] },
-  { id: 'pres', label: 'Pressure', short: 'Pres', unit: 'kPa', kind: 'water', aliases: ['pressure', 'abs pres', 'abs pres kpa', 'prdm'] },
-  { id: 'pm25', label: 'Fine particles (PM2.5)', short: 'PM2.5', unit: 'µg/m³', kind: 'air', guide: { max: 27, note: 'CAAQS 2020, 24-hour' }, aliases: ['pm25', 'pm2.5', 'pm2_5', 'pm2.5_atm', 'pm 2.5'] },
-  { id: 'o3', label: 'Ozone', short: 'O₃', unit: 'ppb', kind: 'air', guide: { max: 62, note: 'CAAQS 2020, 8-hour' }, aliases: ['o3', 'ozone'] },
-  { id: 'no2', label: 'Nitrogen dioxide', short: 'NO₂', unit: 'ppb', kind: 'air', aliases: ['no2', 'nitrogen dioxide'] },
-  { id: 'airtemp', label: 'Air temperature', short: 'Air', unit: '°C', kind: 'air', aliases: ['air temperature', 'airtemp', 'temperature_c'] },
-  { id: 'rh', label: 'Relative humidity', short: 'RH', unit: '%', kind: 'air', aliases: ['rh', 'humidity', 'relative humidity', 'current_humidity'] },
-  { id: 'soilph', label: 'Soil pH', short: 'Soil pH', unit: 'pH', kind: 'soil', guide: { min: 6, max: 7.5, note: 'A common garden range' }, aliases: ['soil ph', 'ph (soil)', 'ph_h2o'] },
-  { id: 'om', label: 'Organic matter', short: 'OM', unit: '%', kind: 'soil', aliases: ['organic matter', 'om', 'om %', 'soc'] },
-  { id: 'pb', label: 'Lead', short: 'Pb', unit: 'mg/kg', kind: 'soil', guide: { max: 140, note: 'CCME soil, residential and parkland' }, aliases: ['lead', 'pb', 'pb mg/kg'] },
-  { id: 'soilno3', label: 'Soil nitrate', short: 'Soil NO₃', unit: 'mg/kg', kind: 'soil', aliases: ['soil nitrate', 'no3 mg/kg'] },
+  { id: 'temp', label: t('eoviz.model.waterTemperature'), short: 'Temp', unit: '°C', kind: 'water', aliases: ['temp', 'temperature', 'water temperature', 'wtemp', 'tv290c', 't090c', 'temperature, water', 'temp °c', 'tempc'] },
+  { id: 'do', label: t('eoviz.model.dissolvedOxygen'), short: 'DO', unit: 'mg/L', kind: 'water', guide: { min: 6.5, note: t('eoviz.model.ccmeWarmWaterOtherLife') }, aliases: ['do', 'dissolved oxygen', 'oxygen', 'odo mg/l', 'do mg/l', 'sbeox0mg/l', 'dissolved oxygen (do)'] },
+  { id: 'ph', label: 'pH', short: 'pH', unit: 'pH', kind: 'water', guide: { min: 6.5, max: 9, note: t('eoviz.model.ccmeFreshwaterAquaticLife') }, aliases: ['ph', 'ph units'] },
+  { id: 'cond', label: t('eoviz.model.specificConductance'), short: 'Cond', unit: 'µS/cm', kind: 'water', aliases: ['cond', 'conductivity', 'specific conductance', 'spcond', 'spcond µs/cm', 'sp cond', 'c0us/cm', 'conductivity µs/cm'] },
+  { id: 'sal', label: t('eoviz.model.salinity'), short: 'Sal', unit: 'PSU', kind: 'water', aliases: ['salinity', 'sal', 'sal00', 'sal psu'] },
+  { id: 'turb', label: t('eoviz.model.turbidity'), short: 'Turb', unit: 'NTU', kind: 'water', aliases: ['turbidity', 'turb', 'turbidity ntu', 'turbidity fnu'] },
+  { id: 'ecoli', label: t('eoviz.model.eColi'), short: 'E. coli', unit: 'CFU/100 mL', kind: 'water', guide: { max: 400, note: t('eoviz.model.healthCanadaRecreationSingleSample') }, aliases: ['e. coli', 'ecoli', 'escherichia coli', 'e coli'] },
+  { id: 'no3', label: t('eoviz.model.nitrateAsN'), short: 'NO₃-N', unit: 'mg/L', kind: 'water', guide: { max: 3, note: t('eoviz.model.ccmeLongTermFreshwater') }, aliases: ['nitrate', 'nitrate as n', 'no3', 'no3-n', 'nitrate-n', 'nitrate (as n)'] },
+  { id: 'tp', label: t('eoviz.model.totalPhosphorus'), short: 'TP', unit: 'mg/L', kind: 'water', guide: { max: 0.035, note: t('eoviz.model.ccmeTriggerRangeMesoEutrophic') }, aliases: ['total phosphorus', 'tp', 'phosphorus', 'phosphorus, total'] },
+  { id: 'chla', label: t('eoviz.model.chlorophyllA'), short: 'Chl a', unit: 'µg/L', kind: 'water', aliases: ['chlorophyll a', 'chla', 'chl', 'flecof', 'chlorophyll'] },
+  { id: 'level', label: t('eoviz.model.waterLevel'), short: 'Level', unit: 'm', kind: 'water', aliases: ['level', 'water level', 'stage', 'depth', 'level m'] },
+  { id: 'flow', label: t('eoviz.model.discharge'), short: 'Flow', unit: 'm³/s', kind: 'water', aliases: ['discharge', 'flow', 'q'] },
+  { id: 'pres', label: t('eoviz.model.pressure'), short: 'Pres', unit: 'kPa', kind: 'water', aliases: ['pressure', 'abs pres', 'abs pres kpa', 'prdm'] },
+  { id: 'pm25', label: t('eoviz.model.fineParticlesPm25'), short: 'PM2.5', unit: 'µg/m³', kind: 'air', guide: { max: 27, note: t('eoviz.model.caaqs202024Hour') }, aliases: ['pm25', 'pm2.5', 'pm2_5', 'pm2.5_atm', 'pm 2.5'] },
+  { id: 'o3', label: t('eoviz.model.ozone'), short: 'O₃', unit: 'ppb', kind: 'air', guide: { max: 62, note: t('eoviz.model.caaqs20208Hour') }, aliases: ['o3', 'ozone'] },
+  { id: 'no2', label: t('eoviz.model.nitrogenDioxide'), short: 'NO₂', unit: 'ppb', kind: 'air', aliases: ['no2', 'nitrogen dioxide'] },
+  { id: 'airtemp', label: t('eoviz.model.airTemperature'), short: 'Air', unit: '°C', kind: 'air', aliases: ['air temperature', 'airtemp', 'temperature_c'] },
+  { id: 'rh', label: t('eoviz.model.relativeHumidity'), short: 'RH', unit: '%', kind: 'air', aliases: ['rh', 'humidity', 'relative humidity', 'current_humidity'] },
+  { id: 'soilph', label: t('eoviz.model.soilPh'), short: 'Soil pH', unit: 'pH', kind: 'soil', guide: { min: 6, max: 7.5, note: t('eoviz.model.aCommonGardenRange') }, aliases: ['soil ph', 'ph (soil)', 'ph_h2o'] },
+  { id: 'om', label: t('eoviz.model.organicMatter'), short: 'OM', unit: '%', kind: 'soil', aliases: ['organic matter', 'om', 'om %', 'soc'] },
+  { id: 'pb', label: t('eoviz.model.lead'), short: 'Pb', unit: 'mg/kg', kind: 'soil', guide: { max: 140, note: t('eoviz.model.ccmeSoilResidentialAndParkland') }, aliases: ['lead', 'pb', 'pb mg/kg'] },
+  { id: 'soilno3', label: t('eoviz.model.soilNitrate'), short: 'Soil NO₃', unit: 'mg/kg', kind: 'soil', aliases: ['soil nitrate', 'no3 mg/kg'] },
   // The vessel lab's carbon (d, 2026-11-27): a TOC analyser reads NPOC (= DOC) and IC (= DIC); EoViz keeps µmol/L.
-  { id: 'doc', label: 'Dissolved organic carbon', short: 'DOC', unit: 'µmol/L', kind: 'water', aliases: ['doc', 'dissolved organic carbon', 'npoc', 'doc µmol/l'] },
-  { id: 'dic', label: 'Dissolved inorganic carbon', short: 'DIC', unit: 'µmol/L', kind: 'water', aliases: ['dic', 'dissolved inorganic carbon', 'ic', 'tco2', 'dic µmol/l'] },
-  { id: 'abs', label: 'Absorbance', short: 'Abs', unit: 'AU', kind: 'water', aliases: ['absorbance', 'abs'] },
+  { id: 'doc', label: t('eoviz.model.dissolvedOrganicCarbon'), short: 'DOC', unit: 'µmol/L', kind: 'water', aliases: ['doc', 'dissolved organic carbon', 'npoc', 'doc µmol/l'] },
+  { id: 'dic', label: t('eoviz.model.dissolvedInorganicCarbon'), short: 'DIC', unit: 'µmol/L', kind: 'water', aliases: ['dic', 'dissolved inorganic carbon', 'ic', 'tco2', 'dic µmol/l'] },
+  { id: 'abs', label: t('eoviz.model.absorbance'), short: 'Abs', unit: 'AU', kind: 'water', aliases: ['absorbance', 'abs'] },
 ];
 export const paramById = (id) => PARAMS.find((p) => p.id === id) ?? null;
 export const paramLabel = (id) => paramById(id)?.label ?? id;
@@ -133,7 +134,7 @@ export function judge(param, value) {
   return 'ok';
 }
 
-export const FLAGS = { '<': 'Below the detection limit', '>': 'Above the instrument’s range', e: 'Estimated', q: 'Questioned' };
+export const FLAGS = { '<': t('eoviz.auto.model.belowTheDetectionLimit'), '>': t('eoviz.auto.model.aboveTheInstrumentsRange'), e: t('eoviz.auto.model.estimated'), q: t('eoviz.auto.model.questioned') };
 
 /* ------------------------------------------------------------ helpers */
 
@@ -156,9 +157,9 @@ export function stats(s) {
 
 /** Units as files write them ("deg C", "None", "MPN/100mL") → as EoViz shows them. */
 export function cleanUnit(u) {
-  const t = String(u ?? '').trim();
+  const tt = String(u ?? '').trim();
   const map = { 'deg c': '°C', degc: '°C', c: '°C', 'deg f': '°F', none: '', 'ph units': 'pH', 'mpn/100ml': 'MPN/100 mL', 'cfu/100ml': 'CFU/100 mL', 'us/cm': 'µS/cm', 'ug/l': 'µg/L', 'mg/l': 'mg/L', 'ug/m3': 'µg/m³' };
-  return map[t.toLowerCase()] ?? t;
+  return map[tt.toLowerCase()] ?? tt;
 }
 
 /** Readings (from a parsed file) grouped into series: one per site, parameter and depth. */
@@ -215,7 +216,7 @@ export function matchBottles(doc, parsed, more = []) {
     if (!b) continue;
     r.depth = b.depth; r.t = b.t; r.site = c.station ?? r.site; matched++; cast = c;
   }
-  return { matched, unmatched: recs.length - matched, cast: cast ? `${cast.station} · cast ${cast.cast}` : null };
+  return { matched, unmatched: recs.length - matched, cast: cast ? t('eoviz.auto.model.cast', { station: cast.station, cast: cast.cast }) : null };
 }
 
 /** Remove a file and the series it brought; sites with nothing left stay (they may have a note or a place). */

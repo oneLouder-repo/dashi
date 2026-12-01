@@ -17,43 +17,44 @@
  * Pure: the page and the tests call the same functions.
  */
 import { starterFor } from './starters.js';
+import { t } from '../i18n/index.js';
 
 export const CALL_KINDS = [
-  { id: 'conference', label: 'Conference', icon: 'studio' },
-  { id: 'journal', label: 'Journal or special issue', icon: 'book' },
-  { id: 'book', label: 'Book or chapter', icon: 'notePencil' },
-  { id: 'symposium', label: 'Symposium or panel', icon: 'users' },
-  { id: 'grant', label: 'Grant or fellowship', icon: 'chart' },
+  { id: 'conference', label: t('mobilize.academic.conference'), icon: 'studio' },
+  { id: 'journal', label: t('mobilize.academic.journalOrSpecialIssue'), icon: 'book' },
+  { id: 'book', label: t('mobilize.academic.bookOrChapter'), icon: 'notePencil' },
+  { id: 'symposium', label: t('mobilize.academic.symposiumOrPanel'), icon: 'users' },
+  { id: 'grant', label: t('mobilize.academic.grantOrFellowship'), icon: 'chart' },
 ];
 export const callKindById = Object.fromEntries(CALL_KINDS.map((k) => [k.id, k]));
 
 export const CALL_STATUS = [
-  { id: 'watching', label: 'Watching', open: true },
-  { id: 'drafting', label: 'Drafting', open: true },
-  { id: 'submitted', label: 'Submitted', open: false },
-  { id: 'accepted', label: 'Accepted', open: false },
-  { id: 'presented', label: 'Presented or published', open: false },
-  { id: 'declined', label: 'Not this time', open: false },
-  { id: 'withdrawn', label: 'Withdrawn', open: false },
+  { id: 'watching', label: t('mobilize.academic.watching'), open: true },
+  { id: 'drafting', label: t('mobilize.academic.drafting'), open: true },
+  { id: 'submitted', label: t('mobilize.academic.submitted'), open: false },
+  { id: 'accepted', label: t('mobilize.academic.accepted'), open: false },
+  { id: 'presented', label: t('mobilize.academic.presentedOrPublished'), open: false },
+  { id: 'declined', label: t('mobilize.academic.notThisTime'), open: false },
+  { id: 'withdrawn', label: t('mobilize.academic.withdrawn'), open: false },
 ];
 export const callStatusById = Object.fromEntries(CALL_STATUS.map((s) => [s.id, s]));
 
 /** CRediT: fourteen roles, so authorship says who did what. */
 export const CREDIT = [
-  { id: 'conceptualization', label: 'Conceptualization' },
-  { id: 'data', label: 'Data curation' },
-  { id: 'analysis', label: 'Formal analysis' },
-  { id: 'funding', label: 'Funding acquisition' },
-  { id: 'investigation', label: 'Investigation' },
-  { id: 'methodology', label: 'Methodology' },
-  { id: 'administration', label: 'Project administration' },
-  { id: 'resources', label: 'Resources' },
-  { id: 'software', label: 'Software' },
-  { id: 'supervision', label: 'Supervision' },
-  { id: 'validation', label: 'Validation' },
-  { id: 'visualization', label: 'Visualization' },
-  { id: 'writing', label: 'Writing: original draft' },
-  { id: 'editing', label: 'Writing: review and editing' },
+  { id: 'conceptualization', label: t('mobilize.academic.conceptualization') },
+  { id: 'data', label: t('mobilize.academic.dataCuration') },
+  { id: 'analysis', label: t('mobilize.academic.formalAnalysis') },
+  { id: 'funding', label: t('mobilize.academic.fundingAcquisition') },
+  { id: 'investigation', label: t('mobilize.academic.investigation') },
+  { id: 'methodology', label: t('mobilize.academic.methodology') },
+  { id: 'administration', label: t('mobilize.academic.projectAdministration') },
+  { id: 'resources', label: t('mobilize.academic.resources') },
+  { id: 'software', label: t('mobilize.academic.software') },
+  { id: 'supervision', label: t('mobilize.academic.supervision') },
+  { id: 'validation', label: t('mobilize.academic.validation') },
+  { id: 'visualization', label: t('mobilize.academic.visualization') },
+  { id: 'writing', label: t('mobilize.academic.writingOriginalDraft') },
+  { id: 'editing', label: t('mobilize.academic.writingReviewAndEditing') },
 ];
 export const creditById = Object.fromEntries(CREDIT.map((r) => [r.id, r]));
 
@@ -85,9 +86,9 @@ export const wordCount = (text) => (String(text ?? '').match(/[\p{L}\p{N}][\p{L}
 
 /** Cut text to a word limit, at a sentence end when one is close. */
 export function fitWords(text, limit) {
-  const t = String(text ?? '').trim();
-  if (!limit || wordCount(t) <= limit) return t;
-  const words = t.split(/\s+/);
+  const tt = String(text ?? '').trim();
+  if (!limit || wordCount(tt) <= limit) return tt;
+  const words = tt.split(/\s+/);
   const cut = words.slice(0, limit).join(' ');
   const end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('? '), cut.lastIndexOf('! '));
   return end > cut.length * 0.6 ? cut.slice(0, end + 1) : `${cut.replace(/[,;:]$/, '')}…`;
@@ -99,9 +100,9 @@ export function fitWords(text, limit) {
  * weeks) | 'ahead' | null (no date).
  */
 export function countdown(date, today) {
-  if (!date) return { days: null, label: 'No deadline yet', tone: null };
+  if (!date) return { days: null, label: t('mobilize.academic.noDeadlineYet'), tone: null };
   const d = daysBetween(today, date);
-  const label = d === 0 ? 'Today' : d === 1 ? 'Tomorrow' : d === -1 ? 'Yesterday' : d > 0 ? `In ${d} days` : `${-d} days ago`;
+  const label = d === 0 ? t('mobilize.auto.academic.today') : d === 1 ? t('mobilize.auto.academic.tomorrow') : d === -1 ? t('mobilize.auto.academic.yesterday') : d > 0 ? t('mobilize.auto.academic.inDays', { d }) : t('mobilize.auto.academic.daysAgo', { x: -d });
   return { days: d, label, tone: d < 0 ? 'late' : d <= 14 ? 'soon' : 'ahead' };
 }
 
@@ -149,15 +150,15 @@ export function submissionCheck(doc, call) {
   const words = wordCount(call.abstract);
   const roles = new Set(call.authors.flatMap((a) => a.roles));
   const checks = [
-    { id: 'knowledge', ok: call.objectIds.length > 0, label: 'Drawn from a knowledge object', hint: 'Link the knowledge this comes from, so what comes back lands on it.' },
-    { id: 'abstract', ok: words > 0 && (!call.limit || words <= call.limit), label: call.limit ? `An abstract within ${call.limit} words` : 'An abstract', hint: words > (call.limit ?? Infinity) ? `It is ${words - call.limit} words over. Cut, don’t compress.` : 'Start from the object, then make it yours.' },
-    { id: 'authors', ok: call.authors.length > 0 && call.authors.every((a) => a.name.trim() && a.roles.length), label: 'Every author named, with what they did', hint: 'Give each author at least one CRediT role.' },
-    { id: 'corresponding', ok: call.authors.some((a) => a.corresponding), label: 'A corresponding author', hint: 'The person the organisers write to.' },
-    { id: 'writing', ok: roles.has('writing'), label: 'Someone wrote the first draft', hint: 'Give the writing role to whoever did.' },
+    { id: 'knowledge', ok: call.objectIds.length > 0, label: t('mobilize.academic.drawnFromAKnowledgeObject'), hint: t('mobilize.academic.linkTheKnowledgeThisComes') },
+    { id: 'abstract', ok: words > 0 && (!call.limit || words <= call.limit), label: call.limit ? t('mobilize.auto.academic.anAbstractWithinWords', { limit: call.limit }) : t('mobilize.academic.anAbstract'), hint: words > (call.limit ?? Infinity) ? t('mobilize.auto.academic.itIsWordsOverCut', { x: words - call.limit }) : t('mobilize.academic.startFromTheObjectThen') },
+    { id: 'authors', ok: call.authors.length > 0 && call.authors.every((a) => a.name.trim() && a.roles.length), label: t('mobilize.academic.everyAuthorNamedWithWhat'), hint: t('mobilize.academic.giveEachAuthorAtLeast') },
+    { id: 'corresponding', ok: call.authors.some((a) => a.corresponding), label: t('mobilize.academic.aCorrespondingAuthor'), hint: t('mobilize.academic.thePersonTheOrganisersWrite') },
+    { id: 'writing', ok: roles.has('writing'), label: t('mobilize.academic.someoneWroteTheFirstDraft'), hint: t('mobilize.academic.giveTheWritingRoleTo') },
   ];
-  if (held.length) checks.push({ id: 'holders', ok: call.authors.some((a) => a.holder) && held.every((o) => o.consent.signedOff), label: 'The knowledge holders are named and have signed off', hint: `${held.map((o) => `“${o.title}”`).join(', ')} is held by its holders: name them as they choose, and record their sign-off on the object.` });
-  if (call.deadline) checks.push({ id: 'deadline', ok: true, label: 'A deadline', hint: '' });
-  else checks.push({ id: 'deadline', ok: false, label: 'A deadline', hint: 'Add the date the call closes, so it shows on the roadmap.' });
+  if (held.length) checks.push({ id: 'holders', ok: call.authors.some((a) => a.holder) && held.every((o) => o.consent.signedOff), label: t('mobilize.academic.theKnowledgeHoldersAreNamed'), hint: t('mobilize.auto.academic.isHeldByItsHolders', { join: held.map((o) => `“${o.title}”`).join(', ') }) });
+  if (call.deadline) checks.push({ id: 'deadline', ok: true, label: t('mobilize.academic.aDeadline'), hint: '' });
+  else checks.push({ id: 'deadline', ok: false, label: t('mobilize.academic.aDeadline'), hint: t('mobilize.academic.addTheDateTheCall') });
   return { checks, ready: checks.every((c) => c.ok), done: checks.filter((c) => c.ok).length, words };
 }
 
@@ -169,7 +170,7 @@ export function submissionCheck(doc, call) {
 export function creditStatement(call) {
   const authors = call.authors.filter((a) => a.name.trim());
   const line = authors.map((a) => `${a.name.trim()}${a.corresponding ? '*' : ''}`).join(', ');
-  const statement = authors.map((a) => `${a.name.trim()}: ${a.roles.map((r) => creditById[r].label).join(', ') || 'role to confirm'}.`).join(' ');
+  const statement = authors.map((a) => `${a.name.trim()}: ${a.roles.map((r) => creditById[r].label).join(', ') || t('mobilize.auto.academic.roleToConfirm')}.`).join(' ');
   const affiliations = [...new Set(authors.map((a) => a.affiliation.trim()).filter(Boolean))];
   return { line, statement, affiliations, corresponding: authors.find((a) => a.corresponding)?.name ?? null };
 }
@@ -193,18 +194,18 @@ export function keyDates(doc, { minor = false, from = null, to = null } = {}) {
   const out = [];
   for (const d of Object.values(doc.deliverables ?? {})) {
     if (!d.due || (!minor && d.size !== 'major')) continue;
-    out.push({ id: `del:${d.id}`, date: d.due, kind: 'deliverable', major: d.size === 'major', title: d.title || 'Deliverable', label: d.size === 'major' ? 'Major deliverable' : 'Deliverable', tag: d.size === 'major' ? 'Major' : 'Minor', status: d.status, done: d.status === 'done', hash: '#deliverables', planIds: d.planIds ?? [] });
+    out.push({ id: `del:${d.id}`, date: d.due, kind: 'deliverable', major: d.size === 'major', title: d.title || t('mobilize.academic.deliverable'), label: d.size === 'major' ? t('mobilize.academic.majorDeliverable') : t('mobilize.academic.deliverable'), tag: d.size === 'major' ? 'Major' : 'Minor', status: d.status, done: d.status === 'done', hash: '#deliverables', planIds: d.planIds ?? [] });
   }
   for (const c of Object.values(doc.calls ?? {})) {
     if (!c.deadline || ['declined', 'withdrawn'].includes(c.status)) continue;
-    out.push({ id: `call:${c.id}`, date: c.deadline, kind: 'call', major: true, title: c.title || 'Call', label: `${callKindById[c.kind]?.label ?? 'Call'} deadline`, tag: 'Call closes', status: c.status, done: !callStatusById[c.status].open, hash: `#call/${c.id}`, planIds: [] });
+    out.push({ id: `call:${c.id}`, date: c.deadline, kind: 'call', major: true, title: c.title || t('mobilize.auto.academic.call'), label: t('mobilize.auto.academic.deadline', { x: callKindById[c.kind]?.label ?? t('mobilize.auto.academic.call') }), tag: 'Call closes', status: c.status, done: !callStatusById[c.status].open, hash: `#call/${c.id}`, planIds: [] });
   }
   if (minor) for (const o of Object.values(doc.objects ?? {})) {
     if (o.stage === 'retired') continue;
     const held = o.consent?.share === 'held' || o.consent?.ocap;
     for (const x of o.outputs ?? []) {
       if (!x.due) continue;
-      out.push({ id: `out:${o.id}/${x.id}`, date: x.due, kind: 'output', major: false, title: held ? `${x.kind} (held knowledge)` : x.title || o.title, label: 'Planned output', tag: 'Output', status: x.status, done: x.status === 'out', hash: `#object/${o.id}`, planIds: o.links?.plan ?? [] });
+      out.push({ id: `out:${o.id}/${x.id}`, date: x.due, kind: 'output', major: false, title: held ? t('mobilize.auto.academic.heldKnowledge', { kind: x.kind }) : x.title || o.title, label: t('mobilize.academic.plannedOutput'), tag: 'Output', status: x.status, done: x.status === 'out', hash: `#object/${o.id}`, planIds: o.links?.plan ?? [] });
     }
   }
   return out.filter((k) => (!from || k.date >= from) && (!to || k.date <= to)).sort((a, b) => a.date.localeCompare(b.date) || Number(b.major) - Number(a.major));

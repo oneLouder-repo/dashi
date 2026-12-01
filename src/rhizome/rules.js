@@ -18,20 +18,21 @@
  *   { id, ruleId, analysisId, score, title, text, items: [entity ids], placed: [ids with a location], subject, why }
  */
 import { tipById, fillTip, SOURCES } from './tips.js';
+import { t } from '../i18n/index.js';
 
 /** Condition operators, in the words the Why? panel uses. */
 export const OPS = {
   eq: { label: 'is', test: (a, b) => a === b },
-  ne: { label: 'is not', test: (a, b) => a !== b },
-  gt: { label: 'is more than', test: (a, b) => a > b },
-  gte: { label: 'is at least', test: (a, b) => a >= b },
-  lt: { label: 'is less than', test: (a, b) => a < b },
-  lte: { label: 'is at most', test: (a, b) => a <= b },
-  in: { label: 'is one of', test: (a, b) => (b ?? []).includes(a) },
-  yes: { label: 'is true', test: (a) => !!a },
-  no: { label: 'is false', test: (a) => !a },
+  ne: { label: t('rhizome.rules.isNot'), test: (a, b) => a !== b },
+  gt: { label: t('rhizome.rules.isMoreThan'), test: (a, b) => a > b },
+  gte: { label: t('rhizome.rules.isAtLeast'), test: (a, b) => a >= b },
+  lt: { label: t('rhizome.rules.isLessThan'), test: (a, b) => a < b },
+  lte: { label: t('rhizome.rules.isAtMost'), test: (a, b) => a <= b },
+  in: { label: t('rhizome.rules.isOneOf'), test: (a, b) => (b ?? []).includes(a) },
+  yes: { label: t('rhizome.rules.isTrue'), test: (a) => !!a },
+  no: { label: t('rhizome.rules.isFalse'), test: (a) => !a },
 };
-const PCT = { p25: '25th percentile', p50: 'median', p75: '75th percentile', p90: '90th percentile' };
+const PCT = { p25: t('rhizome.auto.rules.n25thPercentile'), p50: 'median', p75: t('rhizome.auto.rules.n75thPercentile'), p90: t('rhizome.auto.rules.n90thPercentile') };
 
 export const RULES = [
   // Ecosystem
@@ -94,19 +95,19 @@ export const ruleById = Object.fromEntries(RULES.map((r) => [r.id, r]));
 
 /** The starter canned analyses: named sets of rules. */
 export const ANALYSES = [
-  { id: 'network-health', name: 'Network health', blurb: 'Where your ecosystem is fragile: single points of failure, overloaded hubs, isolated actors, and zones that never talk.', icon: 'sec-mapper',
+  { id: 'network-health', name: 'Network health', blurb: t('rhizome.rules.whereYourEcosystemIsFragile'), icon: 'sec-mapper',
     rules: ['single-point', 'hub-load', 'isolates', 'zones-apart', 'zone-empty'] },
-  { id: 'power-leverage', name: 'Power and leverage', blurb: 'Gatekeepers, problems in the middle of the flows, power and resources that only run one way, and community voices on the edge.', icon: 'spark',
+  { id: 'power-leverage', name: 'Power and leverage', blurb: t('rhizome.rules.gatekeepersProblemsInTheMiddle'), icon: 'spark',
     rules: ['gatekeeper-distant', 'problem-central', 'power-one-way', 'resource-one-way', 'community-thin'] },
-  { id: 'plan-hygiene', name: 'Plan hygiene', blurb: 'Objectives and goals with no work behind them, no measures, nobody on the work, and work that’s late or blocked.', icon: 'sec-strategy',
+  { id: 'plan-hygiene', name: 'Plan hygiene', blurb: t('rhizome.rules.objectivesAndGoalsWithNo'), icon: 'sec-strategy',
     rules: ['hollow-objective', 'hollow-goal', 'no-measure', 'unstaffed', 'overdue', 'blocked'] },
-  { id: 'assets-in-use', name: 'Assets in use', blurb: 'Asset-based development: what you have that no plan uses yet, and which kinds of assets are thin.', icon: 'sec-assets',
+  { id: 'assets-in-use', name: 'Assets in use', blurb: t('rhizome.rules.assetBasedDevelopmentWhatYou'), icon: 'sec-assets',
     rules: ['unused-assets', 'abcd-thin'] },
-  { id: 'studio-to-plan', name: 'From studio to plan', blurb: 'SOAR ideas and strengths that never made it into the plan, and causal bets nobody has tested.', icon: 'sec-studio',
+  { id: 'studio-to-plan', name: 'From studio to plan', blurb: t('rhizome.rules.soarIdeasAndStrengthsThat'), icon: 'sec-studio',
     rules: ['loose-soar', 'strength-unused', 'untested-toc'] },
-  { id: 'place-based', name: 'Place-based view', blurb: 'Starting from one place: what it already has, who is on the edge, and what isn’t placed on the map yet.', icon: 'globe',
+  { id: 'place-based', name: 'Place-based view', blurb: t('rhizome.rules.startingFromOnePlaceWhat'), icon: 'globe',
     rules: ['place-unplaced', 'unused-assets', 'abcd-thin', 'community-thin'] },
-  { id: 'across', name: 'Map meets plan', blurb: 'Where your ecosystem and your strategy don’t meet: central partners no plan leans on.', icon: 'connect',
+  { id: 'across', name: 'Map meets plan', blurb: t('rhizome.rules.whereYourEcosystemAndYour'), icon: 'connect',
     rules: ['hub-unplanned'] },
 ];
 export const analysisById = Object.fromEntries(ANALYSES.map((a) => [a.id, a]));
@@ -153,13 +154,13 @@ export function check(cond, row, calibration) {
 /** A row's score from the rule's weigh, the profile's themes, and how much speculative links count. */
 export function weigh(rule, row, ctx) {
   const cal = ctx.calibration ?? ctx.measures.calibration;
-  const terms = (rule.weigh.plus ?? []).map((t) => {
-    const v = Number(row[t.field] ?? 0);
-    const top = t.scale ? Math.max(1e-9, cal?.[t.scale]?.p90 || 1) : t.cap ?? 1;
-    const part = t.w * Math.min(1, Math.max(0, v / top));
-    return { field: t.field, w: t.w, value: v, part: Math.round(part * 100) / 100 };
+  const terms = (rule.weigh.plus ?? []).map((tt) => {
+    const v = Number(row[tt.field] ?? 0);
+    const top = tt.scale ? Math.max(1e-9, cal?.[tt.scale]?.p90 || 1) : tt.cap ?? 1;
+    const part = tt.w * Math.min(1, Math.max(0, v / top));
+    return { field: tt.field, w: tt.w, value: v, part: Math.round(part * 100) / 100 };
   });
-  let score = rule.weigh.base + terms.reduce((n, t) => n + t.part, 0);
+  let score = rule.weigh.base + terms.reduce((n, tt) => n + tt.part, 0);
   const themed = (ctx.profile?.themes ?? []).includes(rule.theme);
   // A rule in one of the profile's themes counts a little more.
   if (themed) score += 0.06;
@@ -170,7 +171,7 @@ export function weigh(rule, row, ctx) {
 
 const nameList = (rows, n = 3) => {
   const names = rows.slice(0, n).map((r) => r.name);
-  return rows.length > n ? `${names.join(', ')} and ${rows.length - n} more` : names.join(', ').replace(/, ([^,]*)$/, ' and $1');
+  return rows.length > n ? t('rhizome.auto.neuro.andMore', { join: names.join(', '), x: rows.length - n }) : names.join(', ').replace(/, ([^,]*)$/, ' and $1');
 };
 
 /** Run one rule: its findings, best first. */
@@ -233,7 +234,7 @@ export function runAnalysis(analysisIds, ctx, { dismissed = {} } = {}) {
 /** The words for a condition, as the Why? panel shows it. */
 export function describeCheck(c) {
   const field = c.field.replace(/([A-Z])/g, ' $1').toLowerCase();
-  const want = c.pct ? `${c.want} (your ${PCT[c.pct]})` : Array.isArray(c.want) ? c.want.join(', ') : c.want;
+  const want = c.pct ? t('rhizome.auto.rules.your', { want: c.want, x: PCT[c.pct] }) : Array.isArray(c.want) ? c.want.join(', ') : c.want;
   return `${field} ${OPS[c.op]?.label ?? c.op}${['yes', 'no'].includes(c.op) ? '' : ` ${want}`}`;
 }
 

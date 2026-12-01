@@ -31,17 +31,18 @@
  */
 import { graphOf } from './rackGraph.js';
 import { ENTITY_TYPES } from './facts.js';
+import { t } from '../i18n/index.js';
 
 export const LANES = [
-  { id: 'tokens', label: 'Tokens', blurb: 'The question splits into word pieces.' },
-  { id: 'meaning', label: 'Meaning', blurb: 'Each piece is matched to what the facts know.' },
-  { id: 'retrieval', label: 'Retrieval', blurb: 'Matches light up, and the glow spreads along ties.' },
-  { id: 'attention', label: 'Attention', blurb: 'Each fact gets a weight: how much it counts.' },
-  { id: 'reasoning', label: 'Reasoning', blurb: 'The heaviest facts run past the rules.' },
-  { id: 'answer', label: 'Answer', blurb: 'Words from templates, each linked to its facts.' },
+  { id: 'tokens', label: t('rhizome.visualiser.tokens'), blurb: t('rhizome.visualiser.theQuestionSplitsIntoWord') },
+  { id: 'meaning', label: t('rhizome.visualiser.meaning'), blurb: t('rhizome.visualiser.eachPieceIsMatchedTo') },
+  { id: 'retrieval', label: t('rhizome.visualiser.retrieval'), blurb: t('rhizome.visualiser.matchesLightUpAndThe') },
+  { id: 'attention', label: t('rhizome.visualiser.attention'), blurb: t('rhizome.visualiser.eachFactGetsAWeight') },
+  { id: 'reasoning', label: t('rhizome.visualiser.reasoning'), blurb: t('rhizome.visualiser.theHeaviestFactsRunPast') },
+  { id: 'answer', label: t('rhizome.visualiser.answer'), blurb: t('rhizome.visualiser.wordsFromTemplatesEachLinked') },
 ];
 
-export const DEFAULT_QUESTION = 'Which community groups are on the edge of our network?';
+export const DEFAULT_QUESTION = t('rhizome.auto.visualiser.whichCommunityGroupsAreOn');
 export const DEFAULT_WEIGHTS = { near: 0.5, links: 0.3, words: 0.2 };
 
 export const STOP = new Set(('a an the of to in on for and or is are was were be been being who whom whose what which where when how why do does did ' +
@@ -78,19 +79,19 @@ const VOCAB = {
 
 /** What each measure rule says, in words (the reasoning chain and the answer). */
 export const RULE_TEXT = {
-  isolates: 'has no ties on the map', fewLinks: 'has very few ties', hubs: 'is a hub, with many ties', bridges: 'bridges parts of the network that would otherwise drift apart',
-  oneWay: 'has ties that only run one way', overdue: 'has overdue work', blockedWork: 'has blocked work', unusedAssets: 'is not used by any plan yet',
-  unplaced: 'is not on the place map', looseIdeas: 'is an idea nothing builds on yet', hollowObjectives: 'is an objective with nothing under it', hollowGoals: 'is a goal with nothing under it',
-  unstaffed: 'has nobody on it', untestedLinks: 'rests on a link nobody has tested', unsupportedOutcomes: 'is an outcome nothing supports',
+  isolates: t('rhizome.auto.visualiser.hasNoTiesOnThe'), fewLinks: t('rhizome.auto.visualiser.hasVeryFewTies'), hubs: t('rhizome.auto.visualiser.isAHubWithMany'), bridges: t('rhizome.auto.visualiser.bridgesPartsOfTheNetwork'),
+  oneWay: t('rhizome.auto.visualiser.hasTiesThatOnlyRun'), overdue: t('rhizome.auto.visualiser.hasOverdueWork'), blockedWork: t('rhizome.auto.visualiser.hasBlockedWork'), unusedAssets: t('rhizome.auto.visualiser.isNotUsedByAny'),
+  unplaced: t('rhizome.auto.visualiser.isNotOnThePlace'), looseIdeas: t('rhizome.auto.visualiser.isAnIdeaNothingBuilds'), hollowObjectives: t('rhizome.auto.visualiser.isAnObjectiveWithNothing'), hollowGoals: t('rhizome.auto.visualiser.isAGoalWithNothing'),
+  unstaffed: t('rhizome.auto.visualiser.hasNobodyOnIt'), untestedLinks: t('rhizome.auto.visualiser.restsOnALinkNobody'), unsupportedOutcomes: t('rhizome.auto.visualiser.isAnOutcomeNothingSupports'),
 };
 /** The same, for more than one. */
 export const RULE_PLURAL = {
-  isolates: 'have no ties on the map', fewLinks: 'have very few ties', hubs: 'are hubs, with many ties', bridges: 'bridge parts of the network that would otherwise drift apart',
-  oneWay: 'have ties that only run one way', overdue: 'have overdue work', blockedWork: 'have blocked work', unusedAssets: 'are not used by any plan yet', unplaced: 'are not on the place map',
-  looseIdeas: 'are ideas nothing builds on yet', hollowObjectives: 'are objectives with nothing under them', hollowGoals: 'are goals with nothing under them', unstaffed: 'have nobody on them',
-  untestedLinks: 'rest on links nobody has tested', unsupportedOutcomes: 'are outcomes nothing supports',
+  isolates: t('rhizome.auto.visualiser.haveNoTiesOnThe'), fewLinks: t('rhizome.auto.visualiser.haveVeryFewTies'), hubs: t('rhizome.auto.visualiser.areHubsWithManyTies'), bridges: t('rhizome.auto.visualiser.bridgePartsOfTheNetwork'),
+  oneWay: t('rhizome.auto.visualiser.haveTiesThatOnlyRun'), overdue: t('rhizome.auto.visualiser.haveOverdueWork'), blockedWork: t('rhizome.auto.visualiser.haveBlockedWork'), unusedAssets: t('rhizome.auto.visualiser.areNotUsedByAny'), unplaced: t('rhizome.auto.visualiser.areNotOnThePlace'),
+  looseIdeas: t('rhizome.auto.visualiser.areIdeasNothingBuildsOn'), hollowObjectives: t('rhizome.auto.visualiser.areObjectivesWithNothingUnder'), hollowGoals: t('rhizome.auto.visualiser.areGoalsWithNothingUnder'), unstaffed: t('rhizome.auto.visualiser.haveNobodyOnThem'),
+  untestedLinks: t('rhizome.auto.visualiser.restOnLinksNobodyHas'), unsupportedOutcomes: t('rhizome.auto.visualiser.areOutcomesNothingSupports'),
 };
-const MEASURE_NAME = { isolates: 'isolates', fewLinks: 'few ties', hubs: 'hubs', bridges: 'bridges', oneWay: 'one-way ties', overdue: 'overdue', blockedWork: 'blocked work', unusedAssets: 'unused', unplaced: 'unplaced', looseIdeas: 'loose ideas' };
+const MEASURE_NAME = { isolates: 'isolates', fewLinks: t('rhizome.auto.visualiser.fewTies'), hubs: 'hubs', bridges: 'bridges', oneWay: t('rhizome.auto.visualiser.oneWayTies'), overdue: 'overdue', blockedWork: t('rhizome.auto.visualiser.blockedWork'), unusedAssets: 'unused', unplaced: 'unplaced', looseIdeas: t('rhizome.auto.visualiser.looseIdeas') };
 
 const stem = (w) => w.replace(/['’]s$/, '').replace(/(ies)$/, 'y').replace(/([^s])s$/, '$1');
 const wordsOf = (s) => (String(s).toLowerCase().match(/[a-z0-9][a-z0-9'’-]*/g) ?? []);
@@ -121,7 +122,7 @@ export function visualise({ question = DEFAULT_QUESTION, rows = [], facts, measu
 
   /* 1. tokens */
   const tokens = tokenise(question);
-  const content = tokens.filter((t) => !t.filler);
+  const content = tokens.filter((tt) => !tt.filler);
 
   /* 2. meaning: names first (longest names win), then the vocabulary */
   const nameIndex = new Map(); // word → entity ids
@@ -132,20 +133,20 @@ export function visualise({ question = DEFAULT_QUESTION, rows = [], facts, measu
       nameIndex.get(w).push(e.id);
     }
   }
-  const meaning = content.map((t) => {
-    const v = VOCAB[t.low] ?? VOCAB[stem(t.low)];
+  const meaning = content.map((tt) => {
+    const v = VOCAB[tt.low] ?? VOCAB[stem(tt.low)];
     if (v) {
       const [kind, id] = v;
-      const label = kind === 'measure' ? `measure: ${MEASURE_NAME[id] ?? id}` : kind === 'type' ? `type: ${ENTITY_TYPES[id]?.plural ?? id}` : `${kind}: ${id}`;
-      return { token: t.i, text: t.text, kind, id, label };
+      const label = kind === 'measure' ? t('rhizome.auto.visualiser.measure', { x: MEASURE_NAME[id] ?? id }) : kind === 'type' ? t('rhizome.auto.visualiser.type', { x: ENTITY_TYPES[id]?.plural ?? id }) : `${kind}: ${id}`;
+      return { token: tt.i, text: tt.text, kind, id, label };
     }
-    const ids = nameIndex.get(stem(t.low)) ?? [];
+    const ids = nameIndex.get(stem(tt.low)) ?? [];
     if (ids.length) {
       // A word in many names is a weak clue: keep the ones in the patch first, then the best connected.
       const pick = [...ids].sort((a, b) => (focus.has(b) - focus.has(a)) || ((g.get(b)?.size ?? 0) - (g.get(a)?.size ?? 0))).slice(0, 4);
-      return { token: t.i, text: t.text, kind: 'name', ids: pick, more: ids.length - pick.length, label: pick.length === 1 ? E[pick[0]].name : `${ids.length} names` };
+      return { token: tt.i, text: tt.text, kind: 'name', ids: pick, more: ids.length - pick.length, label: pick.length === 1 ? E[pick[0]].name : t('rhizome.auto.visualiser.names', { length: ids.length }) };
     }
-    return { token: t.i, text: t.text, kind: null, label: null };
+    return { token: tt.i, text: tt.text, kind: null, label: null };
   });
   const matched = meaning.filter((m) => m.kind);
   const asked = matched.filter((m) => m.kind === 'measure').map((m) => m.id);
@@ -156,16 +157,16 @@ export function visualise({ question = DEFAULT_QUESTION, rows = [], facts, measu
   /* 3. retrieval: seeds, then spreading activation, two hops */
   const seeds = new Map(); // id → { act, why }
   const seed = (id, act, why) => { if (E[id] && (seeds.get(id)?.act ?? 0) < act) seeds.set(id, { act, why }); };
-  for (const m of matched.filter((x) => x.kind === 'name')) for (const id of m.ids) seed(id, 1, `the word “${m.text}”`);
+  for (const m of matched.filter((x) => x.kind === 'name')) for (const id of m.ids) seed(id, 1, t('rhizome.auto.visualiser.theWord', { text: m.text }));
   // A statement names its things outright: they are where the reading starts.
-  if (statement) for (const id of focus) seed(id, 1, 'named in the statement');
+  if (statement) for (const id of focus) seed(id, 1, t('rhizome.auto.visualiser.namedInTheStatement'));
   // Types, categories and zones narrow a pool: the patch's rows if there are any, otherwise every actor.
   const pool = focus.size ? [...focus] : Object.keys(E).filter((id) => E[id].type === 'actor');
   const fits = (id) => (!types.length || types.includes(E[id].type)) && (!cats.length || cats.includes(E[id].attrs?.category)) && (!zones.length || zones.includes(E[id].attrs?.zone));
   if (types.length || cats.length || zones.length) for (const id of pool.filter(fits).slice(0, 14)) seed(id, 0.8, [...types, ...cats, ...zones].join(' + '));
-  for (const k of asked) for (const id of [...(lists[k] ?? [])].filter((x) => E[x] && (!(types.length || cats.length || zones.length) || fits(x))).slice(0, 10)) seed(id, 0.9, `the measure “${MEASURE_NAME[k] ?? k}”`);
+  for (const k of asked) for (const id of [...(lists[k] ?? [])].filter((x) => E[x] && (!(types.length || cats.length || zones.length) || fits(x))).slice(0, 10)) seed(id, 0.9, t('rhizome.auto.visualiser.theMeasure', { x: MEASURE_NAME[k] ?? k }));
   let fallback = false;
-  if (!seeds.size) { fallback = true; for (const id of pool.slice(0, 8)) seed(id, 0.6, 'what is plugged in'); }
+  if (!seeds.size) { fallback = true; for (const id of pool.slice(0, 8)) seed(id, 0.6, t('rhizome.auto.visualiser.whatIsPluggedIn')); }
   const act = new Map([...seeds].map(([id, s]) => [id, { act: s.act, hop: 0, via: null }]));
   let frontier = [...seeds.keys()];
   for (let hop = 1; hop <= 2 && frontier.length; hop++) {
@@ -214,22 +215,22 @@ export function visualise({ question = DEFAULT_QUESTION, rows = [], facts, measu
   for (const a of top) {
     const fired = Object.keys(RULE_TEXT).filter((k) => sameName(a.id).some((id) => lists[k]?.has(id)));
     const wanted = asked.length ? fired.filter((k) => asked.includes(k)) : fired;
-    if (asked.length && !wanted.length) reasoning.push({ id: a.id, name: a.name, rule: null, fits: false, text: `doesn’t fit “${asked.map((k) => MEASURE_NAME[k] ?? k).join(', ')}”`, weight: a.weight });
-    else if (!fired.length) reasoning.push({ id: a.id, name: a.name, rule: null, fits: null, text: 'no rule fires: it is just close to your words', weight: a.weight });
+    if (asked.length && !wanted.length) reasoning.push({ id: a.id, name: a.name, rule: null, fits: false, text: t('rhizome.auto.visualiser.doesntFit', { join: asked.map((k) => MEASURE_NAME[k] ?? k).join(', ') }), weight: a.weight });
+    else if (!fired.length) reasoning.push({ id: a.id, name: a.name, rule: null, fits: null, text: t('rhizome.visualiser.noRuleFiresItIs'), weight: a.weight });
     else for (const k of wanted.slice(0, 2)) reasoning.push({ id: a.id, name: a.name, rule: k, fits: true, text: RULE_TEXT[k], weight: a.weight });
   }
   // A statement brings the rack's own trail: the filters it passed and how it was weighed. Those come first.
   if (statement) {
-    const who = statement.rows?.[0]?.name ?? 'It';
-    const trail = (statement.trail ?? []).map((t) => ({ id: statement.rows?.[0]?.id ?? null, name: t.kind === 'weigh' ? 'Weigh' : 'Filter', rule: null, fits: t.ok, text: t.kind === 'weigh' ? t.text : `${who}: ${t.text}`, weight: 1, rack: true }));
-    trail.push({ id: null, name: 'Say', rule: null, fits: true, text: `the tip ${statement.tip ? `“${statement.tip}” ` : ''}turned it into this sentence`, weight: 1, rack: true });
+    const who = statement.rows?.[0]?.name ?? t('rhizome.auto.visualiser.it');
+    const trail = (statement.trail ?? []).map((tt) => ({ id: statement.rows?.[0]?.id ?? null, name: tt.kind === 'weigh' ? 'Weigh' : 'Filter', rule: null, fits: tt.ok, text: tt.kind === 'weigh' ? tt.text : `${who}: ${tt.text}`, weight: 1, rack: true }));
+    trail.push({ id: null, name: 'Say', rule: null, fits: true, text: t('rhizome.auto.visualiser.theTipTurnedItInto', { x: statement.tip ? `“${statement.tip}” ` : '' }), weight: 1, rack: true });
     reasoning.unshift(...trail);
   }
   const firedSteps = reasoning.filter((r) => r.rule);
 
   /* 6. answer */
   const phrases = [];
-  const names = (xs) => (xs.length <= 2 ? xs.join(' and ') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
+  const names = (xs) => (xs.length <= 2 ? xs.join(' and ') : t('rhizome.auto.visualiser.and', { join: xs.slice(0, -1).join(', '), at: xs.at(-1) }));
   if (asked.length) {
     const yes = firedSteps.filter((r) => r.fits);
     const byRule = {};
@@ -238,57 +239,57 @@ export function visualise({ question = DEFAULT_QUESTION, rows = [], facts, measu
       const ids = [...new Set(rs.map((r) => r.id))].slice(0, 3);
       phrases.push({ text: `${names(ids.map((id) => E[id].name))} ${ids.length === 1 ? RULE_TEXT[k] : RULE_PLURAL[k]}.`, facts: ids, rule: k });
     }
-    if (!yes.length) phrases.push({ text: `Nothing it retrieved fits “${asked.map((k) => MEASURE_NAME[k] ?? k).join(', ')}”.`, facts: [], rule: asked[0] });
+    if (!yes.length) phrases.push({ text: t('rhizome.auto.visualiser.nothingItRetrievedFits', { join: asked.map((k) => MEASURE_NAME[k] ?? k).join(', ') }), facts: [], rule: asked[0] });
   } else if (top.length) {
     const lead = firedSteps[0];
-    if (lead) phrases.push({ text: `${lead.name} stands out: it ${lead.text}.`, facts: [lead.id], rule: lead.rule });
-    else phrases.push({ text: `${top[0].name} is closest to your words.`, facts: [top[0].id], rule: null });
+    if (lead) phrases.push({ text: t('rhizome.auto.visualiser.standsOutIt', { name: lead.name, text: lead.text }), facts: [lead.id], rule: lead.rule });
+    else phrases.push({ text: t('rhizome.auto.visualiser.isClosestToYourWords', { name: top[0].name }), facts: [top[0].id], rule: null });
   }
   const leadId = phrases[0]?.facts[0];
   if (leadId) {
     const ties = [...(g.get(leadId) ?? [])].filter((x) => keptIds.has(x) && E[x].type !== 'map' && E[x].name !== E[leadId].name).slice(0, 2);
     const tieNames = [...new Set(ties.map((x) => E[x].name))];
-    if (tieNames.length) phrases.push({ text: `${E[leadId].name} is tied to ${names(tieNames)}.`, facts: [leadId, ...ties], rule: null });
+    if (tieNames.length) phrases.push({ text: t('rhizome.auto.visualiser.isTiedTo', { name: E[leadId].name, names: names(tieNames) }), facts: [leadId, ...ties], rule: null });
   }
   if (statement) {
     // The answer is the rack's sentence; the reading above is how a language system would rebuild it.
     phrases.length = 0;
     phrases.push({ text: statement.text, facts: [...focus], rule: null, rack: true });
     const lost = [...focus].filter((id) => !keptIds.has(id));
-    if (lost.length) phrases.push({ text: `Reading it back, the engine lost track of ${names(lost.map((id) => E[id].name))}.`, facts: [], rule: null });
+    if (lost.length) phrases.push({ text: t('rhizome.auto.visualiser.readingItBackTheEngine', { names: names(lost.map((id) => E[id].name)) }), facts: [], rule: null });
   }
   const evidence = matched.length + firedSteps.length + (statement ? (statement.trail?.length ?? 0) + 1 : 0);
   const confidence = evidence >= 6 ? 'solid' : evidence >= 3 ? 'some' : 'thin';
-  if (!phrases.length) phrases.push({ text: 'It found nothing to say.', facts: [], rule: null });
+  if (!phrases.length) phrases.push({ text: t('rhizome.visualiser.itFoundNothingToSay'), facts: [], rule: null });
 
   /* the critical lens */
-  const dropped = tokens.filter((t) => t.filler && !t.punct);
+  const dropped = tokens.filter((tt) => tt.filler && !tt.punct);
   const unmatched = meaning.filter((m) => !m.kind).map((m) => m.text);
   const lens = {
-    tokens: dropped.some((t) => ['not', 'no'].includes(t.low))
-      ? `It threw away “not”. A system that drops small words can turn a question upside down.`
-      : `${dropped.length} of ${tokens.filter((t) => !t.punct).length} words were thrown away as filler. Real systems keep more, but they still split your words into pieces they never show you.`,
+    tokens: dropped.some((tt) => ['not', 'no'].includes(tt.low))
+      ? t('rhizome.auto.visualiser.itThrewAwayNotA')
+      : t('rhizome.auto.visualiser.ofWordsWereThrownAway', { length: dropped.length, length2: tokens.filter((tt) => !tt.punct).length }),
     meaning: unmatched.length
-      ? `It has no word for ${unmatched.slice(0, 3).map((w) => `“${w}”`).join(', ')}. If a community calls itself something your maps don’t, the system can’t see it.`
-      : 'Every word matched something. That is rare, and it only means the words were in its vocabulary, not that it understood you.',
+      ? t('rhizome.auto.visualiser.itHasNoWordFor', { join: unmatched.slice(0, 3).map((w) => `“${w}”`).join(', ') })
+      : t('rhizome.auto.visualiser.everyWordMatchedSomethingThat'),
     retrieval: fallback
-      ? 'Nothing in the question matched, so it fell back on whatever was plugged in, and will still answer as if it knew.'
-      : `${Math.max(0, comparable - act.size)} things in your facts were never reached. Anything that was never mapped can’t be found at all.`,
+      ? t('rhizome.auto.visualiser.nothingInTheQuestionMatched')
+      : t('rhizome.auto.visualiser.thingsInYourFactsWere', { max: Math.max(0, comparable - act.size) }),
     attention: linkShare > 0.35
-      ? `Links make up ${Math.round(linkShare * 100)}% of the top weights. Bigger organisations tend to have more links, so they get more attention, whatever you asked.`
-      : 'The weights are someone’s choice. Move the sliders and watch the answer change, with the same facts.',
+      ? t('rhizome.auto.visualiser.linksMakeUpOfThe', { round: Math.round(linkShare * 100) })
+      : t('rhizome.auto.visualiser.theWeightsAreSomeonesChoice'),
     reasoning: firedSteps.length
-      ? `${firedSteps.length} rule${firedSteps.length === 1 ? '' : 's'} fired. A rule is somebody’s idea of what matters, written down.`
-      : 'No rule fired. It will still give an answer, built only on closeness to your words.',
+      ? t('rhizome.auto.visualiser.ruleFiredARuleIs', { n: firedSteps.length })
+      : t('rhizome.auto.visualiser.noRuleFiredItWill'),
     answer: confidence === 'thin'
-      ? `This sounds sure of itself, but rests on thin evidence: ${matched.length} matched word${matched.length === 1 ? '' : 's'} and ${firedSteps.length} rule${firedSteps.length === 1 ? '' : 's'}.`
-      : 'Every phrase links back to its facts and rules. Most real AI answers don’t show you that.',
+      ? t('rhizome.auto.visualiser.thisSoundsSureOfItself', { words: t('rhizome.count.matchedWord', { n: matched.length }), rules: t('rhizome.count.rule', { n: firedSteps.length }) })
+      : t('rhizome.auto.visualiser.everyPhraseLinksBackTo'),
   };
 
   if (statement) {
-    lens.reasoning = `The first ${reasoning.filter((r) => r.rack).length} steps are the rack’s own: filters and a weighing you can see and change, so the statement is exact. A language model has no trail like this unless it is made to show one, and even then it may be a story told afterwards.`;
-    lens.answer = 'Same sentence, two ways: the rack made it from rules, and a language system would rebuild it from word pieces and weights. Check that both point at the same things.';
-    if (!focus.size) lens.retrieval = 'This statement names nothing in your facts, so there was nothing for the reading to start from.';
+    lens.reasoning = t('rhizome.auto.visualiser.theFirstStepsAreThe', { length: reasoning.filter((r) => r.rack).length });
+    lens.answer = t('rhizome.auto.visualiser.sameSentenceTwoWaysThe');
+    if (!focus.size) lens.retrieval = t('rhizome.auto.visualiser.thisStatementNamesNothingIn');
   }
   const findings = phrases.filter((p) => p.facts.length).map((p, i) => ({ id: `vis:${i}`, score: Math.max(0.2, 0.9 - i * 0.2) * (confidence === 'thin' ? 0.6 : 1), text: p.text, items: p.facts, rows: p.facts.map((id) => ({ id, name: E[id].name })) }));
 

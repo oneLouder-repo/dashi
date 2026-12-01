@@ -18,28 +18,29 @@
  * Model functions here are pure; draw() needs D3.
  */
 import { observations, oceanParam, OCEAN_PARAMS, kmBetween, sigma0, variablesOf } from './ocean.js';
+import { t } from '../i18n/index.js';
 
 export const FORMS = [
-  { id: 'section', label: 'Section', about: 'Distance along the line against depth, coloured by the variable', kinds: ['cruise'] },
-  { id: 'profile', label: 'Profile', about: 'The variable against depth, a line per cast or profile', kinds: ['cruise', 'track'] },
-  { id: 'ts', label: 'T–S', about: 'Temperature against salinity, with density lines: water masses at a glance', kinds: ['cruise', 'track', 'mooring'] },
-  { id: 'timeseries', label: 'Time series', about: 'The variable through time, a line per station or depth', kinds: ['mooring', 'track', 'cruise'] },
-  { id: 'hovmoller', label: 'Hovmöller', about: 'Time against depth, coloured by the variable', kinds: ['track', 'cruise'] },
-  { id: 'scatter', label: 'Scatter', about: 'One variable against another', kinds: ['cruise', 'track', 'mooring'] },
-  { id: 'map', label: 'Map', about: 'Where the data is, coloured by the variable in the depth band', kinds: ['cruise', 'track', 'mooring'] },
+  { id: 'section', label: t('eoviz.windows.section'), about: t('eoviz.auto.windows.distanceAlongTheLineAgainst'), kinds: ['cruise'] },
+  { id: 'profile', label: t('eoviz.windows.profile'), about: t('eoviz.auto.windows.theVariableAgainstDepthA'), kinds: ['cruise', 'track'] },
+  { id: 'ts', label: 'T–S', about: t('eoviz.auto.windows.temperatureAgainstSalinityWithDensity'), kinds: ['cruise', 'track', 'mooring'] },
+  { id: 'timeseries', label: t('eoviz.windows.timeSeries'), about: t('eoviz.auto.windows.theVariableThroughTimeA'), kinds: ['mooring', 'track', 'cruise'] },
+  { id: 'hovmoller', label: t('eoviz.windows.hovmöller'), about: t('eoviz.auto.windows.timeAgainstDepthColouredBy'), kinds: ['track', 'cruise'] },
+  { id: 'scatter', label: t('eoviz.windows.scatter'), about: t('eoviz.auto.windows.oneVariableAgainstAnother'), kinds: ['cruise', 'track', 'mooring'] },
+  { id: 'map', label: t('eoviz.windows.map'), about: t('eoviz.auto.windows.whereTheDataIsColoured'), kinds: ['cruise', 'track', 'mooring'] },
 ];
 export const formById = (id) => FORMS.find((f) => f.id === id) ?? FORMS[0];
 export const SEASONS = [
-  { id: 'winter', label: 'Winter', months: [12, 1, 2, 3] },
-  { id: 'spring', label: 'Spring', months: [4, 5, 6] },
-  { id: 'summer', label: 'Summer', months: [7, 8, 9] },
-  { id: 'autumn', label: 'Autumn', months: [10, 11] },
+  { id: 'winter', label: t('eoviz.windows.winter'), months: [12, 1, 2, 3] },
+  { id: 'spring', label: t('eoviz.windows.spring'), months: [4, 5, 6] },
+  { id: 'summer', label: t('eoviz.windows.summer'), months: [7, 8, 9] },
+  { id: 'autumn', label: t('eoviz.windows.autumn'), months: [10, 11] },
 ];
 export const DEPTH_BANDS = [
-  { id: 'all', label: 'All depths', range: [0, 6000] },
-  { id: 'upper', label: 'Upper 200 m', range: [0, 200] },
+  { id: 'all', label: t('eoviz.windows.allDepths'), range: [0, 6000] },
+  { id: 'upper', label: t('eoviz.windows.upper200M'), range: [0, 200] },
   { id: 'lsw', label: '1,000–2,000 m', range: [1000, 2000] },
-  { id: 'deep', label: 'Below 2,000 m', range: [2000, 6000] },
+  { id: 'deep', label: t('eoviz.windows.below2000M'), range: [2000, 6000] },
 ];
 export const bandOf = (depth) => DEPTH_BANDS.find((b) => b.range[0] === depth?.[0] && b.range[1] === depth?.[1]) ?? DEPTH_BANDS[0];
 
@@ -50,7 +51,7 @@ export function setsOf(collections, orgName = null) {
   const sets = new Map();
   for (const c of Object.values(collections ?? {})) {
     const key = c.line ? `line:${c.line}` : `${c.kind}:${c.partnerId ?? ''}`;
-    if (!sets.has(key)) sets.set(key, { key, label: c.line ?? (c.kind === 'track' ? 'Floats' : c.kind === 'mooring' ? 'Moorings' : 'Cruises'), kind: c.kind, ids: [], org: c.org ?? orgName });
+    if (!sets.has(key)) sets.set(key, { key, label: c.line ?? (c.kind === 'track' ? t('eoviz.auto.windows.floats') : c.kind === 'mooring' ? t('eoviz.auto.oceanViews.moorings') : t('eoviz.auto.windows.cruises')), kind: c.kind, ids: [], org: c.org ?? orgName });
     sets.get(key).ids.push(c.id);
   }
   return [...sets.values()].map((s) => ({ ...s, label: `${s.label} (${s.ids.length} ${s.kind === 'cruise' ? (s.ids.length === 1 ? 'cruise' : 'cruises') : s.kind === 'mooring' ? (s.ids.length === 1 ? 'mooring' : 'moorings') : (s.ids.length === 1 ? 'float' : 'floats')})` }));
@@ -78,9 +79,9 @@ export function titleOf(w, set) {
   if (w.title) return w.title;
   const p = oceanParam(w.var)?.label ?? w.var;
   const s = w.slice ?? { kind: 'all' };
-  const when = s.kind === 'year' ? String(s.year) : s.kind === 'season' ? SEASONS.find((x) => x.id === s.season)?.label : s.kind === 'range' ? `${s.from}–${s.to}` : 'all years';
+  const when = s.kind === 'year' ? String(s.year) : s.kind === 'season' ? SEASONS.find((x) => x.id === s.season)?.label : s.kind === 'range' ? `${s.from}–${s.to}` : t('eoviz.auto.windows.allYears');
   const band = bandOf(w.depth);
-  return `${formById(w.form).label}: ${w.form === 'ts' ? 'water masses' : p}, ${set?.label?.replace(/ \(.*$/, '') ?? 'data'}, ${when}${band.id !== 'all' ? `, ${band.label}` : ''}`;
+  return `${formById(w.form).label}: ${w.form === 'ts' ? t('eoviz.auto.windows.waterMasses') : p}, ${set?.label?.replace(/ \(.*$/, '') ?? 'data'}, ${when}${band.id !== 'all' ? `, ${band.label}` : ''}`;
 }
 
 /** The forms that fit a set's kind. */
@@ -176,7 +177,7 @@ export function colourFor(d3, varId, values) {
   const ext = finite.length > 20 ? [d3.quantileSorted(finite, 0.03), d3.quantileSorted(finite, 0.97)] : finite.length ? d3.extent(finite) : p?.range ?? [0, 1];
   if (ext[0] === ext[1]) { ext[0] -= 1; ext[1] += 1; }
   const interp = d3[RAMPS[p?.ramp] ?? 'interpolateViridis'];
-  return d3.scaleSequential(p?.ramp === 'balance' ? (t) => interp(1 - t) : interp).domain(ext).clamp(true);
+  return d3.scaleSequential(p?.ramp === 'balance' ? (tt) => interp(1 - tt) : interp).domain(ext).clamp(true);
 }
 export const yearColour = (d3, years) => d3.scaleSequential(d3.interpolateTurbo).domain(d3.extent(years.length ? years : [2014, 2026]));
 
@@ -203,14 +204,14 @@ export function draw(d3, w, set, collections, { width = W * (w.size === 2 ? 2 : 
   const yearOf = (r) => Number(String(r.date).slice(0, 4));
   const years = [...new Set(rows.map(yearOf))].sort();
   const empty = (msg) => { g.append('text').attr('x', iw / 2).attr('y', ih / 2).attr('text-anchor', 'middle').attr('font-size', 12).attr('fill', '#6b7280').text(msg); return { svg: svg.node(), n: 0, legend: null }; };
-  if (!rows.length) return empty('Nothing here for these chips');
+  if (!rows.length) return empty(t('eoviz.windows.nothingHereForTheseChips'));
   const label = (txt, x, y, rot = 0) => g.append('text').attr('x', x).attr('y', y).attr('font-size', 10).attr('fill', '#4b5563').attr('text-anchor', 'middle').attr('transform', rot ? `rotate(${rot},${x},${y})` : null).text(txt);
   const depthAxis = (y) => { axis(g.append('g'), d3.axisLeft(y).ticks(5).tickFormat((d) => `${d}`)); label('depth (m)', -34, ih / 2, -90); };
   let legend = null;
 
   switch (w.form) {
     case 'section': {
-      if (!has.length) return empty(`No ${pv?.label ?? v} here`);
+      if (!has.length) return empty(t('eoviz.auto.windows.noHere', { x: pv?.label ?? v }));
       // Distance along the line, from its first station (by latitude order).
       const stations = [...new Map(has.map((r) => [r.station, [r.lat, r.lon]])).entries()].sort((a, b) => a[1][0] - b[1][0]);
       const dist = new Map(); let acc = 0;
@@ -231,13 +232,13 @@ export function draw(d3, w, set, collections, { width = W * (w.size === 2 ? 2 : 
       }
       g.selectAll('circle').data(has).join('circle').attr('cx', (r) => x(dist.get(r.station))).attr('cy', (r) => y(r.depth)).attr('r', 1.4).attr('fill', '#111').attr('opacity', 0.35);
       axis(g.append('g').attr('transform', `translate(0,${ih})`), d3.axisBottom(x).ticks(5));
-      label('distance along the line (km)', iw / 2, ih + 24);
+      label(t('eoviz.auto.windows.distanceAlongTheLineKm'), iw / 2, ih + 24);
       depthAxis(y);
       legend = { scale: c, var: v };
       break;
     }
     case 'profile': {
-      if (!has.length) return empty(`No ${pv?.label ?? v} here`);
+      if (!has.length) return empty(t('eoviz.auto.windows.noHere', { x: pv?.label ?? v }));
       const x = d3.scaleLinear().domain(d3.extent(has, (r) => r[v])).range([0, iw]).nice();
       const y = d3.scaleLinear().domain([0, d3.max(has, (r) => r.depth)]).range([0, ih]).nice();
       const yc = yearColour(d3, years);
@@ -252,7 +253,7 @@ export function draw(d3, w, set, collections, { width = W * (w.size === 2 ? 2 : 
     }
     case 'ts': {
       const pts = rows.filter((r) => Number.isFinite(r.temp) && Number.isFinite(r.sal));
-      if (!pts.length) return empty('No temperature and salinity here');
+      if (!pts.length) return empty(t('eoviz.windows.noTemperatureAndSalinityHere'));
       const x = d3.scaleLinear().domain(d3.extent(pts, (r) => r.sal)).range([0, iw]).nice();
       const y = d3.scaleLinear().domain(d3.extent(pts, (r) => r.temp)).range([ih, 0]).nice();
       // Density lines (σθ) under the points.
@@ -272,7 +273,7 @@ export function draw(d3, w, set, collections, { width = W * (w.size === 2 ? 2 : 
       break;
     }
     case 'timeseries': {
-      if (!has.length) return empty(`No ${pv?.label ?? v} here`);
+      if (!has.length) return empty(t('eoviz.auto.windows.noHere', { x: pv?.label ?? v }));
       const parse = (s) => new Date(`${s}T12:00:00Z`);
       // A cruise line gives one point a year: the mean in the band. Moorings and floats give a line per station and depth.
       const cruise = set?.kind === 'cruise';
@@ -284,7 +285,7 @@ export function draw(d3, w, set, collections, { width = W * (w.size === 2 ? 2 : 
         g.append('path').attr('d', d3.line().x((o) => x(parse(o.date))).y((o) => y(o.v))(pts)).attr('fill', 'none').attr('stroke', '#1f5f8b').attr('stroke-width', 1.6);
         g.selectAll('circle').data(pts).join('circle').attr('cx', (o) => x(parse(o.date))).attr('cy', (o) => y(o.v)).attr('r', 3).attr('fill', '#1f5f8b');
         const reg = pts.length > 2 ? fitLine(pts.map((o) => [yearOf(o), o.v])) : null;
-        if (reg) legend = { note: `${reg.slope >= 0 ? '+' : ''}${fmtV(reg.slope)} ${pv?.unit ?? ''} a year` };
+        if (reg) legend = { note: t('eoviz.auto.windows.aYear', { x: reg.slope >= 0 ? '+' : '', fmtV: fmtV(reg.slope), x2: pv?.unit ?? '' }) };
       } else {
         const lines = d3.group(has, (r) => `${r.station} · ${r.depth} m`);
         const names = [...lines.keys()];
@@ -299,7 +300,7 @@ export function draw(d3, w, set, collections, { width = W * (w.size === 2 ? 2 : 
       break;
     }
     case 'hovmoller': {
-      if (!has.length) return empty(`No ${pv?.label ?? v} here`);
+      if (!has.length) return empty(t('eoviz.auto.windows.noHere', { x: pv?.label ?? v }));
       const parse = (s) => new Date(`${s}T12:00:00Z`);
       const x = d3.scaleUtc().domain(d3.extent(has, (r) => parse(r.date))).range([0, iw]);
       const y = d3.scaleLinear().domain([0, d3.max(has, (r) => r.depth)]).range([0, ih]).nice();
@@ -322,7 +323,7 @@ export function draw(d3, w, set, collections, { width = W * (w.size === 2 ? 2 : 
     case 'scatter': {
       const yv = w.y && w.y !== v ? w.y : (v === 'oxy' ? 'dic' : 'oxy');
       const pts = rows.filter((r) => Number.isFinite(r[v]) && Number.isFinite(r[yv]));
-      if (!pts.length) return empty('Nothing to pair here');
+      if (!pts.length) return empty(t('eoviz.windows.nothingToPairHere'));
       const x = d3.scaleLinear().domain(d3.extent(pts, (r) => r[v])).range([0, iw]).nice();
       const y = d3.scaleLinear().domain(d3.extent(pts, (r) => r[yv])).range([ih, 0]).nice();
       const c = yearColour(d3, years);
@@ -336,7 +337,7 @@ export function draw(d3, w, set, collections, { width = W * (w.size === 2 ? 2 : 
     }
     case 'map':
     default: {
-      if (!has.length) return empty(`No ${pv?.label ?? v} here`);
+      if (!has.length) return empty(t('eoviz.auto.windows.noHere', { x: pv?.label ?? v }));
       const places = d3.rollups(has, (l) => ({ lat: l[0].lat, lon: l[0].lon, v: d3.mean(l, (r) => r[v]) }), (r) => `${r.lat},${r.lon}`).map(([, o]) => o);
       const lat0 = d3.mean(places, (p) => p.lat);
       const kx = Math.cos((lat0 * Math.PI) / 180);

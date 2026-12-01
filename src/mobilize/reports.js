@@ -11,13 +11,13 @@
  */
 import { AUDIENCES, OUTPUTS, LEVELS, PRACTICE, audienceLabel, outputById, readiness, signalOf } from './model.js';
 import { callKindById, callStatusById } from './academic.js';
-import { locale } from '../i18n/index.js';
+import { locale, t } from '../i18n/index.js';
 
 const day = (v) => (v ? String(v).slice(0, 10) : null);
 const addDays = (iso, n) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const addMonths = (iso, n) => { const d = new Date(`${iso.slice(0, 7)}-01T12:00:00Z`); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 10); };
 const daysBetween = (a, b) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 864e5);
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTHS = [t('mobilize.auto.reports.jan'), t('mobilize.auto.reports.feb'), t('mobilize.auto.reports.mar'), t('mobilize.auto.reports.apr'), t('mobilize.auto.reports.may'), t('mobilize.auto.reports.jun'), t('mobilize.auto.reports.jul'), t('mobilize.auto.reports.aug'), t('mobilize.auto.reports.sep'), t('mobilize.auto.reports.oct'), t('mobilize.auto.reports.nov'), t('mobilize.auto.reports.dec')];
 const objects = (doc) => Object.values(doc.objects ?? {});
 const live = (doc) => objects(doc).filter((o) => o.stage !== 'retired');
 
@@ -40,7 +40,7 @@ export function windowOf(doc, today = new Date().toISOString().slice(0, 10)) {
   const fiscal = doc.settings?.fiscalStart ?? 4;
   const quarters = [];
   for (const m of months) { const q = quarterOf(m.start, fiscal); if (!quarters.some((x) => x.key === q.key)) quarters.push(q); }
-  return { start, end, title: doc.window?.title ?? 'Two-year strategy', months, quarters, days: daysBetween(start, end) + 1 };
+  return { start, end, title: doc.window?.title ?? t('mobilize.main.twoYearStrategy'), months, quarters, days: daysBetween(start, end) + 1 };
 }
 
 /** Where a day falls along the window, from 0 to 1 (clamped). */
@@ -69,10 +69,10 @@ export function quarterOf(date, fiscalStart = 4) {
 
 /** The four lanes of the timeline. */
 export const LANES = [
-  { id: 'practice', label: 'Practice', about: 'Briefs, posts, episodes, stories: weeks, not months' },
-  { id: 'academic', label: 'Academic', about: 'Papers, posters, talks: strict formats and long lead times' },
-  { id: 'learning', label: 'Learning', about: 'Modules, circles and workshops that build the practice' },
-  { id: 'internal', label: 'Internal', about: 'Policy and practice inside the organization' },
+  { id: 'practice', label: t('mobilize.model.practice'), about: t('mobilize.auto.reports.briefsPostsEpisodesStoriesWeeks') },
+  { id: 'academic', label: t('mobilize.main.academic'), about: t('mobilize.auto.reports.papersPostersTalksStrictFormats') },
+  { id: 'learning', label: t('mobilize.model.learning'), about: t('mobilize.auto.reports.modulesCirclesAndWorkshopsThat') },
+  { id: 'internal', label: t('mobilize.model.internal'), about: t('mobilize.auto.reports.policyAndPracticeInsideThe') },
 ];
 
 /** An object's lane: its own, or read from its stream, sharing and outputs. */
@@ -146,11 +146,11 @@ export function portfolio(doc, today = new Date().toISOString().slice(0, 10)) {
   };
 }
 export const DELIVERABLE_STATES = {
-  late: { label: 'Late', tone: 'warn' },
-  blocked: { label: 'Blocked', tone: 'warn' },
-  'at-risk': { label: 'At risk', tone: 'warn' },
-  'on-track': { label: 'On track', tone: 'muted' },
-  done: { label: 'Done', tone: 'ok' },
+  late: { label: t('mobilize.reports.late'), tone: 'warn' },
+  blocked: { label: t('mobilize.reports.blocked'), tone: 'warn' },
+  'at-risk': { label: t('mobilize.reports.atRisk'), tone: 'warn' },
+  'on-track': { label: t('mobilize.reports.onTrack'), tone: 'muted' },
+  done: { label: t('mobilize.reports.done'), tone: 'ok' },
 };
 
 /* ================================================================ audience × output matrix */
@@ -181,7 +181,7 @@ export function matrix(doc) {
   const cols = OUTPUTS.filter((x) => used(x.id, 1));
   const cell = (a, x) => cells[`${a}|${x}`] ?? { n: 0, out: 0, objects: new Set() };
   const totals = Object.fromEntries(rows.map((a) => [a.id, cols.reduce((s, x) => ({ n: s.n + cell(a.id, x.id).n, out: s.out + cell(a.id, x.id).out }), { n: 0, out: 0 })]));
-  const allOut = Object.values(totals).reduce((s, t) => s + t.out, 0);
+  const allOut = Object.values(totals).reduce((s, tt) => s + tt.out, 0);
   const max = Math.max(1, ...Object.values(cells).map((c) => c.n));
   return {
     rows, cols, cell, totals, max,
@@ -304,11 +304,11 @@ export function uptakeReport(doc, today = new Date().toISOString().slice(0, 10))
 
 /** The co-produced pathway (Phipps and colleagues): how far an object has travelled. */
 export const PATHWAY = [
-  { id: 'research', label: 'Research', about: 'Where the knowledge comes from' },
-  { id: 'dissemination', label: 'Dissemination', about: 'Outputs out in the world' },
-  { id: 'uptake', label: 'Uptake', about: 'People saw it, picked it up or cited it' },
-  { id: 'use', label: 'Use', about: 'Someone did something differently' },
-  { id: 'impact', label: 'Impact', about: 'A decision, or a change for the people served' },
+  { id: 'research', label: t('mobilize.reports.research'), about: t('mobilize.auto.reports.whereTheKnowledgeComesFrom') },
+  { id: 'dissemination', label: t('mobilize.reports.dissemination'), about: t('mobilize.auto.reports.outputsOutInTheWorld') },
+  { id: 'uptake', label: t('mobilize.main.uptake'), about: t('mobilize.auto.reports.peopleSawItPickedIt') },
+  { id: 'use', label: t('mobilize.reports.use'), about: t('mobilize.auto.reports.someoneDidSomethingDifferently') },
+  { id: 'impact', label: t('mobilize.reports.impact'), about: t('mobilize.auto.reports.aDecisionOrAChange') },
 ];
 
 /** One object's pathway: each step, whether it has been reached, and what shows it. */
@@ -429,30 +429,30 @@ export function packQuarters(doc, today = new Date().toISOString().slice(0, 10))
  */
 export function rollupMarkdown(r, { org = '', staffName = () => null } = {}) {
   const lines = [];
-  const bullet = (t) => lines.push(`- ${t}`);
+  const bullet = (tt) => lines.push(`- ${tt}`);
   lines.push(`# Knowledge mobilization: ${r.quarter.label}`, '', `${org ? `${org} · ` : ''}${r.quarter.span}`, '');
   lines.push('## What we shared, and with whom', '');
-  if (r.shared.length) for (const s of r.shared) bullet(`**${s.output.title || outputById[s.output.kind]?.label}** (${outputById[s.output.kind]?.label ?? s.output.kind}), from “${s.object.title}”${s.audiences.length ? `, for ${s.audiences.map(audienceLabel).join(', ').toLowerCase()}` : ''}`);
-  else lines.push('Nothing went out this quarter.');
+  if (r.shared.length) for (const s of r.shared) bullet(t('mobilize.auto.reports.from', { x: s.output.title || outputById[s.output.kind]?.label, x2: outputById[s.output.kind]?.label ?? s.output.kind, title: s.object.title, x3: s.audiences.length ? t('mobilize.auto.reports.for', { toLowerCase: s.audiences.map(audienceLabel).join(', ').toLowerCase() }) : '' }));
+  else lines.push(t('mobilize.auto.reports.nothingWentOutThisQuarter'));
   lines.push('', '## What came back', '');
-  lines.push(`${r.heard.length} ${r.heard.length === 1 ? 'thing' : 'things'} came back${r.reach ? `, with ${r.reach.toLocaleString(locale())} counted views, plays or responses` : ''}.`, '');
+  lines.push(t('mobilize.auto.reports.cameBack', { n: r.heard.length, x2: r.reach ? t('mobilize.auto.reports.withCountedViewsPlaysOr', { toLocaleString: r.reach.toLocaleString(locale()) }) : '' }), '');
   for (const x of r.heard.filter((h) => h.uptake.kind !== 'count')) bullet(`${x.uptake.text} (${x.object.title})`);
   lines.push('', '## What changed', '');
   if (r.changed.length) for (const x of r.changed) bullet(`${LEVELS.find((l) => l.id === x.level)?.label}: ${x.uptake.text}`);
-  else lines.push('No behaviour or results signals yet this quarter.');
+  else lines.push(t('mobilize.auto.reports.noBehaviourOrResultsSignals'));
   lines.push('', '## What the plan learned', '');
-  if (r.proposals.length) for (const p of r.proposals) bullet(`${p.review.planChange} (from “${p.object.title}”)`);
-  else lines.push('No double-loop proposals this quarter.');
-  for (const p of r.reviews.filter((x) => x.review.loop !== 'double')) bullet(`Review of “${p.object.title}”: ${p.review.change}`);
+  if (r.proposals.length) for (const p of r.proposals) bullet(t('mobilize.auto.reports.from2', { planChange: p.review.planChange, title: p.object.title }));
+  else lines.push(t('mobilize.auto.reports.noDoubleLoopProposalsThis'));
+  for (const p of r.reviews.filter((x) => x.review.loop !== 'double')) bullet(t('mobilize.auto.reports.reviewOf', { title: p.object.title, change: p.review.change }));
   lines.push('', '## Deliverables', '');
-  for (const d of r.done) bullet(`Done: ${d.title}${d.size === 'major' ? ' (major)' : ''}`);
-  for (const d of r.upcoming) bullet(`Due ${d.due}: ${d.title}${d.size === 'major' ? ' (major)' : ''}${staffName(d.ownerId) ? `, ${staffName(d.ownerId)}` : ''}`);
-  if (!r.done.length && !r.upcoming.length) lines.push('None done this quarter or due next.');
+  for (const d of r.done) bullet(t('mobilize.auto.reports.done', { title: d.title, x: d.size === 'major' ? ` ${t('mobilize.auto.reports.major')}` : '' }));
+  for (const d of r.upcoming) bullet(t('mobilize.auto.reports.due', { due: d.due, title: d.title, x: d.size === 'major' ? ` ${t('mobilize.auto.reports.major')}` : '', x2: staffName(d.ownerId) ? `, ${staffName(d.ownerId)}` : '' }));
+  if (!r.done.length && !r.upcoming.length) lines.push(t('mobilize.auto.reports.noneDoneThisQuarterOr'));
   if (r.calls?.length) {
     lines.push('', '## Academic stream', '');
     for (const c of r.calls) bullet(`${c.title}: ${callStatusById[c.status]?.label.toLowerCase() ?? c.status}${c.host ? ` (${c.host})` : ''}`);
   }
-  lines.push('', '_Anything marked “Example” is illustrative and should be replaced with what really came back._', '');
+  lines.push('', t('mobilize.auto.reports.anythingMarkedExampleIsIllustrative'), '');
   return lines.join('\n');
 }
 
