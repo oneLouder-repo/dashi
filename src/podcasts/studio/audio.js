@@ -14,6 +14,13 @@ const buffers = new Map();
 const silenceCache = new Map();
 export const sourceKey = (s) => s?.mediaId ? `m:${s.mediaId}` : s?.episodeId ? `e:${s.episodeId}` : `u:${s?.url}`;
 
+/**
+ * Sounds still on their way: key → { phase: 'fetch' | 'decode', got, total } (bytes).
+ * loadNews fires 'change' as they move along, for the Studio's loading notice.
+ */
+export const loading = new Map();
+export const loadNews = new EventTarget();
+
 /** The decoded sound of a clip source, cached. getEpisode(id) finds an episode's audio. */
 export function loadBuffer(source, getEpisode = () => null) {
   const key = sourceKey(source);
@@ -23,9 +30,33 @@ export function loadBuffer(source, getEpisode = () => null) {
         : source.episodeId ? await audioSrc(getEpisode(source.episodeId)?.audio ?? {})
         : source.url;
       if (!url) throw new Error('That sound is missing: it may have been deleted.');
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(`Couldn’t load the sound (${res.status}).`);
-      return audioContext().decodeAudioData(await res.arrayBuffer());
+      const tell = (state) => { loading.set(key, state); loadNews.dispatchEvent(new Event('change')); };
+      tell({ phase: 'fetch', got: 0, total: 0 });
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`Couldn’t load the sound (${res.status}).`);
+        // Read it in pieces, so the Studio can say how far along a long file is.
+        const total = Number(res.headers.get('content-length')) || 0;
+        const parts = [];
+        let got = 0, last = 0;
+        const reader = res.body.getReader();
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          parts.push(value);
+          got += value.length;
+          if (got - last > 524288) { last = got; tell({ phase: 'fetch', got, total }); }
+        }
+        const bytes = new Uint8Array(got);
+        let at = 0;
+        for (const part of parts) { bytes.set(part, at); at += part.length; }
+        parts.length = 0;
+        tell({ phase: 'decode', got, total: got });
+        return await audioContext().decodeAudioData(bytes.buffer);
+      } finally {
+        loading.delete(key);
+        loadNews.dispatchEvent(new Event('change'));
+      }
     })().catch((err) => { buffers.delete(key); throw err; }));
   }
   return buffers.get(key);
@@ -36,11 +67,41 @@ export const keepBuffer = (source, buffer) => buffers.set(sourceKey(source), Pro
 
 /** One channel of a buffer, mixed down. */
 export function mono(buffer) {
-  if (buffer.numberOfChannels === 1) return buffer.getChannelData(0);
+  // Read the channel count once: it's a browser getter, and asking it in the loop made an hour of
+  // stereo take seconds and froze the Studio (2026-12-01).
+  const n = buffer.numberOfChannels;
+  if (n === 1) return buffer.getChannelData(0);
   const out = new Float32Array(buffer.length);
-  for (let c = 0; c < buffer.numberOfChannels; c++) { const d = buffer.getChannelData(c); for (let i = 0; i < d.length; i++) out[i] += d[i] / buffer.numberOfChannels; }
+  const k = 1 / n;
+  for (let c = 0; c < n; c++) { const d = buffer.getChannelData(c); const len = d.length; for (let i = 0; i < len; i++) out[i] += d[i] * k; }
   return out;
 }
+/**
+ * A waveform's peaks (lo, hi pairs, `per` a second) straight from the channels, a slice at a
+ * time with a breath between, so an hour-long episode never freezes the page.
+ */
+export async function wavePeaks(buffer, per = 100) {
+  const n = buffer.numberOfChannels;
+  const chans = Array.from({ length: n }, (_, c) => buffer.getChannelData(c));
+  const len = buffer.length;
+  const buckets = Math.max(1, Math.ceil(buffer.duration * per));
+  const span = len / buckets;
+  const out = new Float32Array(buckets * 2);
+  const stride = Math.max(1, Math.floor(span / 400));
+  let t = performance.now();
+  for (let b = 0; b < buckets; b++) {
+    const s = Math.floor(b * span), e = Math.min(len, Math.floor((b + 1) * span));
+    let lo = 0, hi = 0;
+    for (let c = 0; c < n; c++) { const d = chans[c]; for (let i = s; i < e; i += stride) { const v = d[i]; if (v < lo) lo = v; if (v > hi) hi = v; } }
+    out[b * 2] = lo; out[b * 2 + 1] = hi;
+    if ((b & 1023) === 0 && performance.now() - t > 30) { await new Promise((r) => setTimeout(r, 0)); t = performance.now(); }
+  }
+  return out;
+}
+
+/** Cached mono copies, so a long file is folded down once. */
+const monos = new WeakMap();
+export const monoOf = (buffer) => { if (!monos.has(buffer)) monos.set(buffer, mono(buffer)); return monos.get(buffer); };
 
 /** Quiet stretches of a source, cached (for ducking and tightening pauses). */
 export async function silencesOf(source, getEpisode, opts) {
