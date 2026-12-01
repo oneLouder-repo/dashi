@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.js';
 /**
  * Rule cards (AI governance, stage 2): no machine rule without a plain
  * sentence and an owner. Every rule that can stop or hold a prompt, Dashi's
@@ -19,19 +20,19 @@
 
 /** Dashi's own checks that stop or hold a prompt (src/ai/literacy.js), as rules people can see and own. */
 export const BUILT_IN = [
-  { id: 'email', level: 'stop', title: 'Email addresses', sentence: 'Take email addresses out of every prompt, and log only the safer copy.' },
-  { id: 'phone', level: 'stop', title: 'Phone numbers', sentence: 'Take phone numbers out of every prompt.' },
-  { id: 'sin', level: 'stop', title: 'ID numbers', sentence: 'Stop prompts with something like a SIN or another government ID number.' },
-  { id: 'postal', level: 'stop', title: 'Postal codes', sentence: 'Take postal codes out, since with other details they can point to a household.' },
-  { id: 'birth', level: 'stop', title: 'Dates of birth', sentence: 'Stop prompts with a date of birth.' },
-  { id: 'health', level: 'stop', title: 'Health information', sentence: 'Stop prompts with health details about a person until the policy says otherwise.' },
-  { id: 'client', level: 'stop', title: 'Client records', sentence: 'Stop prompts with case notes or client files unless the policy and consent allow it.' },
-  { id: 'community', level: 'stop', title: 'Community-held data', sentence: 'Stop prompts with data held with or about Indigenous communities; their rules (OCAP, CARE) come first.' },
-  { id: 'money', level: 'stop', title: 'Financial details', sentence: 'Stop prompts with bank details, donor lists or salaries.' },
-  { id: 'names', level: 'care', title: 'Colleagues’ names', sentence: 'Swap colleagues’ names for [person] before anything is sent or logged.' },
-  { id: 'decision', level: 'care', title: 'Decisions about people', sentence: 'Hold prompts that ask AI to choose, rank or screen people, so a person decides.' },
-  { id: 'facts', level: 'care', title: 'Facts and figures', sentence: 'Remind people to check every figure and source AI gives back.' },
-  { id: 'held', level: 'block', title: 'Held community knowledge', sentence: 'Never send knowledge shared on its holders’ terms (Mobilize); only the holders can say yes.' },
+  { id: 'email', level: 'stop', title: t('ai.rulecards.emailAddresses'), sentence: t('ai.rulecards.takeEmailAddressesOutOf') },
+  { id: 'phone', level: 'stop', title: t('ai.rulecards.phoneNumbers'), sentence: t('ai.rulecards.takePhoneNumbersOutOf') },
+  { id: 'sin', level: 'stop', title: t('ai.rulecards.idNumbers'), sentence: t('ai.rulecards.stopPromptsWithSomethingLike') },
+  { id: 'postal', level: 'stop', title: t('ai.rulecards.postalCodes'), sentence: t('ai.rulecards.takePostalCodesOutSince') },
+  { id: 'birth', level: 'stop', title: t('ai.rulecards.datesOfBirth'), sentence: t('ai.rulecards.stopPromptsWithADate') },
+  { id: 'health', level: 'stop', title: t('ai.literacy.healthInformation'), sentence: t('ai.rulecards.stopPromptsWithHealthDetails') },
+  { id: 'client', level: 'stop', title: t('ai.literacy.clientRecords'), sentence: t('ai.rulecards.stopPromptsWithCaseNotes') },
+  { id: 'community', level: 'stop', title: t('ai.literacy.communityHeldData'), sentence: 'Stop prompts with data held with or about Indigenous communities; their rules (OCAP, CARE) come first.' },
+  { id: 'money', level: 'stop', title: t('ai.literacy.financialDetails'), sentence: t('ai.rulecards.stopPromptsWithBankDetails') },
+  { id: 'names', level: 'care', title: t('ai.rulecards.colleaguesNames'), sentence: t('ai.rulecards.swapColleaguesNamesForPerson') },
+  { id: 'decision', level: 'care', title: t('ai.rulecards.decisionsAboutPeople'), sentence: t('ai.rulecards.holdPromptsThatAskAi') },
+  { id: 'facts', level: 'care', title: t('ai.rulecards.factsAndFigures'), sentence: t('ai.rulecards.remindPeopleToCheckEvery') },
+  { id: 'held', level: 'block', title: t('ai.rulecards.heldCommunityKnowledge'), sentence: 'Never send knowledge shared on its holders’ terms (Mobilize); only the holders can say yes.' },
 ];
 
 export const REVIEW_MONTHS = 12;
@@ -46,13 +47,13 @@ const quote = (words) => words.slice(0, 4).map((w) => `“${w}”`).join(', ');
 
 /** A policy rule in one plain sentence. */
 export function sentenceOf(rule) {
-  const use = String(rule?.useCase ?? 'this use').trim();
+  const use = String(rule?.useCase ?? t('ai.auto.rulecards.thisUse')).trim();
   const words = (Array.isArray(rule?.words) ? rule.words : String(rule?.words ?? '').split(',')).map((w) => String(w).trim()).filter(Boolean);
-  const looks = words.length ? ` Dashi spots it by words like ${quote(words)}.` : ' No flag words yet, so Dashi can’t spot it in a prompt.';
+  const looks = words.length ? ` ${t('ai.rulecards.dashiSpotsItByWords', { quote: quote(words) })}` : ` ${t('ai.rulecards.noFlagWordsYetSo')}`;
   const lv = levelOfLight(rule?.light);
-  if (lv === 'block') return `Don’t send prompts for ${use.charAt(0).toLowerCase()}${use.slice(1)}.${looks}`;
-  if (lv === 'stop') return `Hold prompts for ${use.charAt(0).toLowerCase()}${use.slice(1)} until a person reviews them.${looks}`;
-  return `${use} is fine to go ahead${rule?.safeguards ? `, with this care: ${String(rule.safeguards).trim().replace(/\.$/, '')}` : ''}.`;
+  if (lv === 'block') return t('ai.rulecards.dontSendPromptsFor', { what: use.charAt(0).toLowerCase(), slice: use.slice(1), looks });
+  if (lv === 'stop') return t('ai.rulecards.holdPromptsForUntilA', { what: use.charAt(0).toLowerCase(), slice: use.slice(1), looks });
+  return `${t('ai.tpl.fineToGo', { use })}${rule?.safeguards ? `, ${t('ai.tpl.withThisCare', { care: String(rule.safeguards).trim().replace(/\.$/, '') })}` : ''}.`;
 }
 
 /**
@@ -79,7 +80,7 @@ export function cardsOf({ policy = null, ai = null, today = new Date().toISOStri
     };
   };
   const rules = Object.values(policy?.collections?.rules ?? {}).filter((r) => r && r.id).map((r) => card({
-    ruleId: String(r.id), kind: 'policy', level: levelOfLight(r.light), title: String(r.useCase ?? 'A use rule'), sentence: sentenceOf(r),
+    ruleId: String(r.id), kind: 'policy', level: levelOfLight(r.light), title: String(r.useCase ?? t('ai.rulecards.aUseRule')), sentence: sentenceOf(r),
     owner: r.owner || null, since: String(r.createdAt ?? today).slice(0, 10), pack: r.fromPack?.id ?? null,
   }));
   const checks = BUILT_IN.map((b) => card({ ruleId: `check:${b.id}`, kind: 'check', level: b.level, title: b.title, sentence: b.sentence, owner: null, since: ai?.settings?.cardsSince ?? today, pack: null }));
@@ -94,8 +95,8 @@ export function newFlag({ id, at = new Date().toISOString(), by = null, findingI
   return { id, at, by, ruleId: ruleOfFinding(findingId), title: String(title).slice(0, 200), note: String(note ?? '').trim().slice(0, 1000), prompt: prompt ? String(prompt).slice(0, 4000) : null, status: 'open', reply: '' };
 }
 
-export const CAUGHT = [{ id: 'checks', label: 'Dashi’s checks caught it' }, { id: 'person', label: 'A person caught it' }, { id: 'nobody', label: 'Nobody caught it in time' }];
-export const HARM = [{ id: 'none', label: 'No harm done' }, { id: 'small', label: 'A little harm' }, { id: 'real', label: 'Real harm' }];
+export const CAUGHT = [{ id: 'checks', label: t('ai.rulecards.dashisChecksCaughtIt') }, { id: 'person', label: t('ai.rulecards.aPersonCaughtIt') }, { id: 'nobody', label: t('ai.rulecards.nobodyCaughtItInTime') }];
+export const HARM = [{ id: 'none', label: t('ai.rulecards.noHarmDone') }, { id: 'small', label: t('ai.rulecards.aLittleHarm') }, { id: 'real', label: t('ai.rulecards.realHarm') }];
 
 /**
  * A near miss, ready to store: something that nearly went wrong with AI (or did), told in the reporter's words.
@@ -139,8 +140,8 @@ export function digestOf({ policy = null, ai = null, requests = [], month, today
 
 /** The digest as lines for an email: plain words, counts only. */
 export function digestLines(d, { org = 'your organisation' } = {}) {
-  const lines = [`Here is how AI rules worked at ${org} in ${d.month}.`];
-  lines.push(d.prompts ? `${d.prompts} prompt${d.prompts === 1 ? '' : 's'} went through Dashi.` : 'No prompts went through Dashi.');
+  const lines = [t('ai.rulecards.hereIsHowAiRules', { org, month: d.month })];
+  lines.push(d.prompts ? `${d.prompts} prompt${d.prompts === 1 ? '' : 's'} went through Dashi.` : t('ai.rulecards.noPromptsWentThroughDashi'));
   if (d.fired.length) lines.push(`Rules that stopped or held prompts: ${d.fired.slice(0, 6).map((f) => `${f.title} (${f.n})`).join(', ')}.`);
   if (d.flagged || d.open) lines.push(`People said a rule got it wrong ${d.flagged} time${d.flagged === 1 ? '' : 's'} this month; ${d.open} flag${d.open === 1 ? ' is' : 's are'} still open.`);
   if (d.due.length) lines.push(`Reviews due: ${d.due.slice(0, 6).map((c) => `${c.title} (${c.due ? 'overdue' : `by ${c.reviewBy}`})`).join(', ')}.`);

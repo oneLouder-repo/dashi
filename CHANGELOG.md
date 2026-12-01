@@ -4,6 +4,14 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 
 
+## Unreleased: translation, stage 6a (the AI plugin and Critique in French)
+
+- **The AI plugin in French** (IA): home, weaveAI (Pipes and its blocks, inspector and connection panel, Muse, weaves, the NS tools, the ontology bench, practice: learning path, Prompt Gym, Spot the Slip) and temperAI (Check a prompt, the prompt log, Review, sector profiles, rule cards, the board briefing, AI tools, keys and the Claude proxy page). About 1,300 strings. A saved pipe is a *tissage*, a prompt a *requête*, the proxy the *relais*.
+- **Critique in French**: the Social Media Integrator (create, queue, calendar, posted, channels, insights, campaign kits), with the shared post kinds, statuses, network shapes and kit fields translated where they show. About 230 strings.
+- Counts use real plural forms throughout (1 conduit, 5 conduits; 1 requête consignée). Page titles for AI and Critique follow the language.
+- Stage 6 ships in three parts because it is large: 6a (AI and Critique), 6b (Rhizome and its Lab, EoViz, Place, Mobilize), 6c (Hub, dashboards and charts, Library, command box, Graph).
+- Known gaps: sector profile packs and ontology content (names, descriptions, “Example, written for Dashi”), the literacy course text and the Prompt Gym scenarios stay in English until stage 8; text sent to Claude as a system prompt stays English; the rule-card digest email and proxy messages from the server come in stage 7; the picture text on social cards (“Episode”, “ON THE BLOG”) is still English.
+
 ## Unreleased: translation, stage 5 (learning in French)
 
 - **Teach in French** (Enseigner): cartridges, the timeline and its tracks, packs, the block drawer and every block type, the course checks (alt text, transcripts, load, many ways in, presence, holidays), learners and sharing, learning records (LRS), LTI platforms, Common Cartridge import and export labels. A cartridge is a *cartouche*, a pack a *trousse*, UDL is *CUA*.

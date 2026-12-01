@@ -20,4 +20,6 @@ export const I18N_DONE = [
   // Stage 5: learning.
   'src/teach/**/*.js', 'src/learn/**/*.js', 'src/lyceum/**/*.js', 'src/convene/**/*.js', 'src/badge/**/*.js', 'src/lti/**/*.js', 'src/platform/convene.js',
   'src/learning/About.js', 'src/learning/aiMark.js', 'src/learning/badges.js', 'src/learning/cartridge.js', 'src/learning/checks.js', 'src/learning/collab.js', 'src/learning/commonCartridge.js', 'src/learning/distribution.js', 'src/learning/help.js', 'src/learning/lti.js', 'src/learning/lyceum.js', 'src/learning/records.js', 'src/learning/show.js', 'src/learning/xapi.js',
+  // Stage 6a: the AI plugin and Critique.
+  'src/ai/*.js', 'src/social/main.js',
 ];

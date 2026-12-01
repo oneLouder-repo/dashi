@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.js';
 /**
  * Muse (final AI stage 6, d 2026-11-30): structure for creative work with
  * Claude, the same way the guard blocks give structure to safety. Three
@@ -17,8 +18,8 @@
  * Pure: no DOM, no storage.
  */
 
-const words = (t) => String(t ?? '').match(/[\p{L}\p{N}’'-]+/gu) ?? [];
-const linesOf = (t) => String(t ?? '').split(/\n+/).map((l) => l.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim()).filter(Boolean);
+const words = (tt) => String(tt ?? '').match(/[\p{L}\p{N}’'-]+/gu) ?? [];
+const linesOf = (tt) => String(tt ?? '').split(/\n+/).map((l) => l.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim()).filter(Boolean);
 const has = (text, w) => new RegExp(`(?<![\\p{L}])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}])`, 'iu').test(text);
 
 /** Words that sound like a strategy deck. Kept short on purpose: the card is a nudge, not a style guide. */
@@ -40,24 +41,24 @@ export const THEMES = {
  * prm is the deck block's params: { cards, words, mention, theme, lines, letter }.
  */
 export const CARDS = {
-  plain: { label: 'No jargon', ask: () => 'Use no jargon: everyday words a neighbour would use.',
-    check: (t) => linesOf(t).flatMap((line) => JARGON.filter((w) => has(line, w)).slice(0, 1).map((w) => ({ line, why: `Jargon: “${w}”` }))) },
-  short: { label: 'Under n words', ask: (p) => `Keep it under ${p.words} words in all.`,
-    check: (t, p) => { const n = words(t).length; return n > p.words ? [{ why: `${n} words, over ${p.words}` }] : []; } },
-  metaphor: { label: 'One metaphor from…', ask: (p) => `Use exactly one metaphor, taken from the world of ${p.theme}.`,
-    check: (t, p) => { const ws = THEMES[p.theme] ?? []; return ws.some((w) => has(t, w)) ? [] : [{ why: `No ${p.theme} words: the metaphor seems missing` }]; } },
-  mention: { label: 'Must mention…', ask: (p) => (p.mention ? `Mention ${p.mention} by name.` : ''),
-    check: (t, p) => (!p.mention || has(t, p.mention) ? [] : [{ why: `Doesn’t mention ${p.mention}` }]) },
-  lines: { label: 'Exactly n lines', ask: (p) => `Answer in exactly ${p.lines} short lines, one idea each.`,
-    check: (t, p) => { const n = linesOf(t).length; return n === p.lines ? [] : [{ why: `${n} lines, not ${p.lines}` }]; } },
-  question: { label: 'End on a question', ask: () => 'End on a question that invites the reader in.',
-    check: (t) => (linesOf(t).at(-1)?.endsWith('?') ? [] : [{ why: 'Doesn’t end on a question' }]) },
-  you: { label: 'Speak to “you”', ask: () => 'Speak to the reader directly, as “you”.',
-    check: (t) => (/\byou(?:r|rs)?\b/i.test(t) ? [] : [{ why: 'Never speaks to the reader as “you”' }]) },
-  numbers: { label: 'No numbers', ask: () => 'Use no numbers or figures at all.',
-    check: (t) => linesOf(t).filter((l) => /\d/.test(l)).map((line) => ({ line, why: 'Has a number' })) },
-  lipogram: { label: 'Lipogram (no letter…)', ask: (p) => `A lipogram: write without the letter “${p.letter}” anywhere.`,
-    check: (t, p) => linesOf(t).flatMap((line) => { const w = words(line).find((x) => x.toLowerCase().includes(String(p.letter).toLowerCase())); return w ? [{ line, why: `Uses “${p.letter}” in “${w}”` }] : []; }) },
+  plain: { label: t('ai.muse.noJargon'), ask: () => t('ai.muse.useNoJargonEverydayWords'),
+    check: (tt) => linesOf(tt).flatMap((line) => JARGON.filter((w) => has(line, w)).slice(0, 1).map((w) => ({ line, why: t('ai.muse.jargon', { w }) }))) },
+  short: { label: t('ai.muse.underNWords'), ask: (p) => t('ai.muse.keepItUnderWordsIn', { words: p.words }),
+    check: (tt, p) => { const n = words(tt).length; return n > p.words ? [{ why: t('ai.tpl.wordsOver', { n, max: p.words }) }] : []; } },
+  metaphor: { label: t('ai.muse.oneMetaphorFrom'), ask: (p) => t('ai.muse.useExactlyOneMetaphorTaken', { theme: p.theme }),
+    check: (tt, p) => { const ws = THEMES[p.theme] ?? []; return ws.some((w) => has(tt, w)) ? [] : [{ why: t('ai.muse.noWordsTheMetaphorSeems', { theme: p.theme }) }]; } },
+  mention: { label: t('ai.muse.mustMention'), ask: (p) => (p.mention ? t('ai.muse.mentionByName', { mention: p.mention }) : ''),
+    check: (tt, p) => (!p.mention || has(tt, p.mention) ? [] : [{ why: t('ai.muse.doesntMention', { mention: p.mention }) }]) },
+  lines: { label: t('ai.muse.exactlyNLines'), ask: (p) => t('ai.muse.answerInExactlyShortLines', { lines: p.lines }),
+    check: (tt, p) => { const n = linesOf(tt).length; return n === p.lines ? [] : [{ why: t('ai.tpl.linesNot', { n, want: p.lines }) }]; } },
+  question: { label: t('ai.muse.endOnAQuestion'), ask: () => t('ai.muse.endOnAQuestionThat'),
+    check: (tt) => (linesOf(tt).at(-1)?.endsWith('?') ? [] : [{ why: t('ai.muse.doesntEndOnAQuestion') }]) },
+  you: { label: t('ai.muse.speakToYou'), ask: () => t('ai.muse.speakToTheReaderDirectly'),
+    check: (tt) => (/\byou(?:r|rs)?\b/i.test(tt) ? [] : [{ why: t('ai.muse.neverSpeaksToTheReader') }]) },
+  numbers: { label: t('ai.muse.noNumbers'), ask: () => t('ai.muse.useNoNumbersOrFigures'),
+    check: (tt) => linesOf(tt).filter((l) => /\d/.test(l)).map((line) => ({ line, why: t('ai.muse.hasANumber') })) },
+  lipogram: { label: t('ai.muse.lipogramNoLetter'), ask: (p) => t('ai.muse.aLipogramWriteWithoutThe', { letter: p.letter }),
+    check: (tt, p) => linesOf(tt).flatMap((line) => { const w = words(line).find((x) => x.toLowerCase().includes(String(p.letter).toLowerCase())); return w ? [{ line, why: t('ai.muse.usesIn', { letter: p.letter, w }) }] : []; }) },
 };
 
 export const DECK_DEFAULTS = { cards: ['plain', 'short'], words: 60, mention: '', theme: 'ocean', lines: 3, letter: 'e' };
@@ -101,7 +102,7 @@ export function cellKey(dims, pick = {}) {
 
 /** The instruction a cell adds. */
 export function cellAsk(dims, pick) {
-  return `Work inside this combination, and make the most of it: ${dims.map((d) => `${d.name} = ${pick[d.name]}`).join('; ')}.`;
+  return t('ai.tpl.workInside', { list: dims.map((d) => `${d.name} = ${pick[d.name]}`).join('; ') });
 }
 
 /** How much of the box has been explored. → { total, explored, share, byDim: [{ name, options: [{ label, n }] }] } */
@@ -135,35 +136,35 @@ export function nextCell(dims, explored = []) {
 /* ------------------------------------------------------------ role cards */
 
 export const ROLES = {
-  muse: { label: 'Muse', job: 'You open up possibilities: unusual angles, images and what-ifs.', limits: 'You don’t judge or decide; choosing is for the people you work with.' },
-  critic: { label: 'Critic', job: 'You find the weak points and say why, kindly and plainly.', limits: 'You name problems, not fixes, unless you are asked for fixes.' },
-  librarian: { label: 'Librarian', job: 'You point to what is already known and where it comes from.', limits: 'You say when you don’t know, and you never make up a source.' },
-  scribe: { label: 'Scribe', job: 'You write down what people said, in order, in plain words.', limits: 'You add nothing of your own.' },
-  devil: { label: 'Devil’s advocate', job: 'You argue the other side as well as it can be argued.', limits: 'You say you are arguing a side, not what you believe.' },
+  muse: { label: t('ai.main.muse'), job: t('ai.muse.youOpenUpPossibilitiesUnusual'), limits: 'You don’t judge or decide; choosing is for the people you work with.' },
+  critic: { label: t('ai.muse.critic'), job: t('ai.muse.youFindTheWeakPoints'), limits: t('ai.muse.youNameProblemsNotFixes') },
+  librarian: { label: t('ai.muse.librarian'), job: t('ai.muse.youPointToWhatIs'), limits: t('ai.muse.youSayWhenYouDont') },
+  scribe: { label: t('ai.muse.scribe'), job: t('ai.muse.youWriteDownWhatPeople'), limits: t('ai.muse.youAddNothingOfYour') },
+  devil: { label: t('ai.muse.devilsAdvocate'), job: t('ai.muse.youArgueTheOtherSide'), limits: t('ai.muse.youSayYouAreArguing') },
 };
 
 /** The autonomy ladder, like levels for self-driving: how much of the work Claude does. */
 export const LADDER = [
-  { n: 1, label: 'Question only', ask: 'Only ask questions that help the person think, one per line. Don’t suggest answers and don’t write any of it.' },
-  { n: 2, label: 'Suggest', ask: 'Offer a short list of suggestions, one per line. Don’t write the piece itself.' },
-  { n: 3, label: 'Draft a part', ask: 'Draft only the part asked for, a paragraph at most, and leave the rest to the person.' },
-  { n: 4, label: 'Draft all', ask: 'Draft the whole piece, for the person to edit.' },
-  { n: 5, label: 'Finished version', ask: 'Write a finished version, ready to hand on. A person will still read it before it goes anywhere.' },
+  { n: 1, label: t('ai.muse.questionOnly'), ask: t('ai.muse.onlyAskQuestionsThatHelp') },
+  { n: 2, label: t('ai.muse.suggest'), ask: t('ai.muse.offerAShortListOf') },
+  { n: 3, label: t('ai.muse.draftAPart'), ask: t('ai.muse.draftOnlyThePartAsked') },
+  { n: 4, label: t('ai.muse.draftAll'), ask: t('ai.muse.draftTheWholePieceFor') },
+  { n: 5, label: t('ai.muse.finishedVersion'), ask: t('ai.muse.writeAFinishedVersionReady') },
 ];
 const rung = (level) => LADDER[Math.min(5, Math.max(1, Number(level) || 2)) - 1];
 
 /** The instruction a role card adds. */
 export function roleAsk(role, level) {
   const r = ROLES[role] ?? ROLES.muse, l = rung(level);
-  return `${r.job.replace(/^You /, `You are the ${r.label}. You `)} ${r.limits} Level ${l.n} of 5, ${l.label.toLowerCase()}: ${l.ask}`;
+  return t('ai.tpl.roleAsk', { label: r.label, job: r.job, limits: r.limits, n: l.n, level: l.label.toLowerCase(), ask: l.ask });
 }
 
 /** Did the answer stay on its rung of the ladder? → [{ why, line? }] */
 export function checkRole(role, level, text) {
   const l = rung(level), ls = linesOf(text), out = [];
-  if (l.n === 1) for (const line of ls) if (!line.endsWith('?')) out.push({ line, why: 'Level 1 asks questions only, and this isn’t one' });
-  if (l.n === 2) for (const line of ls) if (words(line).length > 40) out.push({ line, why: 'Reads like a draft, not a suggestion' });
-  if (l.n === 3 && words(text).length > 160) out.push({ why: `${words(text).length} words: more than a part` });
-  if (role === 'devil' && !/\b(?:other side|argu|devil|for the sake|counter)/i.test(text)) out.push({ why: 'Doesn’t say it is arguing a side' });
+  if (l.n === 1) for (const line of ls) if (!line.endsWith('?')) out.push({ line, why: t('ai.muse.level1AsksQuestionsOnly') });
+  if (l.n === 2) for (const line of ls) if (words(line).length > 40) out.push({ line, why: t('ai.muse.readsLikeADraftNot') });
+  if (l.n === 3 && words(text).length > 160) out.push({ why: t('ai.auto.muse.wordsMoreThanAPart', { length: words(text).length }) });
+  if (role === 'devil' && !/\b(?:other side|argu|devil|for the sake|counter)/i.test(text)) out.push({ why: t('ai.muse.doesntSayItIsArguing') });
   return out;
 }

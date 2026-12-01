@@ -17,5 +17,7 @@ import assets from './assets.js';
 import web from './web.js';
 import listen from './listen.js';
 import learn from './learn.js';
+import ai from './ai.js';
+import critique from './critique.js';
 
-export default merge(core, shell, home, me, auth, org, plugins, site, plan, mapper, assets, web, listen, learn);
+export default merge(core, shell, home, me, auth, org, plugins, site, plan, mapper, assets, web, listen, learn, ai, critique);

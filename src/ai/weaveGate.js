@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.js';
 /**
  * The weave rules that need no pipes: fingerprints, sign-off and the Teach
  * gate. Kept free of other imports so the server (server/ai.js) and the
@@ -5,7 +6,7 @@
  */
 
 /** A short fingerprint of a text (djb2, as the rack's hashOf). */
-const hashText = (t) => { let x = 5381; for (const c of String(t)) x = ((x << 5) + x + c.charCodeAt(0)) | 0; return (x >>> 0).toString(36); };
+const hashText = (tt) => { let x = 5381; for (const c of String(tt)) x = ((x << 5) + x + c.charCodeAt(0)) | 0; return (x >>> 0).toString(36); };
 
 /** The parts of a patch that change what it does: block types, params and pipes. Not positions, the scenario or what a box has explored. */
 function shapeOf(patch) {
@@ -89,9 +90,9 @@ export const usable = (weaves, use) => Object.values(weaves ?? {}).filter((w) =>
  * @param {() => any} weavesNow  @param {(text: string, w: any) => string} hrefFor
  */
 export function weaveIntents(weavesNow, hrefFor) {
-  return [{ id: 'weave', label: 'Weave', icon: 'flow',
+  return [{ id: 'weave', label: t('ai.weaveGate.weave'), icon: 'flow',
     test: (_f, q) => matchHelper(q, usable(weavesNow(), 'helper')),
-    run: (_c, { weave, text }) => [{ type: 'list', title: `Weave: ${weave.name}`, action: true,
-      items: [{ label: `Open “${weave.name}” with your words`, sub: `${weave.purpose ? `${weave.purpose} ` : ''}Opens on the Pipes canvas; nothing goes to Claude until you press Play.`, icon: 'flow', href: hrefFor(text, weave) }],
-      note: `Your words: “${text.length > 90 ? `${text.slice(0, 90)}…` : text}”` }] }];
+    run: (_c, { weave, text }) => [{ type: 'list', title: t('ai.auto.weaveGate.weave', { name: weave.name }), action: true,
+      items: [{ label: t('ai.weaveGate.openWithYourWords', { name: weave.name }), sub: `${weave.purpose ? `${weave.purpose} ` : ''}Opens on the Pipes canvas; nothing goes to Claude until you press Play.`, icon: 'flow', href: hrefFor(text, weave) }],
+      note: t('ai.tpl.yourWords', { text: text.length > 90 ? `${text.slice(0, 90)}…` : text }) }] }];
 }

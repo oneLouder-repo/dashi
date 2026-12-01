@@ -21,6 +21,7 @@
 import { checkShapes, SHAPES } from '../rhizome/labAlgo.js';
 import { graphOf } from '../rhizome/rackGraph.js';
 import { typeLabel } from '../rhizome/facts.js';
+import { t } from '../i18n/index.js';
 
 export const STALE_DAYS = 365;
 const DAY = 864e5;
@@ -33,10 +34,10 @@ const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const pct = (bad, of) => (of ? Math.max(0, Math.round(100 * (1 - bad / of))) : 100);
 
 export const CHECKS = [
-  { id: 'shape', label: 'Shape', weight: 30, about: 'Facts that don’t fit what a fact here should look like: an actor tied to nothing, a task with no workplan, a person with no title.' },
-  { id: 'integrity', label: 'Integrity', weight: 30, about: 'The same thing twice, dates that end before they start, ties to things that aren’t there, loose ends.' },
-  { id: 'provenance', label: 'Provenance and freshness', weight: 25, about: 'Facts with no record behind them, and facts nobody has looked at in a year.' },
-  { id: 'leak', label: 'Leak check', weight: 15, about: 'Held knowledge, or restricted assets, sitting where an answer could give them away by inference.' },
+  { id: 'shape', label: t('ai.graphHealth.shape'), weight: 30, about: t('ai.graphHealth.factsThatDontFitWhat') },
+  { id: 'integrity', label: t('ai.graphHealth.integrity'), weight: 30, about: t('ai.graphHealth.theSameThingTwiceDates') },
+  { id: 'provenance', label: t('ai.graphHealth.provenanceAndFreshness'), weight: 25, about: t('ai.graphHealth.factsWithNoRecordBehind') },
+  { id: 'leak', label: t('ai.graphHealth.leakCheck'), weight: 15, about: t('ai.graphHealth.heldKnowledgeOrRestrictedAssets') },
 ];
 
 /** @param {any} facts @param {{ today?: string, held?: { id: string, title: string, holders?: string }[], g?: Map<string, Set<string>> }} [opts] */
@@ -137,7 +138,7 @@ export function graphHealth(facts, { today = new Date().toISOString().slice(0, 1
 
 /** A one-line summary: "82: three stale facts, one loose end". */
 export function healthLine(h) {
-  if (!h.entities) return 'No facts yet.';
+  if (!h.entities) return t('ai.graphHealth.noFactsYet');
   const words = h.checks.filter((c) => c.findings.length).map((c) => `${c.findings.length} ${c.label.toLowerCase()}`);
-  return `${h.score} out of 100${words.length ? `: ${words.join(', ')}` : ', nothing to fix'}.`;
+  return `${t('ai.tpl.outOf100', { score: h.score })}${words.length ? `: ${words.join(', ')}` : `, ${t('ai.tpl.nothingToFix')}`}.`;
 }
