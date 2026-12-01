@@ -5,6 +5,7 @@ import { ask } from './ask.js';
 import { SECTOR_PROFILES } from './ontology.js';
 import { CARDS, THEMES, ROLES, LADDER, parseDims, coverage, nextCell } from './muse.js';
 import { BLOCKS, GROUPS, PIPE_PACKS, SCENARIOS, X0, CELL_X, reach, flowOrder, addBlock, removeBlock, pipe, unpipe, cantPipe, runPipes, markExplored, loadScenario, tidy, blankPipes, readsOf, carries, wireInfo, insertBetween, boundsOf } from './pipes.js';
+import { t } from '../i18n/index.js';
 
 /**
  * The Pipes editor (weaveAI, in the AI plugin), v3 (d, 2026-11-30): built to
@@ -92,7 +93,7 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
   const svg = svgEl('svg', { class: 'np-wires', 'aria-hidden': 'true' });
   const field = h('div', { class: 'np-field' }, svg);
   const sizer = h('div', { class: 'np-sizer' }, field);
-  const canvas = h('div', { class: 'np-canvas', tabindex: '-1', 'aria-label': 'Pipes canvas' }, sizer);
+  const canvas = h('div', { class: 'np-canvas', tabindex: '-1', 'aria-label': t('ai.pipesUi.pipesCanvas') }, sizer);
   const inspector = h('div', { class: 'np-inspector', 'aria-live': 'polite' });
   const connBox = h('div', { class: 'np-conn', 'aria-live': 'polite' });
   const overview = svgEl('svg', { class: 'np-overview', role: 'img', 'aria-label': 'Overview of the canvas: click to go there' });
@@ -165,12 +166,12 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
     const reads = readsOf(b.type);
     const head = h('header', { class: 'np-head' },
       h('strong', {}, d.label),
-      h('button', { type: 'button', class: 'np-x', 'aria-label': `Remove ${d.label}`, title: 'Remove', onclick: (e) => { e.stopPropagation(); drop(b.id); } }, icon('close', 11)));
+      h('button', { type: 'button', class: 'np-x', 'aria-label': `Remove ${d.label}`, title: t('ai.pipesUi.remove'), onclick: (e) => { e.stopPropagation(); drop(b.id); } }, icon('close', 11)));
     const sum = h('p', { class: 'np-sum' });
     const el = h('div', { class: `np-block t-${b.type}`, tabindex: '0', role: 'group', 'aria-label': `${d.label} block`, 'data-id': b.id, style: `left:${b.x}px;top:${b.y}px;width:${W}px` },
-      d.ins !== 0 && h('span', { class: `np-in r-${reads}`, 'data-id': b.id, title: reads === 'answer' ? 'Inlet: reads Claude’s answer' : reads === 'prompt' ? 'Inlet: whatever arrives becomes the prompt' : 'Inlet: takes the prompt or the answer' }),
+      d.ins !== 0 && h('span', { class: `np-in r-${reads}`, 'data-id': b.id, title: reads === 'answer' ? t('ai.pipesUi.inletReadsClaudesAnswer') : reads === 'prompt' ? 'Inlet: whatever arrives becomes the prompt' : 'Inlet: takes the prompt or the answer' }),
       head, h('div', { class: 'np-body' }, Controls(b, set)), sum,
-      d.outs !== 0 && h('span', { class: 'np-out', 'data-id': b.id, title: 'Outlet: drag from here to another block' }));
+      d.outs !== 0 && h('span', { class: 'np-out', 'data-id': b.id, title: t('ai.pipesUi.outletDragFromHereTo') }));
     el.addEventListener('pointerdown', (e) => { if (!e.target.closest('.np-out,.np-x') && st.sel?.block !== b.id) select({ block: b.id }); });
     el.addEventListener('focusin', () => { if (st.sel?.block !== b.id) select({ block: b.id }); });
     el.addEventListener('keydown', (e) => {
@@ -206,51 +207,51 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
     const p = b.params;
     const area = (label, rows, extra = {}) => h('textarea', { class: 'textarea textarea-xs np-text', rows, 'aria-label': label, oninput: (e) => set({ text: e.target.value }), ...extra }, p.text);
     switch (b.type) {
-      case 'prompt': return h('div', { class: 'np-col' }, area('Prompt', 4, { placeholder: 'Ask in your own words…' }),
-        h('button', { type: 'button', class: 'btn btn-xs np-play', title: 'Send this prompt down its pipes again: every Claude it reaches asks afresh', onclick: () => play(b.id) }, icon('play', 11), 'Play'));
+      case 'prompt': return h('div', { class: 'np-col' }, area('Prompt', 4, { placeholder: t('ai.pipesUi.askInYourOwnWords') }),
+        h('button', { type: 'button', class: 'btn btn-xs np-play', title: t('ai.pipesUi.sendThisPromptDownIts'), onclick: () => play(b.id) }, icon('play', 11), t('ai.pipesUi.play')));
       case 'monitor': return h('div', { class: 'np-col' },
-        h('select', { class: 'select select-xs', 'aria-label': 'What the scope shows', onchange: (e) => set({ show: e.target.value }) },
+        h('select', { class: 'select select-xs', 'aria-label': t('ai.pipesUi.whatTheScopeShows'), onchange: (e) => set({ show: e.target.value }) },
           [['auto', 'Auto: answer, else text'], ['text', 'The text'], ['prompt', 'The prompt so far'], ['answer', 'The answer']].map(([v, l]) => h('option', { value: v, selected: (p.show ?? 'auto') === v }, l))),
         h('pre', { class: 'np-scope', 'aria-live': 'polite' }));
-      case 'note': return area('Note', 8, { class: 'textarea textarea-xs np-text np-note-text', placeholder: 'A note for whoever opens this…' });
+      case 'note': return area('Note', 8, { class: 'textarea textarea-xs np-text np-note-text', placeholder: t('ai.pipesUi.aNoteForWhoeverOpens') });
       case 'frame': return area('Instruction for Claude', 3);
       case 'ontology': return h('div', { class: 'np-checks' }, PIPE_PACKS.map((k) => h('label', {},
         h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', checked: p.packs.includes(k.id), onchange: (e) => set({ packs: e.target.checked ? [...p.packs, k.id] : p.packs.filter((x) => x !== k.id) }) }), k.label)));
-      case 'guard': case 'scope': return h('select', { class: 'select select-xs', 'aria-label': 'Sector profile', onchange: (e) => set({ profile: e.target.value }) },
+      case 'guard': case 'scope': return h('select', { class: 'select select-xs', 'aria-label': t('ai.bench.sectorProfile'), onchange: (e) => set({ profile: e.target.value }) },
         Object.values(SECTOR_PROFILES).map((s) => h('option', { value: s.id, selected: p.profile === s.id }, `${s.label} (Example)`)));
       case 'words': return h('div', { class: 'np-col' },
-        h('input', { class: 'input input-xs', value: p.words, placeholder: 'Names or words, comma between', 'aria-label': 'Words to filter', oninput: (e) => set({ words: e.target.value }) }),
-        h('select', { class: 'select select-xs', 'aria-label': 'What to do', onchange: (e) => set({ mode: e.target.value }) },
-          h('option', { value: 'mask', selected: p.mode !== 'stop' }, 'Mask each one'), h('option', { value: 'stop', selected: p.mode === 'stop' }, 'Stop the pipe')));
+        h('input', { class: 'input input-xs', value: p.words, placeholder: t('ai.pipesUi.namesOrWordsCommaBetween'), 'aria-label': t('ai.pipesUi.wordsToFilter'), oninput: (e) => set({ words: e.target.value }) }),
+        h('select', { class: 'select select-xs', 'aria-label': t('ai.pipesUi.whatToDo'), onchange: (e) => set({ mode: e.target.value }) },
+          h('option', { value: 'mask', selected: p.mode !== 'stop' }, t('ai.pipesUi.maskEachOne')), h('option', { value: 'stop', selected: p.mode === 'stop' }, t('ai.pipesUi.stopThePipe'))));
       case 'rules': {
         const rules = env.rules ?? [];
         const count = (lv) => rules.filter((r) => r.level === lv).length;
-        return h('p', { class: 'np-hint' }, rules.length ? `Your AI policy: ${count('block')} Red, ${count('stop')} Amber, ${count('go')} Green. ` : 'Your AI policy has no rules yet. ', h('a', { href: '#rules' }, 'Rule cards'));
+        return h('p', { class: 'np-hint' }, rules.length ? `Your AI policy: ${count('block')} Red, ${count('stop')} Amber, ${count('go')} Green. ` : t('ai.pipesUi.yourAiPolicyHasNo'), h('a', { href: '#rules' }, t('ai.main.ruleCards')));
       }
       case 'ground': return Num('Up to', 'max', 1, 40, 'per ontology');
       case 'slice': return Num('Up to', 'max', 5, 80, 'things');
       case 'expand': return h('div', { class: 'np-col' }, Num('Up', 'up', 1, 5, 'broader steps'),
-        h('label', { class: 'np-inline' }, h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', checked: !!p.alt, onchange: (e) => set({ alt: e.target.checked }) }), 'Other names too'));
+        h('label', { class: 'np-inline' }, h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', checked: !!p.alt, onchange: (e) => set({ alt: e.target.checked }) }), t('ai.pipesUi.otherNamesToo')));
       case 'triples': return Num('Up to', 'max', 4, 60, 'triples');
       case 'cover': return h('div', { class: 'np-col' },
-        h('input', { class: 'input input-xs', value: p.terms, placeholder: 'Terms it must use, comma between', 'aria-label': 'Terms the answer must use', oninput: (e) => set({ terms: e.target.value }) }),
-        h('label', { class: 'np-inline' }, h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', checked: !!p.fromConcepts, onchange: (e) => set({ fromConcepts: e.target.checked }) }), 'And the prompt’s concepts'));
+        h('input', { class: 'input input-xs', value: p.terms, placeholder: t('ai.pipesUi.termsItMustUseComma'), 'aria-label': t('ai.pipesUi.termsTheAnswerMustUse'), oninput: (e) => set({ terms: e.target.value }) }),
+        h('label', { class: 'np-inline' }, h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', checked: !!p.fromConcepts, onchange: (e) => set({ fromConcepts: e.target.checked }) }), t('ai.pipesUi.andThePromptsConcepts')));
       case 'cove': return Num('Up to', 'max', 1, 12, 'claims');
       case 'plain': return Num('Aim for grade', 'grade', 3, 16, '');
       case 'facts': return h('div', { class: 'np-checks' },
         [['narrator', 'Narrator: findings as cited sentences'], ['verifier', 'Verifier: keep what checks out']].map(([k, label]) => h('label', {},
           h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', checked: !!p[k], onchange: (e) => set({ [k]: e.target.checked }) }), label)));
       case 'claude': return h('div', { class: 'np-col' },
-        h('button', { type: 'button', class: 'btn btn-xs btn-primary np-ask', onclick: () => askClaude(b.id) }, icon('sparkle', 12), 'Ask Claude'),
-        h('small', { class: 'np-hint' }, 'Through Dashi’s proxy: checked and recorded.'));
+        h('button', { type: 'button', class: 'btn btn-xs btn-primary np-ask', onclick: () => askClaude(b.id) }, icon('sparkle', 12), t('ai.bench.askClaude')),
+        h('small', { class: 'np-hint' }, t('ai.pipesUi.throughDashisProxyCheckedAnd')));
       case 'deck': {
         const wrap = h('div', { class: 'np-col' });
         const draw = () => {
           const on = (id) => p.cards.includes(id);
           const extra = { short: () => Num('Under', 'words', 5, 400, 'words'), lines: () => Num('Exactly', 'lines', 1, 20, 'lines'),
-            metaphor: () => h('select', { class: 'select select-xs', 'aria-label': 'Where the metaphor comes from', onchange: (e) => set({ theme: e.target.value }) }, Object.keys(THEMES).map((t) => h('option', { value: t, selected: p.theme === t }, `From the ${t}`))),
-            mention: () => h('input', { class: 'input input-xs', value: p.mention, placeholder: 'Who or what to mention', 'aria-label': 'Must mention', oninput: (e) => set({ mention: e.target.value }) }),
-            lipogram: () => h('label', { class: 'np-inline' }, 'Without', h('input', { class: 'input input-xs np-letter', maxlength: 1, value: p.letter, 'aria-label': 'Letter to leave out', oninput: (e) => { if (e.target.value) set({ letter: e.target.value.toLowerCase() }); } })) };
+            metaphor: () => h('select', { class: 'select select-xs', 'aria-label': t('ai.pipesUi.whereTheMetaphorComesFrom'), onchange: (e) => set({ theme: e.target.value }) }, Object.keys(THEMES).map((tt) => h('option', { value: tt, selected: p.theme === tt }, `From the ${tt}`))),
+            mention: () => h('input', { class: 'input input-xs', value: p.mention, placeholder: t('ai.pipesUi.whoOrWhatToMention'), 'aria-label': t('ai.pipesUi.mustMention'), oninput: (e) => set({ mention: e.target.value }) }),
+            lipogram: () => h('label', { class: 'np-inline' }, t('ai.pipesUi.without'), h('input', { class: 'input input-xs np-letter', maxlength: 1, value: p.letter, 'aria-label': t('ai.pipesUi.letterToLeaveOut'), oninput: (e) => { if (e.target.value) set({ letter: e.target.value.toLowerCase() }); } })) };
           wrap.replaceChildren(h('div', { class: 'np-checks' }, Object.entries(CARDS).map(([id, c]) => h('label', {},
             h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', checked: on(id), onchange: (e) => { set({ cards: e.target.checked ? [...p.cards, id] : p.cards.filter((x) => x !== id) }); draw(); } }), c.label))),
           ...Object.keys(extra).filter(on).map((id) => extra[id]()));
@@ -264,29 +265,29 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
           const dims = parseDims(p.dims);
           const cov = coverage(dims, p.explored ?? []);
           wrap.replaceChildren(
-            h('textarea', { class: 'textarea textarea-xs np-text', rows: 3, 'aria-label': 'Dimensions, one per line: Name: option, option', placeholder: 'Audience: parents, teens\nChannel: poster, podcast', oninput: (e) => { commitParam(b.id, 'dims'); p.dims = e.target.value; save(); refresh(); }, onchange: () => draw() }, p.dims),
+            h('textarea', { class: 'textarea textarea-xs np-text', rows: 3, 'aria-label': t('ai.pipesUi.dimensionsOnePerLineName'), placeholder: t('ai.pipesUi.audienceParentsTeensChannelPoster'), oninput: (e) => { commitParam(b.id, 'dims'); p.dims = e.target.value; save(); refresh(); }, onchange: () => draw() }, p.dims),
             ...dims.map((d, i) => h('label', { class: 'np-inline np-dim' }, h('span', {}, d.name),
               h('select', { class: 'select select-xs', 'aria-label': d.name, onchange: (e) => set({ pick: { ...p.pick, [d.name]: e.target.value } }) },
-                h('option', { value: '' }, 'Pick…'),
+                h('option', { value: '' }, t('ai.pipesUi.pick')),
                 d.options.map((o, j) => h('option', { value: o, selected: p.pick?.[d.name] === o }, cov.byDim[i].options[j].n ? `${o} (${cov.byDim[i].options[j].n})` : o))))),
             dims.length > 0 && h('div', { class: 'np-inline' },
-              h('button', { type: 'button', class: 'btn btn-xs', title: 'Pick a cell in a part of the box you haven’t tried', onclick: () => { const n = nextCell(dims, p.explored ?? []); if (!n) { flash('Every cell has been explored.'); return; } set({ pick: n }); draw(); } }, icon('spark', 11), 'Next'),
+              h('button', { type: 'button', class: 'btn btn-xs', title: t('ai.pipesUi.pickACellInA'), onclick: () => { const n = nextCell(dims, p.explored ?? []); if (!n) { flash('Every cell has been explored.'); return; } set({ pick: n }); draw(); } }, icon('spark', 11), t('ai.pipesUi.next')),
               h('small', { class: 'np-hint' }, `${cov.explored} of ${cov.total} explored`)));
         };
         draw();
         return wrap;
       }
       case 'role': return h('div', { class: 'np-col' },
-        h('select', { class: 'select select-xs', 'aria-label': 'Role', onchange: (e) => set({ role: e.target.value }) }, Object.entries(ROLES).map(([id, r]) => h('option', { value: id, selected: p.role === id }, r.label))),
-        h('select', { class: 'select select-xs', 'aria-label': 'Autonomy level', onchange: (e) => set({ level: Number(e.target.value) }) }, LADDER.map((l) => h('option', { value: l.n, selected: Number(p.level) === l.n }, `${l.n} · ${l.label}`))),
-        h('small', { class: 'np-hint' }, 'Even level 5 doesn’t act on its own: a person reads it first.'));
+        h('select', { class: 'select select-xs', 'aria-label': t('ai.pipesUi.role'), onchange: (e) => set({ role: e.target.value }) }, Object.entries(ROLES).map(([id, r]) => h('option', { value: id, selected: p.role === id }, r.label))),
+        h('select', { class: 'select select-xs', 'aria-label': t('ai.pipesUi.autonomyLevel'), onchange: (e) => set({ level: Number(e.target.value) }) }, LADDER.map((l) => h('option', { value: l.n, selected: Number(p.level) === l.n }, `${l.n} · ${l.label}`))),
+        h('small', { class: 'np-hint' }, t('ai.pipesUi.evenLevel5DoesntAct')));
       case 'agree': return h('div', { class: 'np-col' },
         Num('Ask', 'n', 2, 5, 'times'),
-        h('button', { type: 'button', class: 'btn btn-xs btn-primary np-ask', onclick: () => askClaude(b.id) }, icon('sparkle', 12), 'Ask Claude'),
+        h('button', { type: 'button', class: 'btn btn-xs btn-primary np-ask', onclick: () => askClaude(b.id) }, icon('sparkle', 12), t('ai.bench.askClaude')),
         h('small', { class: 'np-hint' }));
       case 'answer': return h('div', { class: 'np-col' },
         h('div', { class: 'np-answer' }),
-        h('button', { type: 'button', class: 'btn btn-xs btn-ghost np-clear', title: 'Clear this screen: forget the answers of the Claude blocks feeding it', onclick: () => clearScreen(b.id) }, icon('eraser', 11), 'Clear'));
+        h('button', { type: 'button', class: 'btn btn-xs btn-ghost np-clear', title: t('ai.pipesUi.clearThisScreenForgetThe'), onclick: () => clearScreen(b.id) }, icon('eraser', 11), t('ai.pipesUi.clear')));
       default: return null;
     }
     function Num(before, key, min, max, after) {
@@ -375,7 +376,7 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
   }
 
   /* ---------------------------------------------------------- zoom, pan, fit */
-  const zoomWord = h('button', { type: 'button', class: 'btn btn-xs btn-ghost np-zoomword', title: 'Back to 100% (0)', onclick: () => zoomTo(1) }, '100%');
+  const zoomWord = h('button', { type: 'button', class: 'btn btn-xs btn-ghost np-zoomword', title: t('ai.pipesUi.backTo1000'), onclick: () => zoomTo(1) }, '100%');
   /** Zoom to z, keeping the canvas point under (cx, cy) (or the middle) where it is. */
   function zoomTo(z, cx = null, cy = null) {
     const next = Math.min(ZMAX, Math.max(ZMIN, Math.round(z * 100) / 100));
@@ -465,42 +466,42 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
       const all = st.patch.pipes.map((p) => ({ p, info: wireInfo(st.patch, p.from, p.to, result.out[p.from]) }));
       const warn = all.filter((x) => x.info.warn);
       connBox.replaceChildren(
-        h('p', { class: 'np-lede' }, all.length ? `${plural(all.length, 'pipe')}${warn.length ? `, ${warn.length} to look at` : ''}. Pick one to see what flows along it.` : 'No pipes yet. Drag from a block’s right-hand dot to another block.'),
+        h('p', { class: 'np-lede' }, all.length ? `${plural(all.length, 'pipe')}${warn.length ? `, ${warn.length} to look at` : ''}. Pick one to see what flows along it.` : t('ai.pipesUi.noPipesYetDragFrom')),
         h('ul', { class: 'np-conn-list' }, [...warn, ...all.filter((x) => !x.info.warn)].slice(0, 14).map(({ p, info }) => h('li', {},
           h('button', { type: 'button', class: `np-conn-row k-${info.kind}${info.warn ? ' warn' : ''}${info.stopped ? ' stopped' : ''}`, onclick: () => select({ pipe: [p.from, p.to] }) },
-            h('i', { 'aria-hidden': 'true' }), `${info.from} → ${info.to}`, info.warn ? h('small', {}, 'can’t use it yet') : info.stopped ? h('small', {}, 'stopped') : null)))),
+            h('i', { 'aria-hidden': 'true' }), `${info.from} → ${info.to}`, info.warn ? h('small', {}, t('ai.pipesUi.cantUseItYet')) : info.stopped ? h('small', {}, 'stopped') : null)))),
         h('div', { class: 'np-legend' },
-          h('span', { class: 'k-prompt' }, h('i', { 'aria-hidden': 'true' }), 'Prompt'),
-          h('span', { class: 'k-answer' }, h('i', { 'aria-hidden': 'true' }), 'Answer'),
-          h('span', { class: 'warn' }, h('i', { 'aria-hidden': 'true' }), 'Can’t use it yet'),
-          h('span', { class: 'stopped' }, h('i', { 'aria-hidden': 'true' }), 'Stopped')));
+          h('span', { class: 'k-prompt' }, h('i', { 'aria-hidden': 'true' }), t('ai.pipes.prompt')),
+          h('span', { class: 'k-answer' }, h('i', { 'aria-hidden': 'true' }), t('ai.main.answer')),
+          h('span', { class: 'warn' }, h('i', { 'aria-hidden': 'true' }), t('ai.pipesUi.cantUseItYet2')),
+          h('span', { class: 'stopped' }, h('i', { 'aria-hidden': 'true' }), t('ai.pipesUi.stopped'))));
       return;
     }
-    const [f, t] = sel;
-    const info = wireInfo(st.patch, f, t, result.out[f]);
+    const [f, tt] = sel;
+    const info = wireInfo(st.patch, f, tt, result.out[f]);
     const insertable = Object.entries(BLOCKS).filter(([, d]) => d.ins !== 0 && d.outs !== 0);
-    const pick = h('select', { class: 'select select-xs', 'aria-label': 'Block to put in the middle of this pipe' },
-      h('option', { value: '' }, 'Put a block in the middle…'),
+    const pick = h('select', { class: 'select select-xs', 'aria-label': t('ai.pipesUi.blockToPutInThe') },
+      h('option', { value: '' }, t('ai.pipesUi.putABlockInThe')),
       GROUPS.map((g) => h('optgroup', { label: g }, insertable.filter(([, d]) => d.group === g).map(([type, d]) => h('option', { value: type }, d.label)))));
     pick.addEventListener('change', () => {
       const type = pick.value;
       if (!type) return;
       commit();
-      const b = insertBetween(st.patch, f, t, type);
+      const b = insertBetween(st.patch, f, tt, type);
       if (typeof b === 'string') { past.pop(); flash(b); return; }
       save(); drawAll(); select({ block: b.id });
       flash(`Put ${BLOCKS[type].label} in the middle of the pipe.`);
     });
     connBox.replaceChildren(
       h('h3', { class: 'np-conn-head' }, info.from, h('span', { 'aria-hidden': 'true' }, ' → '), info.to),
-      h('p', { class: `np-conn-kind k-${info.kind}${info.stopped ? ' stopped' : ''}` }, h('i', { 'aria-hidden': 'true' }), info.stopped ? 'Stopped: nothing goes on until a person changes what stopped it' : KIND_WORD[info.kind]),
+      h('p', { class: `np-conn-kind k-${info.kind}${info.stopped ? ' stopped' : ''}` }, h('i', { 'aria-hidden': 'true' }), info.stopped ? t('ai.pipesUi.stoppedNothingGoesOnUntil') : KIND_WORD[info.kind]),
       info.warn && h('p', { class: 'np-conn-warn' }, icon('alert', 13), info.warn),
-      info.does && h('p', { class: 'np-conn-does' }, h('b', {}, 'At the far end: '), info.does),
-      h('div', { class: 'np-conn-counts' }, info.counts.length ? info.counts.map(([n, w]) => h('span', {}, plural(n, w))) : h('span', { class: 'muted' }, 'Nothing has flowed yet')),
+      info.does && h('p', { class: 'np-conn-does' }, h('b', {}, t('ai.pipesUi.atTheFarEnd')), info.does),
+      h('div', { class: 'np-conn-counts' }, info.counts.length ? info.counts.map(([n, w]) => h('span', {}, plural(n, w))) : h('span', { class: 'muted' }, t('ai.pipesUi.nothingHasFlowedYet'))),
       h('div', { class: 'np-conn-actions' },
         pick,
-        h('button', { type: 'button', class: 'btn btn-xs', onclick: () => { commit(); unpipe(st.patch, f, t); st.sel = null; save(); refresh(); flash('Pipe removed.', { label: 'Undo', do: undo }); } }, icon('close', 11), 'Remove pipe'),
-        h('button', { type: 'button', class: 'btn btn-xs btn-ghost', onclick: () => select(null) }, 'All pipes')));
+        h('button', { type: 'button', class: 'btn btn-xs', onclick: () => { commit(); unpipe(st.patch, f, tt); st.sel = null; save(); refresh(); flash('Pipe removed.', { label: t('ai.pipesUi.undo'), do: undo }); } }, icon('close', 11), t('ai.pipesUi.removePipe')),
+        h('button', { type: 'button', class: 'btn btn-xs btn-ghost', onclick: () => select(null) }, t('ai.pipesUi.allPipes'))));
   }
 
   /* ---------------------------------------------------------- selection and the Inspector */
@@ -518,28 +519,28 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
     delete st.answers[id];
     if (st.sel?.block === id) st.sel = null;
     save(); drawAll();
-    flash(`Removed ${BLOCKS[b?.type]?.label ?? 'the block'}.`, { label: 'Undo', do: undo });
+    flash(`Removed ${BLOCKS[b?.type]?.label ?? 'the block'}.`, { label: t('ai.pipesUi.undo'), do: undo });
   }
 
   function drawInspector() {
     const sel = st.sel;
     if (sel?.pipe) {
-      const [f, t] = sel.pipe;
-      const A = st.patch.blocks.find((b) => b.id === f), Z = st.patch.blocks.find((b) => b.id === t);
-      inspector.replaceChildren(h('h3', {}, 'Pipe'), h('p', { class: 'np-lede' }, `${BLOCKS[A.type].label} → ${BLOCKS[Z.type].label}`),
-        h('button', { type: 'button', class: 'btn btn-xs', onclick: () => { unpipe(st.patch, f, t); st.sel = null; save(); refresh(); } }, icon('close', 11), 'Remove this pipe'),
-        h('h4', { class: 'np-flows' }, 'What flows along it'), Packet(result.out[f]));
+      const [f, tt] = sel.pipe;
+      const A = st.patch.blocks.find((b) => b.id === f), Z = st.patch.blocks.find((b) => b.id === tt);
+      inspector.replaceChildren(h('h3', {}, t('ai.pipesUi.pipe')), h('p', { class: 'np-lede' }, `${BLOCKS[A.type].label} → ${BLOCKS[Z.type].label}`),
+        h('button', { type: 'button', class: 'btn btn-xs', onclick: () => { unpipe(st.patch, f, tt); st.sel = null; save(); refresh(); } }, icon('close', 11), t('ai.pipesUi.removeThisPipe')),
+        h('h4', { class: 'np-flows' }, t('ai.pipesUi.whatFlowsAlongIt')), Packet(result.out[f]));
       return;
     }
     const b = st.patch.blocks.find((x) => x.id === sel?.block);
     if (!b) {
-      inspector.replaceChildren(h('p', { class: 'np-lede' }, 'Pick a block or a pipe to see what flows there.'),
+      inspector.replaceChildren(h('p', { class: 'np-lede' }, t('ai.pipesUi.pickABlockOrA')),
         h('ol', { class: 'np-how' },
-          h('li', {}, 'Drag blocks out of the tray onto the canvas. Move one by its title.'),
-          h('li', {}, 'Drag from a block’s right-hand dot to another block to lay a pipe. Double-click a pipe to remove it.'),
-          h('li', {}, 'The prompt flows along the pipes. Everything runs as you change it, except Claude: press Ask.'),
-          h('li', {}, 'Load a scenario to learn from: each one has notes on the canvas.')),
-        h('p', { class: 'nsx-note' }, 'Testing and dev. Kept in this browser only. Sector profiles are examples, not legal or medical advice.'));
+          h('li', {}, t('ai.pipesUi.dragBlocksOutOfThe')),
+          h('li', {}, t('ai.pipesUi.dragFromABlocksRight')),
+          h('li', {}, t('ai.pipesUi.thePromptFlowsAlongThe')),
+          h('li', {}, t('ai.pipesUi.loadAScenarioToLearn'))),
+        h('p', { class: 'nsx-note' }, t('ai.pipesUi.testingAndDevKeptIn')));
       return;
     }
     const d = BLOCKS[b.type];
@@ -558,25 +559,25 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
     inspector.replaceChildren(h('h3', { class: `np-ihead t-${b.type}` }, d.label),
       sum?.text ? h('p', { class: `np-sum ${sum.level}` }, sum.text) : null,
       h('p', { class: 'nsx-note' }, d.blurb), sends || null,
-      b.type !== 'note' && h('h4', { class: 'np-flows' }, 'What it sends on'), b.type !== 'note' && Packet(result.out[b.id], b));
+      b.type !== 'note' && h('h4', { class: 'np-flows' }, t('ai.pipesUi.whatItSendsOn')), b.type !== 'note' && Packet(result.out[b.id], b));
   }
   const hint = (x) => (x.params?.text ? ` · ${String(x.params.text).slice(0, 22)}…` : x.params?.profile ? ` · ${x.params.profile}` : '');
 
   /** What flows out of a block, in plain sections. */
   function Packet(p, b) {
-    if (!p) return h('p', { class: 'nsx-note' }, 'Nothing has reached here yet.');
+    if (!p) return h('p', { class: 'nsx-note' }, t('ai.pipesUi.nothingHasReachedHereYet'));
     const sec = (title, body) => body && h('section', { class: 'np-sec' }, h('h4', {}, title), body);
     const byPack = new Map();
     for (const c of p.concepts) byPack.set(c.short, [...(byPack.get(c.short) ?? []), c]);
     return h('div', { class: 'np-packet' },
-      p.stopped && h('p', { class: 'np-stopped' }, icon('lock', 12), 'Stopped: this won’t go to Claude until a person changes it.'),
+      p.stopped && h('p', { class: 'np-stopped' }, icon('lock', 12), t('ai.pipesUi.stoppedThisWontGoTo')),
       sec('Text', p.text ? h('pre', { class: 'np-pre' }, p.text) : null),
       sec('Concepts', byPack.size ? h('div', {}, [...byPack].map(([short, cs]) => h('div', { class: 'nsx-tagrow' }, h('span', { class: 'nsx-tagpack' }, short),
         cs.slice(0, 18).map((c) => h('span', { class: 'nsx-tag prompt', title: [c.path?.join(' › '), c.def].filter(Boolean).join('\n') }, c.label, c.via ? ` (via ${c.via})` : ''))))) : null),
       sec('From your facts', p.context.length ? h('ol', {}, p.context.slice(0, 12).map((l) => h('li', {}, l))) : null),
       sec('Instructions for Claude', p.frames.length ? h('div', { class: 'np-col' }, p.frames.map((l) => h('pre', { class: 'np-pre' }, l))) : null),
       sec('Notes', p.notes.length ? h('ul', { class: 'np-notes' }, p.notes.map((n) => h('li', { class: n.level }, h('b', {}, `${n.block} · ${LEVEL_WORD[n.level] ?? n.level}`), ' ', n.msg))) : null),
-      (b?.type === 'claude' || b?.type === 'agree') && sec('The prompt Claude gets', h('pre', { class: 'np-pre' }, p.prompt || '(empty)')),
+      (b?.type === 'claude' || b?.type === 'agree') && sec('The prompt Claude gets', h('pre', { class: 'np-pre' }, p.prompt || t('ai.pipesUi.empty'))),
       sec('Answer', p.answer != null ? AnswerText(p) : null),
       p.grade != null && sec('Reading grade', h('p', {}, String(p.grade))));
   }
@@ -693,7 +694,7 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
       el.classList.toggle('stopped', s?.level === 'stop');
       if (b.type === 'answer') {
         const p = result.out[b.id];
-        el.querySelector('.np-answer')?.replaceChildren(p?.answer != null ? AnswerText(p) : h('p', { class: 'nsx-note' }, p?.stopped ? 'Stopped before Claude.' : 'The answer shows here once Claude has answered.'));
+        el.querySelector('.np-answer')?.replaceChildren(p?.answer != null ? AnswerText(p) : h('p', { class: 'nsx-note' }, p?.stopped ? t('ai.pipesUi.stoppedBeforeClaude') : t('ai.pipesUi.theAnswerShowsHereOnce')));
       }
       if (b.type === 'monitor') {
         const scope = el.querySelector('.np-scope');
@@ -721,7 +722,7 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
   function drawBanner() {
     const sc = SCENARIOS.find((x) => x.id === st.patch.scenario);
     banner.hidden = !sc;
-    if (sc) banner.replaceChildren(h('b', {}, sc.title), h('span', {}, sc.learn), h('button', { type: 'button', class: 'np-x', 'aria-label': 'Hide the scenario note', onclick: () => { delete st.patch.scenario; save(); drawBanner(); } }, icon('close', 11)));
+    if (sc) banner.replaceChildren(h('b', {}, sc.title), h('span', {}, sc.learn), h('button', { type: 'button', class: 'np-x', 'aria-label': t('ai.pipesUi.hideTheScenarioNote'), onclick: () => { delete st.patch.scenario; save(); drawBanner(); } }, icon('close', 11)));
   }
   function drawAll() {
     for (const el of els.values()) el.remove();
@@ -738,7 +739,7 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
     st.patch = next; st.answers = {}; st.sel = null;
     save(); drawAll();
     requestAnimationFrame(() => fit());
-    flash(msg, { label: 'Undo', do: undo });
+    flash(msg, { label: t('ai.pipesUi.undo'), do: undo });
   }
 
   canvas.addEventListener('keydown', (e) => {
@@ -756,30 +757,30 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
   });
 
   /* ---------------------------------------------------------- the bar */
-  const undoBtn = h('button', { type: 'button', class: 'btn btn-xs btn-ghost', title: 'Undo (⌘/Ctrl+Z)', 'aria-label': 'Undo', onclick: () => undo() }, icon('undo', 14));
-  const redoBtn = h('button', { type: 'button', class: 'btn btn-xs btn-ghost', title: 'Redo (Shift+⌘/Ctrl+Z)', 'aria-label': 'Redo', onclick: () => redo() }, icon('redo', 14));
+  const undoBtn = h('button', { type: 'button', class: 'btn btn-xs btn-ghost', title: t('ai.pipesUi.undoCtrlZ'), 'aria-label': t('ai.pipesUi.undo'), onclick: () => undo() }, icon('undo', 14));
+  const redoBtn = h('button', { type: 'button', class: 'btn btn-xs btn-ghost', title: t('ai.pipesUi.redoShiftCtrlZ'), 'aria-label': t('ai.pipesUi.redo'), onclick: () => redo() }, icon('redo', 14));
   function drawHistory() { undoBtn.disabled = !past.length; redoBtn.disabled = !future.length; }
-  const transport = h('div', { class: 'np-transport', role: 'group', 'aria-label': 'Play and reset' },
-    h('button', { type: 'button', class: 'btn btn-sm btn-primary', title: 'Play: send every prompt down its pipes again, and ask each Claude afresh', onclick: () => play() }, icon('play', 13), 'Play'),
-    h('button', { type: 'button', class: 'btn btn-sm', title: 'Reset: clear every answer', onclick: () => reset() }, icon('eraser', 13), 'Reset'));
-  const viewTools = h('div', { class: 'np-viewtools', role: 'group', 'aria-label': 'History and zoom' },
+  const transport = h('div', { class: 'np-transport', role: 'group', 'aria-label': t('ai.pipesUi.playAndReset') },
+    h('button', { type: 'button', class: 'btn btn-sm btn-primary', title: t('ai.pipesUi.playSendEveryPromptDown'), onclick: () => play() }, icon('play', 13), t('ai.pipesUi.play')),
+    h('button', { type: 'button', class: 'btn btn-sm', title: t('ai.pipesUi.resetClearEveryAnswer'), onclick: () => reset() }, icon('eraser', 13), t('ai.pipesUi.reset')));
+  const viewTools = h('div', { class: 'np-viewtools', role: 'group', 'aria-label': t('ai.pipesUi.historyAndZoom') },
     undoBtn, redoBtn, h('span', { class: 'np-sep', 'aria-hidden': 'true' }),
-    h('button', { type: 'button', class: 'btn btn-xs btn-ghost', title: 'Zoom out (−)', 'aria-label': 'Zoom out', onclick: () => zoomTo(st.zoom / 1.2) }, icon('M5 12 H19', 14)),
+    h('button', { type: 'button', class: 'btn btn-xs btn-ghost', title: t('ai.pipesUi.zoomOut'), 'aria-label': t('ai.pipesUi.zoomOut2'), onclick: () => zoomTo(st.zoom / 1.2) }, icon('M5 12 H19', 14)),
     zoomWord,
-    h('button', { type: 'button', class: 'btn btn-xs btn-ghost', title: 'Zoom in (+)', 'aria-label': 'Zoom in', onclick: () => zoomTo(st.zoom * 1.2) }, icon('plus', 14)),
-    h('button', { type: 'button', class: 'btn btn-xs btn-ghost', title: 'Fit every block in view (F)', onclick: () => fit() }, icon('fit', 14), 'Fit'));
+    h('button', { type: 'button', class: 'btn btn-xs btn-ghost', title: t('ai.pipesUi.zoomIn'), 'aria-label': t('ai.pipesUi.zoomIn2'), onclick: () => zoomTo(st.zoom * 1.2) }, icon('plus', 14)),
+    h('button', { type: 'button', class: 'btn btn-xs btn-ghost', title: t('ai.pipesUi.fitEveryBlockInView'), onclick: () => fit() }, icon('fit', 14), t('ai.pipesUi.fit')));
 
   const stage = h('div', { class: 'np-stage' }, canvas);
   const dock = DockPanels(stage, [
-    { id: 'blocks', title: 'Blocks', body: trayBody, dock: 'left', width: 158 },
-    { id: 'conn', title: 'Connection', body: connBox, dock: 'right', width: 264 },
-    { id: 'overview', title: 'Overview', body: overview, dock: 'right', width: 200 },
+    { id: 'blocks', title: t('ai.pipesUi.blocks'), body: trayBody, dock: 'left', width: 158 },
+    { id: 'conn', title: t('ai.pipesUi.connection'), body: connBox, dock: 'right', width: 264 },
+    { id: 'overview', title: t('ai.pipesUi.overview'), body: overview, dock: 'right', width: 200 },
   ], { key: PANELS });
   const panelsMenu = h('details', { class: 'np-panels' },
-    h('summary', { class: 'btn btn-xs btn-ghost' }, icon('sidebar', 14), 'Panels'),
+    h('summary', { class: 'btn btn-xs btn-ghost' }, icon('sidebar', 14), t('ai.pipesUi.panels')),
     h('div', { class: 'np-panels-menu' },
       dock.panels.map((pn) => h('label', {}, h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', checked: !dock.state[pn.id].hidden, onchange: (e) => dock.toggle(pn.id, e.target.checked) }), pn.title)),
-      h('button', { type: 'button', class: 'btn btn-xs', onclick: () => { for (const pn of dock.panels) dock.toggle(pn.id, true); dock.tidy(); panelsMenu.open = false; for (const c of panelsMenu.querySelectorAll('input')) c.checked = true; } }, 'Put them all back')));
+      h('button', { type: 'button', class: 'btn btn-xs', onclick: () => { for (const pn of dock.panels) dock.toggle(pn.id, true); dock.tidy(); panelsMenu.open = false; for (const c of panelsMenu.querySelectorAll('input')) c.checked = true; } }, t('ai.pipesUi.putThemAllBack'))));
   panelsMenu.addEventListener('toggle', () => { if (panelsMenu.open) panelsMenu.querySelectorAll('input').forEach((c, i) => { c.checked = !dock.state[dock.panels[i].id].hidden; }); });
 
   const el = h('div', { class: 'np' }, h('div', { class: 'np-bar' }, transport, viewTools, panelsMenu, banner, status), stage);
@@ -789,17 +790,17 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
   /** The side nav's sections while Pipes is open: tools, the Inspector and scenarios. */
   function sections() {
     return [
-      { title: 'Tools', items: [
-        { label: 'Play', sub: 'Send the prompts again, ask each Claude afresh', icon: 'play', onclick: () => play() },
-        { label: 'Reset', sub: 'Clear every answer', icon: 'eraser', onclick: () => reset() },
-        { label: 'Fit to the blocks', sub: 'Every block in view (F)', icon: 'fit', onclick: () => fit() },
-        { label: 'Tidy the canvas', sub: 'Line blocks up by how they flow', icon: 'listBullets', onclick: () => { commit(); tidy(st.patch); save(); drawAll(); requestAnimationFrame(() => fit()); flash('Tidied.', { label: 'Undo', do: undo }); } },
-        { label: 'Empty canvas', sub: 'Start from nothing', icon: 'plus', onclick: () => replace(blankPipes(), 'Empty canvas.') },
-        ...(env.saveWeave ? [{ label: 'Save as a weave', sub: 'Keep this pipe, for an AI lead to sign off', icon: 'seal', onclick: () => env.saveWeave(st.patch) }] : []),
+      { title: t('ai.pipesUi.tools'), items: [
+        { label: t('ai.pipesUi.play'), sub: t('ai.pipesUi.sendThePromptsAgainAsk'), icon: 'play', onclick: () => play() },
+        { label: t('ai.pipesUi.reset'), sub: t('ai.pipesUi.clearEveryAnswer'), icon: 'eraser', onclick: () => reset() },
+        { label: t('ai.pipesUi.fitToTheBlocks'), sub: t('ai.pipesUi.everyBlockInViewF'), icon: 'fit', onclick: () => fit() },
+        { label: t('ai.pipesUi.tidyTheCanvas'), sub: t('ai.pipesUi.lineBlocksUpByHow'), icon: 'listBullets', onclick: () => { commit(); tidy(st.patch); save(); drawAll(); requestAnimationFrame(() => fit()); flash('Tidied.', { label: t('ai.pipesUi.undo'), do: undo }); } },
+        { label: t('ai.pipesUi.emptyCanvas'), sub: t('ai.pipesUi.startFromNothing'), icon: 'plus', onclick: () => replace(blankPipes(), 'Empty canvas.') },
+        ...(env.saveWeave ? [{ label: t('ai.main.saveAsAWeave'), sub: t('ai.pipesUi.keepThisPipeForAn'), icon: 'seal', onclick: () => env.saveWeave(st.patch) }] : []),
       ] },
-      ...(env.weaves?.().length ? [{ title: 'Your weaves', items: env.weaves().map((w) => ({ label: w.name, sub: w.signed ? 'Signed off' : 'Waiting for sign-off', icon: 'flow', onclick: () => replace(structuredClone(w.patch), `Opened the weave “${w.name}”. Changes here don’t touch it until you save it again.`) })) }] : []),
-      { title: 'Inspector', body: inspector },
-      { title: canvasSet === 'muse' ? 'Creative scenarios' : 'Scenarios', items: mine.map((sc) => ({ label: sc.title, sub: sc.who, icon: { law: 'book', health: 'check', education: 'sec-learn' }[sc.sector] ?? 'spark', onclick: () => replace(loadScenario(sc.id), `Loaded “${sc.title}”. Read the notes on the left of the canvas.`) })) },
+      ...(env.weaves?.().length ? [{ title: t('ai.pipesUi.yourWeaves'), items: env.weaves().map((w) => ({ label: w.name, sub: w.signed ? t('ai.pipesUi.signedOff') : t('ai.pipesUi.waitingForSignOff'), icon: 'flow', onclick: () => replace(structuredClone(w.patch), `Opened the weave “${w.name}”. Changes here don’t touch it until you save it again.`) })) }] : []),
+      { title: t('ai.pipesUi.inspector'), body: inspector },
+      { title: canvasSet === 'muse' ? t('ai.pipesUi.creativeScenarios') : t('ai.pipesUi.scenarios'), items: mine.map((sc) => ({ label: sc.title, sub: sc.who, icon: { law: 'book', health: 'check', education: 'sec-learn' }[sc.sector] ?? 'spark', onclick: () => replace(loadScenario(sc.id), `Loaded “${sc.title}”. Read the notes on the left of the canvas.`) })) },
     ];
   }
 

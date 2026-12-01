@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.js';
 /**
  * The board briefing (AI governance, stage 7): one page a board can read in
  * five minutes. What AI tools are in use, the rules, what happened this
@@ -17,8 +18,8 @@ export const monthName = (ym) => `${MONTHS[Number(String(ym).slice(5, 7)) - 1] ?
  * @param {{ org?: string, register?: any, cards?: any[], digest?: any, nearMisses?: any[], literacy?: any, health?: any, month: string }} p
  */
 export function briefingOf({ org = 'Our organisation', register = null, cards = [], digest = null, nearMisses = [], literacy = null, health = null, month }) {
-  const tools = Object.values(register?.collections?.tools ?? {}).filter((t) => t && t.name);
-  const status = (st) => tools.filter((t) => (t.status || 'Trial') === st);
+  const tools = Object.values(register?.collections?.tools ?? {}).filter((tt) => tt && tt.name);
+  const status = (st) => tools.filter((tt) => (tt.status || 'Trial') === st);
   const policy = cards.filter((c) => c.kind === 'policy');
   const byLevel = (lv) => policy.filter((c) => c.level === lv);
   const misses = nearMisses.filter((x) => String(x.at ?? '').startsWith(month));
@@ -26,22 +27,22 @@ export function briefingOf({ org = 'Our organisation', register = null, cards = 
   const earnedPct = people ? Math.round((100 * (literacy?.earnedAny ?? 0)) / people) : 0;
 
   const headline = [
-    { value: String(status('Approved').length), label: 'AI tools approved' },
-    { value: String(policy.length), label: 'AI rules' },
-    { value: String(digest?.prompts ?? 0), label: 'prompts this month' },
-    { value: String(misses.length), label: 'near misses' },
-    { value: literacy?.there ? `${earnedPct}%` : '–', label: 'of staff with an AI literacy badge' },
-    { value: health ? String(health.score) : '–', label: 'graph health' },
+    { value: String(status('Approved').length), label: t('ai.briefing.aiToolsApproved') },
+    { value: String(policy.length), label: t('ai.briefing.aiRules') },
+    { value: String(digest?.prompts ?? 0), label: t('ai.briefing.promptsThisMonth') },
+    { value: String(misses.length), label: t('ai.briefing.nearMisses') },
+    { value: literacy?.there ? `${earnedPct}%` : '–', label: t('ai.briefing.ofStaffWithAnAi') },
+    { value: health ? String(health.score) : '–', label: t('ai.briefing.graphHealth') },
   ];
 
   const sections = [];
-  sections.push({ id: 'tools', title: 'AI tools in use', empty: !tools.length, lines: tools.length ? [
+  sections.push({ id: 'tools', title: t('ai.briefing.aiToolsInUse'), empty: !tools.length, lines: tools.length ? [
     `${s(status('Approved').length, 'tool')} approved, ${status('Trial').length} on trial, ${status('Not approved').length} not approved.`,
-    ...tools.filter((t) => t.status !== 'Not approved').slice(0, 8).map((t) => `${t.name}${t.vendor ? ` (${t.vendor})` : ''}: ${t.status || 'Trial'}; data goes to ${t.dataHome || 'somewhere not yet recorded'}.`),
-    ...(tools.some((t) => !t.dataHome || t.dataHome === 'Not sure') ? ['For some tools we don’t yet know where the data goes. That is the first thing to find out.'] : []),
+    ...tools.filter((tt) => tt.status !== 'Not approved').slice(0, 8).map((tt) => `${tt.name}${tt.vendor ? ` (${tt.vendor})` : ''}: ${tt.status || 'Trial'}; data goes to ${tt.dataHome || 'somewhere not yet recorded'}.`),
+    ...(tools.some((tt) => !tt.dataHome || tt.dataHome === 'Not sure') ? ['For some tools we don’t yet know where the data goes. That is the first thing to find out.'] : []),
   ] : ['No tools are in the AI Use Register yet.'] });
 
-  sections.push({ id: 'rules', title: 'Our AI rules', empty: !policy.length, lines: policy.length ? [
+  sections.push({ id: 'rules', title: t('ai.briefing.ourAiRules'), empty: !policy.length, lines: policy.length ? [
     `${s(byLevel('block').length, 'thing')} we don’t do, ${s(byLevel('stop').length, 'use')} that wait${byLevel('stop').length === 1 ? 's' : ''} for a person, ${s(byLevel('go').length, 'use')} that can go ahead with care.`,
     ...[...byLevel('block'), ...byLevel('stop')].slice(0, 6).map((c) => String(c.sentence).replace(/\s+(Dashi spots it|No flag words yet).*$/, '')),
     ...(policy.filter((c) => c.level !== 'go' && !c.owner).length ? [`${s(policy.filter((c) => c.level !== 'go' && !c.owner).length, 'rule')} that can stop a prompt ${policy.filter((c) => c.level !== 'go' && !c.owner).length === 1 ? 'has' : 'have'} nobody looking after ${policy.filter((c) => c.level !== 'go' && !c.owner).length === 1 ? 'it' : 'them'}.`] : []),
@@ -57,19 +58,19 @@ export function briefingOf({ org = 'Our organisation', register = null, cards = 
 
   const real = misses.filter((x) => x.harm === 'real').length;
   const nobody = misses.filter((x) => x.caught === 'nobody').length;
-  sections.push({ id: 'misses', title: 'Near misses', empty: !misses.length, lines: misses.length ? [
+  sections.push({ id: 'misses', title: t('ai.briefing.nearMisses2'), empty: !misses.length, lines: misses.length ? [
     `${s(misses.length, 'near miss', 'near misses')} reported: ${misses.filter((x) => x.caught === 'checks').length} caught by Dashi’s checks, ${misses.filter((x) => x.caught === 'person').length} by a person${nobody ? `, and ${nobody} that nobody caught in time` : ', and none slipped through'}.`,
     real ? `${s(real, 'one', 'ones')} did real harm. The board may want to hear what changed.` : 'None did real harm.',
     `${misses.filter((x) => x.status === 'done').length} of ${misses.length} looked at and answered.`,
   ] : ['No near misses were reported this month. A quiet month is good, but so is a team that feels safe to report.'] });
 
   const cs = literacy?.courses ?? [];
-  sections.push({ id: 'literacy', title: 'AI literacy', empty: !literacy?.there, lines: literacy?.there ? [
+  sections.push({ id: 'literacy', title: t('ai.briefing.aiLiteracy'), empty: !literacy?.there, lines: literacy?.there ? [
     `${literacy.earnedAny} of ${s(people, 'person', 'people')} on staff (${earnedPct}%) have earned at least one AI literacy badge.`,
     ...cs.filter((c) => c.there).map((c) => `${c.title}: ${c.joined} joined, ${c.earned} earned the badge.`),
   ] : ['The AI literacy courses aren’t in Teach yet.'] });
 
-  sections.push({ id: 'health', title: 'The facts AI is grounded in', empty: !health, lines: health ? [
+  sections.push({ id: 'health', title: t('ai.briefing.theFactsAiIsGrounded'), empty: !health, lines: health ? [
     `Graph health is ${health.score} out of 100 (${health.grade === 'good' ? 'in good shape' : health.grade === 'fair' ? 'some weeding to do' : 'needs attention'}), across ${s(health.entities, 'fact')}.`,
     ...((health.checks ?? []).find((c) => c.id === 'leak')?.findings.length ? [`${s(health.checks.find((c) => c.id === 'leak').findings.length, 'possible leak')} of held or restricted knowledge to look at first.`] : []),
   ] : ['Graph health needs Rhizome switched on.'] });

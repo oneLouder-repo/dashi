@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.js';
 /**
  * Sector profiles (AI governance, stage 1): packs an org installs into the
  * AI tools it already has. Pure: no storage, no DOM, so the page and the
@@ -148,17 +149,17 @@ export const BLANK = {
   id: 'blank', version: '1.0', name: 'Blank', sector: 'Any organisation', example: true, plans: 'all',
   summary: 'The starting point for any organisation: three principles, the uses nearly everyone agrees on, and two starter prompts. Dashi’s own checks for personal data run on every prompt either way.',
   licence: 'Example, written for Dashi (CC BY 4.0)',
-  sources: [{ label: 'W3C Data Privacy Vocabulary (DPV)', url: 'https://w3id.org/dpv' }, { label: 'W3C ODRL', url: 'https://www.w3.org/TR/odrl-model/' }],
+  sources: [{ label: t('ai.profiles.w3cDataPrivacyVocabularyDpv'), url: 'https://w3id.org/dpv' }, { label: t('ai.profiles.w3cOdrl'), url: 'https://www.w3.org/TR/odrl-model/' }],
   vocabularies: ['dpv-pd'],
   items: [
-    { key: 'principle-people-decide', doc: P, collection: 'principles', value: { title: 'People decide', statement: 'AI drafts, summarises and suggests. A person reads it, checks it and decides. Nothing goes out in our name without a person’s yes.', why: 'We answer for what we publish and for decisions about people.' } },
-    { key: 'principle-care', doc: P, collection: 'principles', value: { title: 'Care with people’s information', statement: 'Personal, health and community-held information stays out of AI tools unless our policy and the people concerned say otherwise.', why: 'Trust is what lets people share with us at all.' } },
-    { key: 'principle-honest', doc: P, collection: 'principles', value: { title: 'Say when AI helped', statement: 'When AI helped make something we publish, we say so in plain words.', why: 'People should know what they are reading.' } },
+    { key: 'principle-people-decide', doc: P, collection: 'principles', value: { title: t('ai.profiles.peopleDecide'), statement: 'AI drafts, summarises and suggests. A person reads it, checks it and decides. Nothing goes out in our name without a person’s yes.', why: 'We answer for what we publish and for decisions about people.' } },
+    { key: 'principle-care', doc: P, collection: 'principles', value: { title: t('ai.profiles.careWithPeoplesInformation'), statement: 'Personal, health and community-held information stays out of AI tools unless our policy and the people concerned say otherwise.', why: 'Trust is what lets people share with us at all.' } },
+    { key: 'principle-honest', doc: P, collection: 'principles', value: { title: t('ai.profiles.sayWhenAiHelped'), statement: 'When AI helped make something we publish, we say so in plain words.', why: 'People should know what they are reading.' } },
     { key: 'rule-drafting', doc: P, collection: 'rules', value: { useCase: 'Drafting and plain-language rewrites of public text', light: 'Green: go ahead', dataAllowed: ['Public information'], safeguards: 'A person reads it before it goes out.', words: [], owner: '' } },
     { key: 'rule-decisions', doc: P, collection: 'rules', value: { useCase: 'Deciding who gets a service, a grant or a job', light: 'Red: not here', dataAllowed: [], safeguards: 'Decisions about people are made by people. AI may help organise information, never rank or screen people.', words: ['shortlist', 'screen applicants', 'rank applicants', 'rank candidates', 'who should get'], owner: '' } },
     { key: 'rule-personal', doc: P, collection: 'rules', value: { useCase: 'Anything with a named person’s details', light: 'Amber: with care', dataAllowed: ['Information the person agreed to share'], safeguards: 'Take names out first, or check the person agreed. A person who looks after AI reviews it.', words: ['case notes', 'client file', 'personnel file'], owner: '' } },
-    { key: 'prompt-plain', doc: C, collection: 'prompts', value: { title: 'Plain-language rewrite', task: 'Plain language', prompt: 'Rewrite this so a 12-year-old could follow it. Keep every fact. Short sentences, everyday words, no jargon:\n\n[paste public text]', tool: '', example: '', tested: false, dataOk: 'Public data only' } },
-    { key: 'prompt-summary', doc: C, collection: 'prompts', value: { title: 'Meeting summary, actions first', task: 'Summarise', prompt: 'Summarise these meeting notes. Start with decisions and actions (who, what, by when), then a short paragraph of discussion. Leave out names of people who aren’t staff:\n\n[paste notes]', tool: '', example: '', tested: false, dataOk: 'Internal data' } },
+    { key: 'prompt-plain', doc: C, collection: 'prompts', value: { title: t('ai.profiles.plainLanguageRewrite'), task: 'Plain language', prompt: 'Rewrite this so a 12-year-old could follow it. Keep every fact. Short sentences, everyday words, no jargon:\n\n[paste public text]', tool: '', example: '', tested: false, dataOk: 'Public data only' } },
+    { key: 'prompt-summary', doc: C, collection: 'prompts', value: { title: t('ai.profiles.meetingSummaryActionsFirst'), task: 'Summarise', prompt: 'Summarise these meeting notes. Start with decisions and actions (who, what, by when), then a short paragraph of discussion. Leave out names of people who aren’t staff:\n\n[paste notes]', tool: '', example: '', tested: false, dataOk: 'Internal data' } },
     { key: 'tool-claude', doc: R, collection: 'tools', value: { name: 'Claude, through Dashi', vendor: 'Anthropic', url: '', cost: 0, free: false, dataHome: 'United States', status: 'Approved' } },
   ],
 };
@@ -186,10 +187,10 @@ export const LAW = {
   summary: 'For a small law office: privilege and confidences never sent, client and matter details held for a person, limitation dates and legal advice checked by a lawyer, plus starter prompts for plain-language guides and checklists.',
   licence: 'Example, written for Dashi (CC BY 4.0); your law society’s rules come first',
   sources: [
-    { label: 'SALI LMSS', url: 'https://sali.org/' },
-    { label: 'CUAD', url: 'https://www.atticusprojectai.org/cuad' },
-    { label: 'OASIS LegalRuleML', url: 'https://www.oasis-open.org/committees/legalruleml/' },
-    { label: 'W3C DPV', url: 'https://w3id.org/dpv' },
+    { label: t('ai.profiles.saliLmss'), url: 'https://sali.org/' },
+    { label: t('ai.profiles.cuad'), url: 'https://www.atticusprojectai.org/cuad' },
+    { label: t('ai.profiles.oasisLegalruleml'), url: 'https://www.oasis-open.org/committees/legalruleml/' },
+    { label: t('ai.profiles.w3cDpv'), url: 'https://w3id.org/dpv' },
   ],
   vocabularies: ['law-practice', 'sali-lmss', 'dpv-pd', 'cuad', 'legalruleml'],
   items: [
@@ -224,10 +225,10 @@ export const HEALTH = {
   summary: 'For a clinic or a small health network: patient details and charts never sent, doses and diagnoses left to clinicians, templates held for a person, plus starter prompts for plain-language handouts and outreach plans.',
   licence: 'Example, written for Dashi (CC BY 4.0); SNOMED CT and ICD-10-CA need your own licence',
   sources: [
-    { label: 'HL7 FHIR R4', url: 'https://hl7.org/fhir/R4/' },
-    { label: 'LOINC', url: 'https://loinc.org/' },
-    { label: 'ICD-10-CA (CIHI)', url: 'https://www.cihi.ca/en/submit-data-and-view-standards/codes-and-classifications' },
-    { label: 'W3C DPV', url: 'https://w3id.org/dpv' },
+    { label: t('ai.profiles.hl7FhirR4'), url: 'https://hl7.org/fhir/R4/' },
+    { label: t('ai.profiles.loinc'), url: 'https://loinc.org/' },
+    { label: t('ai.profiles.icd10CaCihi'), url: 'https://www.cihi.ca/en/submit-data-and-view-standards/codes-and-classifications' },
+    { label: t('ai.profiles.w3cDpv'), url: 'https://w3id.org/dpv' },
   ],
   vocabularies: ['clinic-practice', 'hl7-fhir-r4', 'dpv-pd', 'loinc', 'icd-10-ca', 'snomed-ct'],
   items: [
@@ -262,9 +263,9 @@ export const EDUCATION = {
   summary: 'For a school board, a school or a college: student records, program plans and discipline never sent, grades and integrity decided by teachers, parent letters held for a person, plus starter prompts for lesson plans, rubrics tied to outcomes and parent newsletters.',
   licence: 'Example, written for Dashi (CC BY 4.0); your province’s privacy rules come first',
   sources: [
-    { label: '1EdTech CASE', url: 'https://www.1edtech.org/standards/case' },
-    { label: '1EdTech Open Badges 3.0', url: 'https://www.1edtech.org/standards/open-badges' },
-    { label: 'W3C DPV', url: 'https://w3id.org/dpv' },
+    { label: t('ai.profiles.n1edtechCase'), url: 'https://www.1edtech.org/standards/case' },
+    { label: t('ai.profiles.n1edtechOpenBadges30'), url: 'https://www.1edtech.org/standards/open-badges' },
+    { label: t('ai.profiles.w3cDpv'), url: 'https://w3id.org/dpv' },
   ],
   vocabularies: ['school-practice', 'case-badges', 'dpv-pd'],
   items: [
@@ -299,8 +300,8 @@ export const SMALL_BUSINESS = {
   summary: 'For a shop, a trade or a service business: card and bank details never sent, payroll and staff records kept in their files, tax and contracts checked by your accountant or lawyer, decisions about customers and applicants left to people, plus starter prompts for posts, quotes and cash-flow scenarios.',
   licence: 'Example, written for Dashi (CC BY 4.0); FIBO terms from the EDM Council (MIT)',
   sources: [
-    { label: 'EDM Council FIBO', url: 'https://spec.edmcouncil.org/fibo/' },
-    { label: 'W3C DPV', url: 'https://w3id.org/dpv' },
+    { label: t('ai.profiles.edmCouncilFibo'), url: 'https://spec.edmcouncil.org/fibo/' },
+    { label: t('ai.profiles.w3cDpv'), url: 'https://w3id.org/dpv' },
   ],
   vocabularies: ['small-business', 'fibo-slice', 'dpv-pd'],
   items: [
@@ -335,8 +336,8 @@ export const NONPROFIT = {
   summary: 'For a non-profit or a charity: case notes and donor records never sent, decisions about who gets help left to people, participant stories only with consent, funder reports checked against your records, plus starter prompts for reports, volunteer call-outs and plain-language flyers.',
   licence: 'Example, written for Dashi (CC BY 4.0); your privacy rules and the CRA’s charities guidance come first',
   sources: [
-    { label: 'CRA: charities and giving', url: 'https://www.canada.ca/en/services/taxes/charities.html' },
-    { label: 'W3C DPV', url: 'https://w3id.org/dpv' },
+    { label: t('ai.profiles.craCharitiesAndGiving'), url: 'https://www.canada.ca/en/services/taxes/charities.html' },
+    { label: t('ai.profiles.w3cDpv'), url: 'https://w3id.org/dpv' },
   ],
   vocabularies: ['nonprofit-practice', 'dpv-pd'],
   items: [
@@ -371,8 +372,8 @@ export const MUNICIPAL = {
   summary: 'For a town, a county or a regional municipality: residents’ files and closed-session material never sent, decisions on permits, benefits and contracts left to staff and council, access requests decided by the coordinator, plus starter prompts for public notices, consultation themes and RFP outlines.',
   licence: 'Example, written for Dashi (CC BY 4.0); your province’s municipal and access-to-information rules come first',
   sources: [
-    { label: 'Government of Canada: Algorithmic Impact Assessment', url: 'https://www.canada.ca/en/government/system/digital-government/digital-government-innovations/responsible-use-ai/algorithmic-impact-assessment.html' },
-    { label: 'W3C DPV', url: 'https://w3id.org/dpv' },
+    { label: t('ai.profiles.governmentOfCanadaAlgorithmicImpact'), url: 'https://www.canada.ca/en/government/system/digital-government/digital-government-innovations/responsible-use-ai/algorithmic-impact-assessment.html' },
+    { label: t('ai.profiles.w3cDpv'), url: 'https://w3id.org/dpv' },
   ],
   vocabularies: ['municipal-practice', 'dpv-pd'],
   items: [

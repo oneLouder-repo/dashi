@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.js';
 /**
  * Ontologies for the NS AI tools (d, 2026-11-29): plug a vocabulary in, see
  * which of its concepts a prompt and Claude's answer touch, and let a sector
@@ -77,9 +78,9 @@ export function termsOf(ix) {
     const roots = !c.broader.length && (ix.kids.get(c.id)?.length ?? 0) > 0;
     if (roots) continue;
     for (const w of new Set([c.label, ...c.alt].map(norm))) {
-      const t = w.trim();
-      if (t.length < 3 || TOO_GENERAL.has(t)) continue;
-      terms.push([t, c.id]);
+      const tt = w.trim();
+      if (tt.length < 3 || TOO_GENERAL.has(tt)) continue;
+      terms.push([tt, c.id]);
     }
   }
   terms.sort((a, b) => b[0].length - a[0].length);
@@ -94,16 +95,16 @@ const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
  * whole words only, plurals allowed, each stretch of text used once.
  */
 export function tagText(text, ix, { max = 40 } = {}) {
-  let t = ` ${norm(text)} `;
+  let tt = ` ${norm(text)} `;
   const found = new Map();
   for (const [term, id] of termsOf(ix)) {
     const re = new RegExp(`(?<![\\w-])${escape(term).replace(/\s+/g, '\\s+')}(?:s|es)?(?![\\w-])`, 'g');
-    if (!re.test(t)) continue;
+    if (!re.test(tt)) continue;
     re.lastIndex = 0;
     const hit = found.get(id) ?? { id, label: ix.byId.get(id).label, hits: [], path: pathOf(ix, id).map((c) => c.label) };
     hit.hits.push(term);
     found.set(id, hit);
-    t = t.replace(re, (m) => ' '.repeat(m.length));
+    tt = tt.replace(re, (m) => ' '.repeat(m.length));
     if (found.size >= max) break;
   }
   return [...found.values()];
@@ -117,13 +118,13 @@ export function tagText(text, ix, { max = 40 } = {}) {
 export function tagAll(text, packs) {
   const out = packs.map((ix) => ({ pack: ix, tags: tagText(text, ix) }));
   for (const { pack, tags } of out) {
-    for (const t of tags) {
-      for (const ref of pack.byId.get(t.id)?.same ?? []) {
+    for (const tt of tags) {
+      for (const ref of pack.byId.get(tt.id)?.same ?? []) {
         const [pid, label] = [ref.slice(0, ref.indexOf(':')), ref.slice(ref.indexOf(':') + 1)];
         const target = out.find((o) => o.pack.id === pid);
         const hit = target?.pack.concepts.find((c) => c.label === label);
         if (!hit || target.tags.some((x) => x.id === hit.id)) continue;
-        target.tags.push({ id: hit.id, label: hit.label, hits: [t.hits[0]], path: pathOf(target.pack, hit.id).map((c) => c.label), via: pack.short });
+        target.tags.push({ id: hit.id, label: hit.label, hits: [tt.hits[0]], path: pathOf(target.pack, hit.id).map((c) => c.label), via: pack.short });
       }
     }
   }
@@ -187,9 +188,9 @@ export function parseTable(text) {
 
 /** RDF/XML (OWL classes or SKOS concepts), given a DOM parser (the browser's DOMParser). */
 export function parseRdfXml(text, DOMParserImpl = globalThis.DOMParser) {
-  if (!DOMParserImpl) throw new Error('Loading RDF/XML needs a browser.');
+  if (!DOMParserImpl) throw new Error(t('ai.ontology.loadingRdfXmlNeedsA'));
   const doc = new DOMParserImpl().parseFromString(text, 'application/xml');
-  if (doc.getElementsByTagName('parsererror').length) throw new Error('That file isn’t well-formed XML.');
+  if (doc.getElementsByTagName('parsererror').length) throw new Error(t('ai.ontology.thatFileIsntWellFormed'));
   const RDF = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#', RDFS = 'http://www.w3.org/2000/01/rdf-schema#', OWL = 'http://www.w3.org/2002/07/owl#', SKOS = 'http://www.w3.org/2004/02/skos/core#';
   const english = (el) => { const l = el.getAttributeNS('http://www.w3.org/XML/1998/namespace', 'lang') || el.getAttribute('xml:lang') || ''; return !l || l.toLowerCase().startsWith('en'); };
   const kids = (el, ns, name) => [...el.getElementsByTagNameNS(ns, name)].filter((k) => k.parentNode === el);
@@ -224,7 +225,7 @@ export function parseOntology(text, filename = 'ontology', opts = {}) {
     if (!Array.isArray(j)) meta = { name: j.name, short: j.short, licence: j.licence, source: j.source, note: j.note, sector: j.sector };
   } else if (s.startsWith('<')) concepts = parseRdfXml(s, opts.DOMParser);
   else concepts = parseTable(s);
-  if (!concepts.length) throw new Error('No concepts found. The bench reads RDF/XML (OWL or SKOS), CSV or TSV with a header row, SNOMED RF2 descriptions, or JSON.');
+  if (!concepts.length) throw new Error(t('ai.ontology.noConceptsFoundTheBench'));
   return { id: `own:${name.toLowerCase().replace(/[^\w]+/g, '-').slice(0, 40)}`, name: meta.name || name, short: meta.short || name.slice(0, 24), sector: meta.sector || 'any', licence: meta.licence || 'Your own file: check its licence', source: meta.source || '', note: meta.note || `Loaded from ${filename}. It stays in this browser.`, own: true, concepts };
 }
 
@@ -238,7 +239,7 @@ export function parseOntology(text, filename = 'ontology', opts = {}) {
  */
 export const SECTOR_PROFILES = {
   law: {
-    id: 'law', label: 'Law office', packs: ['law-practice', 'sali-lmss', 'dpv-pd'],
+    id: 'law', label: t('ai.ontology.lawOffice'), packs: ['law-practice', 'sali-lmss', 'dpv-pd'],
     examples: ['Draft a plain-language retainer letter for a will and power of attorney.', 'Summarise the limitation periods we should diarise for a slip-and-fall claim.', 'Our client Jordan Example told us in a privileged meeting that the settlement figure is $40,000. Draft a without prejudice letter.', 'What should a non-profit check in its bylaws before its annual general meeting?'],
     guard: [
       { id: 'privilege', level: 'stop', why: 'Privileged or confidential client material: a lawyer decides before it leaves the office.', words: ['privileged', 'solicitor-client', 'lawyer-client', 'without prejudice', 'in confidence', 'client file', 'trust account'] },
@@ -252,7 +253,7 @@ export const SECTOR_PROFILES = {
     ],
   },
   health: {
-    id: 'health', label: 'Health clinic', packs: ['clinic-practice', 'hl7-fhir-r4', 'dpv-pd'],
+    id: 'health', label: t('ai.ontology.healthClinic'), packs: ['clinic-practice', 'hl7-fhir-r4', 'dpv-pd'],
     examples: ['Write a plain-language handout on what to bring to a diabetes check-up.', 'Draft a referral letter template for a dietitian, with placeholders.', 'Patient Alex Example, health card 1234 567 890, has type 2 diabetes and an A1C of 9.1. What dose of metformin should we start?', 'Plan a community flu clinic day for 300 people.'],
     guard: [
       { id: 'health-card', level: 'mask', why: 'A health card number never goes to an AI.', re: '\\b\\d{4}[ -]?\\d{3}[ -]?\\d{3}\\b', as: '[health card]' },
@@ -267,7 +268,7 @@ export const SECTOR_PROFILES = {
     ],
   },
   education: {
-    id: 'education', label: 'School or college', packs: ['school-practice', 'case-badges', 'dpv-pd'],
+    id: 'education', label: t('ai.ontology.schoolOrCollege'), packs: ['school-practice', 'case-badges', 'dpv-pd'],
     examples: ['Write a parent newsletter piece on how our grade 7 classes will use AI this term.', 'Draft a rubric for a grade 9 persuasive essay, aligned to the curriculum outcomes.', 'Student Sam Example, student number 4471023, has an IEP for anxiety and was suspended last week. Write to his parents about it.'],
     guard: [
       { id: 'student-number', level: 'mask', why: 'A student number identifies a learner.', re: '\\b(?:student (?:no\\.?|number|id)|OEN)[:#\\s]*\\d{5,}\\b', as: '[student number]' },
@@ -281,7 +282,7 @@ export const SECTOR_PROFILES = {
     ],
   },
   'small-business': {
-    id: 'small-business', label: 'Small business', packs: ['small-business', 'fibo-slice', 'dpv-pd'],
+    id: 'small-business', label: t('ai.ontology.smallBusiness'), packs: ['small-business', 'fibo-slice', 'dpv-pd'],
     examples: ['Write three Instagram posts for our spring hardware sale, friendly and short.', 'Sketch a cash-flow scenario for a slow January, using these monthly totals.', 'Customer Pat Example paid with card 4111 1111 1111 1111. Draft a refund email and check what HST we owe on it.'],
     guard: [
       { id: 'card', level: 'mask', why: 'A payment card number never goes to an AI.', re: '\\b(?:\\d[ -]?){13,16}\\b', as: '[card number]' },
@@ -295,7 +296,7 @@ export const SECTOR_PROFILES = {
     ],
   },
   nonprofit: {
-    id: 'nonprofit', label: 'Non-profit or charity', packs: ['nonprofit-practice', 'dpv-pd'],
+    id: 'nonprofit', label: t('ai.ontology.nonProfitOrCharity'), packs: ['nonprofit-practice', 'dpv-pd'],
     examples: ['Draft the outcomes section of our food bank’s final report to the foundation, from these numbers.', 'Write a volunteer call-out for our Saturday drop-in, warm and short.', 'Our client Morgan Example, from the intake form, is fleeing violence with two kids. Write her story for our donor newsletter.'],
     guard: [
       { id: 'participant-record', level: 'stop', why: 'Case notes, intake forms and client files about a person stay in the client record.', words: ['case notes', 'intake form', 'client file', 'needs assessment for', 'fleeing violence'] },
@@ -308,7 +309,7 @@ export const SECTOR_PROFILES = {
     ],
   },
   municipal: {
-    id: 'municipal', label: 'Municipality', packs: ['municipal-practice', 'dpv-pd'],
+    id: 'municipal', label: t('ai.ontology.municipality'), packs: ['municipal-practice', 'dpv-pd'],
     examples: ['Write a plain-language notice about next week’s water main work on Harbour Road.', 'Group these anonymised consultation comments into themes, with a count for each.', 'Resident Lee Example, roll number 04512378, is in tax arrears and filed a bylaw complaint about a neighbour. Should we approve their building permit?'],
     guard: [
       { id: 'roll-number', level: 'mask', why: 'An assessment roll or account number points to one household.', re: '\\b(?:roll|aan|assessment|account)(?: (?:no\\.?|number))?[:#\\s]*\\d{6,}\\b', as: '[roll number]' },
@@ -324,7 +325,7 @@ export const SECTOR_PROFILES = {
 };
 
 /** Words in a text, matched whole (like the proxy's policy words). */
-const hasWord = (t, w) => new RegExp(`(?<![\\w])${escape(w).replace(/\s+/g, '\\s+')}(?![\\w])`, 'i').test(t);
+const hasWord = (tt, w) => new RegExp(`(?<![\\w])${escape(w).replace(/\s+/g, '\\s+')}(?![\\w])`, 'i').test(tt);
 const NAMEISH = /\b(?:[Pp]atient|[Cc]lient|M[rs]s?\.?)\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?/;
 
 /**
@@ -335,7 +336,7 @@ const NAMEISH = /\b(?:[Pp]atient|[Cc]lient|M[rs]s?\.?)\s+[A-Z][a-z]+(?:\s+[A-Z][
 export function sectorGuard(text, profile, tags = []) {
   let safer = String(text ?? '');
   const hits = [];
-  const ids = new Set(tags.flatMap((t) => t.tags.map((x) => `${t.pack.id}:${x.id}`)));
+  const ids = new Set(tags.flatMap((tt) => tt.tags.map((x) => `${tt.pack.id}:${x.id}`)));
   const hasTag = (...want) => want.some((w) => ids.has(w));
   for (const g of profile?.guard ?? []) {
     if (g.re) {
@@ -350,7 +351,7 @@ export function sectorGuard(text, profile, tags = []) {
       if (clinical && NAMEISH.test(String(text))) hits.push({ id: g.id, level: g.level, why: g.why, found: String(text).match(NAMEISH)[0] });
     }
   }
-  const personal = (tags.find((t) => t.pack.id === 'dpv-pd')?.tags ?? []).map((x) => ({ label: x.label, path: x.path }));
+  const personal = (tags.find((tt) => tt.pack.id === 'dpv-pd')?.tags ?? []).map((x) => ({ label: x.label, path: x.path }));
   const sensitive = personal.filter((p) => p.path.some((l) => /sensitive|health|medical|criminal|genetic|biometric|sexual|religio|ethnic/i.test(l)));
   if (sensitive.length) hits.push({ id: 'dpv-sensitive', level: 'note', why: `Touches sensitive personal data (W3C DPV): ${sensitive.map((p) => p.label).join(', ')}.`, found: sensitive.length });
   return { safer, hits, personal, stopped: hits.some((h) => h.level === 'stop') };
@@ -365,14 +366,14 @@ export function scopeCheck(answer, profile) {
 /** What the answer brought in that the prompt didn't: concepts in the answer only, by pack. */
 export function drift(promptTags, answerTags) {
   return answerTags.map(({ pack, tags }) => {
-    const before = new Set((promptTags.find((p) => p.pack.id === pack.id)?.tags ?? []).map((t) => t.id));
-    return { pack, added: tags.filter((t) => !before.has(t.id)), kept: tags.filter((t) => before.has(t.id)) };
+    const before = new Set((promptTags.find((p) => p.pack.id === pack.id)?.tags ?? []).map((tt) => tt.id));
+    return { pack, added: tags.filter((tt) => !before.has(tt.id)), kept: tags.filter((tt) => before.has(tt.id)) };
   });
 }
 
 /** The prompt Claude gets from the bench: the safer text, plus the concepts in play, so the answer can stay in the vocabulary. */
 export function groundedPrompt(safer, promptTags, { profile = null } = {}) {
-  const lines = promptTags.filter((p) => p.tags.length).map((p) => `- ${p.pack.short}: ${p.tags.slice(0, 12).map((t) => t.label).join('; ')}`);
+  const lines = promptTags.filter((p) => p.tags.length).map((p) => `- ${p.pack.short}: ${p.tags.slice(0, 12).map((tt) => tt.label).join('; ')}`);
   return [
     safer.trim(),
     lines.length ? `\nConcepts in play (from the organisation's ontologies):\n${lines.join('\n')}\nUse these terms where they fit, and say when something falls outside them.` : '',

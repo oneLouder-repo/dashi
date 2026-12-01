@@ -4,6 +4,7 @@ import { ask } from './ask.js';
 import { costOf } from './proxy.js';
 import { enabledPlugins } from '../plugins.js';
 import { session } from '../platform/storage.js';
+import { t } from '../i18n/index.js';
 
 /** Can this person ask through the proxy here? Signed in to a hosted org, with the AI plugin on for them. */
 export const aiOn = (org) => !!session() && enabledPlugins(org).some((p) => p.id === 'ai');
@@ -27,9 +28,9 @@ export function AskClaude({ prompt, purpose = '', plugin, task = 'ask', label = 
   const btn = h('button', { type: 'button', class: 'btn btn-xs ask-btn', onclick: go }, icon('sparkle', 12), label);
   async function go() {
     const text = String(typeof prompt === 'function' ? prompt() : prompt ?? '').trim();
-    if (!text) { out.replaceChildren(h('p', { class: 'ask-note' }, 'Write something first.')); return; }
+    if (!text) { out.replaceChildren(h('p', { class: 'ask-note' }, t('ai.askUi.writeSomethingFirst'))); return; }
     btn.disabled = true;
-    out.replaceChildren(h('p', { class: 'ask-note' }, 'Checking on Dashi’s server…'));
+    out.replaceChildren(h('p', { class: 'ask-note' }, t('ai.askUi.checkingOnDashisServer')));
     try {
       const { request: r, usage } = await ask({ prompt: text, purpose: typeof purpose === 'function' ? purpose() : purpose, plugin, task });
       out.replaceChildren(Card(r, usage));
@@ -39,17 +40,17 @@ export function AskClaude({ prompt, purpose = '', plugin, task = 'ask', label = 
     btn.disabled = false;
   }
   function Card(r, usage) {
-    if (r.status === 'held') return h('div', { class: 'ask-card st-held' }, h('b', {}, 'Waiting for review'), h('p', {}, 'The checks flagged this, so it waits for someone who looks after AI here. Nothing has been sent. It’s in AI › Review.'));
-    if (r.status === 'failed') return h('div', { class: 'ask-card st-blocked' }, h('b', {}, 'Claude couldn’t answer'), h('p', {}, r.note ?? 'Try again in a minute.'));
-    if (r.status === 'blocked') return h('div', { class: 'ask-card st-blocked' }, h('b', {}, 'Not sent'), h('p', {}, r.findings?.find((f) => f.level === 'block')?.note ?? 'The checks stopped this.'));
+    if (r.status === 'held') return h('div', { class: 'ask-card st-held' }, h('b', {}, t('ai.askUi.waitingForReview')), h('p', {}, t('ai.askUi.theChecksFlaggedThisSo')));
+    if (r.status === 'failed') return h('div', { class: 'ask-card st-blocked' }, h('b', {}, t('ai.askUi.claudeCouldntAnswer')), h('p', {}, r.note ?? t('ai.askUi.tryAgainInAMinute')));
+    if (r.status === 'blocked') return h('div', { class: 'ask-card st-blocked' }, h('b', {}, t('ai.askUi.notSent')), h('p', {}, r.findings?.find((f) => f.level === 'block')?.note ?? t('ai.askUi.theChecksStoppedThis')));
     const mocked = String(r.engine ?? '').includes('mocked');
     return h('div', { class: 'ask-card st-answered' },
-      h('div', { class: 'ask-head' }, h('b', {}, mocked ? 'Claude (mocked)' : 'Made with AI'), mocked && h('span', { class: 'ai-chip' }, 'Mocked'),
+      h('div', { class: 'ask-head' }, h('b', {}, mocked ? t('ai.askUi.claudeMocked') : t('ai.askUi.madeWithAi')), mocked && h('span', { class: 'ai-chip' }, t('ai.askUi.mocked')),
         r.usage?.inTok > 0 && h('small', {}, `≈ ${r.usage.inTok + r.usage.outTok} tokens · US$${costOf(r.usage.inTok, r.usage.outTok).toFixed(4)}`)),
       h('pre', { class: 'ask-reply' }, r.reply ?? ''),
-      onAnswer && h('button', { type: 'button', class: 'btn btn-xs', onclick: () => onAnswer(r.reply ?? '') }, icon('check', 12), 'Use this'),
+      onAnswer && h('button', { type: 'button', class: 'btn btn-xs', onclick: () => onAnswer(r.reply ?? '') }, icon('check', 12), t('ai.askUi.useThis')),
       usage?.level === 'warn' && h('p', { class: 'ask-note' }, usage.why),
-      h('p', { class: 'ask-note' }, 'Read it, check every name and figure, and decide what to keep.'));
+      h('p', { class: 'ask-note' }, t('ai.askUi.readItCheckEveryName')));
   }
   return h('div', { class: 'ask' }, btn, out);
 }

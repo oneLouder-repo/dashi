@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.js';
 /**
  * The browser's way to the Claude proxy (alpha 0.7). Every AI feature in
  * Dashi asks through here, so every prompt is checked, recorded and, where
@@ -14,7 +15,7 @@ async function call(method, url, body) {
   try {
     res = await fetch(url, { method, headers: { 'content-type': 'application/json', 'x-toolbox': '1' }, body: body && JSON.stringify(body) });
   } catch {
-    throw new Error('Dashi’s server can’t be reached, so nothing was sent.');
+    throw new Error(t('ai.ask.dashisServerCantBeReached'));
   }
   const out = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(out.error ?? `The server said ${res.status}`);

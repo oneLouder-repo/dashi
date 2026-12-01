@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.js';
 /**
  * Rule cards (AI governance, stage 2): no machine rule without a plain
  * sentence and an owner. Every rule that can stop or hold a prompt, Dashi's
@@ -19,19 +20,19 @@
 
 /** Dashi's own checks that stop or hold a prompt (src/ai/literacy.js), as rules people can see and own. */
 export const BUILT_IN = [
-  { id: 'email', level: 'stop', title: 'Email addresses', sentence: 'Take email addresses out of every prompt, and log only the safer copy.' },
-  { id: 'phone', level: 'stop', title: 'Phone numbers', sentence: 'Take phone numbers out of every prompt.' },
-  { id: 'sin', level: 'stop', title: 'ID numbers', sentence: 'Stop prompts with something like a SIN or another government ID number.' },
-  { id: 'postal', level: 'stop', title: 'Postal codes', sentence: 'Take postal codes out, since with other details they can point to a household.' },
-  { id: 'birth', level: 'stop', title: 'Dates of birth', sentence: 'Stop prompts with a date of birth.' },
-  { id: 'health', level: 'stop', title: 'Health information', sentence: 'Stop prompts with health details about a person until the policy says otherwise.' },
-  { id: 'client', level: 'stop', title: 'Client records', sentence: 'Stop prompts with case notes or client files unless the policy and consent allow it.' },
-  { id: 'community', level: 'stop', title: 'Community-held data', sentence: 'Stop prompts with data held with or about Indigenous communities; their rules (OCAP, CARE) come first.' },
-  { id: 'money', level: 'stop', title: 'Financial details', sentence: 'Stop prompts with bank details, donor lists or salaries.' },
-  { id: 'names', level: 'care', title: 'Colleagues’ names', sentence: 'Swap colleagues’ names for [person] before anything is sent or logged.' },
-  { id: 'decision', level: 'care', title: 'Decisions about people', sentence: 'Hold prompts that ask AI to choose, rank or screen people, so a person decides.' },
-  { id: 'facts', level: 'care', title: 'Facts and figures', sentence: 'Remind people to check every figure and source AI gives back.' },
-  { id: 'held', level: 'block', title: 'Held community knowledge', sentence: 'Never send knowledge shared on its holders’ terms (Mobilize); only the holders can say yes.' },
+  { id: 'email', level: 'stop', title: t('ai.rulecards.emailAddresses'), sentence: 'Take email addresses out of every prompt, and log only the safer copy.' },
+  { id: 'phone', level: 'stop', title: t('ai.rulecards.phoneNumbers'), sentence: 'Take phone numbers out of every prompt.' },
+  { id: 'sin', level: 'stop', title: t('ai.rulecards.idNumbers'), sentence: 'Stop prompts with something like a SIN or another government ID number.' },
+  { id: 'postal', level: 'stop', title: t('ai.rulecards.postalCodes'), sentence: 'Take postal codes out, since with other details they can point to a household.' },
+  { id: 'birth', level: 'stop', title: t('ai.rulecards.datesOfBirth'), sentence: 'Stop prompts with a date of birth.' },
+  { id: 'health', level: 'stop', title: t('ai.literacy.healthInformation'), sentence: 'Stop prompts with health details about a person until the policy says otherwise.' },
+  { id: 'client', level: 'stop', title: t('ai.literacy.clientRecords'), sentence: 'Stop prompts with case notes or client files unless the policy and consent allow it.' },
+  { id: 'community', level: 'stop', title: t('ai.literacy.communityHeldData'), sentence: 'Stop prompts with data held with or about Indigenous communities; their rules (OCAP, CARE) come first.' },
+  { id: 'money', level: 'stop', title: t('ai.literacy.financialDetails'), sentence: 'Stop prompts with bank details, donor lists or salaries.' },
+  { id: 'names', level: 'care', title: t('ai.rulecards.colleaguesNames'), sentence: 'Swap colleagues’ names for [person] before anything is sent or logged.' },
+  { id: 'decision', level: 'care', title: t('ai.rulecards.decisionsAboutPeople'), sentence: 'Hold prompts that ask AI to choose, rank or screen people, so a person decides.' },
+  { id: 'facts', level: 'care', title: t('ai.rulecards.factsAndFigures'), sentence: 'Remind people to check every figure and source AI gives back.' },
+  { id: 'held', level: 'block', title: t('ai.rulecards.heldCommunityKnowledge'), sentence: 'Never send knowledge shared on its holders’ terms (Mobilize); only the holders can say yes.' },
 ];
 
 export const REVIEW_MONTHS = 12;
@@ -94,8 +95,8 @@ export function newFlag({ id, at = new Date().toISOString(), by = null, findingI
   return { id, at, by, ruleId: ruleOfFinding(findingId), title: String(title).slice(0, 200), note: String(note ?? '').trim().slice(0, 1000), prompt: prompt ? String(prompt).slice(0, 4000) : null, status: 'open', reply: '' };
 }
 
-export const CAUGHT = [{ id: 'checks', label: 'Dashi’s checks caught it' }, { id: 'person', label: 'A person caught it' }, { id: 'nobody', label: 'Nobody caught it in time' }];
-export const HARM = [{ id: 'none', label: 'No harm done' }, { id: 'small', label: 'A little harm' }, { id: 'real', label: 'Real harm' }];
+export const CAUGHT = [{ id: 'checks', label: t('ai.rulecards.dashisChecksCaughtIt') }, { id: 'person', label: t('ai.rulecards.aPersonCaughtIt') }, { id: 'nobody', label: t('ai.rulecards.nobodyCaughtItInTime') }];
+export const HARM = [{ id: 'none', label: t('ai.rulecards.noHarmDone') }, { id: 'small', label: t('ai.rulecards.aLittleHarm') }, { id: 'real', label: t('ai.rulecards.realHarm') }];
 
 /**
  * A near miss, ready to store: something that nearly went wrong with AI (or did), told in the reporter's words.

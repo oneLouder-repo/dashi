@@ -3,7 +3,7 @@ import { svg } from '../core/svg.js';
 import { icon } from '../ui/icons.js';
 import { AskClaude } from './askUi.js';
 import { CATALOGUE, SECTOR_PROFILES, indexPack, parseOntology, tagAll, sectorGuard, scopeCheck, drift, groundedPrompt, ontologyPicture } from './ontology.js';
-import { locale } from '../i18n/index.js';
+import { locale, t } from '../i18n/index.js';
 
 /**
  * The ontology bench (NS AI sandbox, testing and dev): plug ontologies in,
@@ -46,8 +46,8 @@ export function OntologyBench({ question, setQuestion, profile = '' }) {
   const answerOut = h('div', { class: 'nsx-bench-answer' });
   const fileNote = h('p', { class: 'nsx-note' });
 
-  const profileSel = h('select', { class: 'select select-xs', 'aria-label': 'Sector profile', onchange: (e) => { st.profile = e.target.value; on = defaults(); save(); draw(); } },
-    h('option', { value: '', selected: !st.profile }, 'No sector profile'),
+  const profileSel = h('select', { class: 'select select-xs', 'aria-label': t('ai.bench.sectorProfile'), onchange: (e) => { st.profile = e.target.value; on = defaults(); save(); draw(); } },
+    h('option', { value: '', selected: !st.profile }, t('ai.bench.noSectorProfile')),
     Object.values(SECTOR_PROFILES).map((p) => h('option', { value: p.id, selected: st.profile === p.id }, p.label)));
 
   const fileIn = h('input', { type: 'file', class: 'sr-only', accept: '.owl,.rdf,.xml,.csv,.tsv,.txt,.json', onchange: async (e) => {
@@ -73,10 +73,10 @@ export function OntologyBench({ question, setQuestion, profile = '' }) {
       ...bundled.map((c) => PackToggle(c.id, c.sector, null)),
       ...own.map((p) => PackToggle(p.id, 'own', p)),
       h('div', { class: 'nsx-pack-actions' },
-        h('button', { type: 'button', class: 'btn btn-xs', onclick: () => fileIn.click() }, icon('upload', 12), 'Load your own ontology'),
+        h('button', { type: 'button', class: 'btn btn-xs', onclick: () => fileIn.click() }, icon('upload', 12), t('ai.bench.loadYourOwnOntology')),
         fileIn),
       fileNote,
-      h('details', { class: 'nsx-more' }, h('summary', {}, 'Where to get the others'),
+      h('details', { class: 'nsx-more' }, h('summary', {}, t('ai.bench.whereToGetTheOthers')),
         h('ul', {}, CATALOGUE.filter((c) => !c.bundled).map((c) => h('li', {}, h('a', { href: c.source, target: '_blank', rel: 'noopener' }, c.name), h('small', {}, ` · ${c.licence}. ${c.how}`))))));
     examplesBox.replaceChildren(...(prof?.examples ?? []).map((q) => h('button', { type: 'button', class: 'cb-chip', onclick: () => { setQuestion(q); readPrompt(); } }, q.length > 70 ? `${q.slice(0, 68)}…` : q)));
   }
@@ -95,7 +95,7 @@ export function OntologyBench({ question, setQuestion, profile = '' }) {
 
   async function readPrompt() {
     const text = question().trim();
-    if (!text) { readOut.replaceChildren(h('p', { class: 'nsx-note' }, 'Write a prompt above, or pick an example.')); return; }
+    if (!text) { readOut.replaceChildren(h('p', { class: 'nsx-note' }, t('ai.bench.writeAPromptAboveOr'))); return; }
     const packs = await activePacks();
     const prof = SECTOR_PROFILES[st.profile] ?? null;
     const tags = tagAll(text, packs);
@@ -104,37 +104,37 @@ export function OntologyBench({ question, setQuestion, profile = '' }) {
     answerOut.replaceChildren();
     readOut.replaceChildren(
       Guard(guard, prof),
-      h('section', { class: 'nsx-out' }, h('h4', {}, 'Concepts the prompt touches'), Concepts(tags, 'prompt')),
+      h('section', { class: 'nsx-out' }, h('h4', {}, t('ai.bench.conceptsThePromptTouches')), Concepts(tags, 'prompt')),
       Pictures(packs, tags, []),
       ClaudeStep());
   }
 
   function Guard(g, prof) {
-    if (!prof && !g.hits.length) return h('p', { class: 'nsx-note' }, 'Pick a sector profile to guard the prompt before it goes.');
+    if (!prof && !g.hits.length) return h('p', { class: 'nsx-note' }, t('ai.bench.pickASectorProfileTo'));
     const tone = g.stopped ? 'flag' : g.hits.length ? 'mask' : 'ok';
     return h('section', { class: `nsx-out nsx-guard ${tone}` },
-      h('h4', {}, prof ? `${prof.label} guard` : 'Guard'),
-      g.hits.length ? h('ul', {}, g.hits.map((x) => h('li', { class: x.level }, h('b', {}, x.level === 'mask' ? 'Taken out' : x.level === 'stop' ? 'Stops here' : 'Note'), ` ${x.why}`, typeof x.found === 'string' ? h('small', {}, ` (${x.found})`) : null))) : h('p', { class: 'nsx-note' }, 'Nothing to take out or stop.'),
-      g.safer !== last.text ? h('details', {}, h('summary', {}, 'The safer copy'), h('pre', { class: 'nsx-prompt' }, g.safer)) : null);
+      h('h4', {}, prof ? `${prof.label} guard` : t('ai.bench.guard')),
+      g.hits.length ? h('ul', {}, g.hits.map((x) => h('li', { class: x.level }, h('b', {}, x.level === 'mask' ? t('ai.bench.takenOut') : x.level === 'stop' ? 'Stops here' : 'Note'), ` ${x.why}`, typeof x.found === 'string' ? h('small', {}, ` (${x.found})`) : null))) : h('p', { class: 'nsx-note' }, t('ai.bench.nothingToTakeOutOr')),
+      g.safer !== last.text ? h('details', {}, h('summary', {}, t('ai.bench.theSaferCopy')), h('pre', { class: 'nsx-prompt' }, g.safer)) : null);
   }
 
   function Concepts(tags, from) {
-    const any = tags.some((t) => t.tags.length);
-    if (!any) return h('p', { class: 'nsx-note' }, 'No concepts from these ontologies. Try another pack, or load your own.');
-    return h('div', {}, tags.filter((t) => t.tags.length).map(({ pack, tags: ts }) => h('div', { class: 'nsx-tagrow' },
+    const any = tags.some((tt) => tt.tags.length);
+    if (!any) return h('p', { class: 'nsx-note' }, t('ai.bench.noConceptsFromTheseOntologies'));
+    return h('div', {}, tags.filter((tt) => tt.tags.length).map(({ pack, tags: ts }) => h('div', { class: 'nsx-tagrow' },
       h('small', { class: 'nsx-tagpack' }, pack.short),
-      ts.map((t) => h('span', { class: `nsx-tag ${from}`, title: `${t.path.join(' › ')}${t.via ? ` (via ${t.via})` : ''}\nmatched: ${t.hits.join(', ')}` }, t.label, t.via ? h('i', {}, ' ⇢') : null)))));
+      ts.map((tt) => h('span', { class: `nsx-tag ${from}`, title: `${tt.path.join(' › ')}${tt.via ? ` (via ${tt.via})` : ''}\nmatched: ${tt.hits.join(', ')}` }, tt.label, tt.via ? h('i', {}, ' ⇢') : null)))));
   }
 
   function Pictures(packs, promptTags, answerTags) {
     const blocks = packs.map((ix) => {
-      const p = promptTags.find((t) => t.pack.id === ix.id)?.tags.map((t) => t.id) ?? [];
-      const a = answerTags.find((t) => t.pack.id === ix.id)?.tags.map((t) => t.id) ?? [];
+      const p = promptTags.find((tt) => tt.pack.id === ix.id)?.tags.map((tt) => tt.id) ?? [];
+      const a = answerTags.find((tt) => tt.pack.id === ix.id)?.tags.map((tt) => tt.id) ?? [];
       return { ix, pic: ontologyPicture(ix, p, a, { radius: 120 }) };
     }).filter((b) => b.pic.nodes.length);
     if (!blocks.length) return null;
     return h('section', { class: 'nsx-out nsx-pics' },
-      h('h4', {}, 'Where it lands in each ontology'),
+      h('h4', {}, t('ai.bench.whereItLandsInEach')),
       h('p', { class: 'nsx-legend' }, Object.entries({ prompt: 'prompt', answer: 'answer', both: 'both', path: 'on the way' }).map(([k, l]) => h('span', {}, h('i', { style: `background:${COLOURS[k]}` }), l))),
       h('div', { class: 'nsx-pic-grid' }, blocks.map(({ ix, pic }) => h('figure', {}, Radial(pic), h('figcaption', {}, ix.short)))));
   }
@@ -147,7 +147,7 @@ export function OntologyBench({ question, setQuestion, profile = '' }) {
     for (const n of pic.nodes.filter((x) => x.depth === 1)) el.append(svg('line', { x1: c, y1: c, x2: c + n.x, y2: c + n.y, stroke: '#e4e4e8', 'stroke-dasharray': '2 3' }));
     for (const n of pic.nodes) {
       const g = svg('g', {});
-      const t = svg('title', {}); t.textContent = n.label; g.append(t);
+      const tt = svg('title', {}); tt.textContent = n.label; g.append(tt);
       g.append(svg('circle', { cx: c + n.x, cy: c + n.y, r: n.from === 'path' ? 3 : 5.5, fill: COLOURS[n.from], stroke: '#fff', 'stroke-width': 1.5 }));
       if (n.from !== 'path' || n.depth === 1) {
         const right = n.x >= 0;
@@ -162,12 +162,12 @@ export function OntologyBench({ question, setQuestion, profile = '' }) {
 
   function ClaudeStep() {
     const { guard, prof, tags } = last;
-    if (guard.stopped) return h('section', { class: 'nsx-claude' }, h('h4', {}, 'Claude'), h('p', { class: 'nsx-note' }, 'The guard stopped this prompt, so it isn’t offered to Claude. Rewrite it without the details above, with placeholders, and read it again.'));
+    if (guard.stopped) return h('section', { class: 'nsx-claude' }, h('h4', {}, t('ai.bench.claude')), h('p', { class: 'nsx-note' }, t('ai.bench.theGuardStoppedThisPrompt')));
     const prompt = groundedPrompt(guard.safer, tags, { profile: prof });
     return h('section', { class: 'nsx-claude' },
-      h('h4', {}, 'Claude, grounded in your ontologies'),
-      h('details', {}, h('summary', {}, 'The prompt Claude gets'), h('pre', { class: 'nsx-prompt' }, prompt)),
-      AskClaude({ prompt, purpose: `Ontology bench${prof ? ` (${prof.label})` : ''}: ${last.text.slice(0, 60)}`, plugin: 'sandbox', task: 'ontology', label: 'Ask Claude', onAnswer: (text) => readAnswer(text) }),
+      h('h4', {}, t('ai.bench.claudeGroundedInYourOntologies')),
+      h('details', {}, h('summary', {}, t('ai.bench.thePromptClaudeGets')), h('pre', { class: 'nsx-prompt' }, prompt)),
+      AskClaude({ prompt, purpose: `Ontology bench${prof ? ` (${prof.label})` : ''}: ${last.text.slice(0, 60)}`, plugin: 'sandbox', task: 'ontology', label: t('ai.bench.askClaude'), onAnswer: (text) => readAnswer(text) }),
       answerOut);
   }
 
@@ -177,19 +177,19 @@ export function OntologyBench({ question, setQuestion, profile = '' }) {
     const moved = drift(tags, atags);
     const lines = scopeCheck(text, prof);
     const flagged = lines.filter((l) => l.flags.length);
-    const added = moved.flatMap((m) => m.added.map((t) => ({ ...t, pack: m.pack.short })));
+    const added = moved.flatMap((m) => m.added.map((tt) => ({ ...tt, pack: m.pack.short })));
     answerOut.replaceChildren(
-      h('section', { class: 'nsx-out' }, h('h4', {}, 'Concepts in the answer'), Concepts(atags, 'answer'),
-        added.length ? h('p', { class: 'nsx-note' }, `New in the answer, not in the prompt: ${added.slice(0, 12).map((t) => t.label).join('; ')}. Check these were meant.`) : h('p', { class: 'nsx-note' }, 'The answer stayed with the prompt’s concepts.')),
+      h('section', { class: 'nsx-out' }, h('h4', {}, t('ai.bench.conceptsInTheAnswer')), Concepts(atags, 'answer'),
+        added.length ? h('p', { class: 'nsx-note' }, `New in the answer, not in the prompt: ${added.slice(0, 12).map((tt) => tt.label).join('; ')}. Check these were meant.`) : h('p', { class: 'nsx-note' }, t('ai.bench.theAnswerStayedWithThe'))),
       Pictures(packs, tags, atags),
       prof ? h('section', { class: `nsx-out nsx-guard ${flagged.length ? 'flag' : 'ok'}` }, h('h4', {}, `${prof.label} scope check`),
-        flagged.length ? h('ol', { class: 'nsx-checked' }, flagged.map((l) => h('li', { class: 'flag' }, l.line, h('small', {}, ` · ${l.flags.map((f) => f.why).join(' ')}`)))) : h('p', { class: 'nsx-note' }, 'Nothing in the answer reads as advice to a particular person.')) : null);
+        flagged.length ? h('ol', { class: 'nsx-checked' }, flagged.map((l) => h('li', { class: 'flag' }, l.line, h('small', {}, ` · ${l.flags.map((f) => f.why).join(' ')}`)))) : h('p', { class: 'nsx-note' }, t('ai.bench.nothingInTheAnswerReads'))) : null);
   }
 
   draw();
   return h('div', { class: 'nsx-bench' },
-    h('div', { class: 'nsx-bench-head' }, profileSel, h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: () => readPrompt() }, icon('play', 13), 'Read the prompt')),
-    h('details', { class: 'nsx-tools-wrap', open: true }, h('summary', {}, 'Ontologies'), packsBox),
+    h('div', { class: 'nsx-bench-head' }, profileSel, h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: () => readPrompt() }, icon('play', 13), t('ai.bench.readThePrompt'))),
+    h('details', { class: 'nsx-tools-wrap', open: true }, h('summary', {}, t('ai.bench.ontologies')), packsBox),
     examplesBox,
     readOut);
 }

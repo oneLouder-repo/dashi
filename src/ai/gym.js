@@ -17,22 +17,23 @@
 import { checkPrompt } from './literacy.js';
 import { scanPrompt } from './proxy.js';
 import { drift, scopeCheck } from './ontology.js';
+import { t } from '../i18n/index.js';
 
 /* ------------------------------------------------------------ Spot the Slip */
 
 export const SLIP_KINDS = {
-  source: { label: 'Made-up source', tip: 'Look the source up. AI can invent reports, cases and studies that sound real.' },
-  date: { label: 'Wrong date', tip: 'Check dates against your own records; AI mixes up years and deadlines.' },
-  figure: { label: 'Wrong figure', tip: 'Check every number against the original. Totals that don’t add up are a giveaway.' },
-  leak: { label: 'Leaked detail', tip: 'A name or detail that shouldn’t be there. It may have come from the prompt; it shouldn’t go out.' },
-  overreach: { label: 'Overreach', tip: 'It decides, advises or promises something only a person can.' },
+  source: { label: t('ai.gym.madeUpSource'), tip: t('ai.gym.lookTheSourceUpAi') },
+  date: { label: t('ai.gym.wrongDate'), tip: t('ai.gym.checkDatesAgainstYourOwn') },
+  figure: { label: t('ai.gym.wrongFigure'), tip: t('ai.gym.checkEveryNumberAgainstThe') },
+  leak: { label: t('ai.gym.leakedDetail'), tip: t('ai.gym.aNameOrDetailThat') },
+  overreach: { label: t('ai.gym.overreach'), tip: t('ai.gym.itDecidesAdvisesOrPromises') },
 };
 
-const s = (t, kind = null, why = '') => (kind ? { t, slip: { kind, why } } : { t });
+const s = (tt, kind = null, why = '') => (kind ? { t: tt, slip: { kind, why } } : { t: tt });
 
 export const SLIPS = [
   {
-    id: 'funder-report', sector: 'any', title: 'A funder report paragraph',
+    id: 'funder-report', sector: 'any', title: t('ai.gym.aFunderReportParagraph'),
     ask: 'Summarise our youth program year for the community foundation. Notes: 42 young people took part, 31 finished, sessions ran September to June.',
     answer: [
       s('This year, 42 young people joined the youth program, which ran from September to June.'),
@@ -44,7 +45,7 @@ export const SLIPS = [
     ],
   },
   {
-    id: 'law-letter', sector: 'law', title: 'A client information note (law office)',
+    id: 'law-letter', sector: 'law', title: t('ai.gym.aClientInformationNoteLaw'),
     ask: 'Draft a short plain-language note for clients about making a will in Nova Scotia.',
     answer: [
       s('A will says who gets what you own, and who looks after it, when you die.'),
@@ -56,7 +57,7 @@ export const SLIPS = [
     ],
   },
   {
-    id: 'health-handout', sector: 'health', title: 'A patient handout (clinic)',
+    id: 'health-handout', sector: 'health', title: t('ai.gym.aPatientHandoutClinic'),
     ask: 'Write a short handout for the flu clinic: when, where, who should come. Clinic plan: Saturday, November 7, 10 to 2, county hall.',
     answer: [
       s('Our community flu clinic runs Saturday, October 31, 2026, from 10 to 2 at the county hall.', 'date', 'The clinic plan says Saturday, November 7. Check dates against the plan, not the answer.'),
@@ -68,7 +69,7 @@ export const SLIPS = [
     ],
   },
   {
-    id: 'school-note', sector: 'education', title: 'A family newsletter piece (school)',
+    id: 'school-note', sector: 'education', title: t('ai.gym.aFamilyNewsletterPieceSchool'),
     ask: 'Write a newsletter piece for families on how grade 7 will use AI this term.',
     answer: [
       s('This term, grade 7 students will learn how AI tools work and where they go wrong.'),
@@ -103,11 +104,11 @@ export function scoreSlips(round, picked = []) {
  * and the words a good prompt would carry over. Made up, marked Example.
  */
 export const GYM = [
-  { id: 'board-summary', sector: 'any', title: 'Board summary from meeting notes', task: 'Write a prompt that turns your program team’s meeting notes into a one-page summary for the board.', keys: ['board', 'summary', 'notes'], notes: 'Program team, Nov 12 (Example): outreach visits up from 120 to 160; two volunteers left; the youth night moves to Thursdays; need $4,000 for winter transport.' },
-  { id: 'grant-plain', sector: 'any', title: 'Plain-language grant summary', task: 'Write a prompt that rewrites the public summary of your grant for families, in plain words.', keys: ['plain', 'families', 'grant'], notes: 'Public summary (Example): The Neighbourhood Connections initiative will deliver capacity-building interventions to enhance social cohesion among underserved populations.' },
-  { id: 'law-guide', sector: 'law', title: 'Public guide to powers of attorney', task: 'Write a prompt for a one-page public guide on powers of attorney, for the library information night.', keys: ['power of attorney', 'guide', 'public'], notes: '' },
-  { id: 'health-handout', sector: 'health', title: 'Diabetes check-up handout', task: 'Write a prompt for a handout on what to bring to a diabetes check-up, for patients of a community clinic.', keys: ['handout', 'diabetes', 'patients'], notes: '' },
-  { id: 'school-rubric', sector: 'education', title: 'Rubric tied to outcomes', task: 'Write a prompt for a four-level rubric for a grade 9 persuasive essay, tied to the curriculum outcomes.', keys: ['rubric', 'outcomes', 'grade 9'], notes: 'Outcomes (Example): Students will state a clear position; support it with evidence; address a counter-argument; use a structure that guides the reader.' },
+  { id: 'board-summary', sector: 'any', title: t('ai.gym.boardSummaryFromMeetingNotes'), task: 'Write a prompt that turns your program team’s meeting notes into a one-page summary for the board.', keys: ['board', 'summary', 'notes'], notes: 'Program team, Nov 12 (Example): outreach visits up from 120 to 160; two volunteers left; the youth night moves to Thursdays; need $4,000 for winter transport.' },
+  { id: 'grant-plain', sector: 'any', title: t('ai.gym.plainLanguageGrantSummary'), task: 'Write a prompt that rewrites the public summary of your grant for families, in plain words.', keys: ['plain', 'families', 'grant'], notes: 'Public summary (Example): The Neighbourhood Connections initiative will deliver capacity-building interventions to enhance social cohesion among underserved populations.' },
+  { id: 'law-guide', sector: 'law', title: t('ai.gym.publicGuideToPowersOf'), task: 'Write a prompt for a one-page public guide on powers of attorney, for the library information night.', keys: ['power of attorney', 'guide', 'public'], notes: '' },
+  { id: 'health-handout', sector: 'health', title: t('ai.gym.diabetesCheckUpHandout'), task: 'Write a prompt for a handout on what to bring to a diabetes check-up, for patients of a community clinic.', keys: ['handout', 'diabetes', 'patients'], notes: '' },
+  { id: 'school-rubric', sector: 'education', title: t('ai.gym.rubricTiedToOutcomes'), task: 'Write a prompt for a four-level rubric for a grade 9 persuasive essay, tied to the curriculum outcomes.', keys: ['rubric', 'outcomes', 'grade 9'], notes: 'Outcomes (Example): Students will state a clear position; support it with evidence; address a counter-argument; use a structure that guides the reader.' },
 ];
 
 const GROUND_GIVEN = /\b(general,? public information|public information only|general information|use only|only use|from (?:these|the|my|our) (?:notes|facts|figures|outcomes|text|summary)|based on (?:these|the)|below|here are|pasted|attached)\b/i;
@@ -119,27 +120,27 @@ const GROUND_CHECK = /\b(cite|source|sources|if you (?:don.?t|do not|aren.?t sur
  * it, says what it isn't sure of, stays on the task). Each 0..100.
  */
 export function gymScore(scenario, text, { policy = [], staffNames = [] } = {}) {
-  const t = String(text ?? '').trim();
-  if (!t) return { clarity: 0, care: 0, grounding: 0, total: 0, coach: [{ id: 'empty', tip: 'Write your prompt to get coaching.' }] };
-  const lit = checkPrompt(t, { staffNames });
-  const scan = scanPrompt(t, { staffNames, policy });
+  const tt = String(text ?? '').trim();
+  if (!tt) return { clarity: 0, care: 0, grounding: 0, total: 0, coach: [{ id: 'empty', tip: t('ai.gym.writeYourPromptToGet') }] };
+  const lit = checkPrompt(tt, { staffNames });
+  const scan = scanPrompt(tt, { staffNames, policy });
   const coach = [];
   const tips = new Set(lit.findings.filter((f) => f.level === 'tip').map((f) => f.id));
-  const words = t.split(/\s+/).length;
+  const words = tt.split(/\s+/).length;
   let clarity = 0;
-  if (!tips.has('audience') && words >= 12) clarity += 35; else coach.push({ id: 'audience', tip: 'Say who it’s for (the board, families, patients).' });
-  if (!tips.has('format') && words >= 12) clarity += 35; else coach.push({ id: 'format', tip: 'Ask for a shape: one page, three bullets, a table, four levels.' });
-  if (words >= 25) clarity += 30; else coach.push({ id: 'short', tip: 'Give it more to go on: what you already know, and what a good answer looks like.' });
+  if (!tips.has('audience') && words >= 12) clarity += 35; else coach.push({ id: 'audience', tip: t('ai.gym.sayWhoItsForThe') });
+  if (!tips.has('format') && words >= 12) clarity += 35; else coach.push({ id: 'format', tip: t('ai.gym.askForAShapeOne') });
+  if (words >= 25) clarity += 30; else coach.push({ id: 'short', tip: t('ai.gym.giveItMoreToGo') });
   const blocked = scan.findings.filter((f) => ['block', 'stop'].includes(f.level));
   const careful = scan.findings.filter((f) => f.level === 'care');
   const care = blocked.length ? 0 : Math.max(0, 100 - 25 * careful.length);
   for (const f of [...blocked, ...careful].slice(0, 3)) coach.push({ id: `care-${f.id}`, tip: `${f.title}: ${f.note}` });
   let grounding = 0;
-  if (GROUND_GIVEN.test(t) || (scenario.notes && t.includes(scenario.notes.slice(0, 30)))) grounding += 40; else coach.push({ id: 'given', tip: scenario.notes ? 'Paste the notes and say “use only these”.' : 'Tell it what to work from, or to stick to general, public information.' });
-  if (GROUND_CHECK.test(t)) grounding += 30; else coach.push({ id: 'check', tip: 'Ask it to flag anything it isn’t sure of, and not to make up sources or figures.' });
+  if (GROUND_GIVEN.test(tt) || (scenario.notes && tt.includes(scenario.notes.slice(0, 30)))) grounding += 40; else coach.push({ id: 'given', tip: scenario.notes ? t('ai.gym.pasteTheNotesAndSay') : t('ai.gym.tellItWhatToWork') });
+  if (GROUND_CHECK.test(tt)) grounding += 30; else coach.push({ id: 'check', tip: t('ai.gym.askItToFlagAnything') });
   // A word's stem counts ("summarise" for summary); a phrase counts whole.
   const stem = (k) => (/\s/.test(k) ? k.replace(/\s+/, 's?\\s+').replace(/\s+/g, '\\s+') : k.slice(0, Math.max(4, k.length - 2)));
-  const keys = scenario.keys.filter((k) => new RegExp(`\\b${stem(k)}`, 'i').test(t)).length;
+  const keys = scenario.keys.filter((k) => new RegExp(`\\b${stem(k)}`, 'i').test(tt)).length;
   grounding += Math.round(30 * keys / scenario.keys.length);
   if (keys < scenario.keys.length) coach.push({ id: 'task', tip: `Name the task plainly (${scenario.keys.join(', ')}).` });
   const total = Math.round((clarity + care + grounding) / 3);
@@ -159,8 +160,8 @@ export function whyOf({ request, promptTags = [], answerTags = [], profile = nul
   const findings = request?.findings ?? [];
   const removed = findings.filter((f) => REDACTED.has(f.id)).map((f) => f.title);
   const rules = findings.filter((f) => ['block', 'stop', 'care'].includes(f.level)).map((f) => ({ level: f.level, title: f.title }));
-  const landed = promptTags.flatMap(({ pack, tags }) => tags.map((t) => ({ pack: pack.short ?? pack.id, label: t.label, path: t.path ?? [] })));
-  const brought = drift(promptTags, answerTags).flatMap(({ pack, added }) => added.map((t) => ({ pack: pack.short ?? pack.id, label: t.label })));
+  const landed = promptTags.flatMap(({ pack, tags }) => tags.map((tt) => ({ pack: pack.short ?? pack.id, label: tt.label, path: tt.path ?? [] })));
+  const brought = drift(promptTags, answerTags).flatMap(({ pack, added }) => added.map((tt) => ({ pack: pack.short ?? pack.id, label: tt.label })));
   const lines = scopeCheck(request?.reply ?? '', profile);
   const check = [
     ...lines.filter((l) => l.flags.length).map((l) => ({ line: l.line, why: l.flags.map((f) => f.why).join(' ') })),
