@@ -151,7 +151,7 @@ export function Timeline({ cartridge: c, issues = [], ppd = 20, today = new Date
       h('span', { class: 'tl-head-bar', 'aria-hidden': 'true' }),
       h('span', { class: 'tl-head-icon' }, icon(k.icon, 15)),
       h('span', { class: 'tl-head-text' }, h('b', {}, tt.name), h('small', {}, tt.muted ? t('learn.timeline.blocksHidden', { n: blocks.length }) : t('learn.count.block', { n: blocks.length }))),
-      canEdit && h('button', { type: 'button', class: 'btn btn-ghost btn-xs btn-square', title: tt.muted ? t('learn.timeline.showToLearners') : t('learn.timeline.hideFromLearnersWhileYou'), 'aria-label': tt.muted ? `Show ${tt.name} to learners` : `Hide ${tt.name} from learners`, onclick: () => onTrack?.(tt.id, 'mute') }, icon(tt.muted ? 'eyeOff' : 'eye', 14)),
+      canEdit && h('button', { type: 'button', class: 'btn btn-ghost btn-xs btn-square', title: tt.muted ? t('learn.timeline.showToLearners') : t('learn.timeline.hideFromLearnersWhileYou'), 'aria-label': tt.muted ? t('learn.timeline.showToLearners2', { name: tt.name }) : t('learn.timeline.hideFromLearners', { name: tt.name }), onclick: () => onTrack?.(tt.id, 'mute') }, icon(tt.muted ? 'eyeOff' : 'eye', 14)),
       canEdit && h('button', { type: 'button', class: 'btn btn-ghost btn-xs btn-square', title: t('learn.timeline.trackSettings'), 'aria-label': t('learn.timeline.settingsFor', { name: tt.name }), onclick: () => onTrack?.(tt.id, 'edit') }, icon('dots', 14)));
     return { head, lane };
   });
@@ -166,7 +166,7 @@ export function Timeline({ cartridge: c, issues = [], ppd = 20, today = new Date
       style: `left:${x(b.start) + 1}px;width:${Math.max(ppd - 2, b.length * ppd - 2)}px;top:${PAD + row * ROW}px;--tone:${tt.tone};--ink:${ink}${b.streamId ? `;--stream:${c.streams?.[b.streamId]?.tone ?? '#16181d'}` : ''}`,
       ...(b.streamId ? { 'data-stream': b.streamId } : {}),
       tabindex: '0', role: 'button',
-      'aria-label': `${isAiBlock(b) ? 'Uses AI. ' : ''}${type.label}: ${b.title}, ${shortDate(dateOf(c.run.start, b.start))}${b.length > 1 ? ` to ${shortDate(dateOf(c.run.start, b.start + b.length - 1))}` : ''}${mine.length ? `, ${mine.length} to look at` : ''}`,
+      'aria-label': `${isAiBlock(b) ? `${t('learn.timeline.usesAi2')} ` : ''}${type.label}: ${b.title}, ${shortDate(dateOf(c.run.start, b.start))}${b.length > 1 ? ` to ${shortDate(dateOf(c.run.start, b.start + b.length - 1))}` : ''}${mine.length ? `, ${mine.length} to look at` : ''}`,
       title: [isAiBlock(b) && t('learn.timeline.usesAi'), t('learn.timeline.typeTitle', { type: type.label, title: b.title }), [b.length > 1 ? t('learn.timeline.dateRange', { from: shortDate(dateOf(c.run.start, b.start)), to: shortDate(dateOf(c.run.start, b.start + b.length - 1)) }) : shortDate(dateOf(c.run.start, b.start)), b.at && t('learn.timeline.atTime', { time: b.at }), t('learn.timeline.minutes', { n: b.minutes })].filter(Boolean).join(' · '), worst?.title].filter(Boolean).join('\n'),
     }, isAiBlock(b) ? AiMark({ size: 12 }) : icon(type.icon, 13), h('span', { class: 'tl-clip-title' }, b.title),
     worst && h('i', { class: `tl-dot l-${worst.level}`, 'aria-hidden': 'true' }),

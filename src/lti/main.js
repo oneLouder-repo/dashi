@@ -16,7 +16,7 @@ const token = new URLSearchParams(location.search).get('s') ?? '';
 const call = async (method, path, body) => {
   const res = await fetch(`/api/lti/session/${encodeURIComponent(token)}${path}`, { method, headers: { 'x-toolbox': '1', ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
   const out = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(out.error ?? 'Something went wrong');
+  if (!res.ok) throw new Error(out.error ?? t('learn.main.somethingWentWrong'));
   return out;
 };
 const frame = (org, ...kids) => app.replaceChildren(h('div', { class: 'cw lti' },
@@ -45,7 +45,7 @@ function Course(s) {
         done.clear(); for (const id of r.done) done.add(id);
         btn.setAttribute('aria-pressed', String(done.has(b.id)));
         paint();
-        status.textContent = r.grade?.note ? `Saved here. ${r.grade.note}; it will go with your next mark.` : s.grades ? 'Saved, and sent to your grade.' : 'Saved.';
+        status.textContent = r.grade?.note ? `Saved here. ${r.grade.note}; it will go with your next mark.` : s.grades ? t('learn.main.savedAndSentToYour') : t('learn.main.saved2');
       } catch (e) { status.textContent = e.message; } finally { btn.disabled = false; }
     };
     return counts.has(b.id) ? btn : h('span', { class: 'lti-optional' }, t('learn.courseware.optional'));
@@ -62,7 +62,7 @@ function Course(s) {
         h('small', {}, s.grades ? t('learn.main.yourLmsGetsYourScore') : t('learn.main.yourProgressIsKeptFor'))),
       status),
     weeks.length > 1 && h('nav', { class: 'cw-toc', 'aria-label': t('learn.main.weeks') }, weeks.map((w) => h('a', { href: `#w${w.week}` }, w.label))),
-    weeks.map((w) => h('section', { class: 'cw-week', id: `w${w.week}` }, h('h2', {}, w.label), w.blocks.map((b) => Block(b, Mark(b), { needsNote: 'This part uses media kept in Dashi that can’t show inside the LMS yet. Ask your teacher where to find it.' })))),
+    weeks.map((w) => h('section', { class: 'cw-week', id: `w${w.week}` }, h('h2', {}, w.label), w.blocks.map((b) => Block(b, Mark(b), { needsNote: t('learn.main.thisPartUsesMediaKept') })))),
     h('footer', { class: 'cw-foot' }, h('p', { class: 'cw-note' }, t('learn.main.dashiKnowsYouOnlyBy')),
       s.returnUrl && h('p', {}, h('a', { href: s.returnUrl, target: '_top' }, t('learn.main.backToTheCourseIn')))));
 }
@@ -70,7 +70,7 @@ function Course(s) {
 function Picker(s) {
   const status = h('p', { class: 'lti-status', role: 'status' });
   const add = async (c) => {
-    status.textContent = `Adding “${c.title}”…`;
+    status.textContent = t('learn.main.adding', { title: c.title });
     try {
       const r = await call('POST', '/pick', { cartridgeId: c.id });
       // The LMS wants the signed answer posted back to it as a form, in this same frame.
@@ -90,10 +90,10 @@ function Picker(s) {
 }
 
 async function start() {
-  if (!token) return oops('Open this from a course in your LMS.');
+  if (!token) return oops(t('learn.main.openThisFromACourse'));
   try {
     const s = await call('GET', '');
-    document.title = s.kind === 'resource' ? `${s.course.title} · Dashi` : 'Pick a Dashi course';
+    document.title = s.kind === 'resource' ? `${s.course.title} · Dashi` : t('learn.main.pickADashiCourse');
     return s.kind === 'resource' ? Course(s) : Picker(s);
   } catch (e) { return oops(e.message); }
 }

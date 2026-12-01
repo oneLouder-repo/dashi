@@ -121,6 +121,9 @@ export const blockType = (id) => BLOCK_TYPES.find((tt) => tt.id === id) ?? BLOCK
 export const isAiBlock = (b) => !!b && (!!BLOCK_TYPES.find((tt) => tt.id === b.type)?.ai || b.ref?.plugin === 'ai');
 /** The AI blocks among some blocks (an array, or a cartridge's blocks object). */
 export const aiBlocksOf = (blocks) => Object.values(blocks ?? {}).filter(isAiBlock);
+const GROUP_KEYS = { Content: 'content', Live: 'live', 'Practice and assessment': 'practice', 'Dialogue and care': 'dialogue', Comms: 'comms' };
+/** A block group's heading in the reader's language (the group itself stays an English id). */
+export const groupLabel = (g) => (GROUP_KEYS[g] ? t(`learn.cartridge.group.${GROUP_KEYS[g]}`) : g);
 export const BLOCK_GROUPS = [...new Set(BLOCK_TYPES.map((tt) => tt.group))];
 
 export const KINDS = [
@@ -130,7 +133,7 @@ export const KINDS = [
   { id: 'self', label: t('learn.cartridge.selfPacedModule') },
   { id: 'open', label: t('learn.cartridge.openOffering') },
 ];
-export const kindLabel = (id) => KINDS.find((k) => k.id === id)?.label ?? 'Course';
+export const kindLabel = (id) => KINDS.find((k) => k.id === id)?.label ?? t('learn.cartridge.course');
 
 /** The four phases of a run, as day ranges: pre-start, in session, post-end, archive (after). */
 export function phases(c) {
@@ -161,7 +164,7 @@ export const weekLabel = (w) => (w === 0 ? t('learn.cartridge.beforeWeStart') : 
 const TEMPLATE_TRACKS = ['content', 'live', 'assess', 'support', 'comms'];
 export const makeTrack = (kind = 'custom', name = null) => ({ id: rid('trk'), name: name ?? trackKind(kind).label, kind, tone: trackKind(kind).tone, muted: false });
 
-export function blankCartridge({ title = 'New cartridge', start = null, kind = 'course', by = null, weeks = 4 } = {}) {
+export function blankCartridge({ title = t('learn.main.newCartridge'), start = null, kind = 'course', by = null, weeks = 4 } = {}) {
   const today = new Date().toISOString().slice(0, 10);
   return {
     format: FORMAT, formatVersion: FORMAT_VERSION,
@@ -316,7 +319,7 @@ export function linkStream(c, blockIds, name = null) {
   const n = Object.keys(c.streams ?? {}).length;
   const cartridge = edit(c, (x) => {
     x.streams ??= {};
-    x.streams[id] = { id, name: name ?? `Pack ${n + 1}`, tone: STREAM_TONES[n % STREAM_TONES.length] };
+    x.streams[id] = { id, name: name ?? t('learn.cartridge.pack', { num: String(n + 1) }), tone: STREAM_TONES[n % STREAM_TONES.length] };
     for (const b of ids) x.blocks[b].streamId = id;
   });
   return { cartridge, id: cartridge.streams?.[id] ? id : null };
@@ -348,7 +351,7 @@ export function streamToTemplate(c, sid, { name = null, blurb = '' } = {}) {
   const bs = streamBlocks(c, sid);
   const start = Math.min(...bs.map((b) => b.start));
   return {
-    id: rid('tpl'), name: name ?? c.streams?.[sid]?.name ?? 'My pack', blurb, saved: new Date().toISOString(),
+    id: rid('tpl'), name: name ?? c.streams?.[sid]?.name ?? t('learn.cartridge.myPack'), blurb, saved: new Date().toISOString(),
     blocks: bs.map((b) => ({ type: b.type, offset: b.start - start, length: b.length, title: b.title, body: b.body ?? '', settings: clone(b.settings ?? {}), minutes: b.minutes, required: b.required, ...(b.at ? { at: b.at } : {}) })),
   };
 }
@@ -369,26 +372,26 @@ export function applyStream(c, tpl, start = 0) {
 
 /** Streams that come with Teach. */
 export const STREAM_TEMPLATES = [
-  { id: 'tpl_slideshow', name: 'Basic slideshow pack', blurb: t('learn.cartridge.lessonIntroASlideshowA'), builtIn: true, blocks: [
+  { id: 'tpl_slideshow', name: t('learn.cartridge.basicSlideshowPack'), blurb: t('learn.cartridge.lessonIntroASlideshowA'), builtIn: true, blocks: [
     { type: 'lesson', offset: 0, length: 2, title: t('learn.cartridge.introWhatThisWeekIs') },
     { type: 'slideshow', offset: 1, length: 3, title: t('learn.cartridge.slideshow') },
-    { type: 'quiz', offset: 2, length: 3, title: t('learn.cartridge.checkYourself'), settings: { questions: [{ q: 'What was the main idea?', options: ['', '', ''], answer: 0 }] } },
-    { type: 'discussion', offset: 3, length: 4, title: t('learn.cartridge.talkItThrough'), body: 'What surprised you in the slideshow?' },
+    { type: 'quiz', offset: 2, length: 3, title: t('learn.cartridge.checkYourself'), settings: { questions: [{ q: t('learn.cartridge.whatWasTheMainIdea'), options: ['', '', ''], answer: 0 }] } },
+    { type: 'discussion', offset: 3, length: 4, title: t('learn.cartridge.talkItThrough'), body: t('learn.cartridge.whatSurprisedYouInThe') },
     { type: 'lesson', offset: 5, length: 2, title: t('learn.cartridge.wrapUpWhatWeLearned') },
   ] },
-  { id: 'tpl_live', name: 'Live session pack', blurb: t('learn.cartridge.aReadingToPrepareAn'), builtIn: true, blocks: [
+  { id: 'tpl_live', name: t('learn.cartridge.liveSessionPack'), blurb: t('learn.cartridge.aReadingToPrepareAn'), builtIn: true, blocks: [
     { type: 'reading', offset: 0, length: 3, title: t('learn.cartridge.readBeforeTheSession') },
     { type: 'announce', offset: 1, length: 1, title: t('learn.cartridge.seeYouOnTheCall') },
     { type: 'live', offset: 3, length: 1, title: t('learn.cartridge.liveSession'), at: '19:00' },
     { type: 'reflection', offset: 4, length: 3, title: t('learn.cartridge.whatStayedWithYou') },
   ] },
-  { id: 'tpl_assign', name: 'Assignment pack', blurb: t('learn.cartridge.aBriefTheAssignmentPeer'), builtIn: true, blocks: [
+  { id: 'tpl_assign', name: t('learn.cartridge.assignmentPack'), blurb: t('learn.cartridge.aBriefTheAssignmentPeer'), builtIn: true, blocks: [
     { type: 'lesson', offset: 0, length: 2, title: t('learn.cartridge.theBrief') },
     { type: 'assignment', offset: 1, length: 7, title: t('learn.cartridge.assignment') },
     { type: 'peer', offset: 8, length: 5, title: t('learn.cartridge.swapWithAPartner') },
     { type: 'feedback', offset: 10, length: 5, title: t('learn.cartridge.feedbackOnYourWork') },
   ] },
-  { id: 'tpl_week', name: 'Week opener', blurb: t('learn.cartridge.theWeekOpensANote'), builtIn: true, blocks: [
+  { id: 'tpl_week', name: t('learn.cartridge.weekOpener'), blurb: t('learn.cartridge.theWeekOpensANote'), builtIn: true, blocks: [
     { type: 'release', offset: 0, length: 1, title: t('learn.cartridge.theWeekOpens') },
     { type: 'announce', offset: 0, length: 1, title: t('learn.main.thisWeek') },
     { type: 'lesson', offset: 0, length: 3, title: t('learn.cartridge.thisWeeksLesson') },
@@ -398,7 +401,7 @@ export const STREAM_TEMPLATES = [
 
 /* ----------------------------------------------------------------- pace */
 
-export const addPace = (c, day, text = 'A note for this day', to = 'learners') => edit(c, (x) => { x.pace = [...(x.pace ?? []), { id: rid('pace'), day: clampDay(x, day), text, to, send: 'none' }].sort((a, b) => a.day - b.day); });
+export const addPace = (c, day, text = t('learn.cartridge.aNoteForThisDay'), to = 'learners') => edit(c, (x) => { x.pace = [...(x.pace ?? []), { id: rid('pace'), day: clampDay(x, day), text, to, send: 'none' }].sort((a, b) => a.day - b.day); });
 export const updatePace = (c, id, patch) => edit(c, (x) => { x.pace = x.pace.map((p) => (p.id === id ? { ...p, ...patch } : p)).sort((a, b) => a.day - b.day); });
 export const removePace = (c, id) => edit(c, (x) => { x.pace = x.pace.filter((p) => p.id !== id); });
 

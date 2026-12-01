@@ -23,18 +23,18 @@ export const TEMPLATES = [
   { id: 'journey', label: t('learn.collab.journeyMap') },
   { id: 'fishbowl', label: t('learn.collab.fishbowlQuestions') },
 ];
-export const templateLabel = (id) => TEMPLATES.find((tt) => tt.id === id)?.label ?? 'Blank board';
+export const templateLabel = (id) => TEMPLATES.find((tt) => tt.id === id)?.label ?? t('learn.collab.blankBoard');
 
 const hash = (s) => [...String(s)].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7);
 
 /** Make a board for a block (pretend): the same block always gets the same board. */
-export function createBoard({ title = 'Whiteboard', template = 'blank', cartridgeId = '', blockId = '' } = {}) {
+export function createBoard({ title = t('learn.collab.whiteboard'), template = 'blank', cartridgeId = '', blockId = '' } = {}) {
   const id = `brd_mock_${(hash(`${cartridgeId}:${blockId}`) % 1e6).toString(36)}`;
   return getBoard(id, { title, template });
 }
 
 /** A board's summary (pretend): a few sticky notes for the snapshot. */
-export function getBoard(id, { title = 'Whiteboard', template = 'affinity' } = {}) {
+export function getBoard(id, { title = t('learn.collab.whiteboard'), template = 'affinity' } = {}) {
   const n = hash(id);
   const notes = ['Youth programs', 'Food security', 'Seniors at home', 'Arts in the bay', 'Housing', 'Climate and coast', 'Newcomers', 'North Shore'];
   return {

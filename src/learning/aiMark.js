@@ -4,8 +4,9 @@
  * authors and anyone copying a cart see it at a glance. See isAiBlock in cartridge.js.
  */
 import { h } from '../ui/dom.js';
+import { t } from '../i18n/index.js';
 
-export const AI_MARK_TEXT = 'Uses AI: learners’ words go to Claude, outside the course';
+export const AI_MARK_TEXT = t('learn.aiMark.usesAiLearnersWordsGo');
 
 /** A road-sign warning triangle: amber, a dark rim and a mark. (Dashi's 'warn' icon is a circle.) */
 function triangle(size) {

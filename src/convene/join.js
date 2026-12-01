@@ -21,7 +21,7 @@ async function start() {
   let e;
   try {
     const res = await fetch(`/api/convene/public?id=${encodeURIComponent(id)}`);
-    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? 'No such event');
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? t('learn.join.noSuchEvent'));
     e = await res.json();
   } catch (err) { return frame(h('h1', {}, t('learn.join.thisEventIsntHere')), h('p', { class: 'jn-note' }, t('learn.join.checkTheLinkWithWhoever', { message: err.message }))); }
   document.title = `${e.title} · ${e.host.name}`;
@@ -41,10 +41,10 @@ async function start() {
       : full ? h('p', { class: 'jn-note' }, t('learn.join.thisEventIsFullAsk'))
         : h('form', { class: 'jn-form', onsubmit: async (ev) => {
           ev.preventDefault();
-          status.textContent = 'Signing you up…';
+          status.textContent = t('learn.join.signingYouUp');
           const res = await fetch('/api/convene/public/register', { method: 'POST', headers: { 'content-type': 'application/json', 'x-toolbox': '1' }, body: JSON.stringify({ id, name: name.value, email: email.value, consent: consent.checked }) });
           const out = await res.json().catch(() => ({}));
-          if (!res.ok) { status.textContent = out.error ?? 'That didn’t work. Try again in a moment.'; return; }
+          if (!res.ok) { status.textContent = out.error ?? t('learn.join.thatDidntWorkTryAgain'); return; }
           frame(h('small', { class: 'jn-host' }, e.host.name), h('h1', {}, t('learn.join.youreSignedUp')), h('p', {}, t('learn.join.seeYouAt', { title: e.title, date: day(e.start) })), h('p', { class: 'jn-note' }, t('learn.join.hasYourNameAndEmail', { name: e.host.name, name2: e.host.name })));
         } },
           h('h2', {}, t('learn.join.signUpAsAGuest')),

@@ -89,11 +89,11 @@ export function mountFallback(el, show, { onEnd, onTime, reducedMotion = false }
     playing = true; last = performance.now();
     audio?.play().catch(() => {});
     timer = setInterval(tick, 100);
-    btn.replaceChildren(icon('pause', 16), 'Pause'); btn.setAttribute('aria-label', 'Pause');
+    btn.replaceChildren(icon('pause', 16), t('learn.show.pause')); btn.setAttribute('aria-label', 'Pause');
   }
   function pause() {
     playing = false; clearInterval(timer); audio?.pause();
-    btn.replaceChildren(icon('play', 16), 'Play'); btn.setAttribute('aria-label', 'Play');
+    btn.replaceChildren(icon('play', 16), t('learn.show.play')); btn.setAttribute('aria-label', 'Play');
   }
   btn.addEventListener('click', () => (playing ? pause() : play()));
   bar.addEventListener('input', () => { tt = Number(bar.value); if (audio) audio.currentTime = tt; draw(); });

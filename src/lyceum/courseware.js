@@ -22,7 +22,7 @@ const frame = (...kids) => app.replaceChildren(h('div', { class: 'cw' }, h('head
 const api = async (method, path, body) => {
   const res = await fetch(path, { method, headers: { 'x-toolbox': '1', ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
   const out = await res.json().catch(() => ({}));
-  if (!res.ok) throw Object.assign(new Error(out.error ?? 'Something went wrong'), { status: res.status });
+  if (!res.ok) throw Object.assign(new Error(out.error ?? t('learn.main.somethingWentWrong')), { status: res.status });
   return out;
 };
 
@@ -60,8 +60,8 @@ async function badgeTrack(c) {
     badge || ready ? null : h('small', { class: 'cw-note' }, t('learn.courseware.itOpensWhenEveryPart')));
   };
   async function claim() {
-    status.textContent = 'Signing your badge…';
-    try { badge = await api('POST', `${base}/badge`); status.textContent = 'Your badge is signed. Download it for a wallet from its page.'; paint(); } catch (err) { status.textContent = err.message; }
+    status.textContent = t('learn.courseware.signingYourBadge');
+    try { badge = await api('POST', `${base}/badge`); status.textContent = t('learn.courseware.yourBadgeIsSignedDownload'); paint(); } catch (err) { status.textContent = err.message; }
   }
   const mark = (b) => {
     if (!counted.has(b.id)) return h('span', { class: 'lti-optional' }, t('learn.courseware.optional'));
@@ -89,7 +89,7 @@ async function start() {
   let c;
   try {
     const res = await fetch(`/api/lyceum/carts/${encodeURIComponent(id)}`);
-    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? 'That cart isn’t on the shelf');
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? t('learn.main.thatCartIsntOnThe'));
     c = await res.json();
   } catch (err) { return frame(h('section', { class: 'cw-card' }, h('h1', {}, t('learn.courseware.thisCoursewareIsntHere')), h('p', {}, t('learn.courseware.itMayHaveBeenTaken', { message: err.message })))); }
   document.title = `${c.title} · open courseware`;

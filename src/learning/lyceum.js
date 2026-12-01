@@ -25,15 +25,15 @@ import { blankCartridge, blockType, weekOf, weekLabel, kindLabel, FORMAT, FORMAT
 import { badgeName } from './badges.js';
 import { requiredOf } from './lti.js';
 import { weaveForLyceum } from '../ai/weaveGate.js';
-import { t } from '../i18n/index.js';
+import { fmt, t } from '../i18n/index.js';
 
 /** Open licences a cart can be shared under (Creative Commons 4.0 and CC0). */
 export const LICENCES = [
-  { id: 'CC BY 4.0', label: t('learn.lyceum.ccBy40'), blurb: t('learn.lyceum.anyoneCanShareAndAdapt'), url: 'https://creativecommons.org/licenses/by/4.0/' },
-  { id: 'CC BY-SA 4.0', label: t('learn.lyceum.ccBySa40'), blurb: t('learn.lyceum.shareAndAdaptWithCredit'), url: 'https://creativecommons.org/licenses/by-sa/4.0/' },
-  { id: 'CC BY-NC 4.0', label: t('learn.lyceum.ccByNc40'), blurb: t('learn.lyceum.shareAndAdaptWithCredit2'), url: 'https://creativecommons.org/licenses/by-nc/4.0/' },
-  { id: 'CC BY-NC-SA 4.0', label: t('learn.lyceum.ccByNcSa4'), blurb: t('learn.lyceum.notCommercialAdaptationsStayUnder'), url: 'https://creativecommons.org/licenses/by-nc-sa/4.0/' },
-  { id: 'CC0 1.0', label: t('learn.lyceum.cc0PublicDomain'), blurb: t('learn.lyceum.noRightsKeptUseIt'), url: 'https://creativecommons.org/publicdomain/zero/1.0/' },
+  { id: t('learn.lyceum.ccBy40'), label: t('learn.lyceum.ccBy40'), blurb: t('learn.lyceum.anyoneCanShareAndAdapt'), url: 'https://creativecommons.org/licenses/by/4.0/' },
+  { id: t('learn.lyceum.ccBySa40'), label: t('learn.lyceum.ccBySa40'), blurb: t('learn.lyceum.shareAndAdaptWithCredit'), url: 'https://creativecommons.org/licenses/by-sa/4.0/' },
+  { id: t('learn.lyceum.ccByNc40'), label: t('learn.lyceum.ccByNc40'), blurb: t('learn.lyceum.shareAndAdaptWithCredit2'), url: 'https://creativecommons.org/licenses/by-nc/4.0/' },
+  { id: t('learn.lyceum.ccByNcSa4'), label: t('learn.lyceum.ccByNcSa4'), blurb: t('learn.lyceum.notCommercialAdaptationsStayUnder'), url: 'https://creativecommons.org/licenses/by-nc-sa/4.0/' },
+  { id: t('learn.lyceum.cc010'), label: t('learn.lyceum.cc0PublicDomain'), blurb: t('learn.lyceum.noRightsKeptUseIt'), url: 'https://creativecommons.org/publicdomain/zero/1.0/' },
 ];
 export const licenceById = Object.fromEntries(LICENCES.map((l) => [l.id, l]));
 /** An adaptation of a share-alike cart must keep that licence. */
@@ -60,7 +60,7 @@ export const LEVELS = [
   { id: 'practice', label: t('learn.lyceum.inPractice') },
   { id: 'deep', label: t('learn.lyceum.goingDeeper') },
 ];
-export const levelLabel = (id) => LEVELS.find((l) => l.id === id)?.label ?? 'Getting started';
+export const levelLabel = (id) => LEVELS.find((l) => l.id === id)?.label ?? t('learn.lyceum.gettingStarted');
 
 /** Block settings that are learning, not logistics (no links, templates or slugs). */
 const KEEP_SETTINGS = ['questions', 'cards', 'choices', 'options', 'timeLimit', 'handIn', 'showResults', 'repeat'];
@@ -111,14 +111,14 @@ export function snapshotOf(c) {
  */
 export function shareCheck(c, { licence, subjects = [] } = {}) {
   const problems = [];
-  if (!c) return { ok: false, problems: ['That cartridge isn’t there any more.'] };
-  if (!String(c.title ?? '').trim() || /^new cartridge$/i.test(c.title)) problems.push('Give it a real title.');
-  if (String(c.summary ?? '').trim().length < 40) problems.push('Write a summary of a sentence or two, so people know what it’s for.');
+  if (!c) return { ok: false, problems: [t('learn.lyceum.thatCartridgeIsntThereAny')] };
+  if (!String(c.title ?? '').trim() || /^new cartridge$/i.test(c.title)) problems.push(t('learn.lyceum.giveItARealTitle'));
+  if (String(c.summary ?? '').trim().length < 40) problems.push(t('learn.lyceum.writeASummaryOfA'));
   const shown = Object.values(c.blocks ?? {}).filter((b) => b.settings?.visibility !== 'teachers');
-  if (shown.length < 2) problems.push('Add at least two blocks that learners see.');
-  if (!licenceById[licence ?? c.licence]) problems.push('Pick an open licence.');
-  if (!subjects.length) problems.push('Pick at least one subject, so people can find it.');
-  if (c.adaptedFrom?.licence && /-SA /.test(c.adaptedFrom.licence) && (licence ?? c.licence) !== c.adaptedFrom.licence) problems.push(`It’s adapted from a share-alike cart, so it keeps ${c.adaptedFrom.licence}.`);
+  if (shown.length < 2) problems.push(t('learn.lyceum.addAtLeastTwoBlocks'));
+  if (!licenceById[licence ?? c.licence]) problems.push(t('learn.lyceum.pickAnOpenLicence'));
+  if (!subjects.length) problems.push(t('learn.lyceum.pickAtLeastOneSubject'));
+  if (c.adaptedFrom?.licence && /-SA /.test(c.adaptedFrom.licence) && (licence ?? c.licence) !== c.adaptedFrom.licence) problems.push(t('learn.lyceum.itsAdaptedFromAShare', { licence: c.adaptedFrom.licence }));
   return { ok: problems.length === 0, problems };
 }
 
@@ -132,7 +132,7 @@ export function listingOf(c, { licence, subjects = [], level = 'intro', next = [
   return {
     cartridgeId: c.id, title: c.title, subtitle: c.subtitle ?? '', summary: c.summary ?? '', kind: c.kind,
     weeks, hours: c.hoursPerWeek ? c.hoursPerWeek * weeks : null,
-    licence: licenceById[licence] ? licence : (licenceById[c.licence] ? c.licence : 'CC BY 4.0'),
+    licence: licenceById[licence] ? licence : (licenceById[c.licence] ? c.licence : t('learn.lyceum.ccBy40')),
     subjects: subjects.filter((s) => subjectById[s]).slice(0, 4), level: LEVELS.some((l) => l.id === level) ? level : 'intro',
     competencies: snap.competencies.map((x) => x.name).filter(Boolean),
     adaptedFrom: c.adaptedFrom?.lyceumId ?? null, next: [...new Set(next)].slice(0, 3),
@@ -145,7 +145,7 @@ export function listingOf(c, { licence, subjects = [], level = 'intro', next = [
 /** TASL credit: title, author, source, licence. */
 export function attribution(cart) {
   const l = licenceById[cart.licence];
-  return `“${cart.title}” by ${cart.org?.name ?? 'a Dashi organisation'}, shared in the Dashi Lyceum under ${l?.label ?? cart.licence}.`;
+  return t('learn.lyceum.attribution', { title: cart.title, org: cart.org?.name ?? t('learn.lyceum.aDashiOrg'), licence: l?.label ?? cart.licence });
 }
 
 /** A new draft cartridge in Teach, copied from a shared cart (the copier's to change). */
@@ -156,7 +156,7 @@ export function copyOf(cart, { by = null, start = null } = {}) {
   const blocks = Object.fromEntries(s.blocks.map((b) => [b.id, {
     ...b, at: null, after: [], ref: null, alts: [], settings: { ...b.settings },
     // What it pointed at stays behind: say so, so the copier can link their own.
-    ...(b.needs ? { body: [b.body, `(In the original this linked ${PLUGIN_WORDS[b.needs] ?? 'something from its own Dashi'}. Link your own.)`].filter(Boolean).join('\n\n') } : {}),
+    ...(b.needs ? { body: [b.body, PLUGIN_WORDS[b.needs] ? t('learn.lyceum.originalLinked', { what: PLUGIN_WORDS[b.needs] }) : t('learn.lyceum.originalLinkedOwn')].filter(Boolean).join('\n\n') } : {}),
     needs: undefined,
   }]));
   for (const b of Object.values(blocks)) delete b.needs;
@@ -209,8 +209,8 @@ export function learningGraph(carts) {
   const nodes = open.map((c) => ({ id: c.id, title: c.title, org: c.org?.name ?? '', subjects: c.subjects }));
   const edges = [];
   for (const c of open) {
-    if (c.adaptedFrom && ids.has(c.adaptedFrom)) edges.push({ from: c.adaptedFrom, to: c.id, kind: 'adapted', weight: 1, why: 'Adapted from' });
-    for (const n of c.next ?? []) if (ids.has(n) && n !== c.id) edges.push({ from: c.id, to: n, kind: 'next', weight: 1, why: 'Follows on to' });
+    if (c.adaptedFrom && ids.has(c.adaptedFrom)) edges.push({ from: c.adaptedFrom, to: c.id, kind: 'adapted', weight: 1, why: t('learn.main.adaptedFrom') });
+    for (const n of c.next ?? []) if (ids.has(n) && n !== c.id) edges.push({ from: c.id, to: n, kind: 'next', weight: 1, why: t('learn.main.followsOnTo') });
   }
   const norm = (s) => String(s).trim().toLowerCase();
   for (let i = 0; i < open.length; i++) {
@@ -219,8 +219,8 @@ export function learningGraph(carts) {
       if (edges.some((e) => (e.from === a.id && e.to === b.id) || (e.from === b.id && e.to === a.id))) continue;
       const comp = (a.competencies ?? []).map(norm).filter((x) => (b.competencies ?? []).map(norm).includes(x));
       const subj = a.subjects.filter((x) => b.subjects.includes(x));
-      if (comp.length) edges.push({ from: a.id, to: b.id, kind: 'shares', weight: comp.length, why: `Both teach ${comp.join(', ')}` });
-      else if (subj.length >= 2) edges.push({ from: a.id, to: b.id, kind: 'shares', weight: 0.5, why: `Both about ${subj.map((s) => subjectById[s]?.label ?? s).join(' and ')}` });
+      if (comp.length) edges.push({ from: a.id, to: b.id, kind: 'shares', weight: comp.length, why: t('learn.lyceum.bothTeach', { list: comp.join(', ') }) });
+      else if (subj.length >= 2) edges.push({ from: a.id, to: b.id, kind: 'shares', weight: 0.5, why: t('learn.lyceum.bothAbout', { list: fmt.list(subj.map((s) => subjectById[s]?.label ?? s)) }) });
     }
   }
   return { nodes, edges };

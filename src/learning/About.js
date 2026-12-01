@@ -41,5 +41,5 @@ export function About({ arg, title, intro, refs = [], data = null, rerender = nu
           h('ul', { class: 'lx-tutorials' }, section.pages.map((p) => h('li', {}, h('a', { href: `${back}/${p.id}` }, icon('book', 15), p.title), h('a', { class: 'lx-out', href: helpHref(p.id), title: t('learn.about.openInHelp') }, t('learn.about.help')))))),
         data && h('section', { class: 'lx-panel' }, h('h3', {}, t('learn.about.yourData')), h('p', { class: 'lx-note' }, data)),
         h('section', { class: 'lx-panel' }, h('h3', {}, t('learn.about.whatThisStandsOn')), h('ul', { class: 'lx-sourcelist' },
-          ['Universal Design for Learning (CAST, guidelines 3.0)', 'WCAG 2.2 AA', 'Critical EdTech: no surveillance, no hidden scores', 'Freire, hooks and Brookfield on adult learning as dialogue', 'Illich’s learning webs, for the Lyceum to come', 'The community of inquiry: teaching, social and reflective presence'].map((s) => h('li', {}, s)))))));
+          [t('learn.about.universalDesignForLearningCast'), t('learn.about.wcag22Aa'), t('learn.about.criticalEdtechNoSurveillanceNo'), t('learn.about.freireHooksAndBrookfieldOn'), t('learn.about.illichsLearningWebsForThe'), t('learn.about.theCommunityOfInquiryTeaching')].map((s) => h('li', {}, s)))))));
 }

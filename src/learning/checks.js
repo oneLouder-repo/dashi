@@ -20,28 +20,28 @@ export const LEVELS = [
 ];
 
 export const RULES = [
-  { id: 'alt', label: t('learn.main.altText'), why: 'People using screen readers hear the alt text in place of a picture. Without it, they miss what the picture says.' },
-  { id: 'transcript', label: t('learn.checks.transcriptsAndCaptions'), why: 'Deaf and hard of hearing learners, people in noisy places and people who read faster than they listen all need a text version of audio and video.' },
-  { id: 'contrast', label: t('learn.checks.colourContrast'), why: 'Text needs a contrast of at least 4.5 to 1 against its background (WCAG 2.2 AA) to be read by people with low vision.' },
-  { id: 'reading', label: t('learn.checks.readingLevel'), why: 'Plain language helps everyone, including people reading in a second language and people who are tired. Aim for grade 8 to 10.' },
-  { id: 'timing', label: t('learn.checks.timeLimits'), why: 'Some learners need more time (WCAG 2.2.1). A timed quiz or exam should let a teacher grant an extension.' },
-  { id: 'load', label: t('learn.checks.weeklyLoad'), why: 'Overloaded weeks are the most common design fault. Learners juggling work and family drop out when a week asks for more than you promised.' },
-  { id: 'udl', label: t('learn.checks.manyWaysIn'), why: 'Universal Design for Learning: offering content in more than one way (read, listen, watch, do) lets more people learn.' },
-  { id: 'presence', label: t('learn.checks.presence'), why: 'A community of inquiry has teaching, social and reflective presence each week. A week with one of them missing can feel lonely or flat.' },
-  { id: 'feedback', label: t('learn.checks.feedbackLoop'), why: 'Learning happens in the loop: work handed in should get feedback, and a feedback block makes the time for it.' },
-  { id: 'dates', label: t('learn.checks.kindDates'), why: 'Nothing should be due in the first 48 hours or on a public holiday, so people can settle in and rest.' },
+  { id: 'alt', label: t('learn.main.altText'), why: t('learn.checks.peopleUsingScreenReadersHear') },
+  { id: 'transcript', label: t('learn.checks.transcriptsAndCaptions'), why: t('learn.checks.deafAndHardOfHearing') },
+  { id: 'contrast', label: t('learn.checks.colourContrast'), why: t('learn.checks.textNeedsAContrastOf') },
+  { id: 'reading', label: t('learn.checks.readingLevel'), why: t('learn.checks.plainLanguageHelpsEveryoneIncluding') },
+  { id: 'timing', label: t('learn.checks.timeLimits'), why: t('learn.checks.someLearnersNeedMoreTime') },
+  { id: 'load', label: t('learn.checks.weeklyLoad'), why: t('learn.checks.overloadedWeeksAreTheMost') },
+  { id: 'udl', label: t('learn.checks.manyWaysIn'), why: t('learn.checks.universalDesignForLearningOffering') },
+  { id: 'presence', label: t('learn.checks.presence'), why: t('learn.checks.aCommunityOfInquiryHas') },
+  { id: 'feedback', label: t('learn.checks.feedbackLoop'), why: t('learn.checks.learningHappensInTheLoop') },
+  { id: 'dates', label: t('learn.checks.kindDates'), why: t('learn.checks.nothingShouldBeDueIn') },
   { id: 'ai', label: t('learn.checks.claudeInTheCourse'), why: 'A Weave block sends learners’ words to Claude, outside your course. It runs only with a weave your AI lead signed off, and once the author has said they understand that; open courses need the AI lead to sign it off again.' },
-  { id: 'ref', label: t('learn.checks.missingContent'), why: 'A content block with nothing in it shows learners an empty card.' },
+  { id: 'ref', label: t('learn.checks.missingContent'), why: t('learn.checks.aContentBlockWithNothing') },
 ];
 export const ruleLabel = (id) => RULES.find((r) => r.id === id)?.label ?? id;
 export const ruleWhy = (id) => RULES.find((r) => r.id === id)?.why ?? '';
 
 /** Nova Scotia public holidays and widely kept days, 2026 to 2027 (a starter list; orgs will add their own). */
 export const HOLIDAYS = {
-  '2026-11-11': 'Remembrance Day', '2026-12-25': 'Christmas Day', '2026-12-26': 'Boxing Day',
-  '2027-01-01': 'New Year’s Day', '2027-02-15': 'Heritage Day', '2027-03-26': 'Good Friday', '2027-05-24': 'Victoria Day',
-  '2027-07-01': 'Canada Day', '2027-08-02': 'Natal Day', '2027-09-06': 'Labour Day', '2027-09-30': 'National Day for Truth and Reconciliation',
-  '2027-10-11': 'Thanksgiving', '2027-11-11': 'Remembrance Day', '2027-12-25': 'Christmas Day',
+  '2026-11-11': t('learn.checks.remembranceDay'), '2026-12-25': t('learn.checks.christmasDay'), '2026-12-26': t('learn.checks.boxingDay'),
+  '2027-01-01': t('learn.checks.newYearsDay'), '2027-02-15': t('learn.checks.heritageDay'), '2027-03-26': t('learn.checks.goodFriday'), '2027-05-24': t('learn.checks.victoriaDay'),
+  '2027-07-01': t('learn.checks.canadaDay'), '2027-08-02': t('learn.checks.natalDay'), '2027-09-06': t('learn.checks.labourDay'), '2027-09-30': t('learn.checks.nationalDayForTruthAnd'),
+  '2027-10-11': t('learn.checks.thanksgiving'), '2027-11-11': t('learn.checks.remembranceDay'), '2027-12-25': t('learn.checks.christmasDay'),
 };
 
 /* -------------------------------------------------------------- measures */

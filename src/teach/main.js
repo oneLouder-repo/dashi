@@ -19,7 +19,7 @@ import { AUDIENCES, MODES, audienceOf, audienceLabel, addOffer, removeOffer, off
 import { ROLES, teamList } from '../platform/org.js';
 import { enabledPlugins, linkTo, currentWho } from '../plugins.js';
 import {
-  BLOCK_TYPES, BLOCK_GROUPS, TRACK_KINDS, KINDS, blockType, trackKind, kindLabel, blankCartridge, addBlock, updateBlock, removeBlock, duplicateBlock, bulkBlocks, outlineOf,
+  BLOCK_TYPES, BLOCK_GROUPS, groupLabel, TRACK_KINDS, KINDS, blockType, trackKind, kindLabel, blankCartridge, addBlock, updateBlock, removeBlock, duplicateBlock, bulkBlocks, outlineOf,
   addTrack, updateTrack, removeTrack, moveTrack, addPace, updatePace, removePace, updateCartridge, publish, phases, dateOf, dayOf, shortDate,
   pathByWeek, weekLoad, cartridgeStats, exportCartridge, importCartridge, weekOf, weekLabel,
   ROOM, lessonSections, isAiBlock, aiBlocksOf, STREAM_TEMPLATES, applyStream, linkStream, updateStream, unlinkBlock, dissolveStream, removeStream, streamBlocks, streamToTemplate, addToStream, STREAM_TONES,
@@ -111,12 +111,12 @@ function render() {
   else if (view === 'blocks') page = BlocksPage();
   else if (view === 'records') page = RecordsPage();
   else if (view === 'about') page = h('div', { class: 'lx-wrap' }, tabs('about'), About({ arg: id, title: t('learn.main.whatTeachDoes'), rerender: render,
-    intro: 'Teach is where you make learning: courses, workshops, professional development and open offerings, each as a cartridge. A cartridge lays out tracks of blocks on a timeline of course days, like a song in a music editor, and checks itself for accessibility and good design as you work. Learners take it in Learn.',
+    intro: t('learn.main.teachIsWhereYouMake'),
     refs: [
-      ['Words you’ll see', [['Cartridge', 'One course, workshop or module, ready to run again'], ['Track', 'A lane of blocks: content, live, assessment, dialogue, comms'], ['Block', 'One thing to do: a lesson, a show, a live session, a quiz'], ['Day 0', 'The start. Blocks sit on course days, so a run can move'], ['Run', 'A cartridge on real dates, for one cohort'], ['Pace note', 'What happens when, for learners or teachers']]],
-      ['On the timeline', [['Drag a block', 'Move it to another day or track'], ['Drag its right edge', 'Make it longer'], ['Click it', 'Edit it in the drawer'], ['Arrow keys', 'Move a picked block a day; with Shift, stretch it'], ['Load meter', 'Hours a week, against what you promised'], ['Dot on a block', 'A check to look at: red must be fixed before publishing']]],
+      [t('learn.main.wordsYoullSee'), [[t('learn.main.cartridge'), t('learn.main.oneCourseWorkshopOrModule')], [t('learn.main.track'), t('learn.main.aLaneOfBlocksContent')], [t('learn.main.block'), t('learn.main.oneThingToDoA')], [t('learn.main.day0'), t('learn.main.theStartBlocksSitOn')], [t('learn.main.run'), t('learn.main.aCartridgeOnRealDates')], [t('learn.main.paceNote'), t('learn.main.whatHappensWhenForLearners')]]],
+      [t('learn.main.onTheTimeline'), [[t('learn.main.dragABlock'), t('learn.main.moveItToAnotherDay')], [t('learn.main.dragItsRightEdge'), t('learn.main.makeItLonger')], [t('learn.main.clickIt'), t('learn.main.editItInTheDrawer')], [t('learn.main.arrowKeys'), 'Move a picked block a day; with Shift, stretch it'], [t('learn.main.loadMeter'), t('learn.main.hoursAWeekAgainstWhat')], [t('learn.main.dotOnABlock'), t('learn.main.aCheckToLookAt')]]],
     ],
-    data: 'Cartridges live in your organisation’s Teach document. Slideshows, episodes and assets are linked, never copied. Teach checks the design, never the learners.' }));
+    data: t('learn.main.cartridgesLiveInYourOrganisations') }));
   else page = Home();
   main.replaceChildren(page);
 }
@@ -180,10 +180,10 @@ function importInput() {
       if (/\.(imscc|zip)$/i.test(f.name)) {
         if (f.size > 200 * 1048576) throw new Error(t('learn.main.thatPackageIsOver200'));
         const { cartridge: c, report } = fromCommonCartridge(await unzip(new Uint8Array(await f.arrayBuffer())));
-        setCartridge(c, report.dashi ? `Imported “${c.title}”` : `Imported “${c.title}”: ${n(report.blocks, 'block')}${report.skipped.length ? `, ${report.skipped.length} left out` : ''}`);
-        if (report.skipped.length) toast(`Left out: ${report.skipped.slice(0, 4).join('; ')}${report.skipped.length > 4 ? '…' : ''}`);
+        setCartridge(c, report.dashi ? t('learn.main.imported', { title: c.title }) : report.skipped.length ? t('learn.main.importedSomeLeft', { title: c.title, blocks: n(report.blocks, 'block'), left: report.skipped.length }) : t('learn.main.importedBlocks', { title: c.title, blocks: n(report.blocks, 'block') }));
+        if (report.skipped.length) toast(t('learn.main.leftOut', { list: report.skipped.slice(0, 4).join('; ') + (report.skipped.length > 4 ? '…' : '') }));
         location.hash = `#c/${c.id}`;
-      } else { const c = importCartridge(await f.text()); setCartridge(c, `Imported “${c.title}”`); location.hash = `#c/${c.id}`; }
+      } else { const c = importCartridge(await f.text()); setCartridge(c, t('learn.main.imported', { title: c.title })); location.hash = `#c/${c.id}`; }
     } catch (e) { toast(e.message, 'error'); }
   } });
   return input;
@@ -209,19 +209,19 @@ function Card(c) {
     c.tracks.map((tt, r) => Object.values(c.blocks).filter((b) => b.trackId === tt.id).map((b) => h('b', { style: `left:${((b.start - from) / days) * 100}%;width:${Math.max(1.2, (b.length / days) * 100)}%;top:${6 + r * 9}px;background:${tt.tone}` }))));
   return h('a', { class: 'tc-card', href: `#c/${c.id}` }, mini,
     h('div', { class: 'tc-card-body' },
-      h('span', { class: `tc-status s-${c.status}` }, c.status === 'published' ? `Published · v${c.version}` : t('learn.main.draft')),
+      h('span', { class: `tc-status s-${c.status}` }, c.status === 'published' ? t('learn.main.publishedV', { version: c.version }) : t('learn.main.draft')),
       h('h3', {}, c.title, aiBlocksOf(c.blocks).length ? [' ', AiMark({ size: 13, count: aiBlocksOf(c.blocks).length })] : null),
       c.subtitle && h('p', { class: 'tc-sub' }, c.subtitle),
       h('p', { class: 'tc-meta' }, [kindLabel(c.kind), c.pacing === 'self' ? t('learn.main.selfPacedLower') : t('learn.main.startsOn', { date: shortDate(c.run.start), year: c.run.start.slice(0, 4) }), t('learn.main.nWeeks', { n: st.weeks }), n(st.blocks, 'block')].join(' · ')),
       c.status === 'published' && CardReach(c),
       aiBlocksOf(c.blocks).length ? h('p', { class: 'tc-ai-line' }, AiMark({ size: 12 }), ' ', t('learn.main.hasAiBlocks', { n: aiBlocksOf(c.blocks).length })) : null,
-      h('p', { class: `tc-checks${mustFix ? ' bad' : ''}` }, icon(mustFix ? 'warn' : 'check', 13), mustFix ? `${n(mustFix, 'thing')} to fix before publishing` : issues.length ? `${n(issues.length, 'idea')} from the checks` : 'All checks pass')));
+      h('p', { class: `tc-checks${mustFix ? ' bad' : ''}` }, icon(mustFix ? 'warn' : 'check', 13), mustFix ? `${n(mustFix, 'thing')} to fix before publishing` : issues.length ? `${n(issues.length, 'idea')} from the checks` : t('learn.main.allChecksPass'))));
 }
 
 function newCartridge() {
   if (!canEdit) { location.hash = '#home'; return; }
   const c = blankCartridge({ title: t('learn.main.newCartridge'), by: me });
-  setCartridge(c, 'New cartridge made');
+  setCartridge(c, t('learn.main.newCartridgeMade'));
   history.replaceState(null, '', `#c/${c.id}`);
   render();
   openSettings(c.id);
@@ -238,15 +238,15 @@ function CartridgeBar(c, current) {
       h('h2', {}, c.title),
       h('small', {}, `${kindLabel(c.kind)} · ${c.pacing === 'self' ? 'self-paced, from each learner’s start' : `day 0 is ${c.run.start}`} · ${c.status === 'published' ? `published v${c.version}` : 'draft'}`)),
     h('nav', { class: 'tc-seg', 'aria-label': t('learn.main.cartridgeViews') },
-      [['', 'Timeline', 'timeline'], ['preview', 'Preview', 'eye'], ['path', 'Path', 'listNumbers'], ['checks', `Checks${issues.length ? ` (${issues.length})` : ''}`, 'checklist'], ['people', 'Learners', 'users']].map(([s, label, ic]) =>
+      [['', t('learn.main.timeline'), 'timeline'], ['preview', t('learn.main.preview'), 'eye'], ['path', t('learn.main.path'), 'listNumbers'], ['checks', issues.length ? t('learn.main.checksN', { n: issues.length }) : t('learn.main.checks'), 'checklist'], ['people', t('learn.main.learners'), 'users']].map(([s, label, ic]) =>
         h('a', { href: `#c/${c.id}${s ? `/${s}` : ''}`, class: current === s ? 'on' : '', 'aria-current': current === s ? 'page' : null }, icon(ic, 14), label))),
     h('span', { class: 'tc-grow' }),
     current === '' && h('div', { class: 'tc-seg tc-zoom', role: 'group', 'aria-label': t('learn.main.zoom') }, ZOOMS.map((z) => h('button', { type: 'button', class: zoom === z.id ? 'on' : '', 'aria-pressed': String(zoom === z.id), onclick: () => { zoom = z.id; try { localStorage.setItem(ZOOM_KEY, zoom); } catch { /* fine */ } render(); } }, z.label))),
     preview && h('a', { class: 'btn btn-sm', href: preview, title: t('learn.main.openItInLearnAs') }, icon('export', 14), t('learn.main.openInLearn')),
     canEdit && h('button', { type: 'button', class: 'btn btn-sm', onclick: () => openSettings(c.id) }, icon('settings', 14), t('learn.main.settings')),
     canEdit && (c.status === 'published'
-      ? h('button', { type: 'button', class: 'btn btn-sm btn-primary', disabled: !ok, title: ok ? t('learn.main.publishYourChangesAsA') : t('learn.main.fixTheRedChecksFirst'), onclick: () => { setCartridge(publish(c, me), `Published version ${c.version + 1}`); render(); } }, icon('upload', 14), t('learn.main.publishChanges'))
-      : h('button', { type: 'button', class: 'btn btn-sm btn-primary', disabled: !ok, title: ok ? t('learn.main.learnersCanTakeItOnce') : t('learn.main.fixTheRedChecksFirst'), onclick: () => { setCartridge(publish(c, me), 'Published: learners can take it in Learn'); render(); } }, icon('upload', 14), t('learn.main.publish'))));
+      ? h('button', { type: 'button', class: 'btn btn-sm btn-primary', disabled: !ok, title: ok ? t('learn.main.publishYourChangesAsA') : t('learn.main.fixTheRedChecksFirst'), onclick: () => { setCartridge(publish(c, me), t('learn.main.publishedVersion', { num: String(c.version + 1) })); render(); } }, icon('upload', 14), t('learn.main.publishChanges'))
+      : h('button', { type: 'button', class: 'btn btn-sm btn-primary', disabled: !ok, title: ok ? t('learn.main.learnersCanTakeItOnce') : t('learn.main.fixTheRedChecksFirst'), onclick: () => { setCartridge(publish(c, me), t('learn.main.publishedLearnersCanTakeIt')); render(); } }, icon('upload', 14), t('learn.main.publish'))));
 }
 
 function TimelinePage(c) {
@@ -278,7 +278,7 @@ function TimelinePage(c) {
     h('button', { type: 'button', class: 'btn btn-sm btn-primary', disabled: picked.size < 2, title: picked.size < 2 ? t('learn.main.pickAtLeastTwo') : t('learn.main.theyllMoveTogether'), onclick: () => {
       const r = linkStream(doc.cartridges[c.id], [...picked]);
       picked = new Set();
-      setCartridge(r.cartridge, 'Linked into a pack: drag any of them to move them all');
+      setCartridge(r.cartridge, t('learn.main.linkedIntoAPackDrag'));
       render();
       if (r.id) openStream(c.id, r.id);
     } }, t('learn.main.linkIntoAPack')),
@@ -297,7 +297,7 @@ function add(cid, block, paceDay) {
   if (block === null) {
     const old = new Set((c.pace ?? []).map((p) => p.id));
     const next = addPace(c, paceDay);
-    setCartridge(next, 'Pace note added');
+    setCartridge(next, t('learn.main.paceNoteAdded'));
     render();
     openPace(cid, next.pace.find((p) => !old.has(p.id))?.id);
     return;
@@ -346,7 +346,7 @@ function Palette(c) {
   place();
   requestAnimationFrame(place);
   const head = h('header', { class: 'tc-pal-head' }, icon('dragHandle', 14), h('b', {}, t('learn.main.toolTray')),
-    h('button', { type: 'button', class: 'btn btn-ghost btn-xs btn-square', 'aria-label': pos.folded ? 'Open the tray' : 'Fold the tray', onclick: () => { pos.folded = !pos.folded; panel.classList.toggle('folded', pos.folded); keep(); } }, icon(pos.folded ? 'chevronDown' : 'chevronUp', 14)),
+    h('button', { type: 'button', class: 'btn btn-ghost btn-xs btn-square', 'aria-label': pos.folded ? t('learn.main.openTheTray') : t('learn.main.foldTheTray'), onclick: () => { pos.folded = !pos.folded; panel.classList.toggle('folded', pos.folded); keep(); } }, icon(pos.folded ? 'chevronDown' : 'chevronUp', 14)),
     h('button', { type: 'button', class: 'btn btn-ghost btn-xs btn-square', 'aria-label': t('learn.main.hideTheTrayToolsIn'), title: t('learn.main.hideTheTray'), onclick: toggleTray }, icon('close', 13)));
   head.addEventListener('pointerdown', (e) => {
     if (e.target.closest('button')) return;
@@ -360,7 +360,7 @@ function Palette(c) {
     head.addEventListener('pointerup', up);
   });
   const todayDay = Math.max(0, Math.min(c.span.length - 1, dayOf(c.run.start, today)));
-  const tabBar = h('div', { class: 'tc-pal-tabs', role: 'tablist' }, [['blocks', 'Blocks'], ['outline', 'This course'], ['streams', 'Packs'], ['tools', 'Tools']].map(([id, label]) =>
+  const tabBar = h('div', { class: 'tc-pal-tabs', role: 'tablist' }, [['blocks', t('learn.main.blocks')], ['outline', t('learn.main.thisCourse')], ['streams', t('learn.timeline.packs')], ['tools', t('learn.main.tools')]].map(([id, label]) =>
     h('button', { type: 'button', role: 'tab', 'aria-selected': String(paletteTab === id), class: paletteTab === id ? 'on' : '', onclick: () => { paletteTab = id; panel.replaceWith(Palette(c)); } }, label)));
   let body;
   if (paletteTab === 'outline') {
@@ -385,10 +385,10 @@ function Palette(c) {
   } else {
     body = h('div', { class: 'tc-pal-body' },
       h('p', { class: 'tc-pal-tip' }, t('learn.main.dragOntoATrackOr')),
-      BLOCK_GROUPS.map((g) => h('section', {}, h('h4', {}, g),
+      BLOCK_GROUPS.map((g) => h('section', {}, h('h4', {}, groupLabel(g)),
         BLOCK_TYPES.filter((tt) => tt.group === g).map((tt) => {
           const tone = trackKind(tt.track).tone;
-          const item = h('button', { type: 'button', class: `tc-pal-item${tt.preview ? ' new' : ''}`, draggable: 'true', style: `--tone:${tone}`, title: `${tt.blurb}${tt.preview ? ' (new: a preview for now)' : ''}`,
+          const item = h('button', { type: 'button', class: `tc-pal-item${tt.preview ? ' new' : ''}`, draggable: 'true', style: `--tone:${tone}`, title: `${tt.blurb}${tt.preview ? ` ${t('learn.main.newAPreviewForNow')}` : ''}`,
             onclick: () => add(c.id, { type: tt.id, start: todayDay }) },
           icon(tt.icon, 14), h('span', {}, tt.label), tt.ai && AiMark({ size: 11 }), tt.preview && h('i', { class: 'tc-new-dot', 'aria-label': t('learn.main.newDot') }));
           item.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/x-dashi-block', tt.id); e.dataTransfer.effectAllowed = 'copy'; });
@@ -411,7 +411,7 @@ function BlockManager(c) {
   const act = async (action) => {
     const list = ids();
     if (!list.length) return;
-    if (action === 'remove' && !(await uiConfirm(t('learn.main.theyComeOutOfThe'), { title: `Delete ${n(list.length, 'block')}?`, ok: t('learn.main.delete'), danger: true }))) return;
+    if (action === 'remove' && !(await uiConfirm(t('learn.main.theyComeOutOfThe'), { title: t('learn.main.delete2', { n: n(list.length, 'block') }), ok: t('learn.main.delete'), danger: true }))) return;
     const notes = { earlier: 'a week earlier', later: 'a week later', teachers: 'for teachers only', learners: 'shown to learners', remove: 'deleted' };
     setCartridge(bulkBlocks(doc.cartridges[c.id], list, action), `${n(list.length, 'block')} ${notes[action]}`);
     if (action === 'remove') picked = new Set();
@@ -472,7 +472,7 @@ let lrsState = null;
 async function lrsCall(method, path, body) {
   const res = await fetch(path, { method, headers: { 'content-type': 'application/json', 'x-toolbox': '1' }, body: body && JSON.stringify(body) });
   const out = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(out.error || 'Something went wrong');
+  if (!res.ok) throw new Error(out.error || t('learn.main.somethingWentWrong'));
   return out;
 }
 function RecordsPage() {
@@ -497,7 +497,7 @@ function RecordsPage() {
     try { const r = await lrsCall('PUT', '/api/xapi/link', { endpoint: f.endpoint.value, username: f.username.value, password: f.password.value || undefined, enabled: f.enabled.checked }); lrsState = { link: r.link }; toast(t('learn.main.lrsLinkSaved')); render(); }
     catch (e) { note.textContent = e.message; }
   };
-  const test = async () => { note.textContent = 'Asking the LRS…'; try { const r = await lrsCall('POST', '/api/xapi/link/test'); note.textContent = r.note; } catch (e) { note.textContent = e.message; } };
+  const test = async () => { note.textContent = t('learn.main.askingTheLrs'); try { const r = await lrsCall('POST', '/api/xapi/link/test'); note.textContent = r.note; } catch (e) { note.textContent = e.message; } };
   const forget = async () => {
     if (!(await uiConfirm(t('learn.main.statementsNotSentYetAre'), { title: t('learn.main.forgetThisLrsLink'), ok: t('learn.main.forgetIt'), danger: true }))) return;
     try { await lrsCall('DELETE', '/api/xapi/link'); lrsState = { link: null }; render(); } catch (e) { note.textContent = e.message; }
@@ -519,7 +519,7 @@ function RecordsPage() {
         h('div', {}, h('dt', {}, t('learn.main.sent')), h('dd', {}, String(l.sent))),
         h('div', {}, h('dt', {}, t('learn.main.waiting')), h('dd', {}, String(l.waiting))),
         h('div', {}, h('dt', {}, t('learn.main.gaveUpOn')), h('dd', {}, String(l.failed)))),
-      h('p', { class: 'lx-note' }, l.lastError ? `Last try: ${l.lastError}` : l.lastOkAt ? `Last sent ${l.lastOkAt.slice(0, 16).replace('T', ' ')} UTC.` : 'Nothing sent yet. Statements go within a minute of each save.')));
+      h('p', { class: 'lx-note' }, l.lastError ? t('learn.main.lastTry', { lastError: l.lastError }) : l.lastOkAt ? t('learn.main.lastSentUtc', { what: l.lastOkAt.slice(0, 16).replace('T', ' ') }) : t('learn.main.nothingSentYetStatementsGo'))));
 }
 
 /**
@@ -528,14 +528,14 @@ function RecordsPage() {
  */
 let ltiState = null;
 const LTI_FIELDS = [
-  ['name', 'Name', 'Your own name for it, such as “Our Moodle”.', 'text'],
-  ['issuer', 'Platform id (issuer)', 'Moodle shows it as “Platform ID”; Canvas uses https://canvas.instructure.com.', 'url'],
-  ['clientId', 'Client id', 'The LMS makes it when you add Dashi as a tool.', 'text'],
-  ['deploymentIds', 'Deployment id(s)', 'Leave it empty to accept any deployment of this client. Separate several with commas.', 'text'],
-  ['authUrl', 'Authentication request address', 'Moodle: …/mod/lti/auth.php', 'url'],
-  ['tokenUrl', 'Access token address', 'Needed to send grades back. Moodle: …/mod/lti/token.php', 'url'],
-  ['jwksUrl', 'Public keyset address', 'Moodle: …/mod/lti/certs.php', 'url'],
-  ['siteUrl', 'LMS web address', 'Where people open the LMS, if it isn’t the platform id’s address (Canvas: your school’s address). It may show Dashi in a frame.', 'url'],
+  ['name', t('learn.main.name'), t('learn.main.yourOwnNameForIt'), 'text'],
+  ['issuer', t('learn.main.platformIdIssuer'), 'Moodle shows it as “Platform ID”; Canvas uses https://canvas.instructure.com.', 'url'],
+  ['clientId', t('learn.main.clientId'), t('learn.main.theLmsMakesItWhen'), 'text'],
+  ['deploymentIds', t('learn.main.deploymentIdS'), t('learn.main.leaveItEmptyToAccept'), 'text'],
+  ['authUrl', t('learn.main.authenticationRequestAddress'), t('learn.main.moodleModLtiAuthPhp'), 'url'],
+  ['tokenUrl', t('learn.main.accessTokenAddress'), t('learn.main.neededToSendGradesBack'), 'url'],
+  ['jwksUrl', t('learn.main.publicKeysetAddress'), t('learn.main.moodleModLtiCertsPhp'), 'url'],
+  ['siteUrl', t('learn.main.lmsWebAddress'), t('learn.main.wherePeopleOpenTheLms'), 'url'],
 ];
 function openLtiPlatform(p = null) {
   const inputs = Object.fromEntries(LTI_FIELDS.map(([k, , , type]) => [k, h('input', { class: 'input input-sm', type, name: `lti-${k}`, autocomplete: 'off',
@@ -564,10 +564,10 @@ function LtiPanel() {
   const { tool, platforms } = ltiState.setup;
   const note = h('p', { class: 'lx-note', role: 'status' });
   const copy = async (v) => { try { await navigator.clipboard.writeText(v); toast(t('learn.main.copied')); } catch { toast(v); } };
-  const urls = [['Tool URL (target link)', tool.launchUrl], ['Initiate login URL', tool.loginUrl], ['Redirection URI', tool.launchUrl], ['Public keyset URL', tool.jwksUrl], ['Deep linking (content picker)', tool.deepLinkUrl], ['Domain', tool.domain]];
-  const test = async (p) => { note.textContent = `Asking ${p.name} for its keys…`; try { note.textContent = (await lrsCall('POST', `/api/lti/platforms/${p.id}/test`)).note; } catch (e) { note.textContent = e.message; } };
+  const urls = [[t('learn.main.toolUrlTargetLink'), tool.launchUrl], [t('learn.main.initiateLoginUrl'), tool.loginUrl], [t('learn.main.redirectionUri'), tool.launchUrl], [t('learn.main.publicKeysetUrl'), tool.jwksUrl], [t('learn.main.deepLinkingContentPicker'), tool.deepLinkUrl], [t('learn.main.domain'), tool.domain]];
+  const test = async (p) => { note.textContent = t('learn.main.askingForItsKeys', { name: p.name }); try { note.textContent = (await lrsCall('POST', `/api/lti/platforms/${p.id}/test`)).note; } catch (e) { note.textContent = e.message; } };
   const forget = async (p) => {
-    if (!(await uiConfirm(t('learn.main.coursesAddedFromItStop'), { title: `Forget ${p.name}?`, ok: t('learn.main.forgetIt'), danger: true }))) return;
+    if (!(await uiConfirm(t('learn.main.coursesAddedFromItStop'), { title: t('learn.main.forget2', { name: p.name }), ok: t('learn.main.forgetIt'), danger: true }))) return;
     try { ltiState = { setup: await lrsCall('DELETE', `/api/lti/platforms/${p.id}`) }; render(); } catch (e) { note.textContent = e.message; }
   };
   return h('section', { class: 'lx-panel' }, head,
@@ -577,7 +577,7 @@ function LtiPanel() {
     h('h4', {}, t('learn.main.n2RegisterTheLmsHere')),
     platforms.length ? h('ul', { class: 'tc-lti-list' }, platforms.map((p) => h('li', {},
       h('div', {}, h('b', {}, p.name), h('small', {}, t('learn.main.client', { issuer: p.issuer, clientId: p.clientId })),
-        h('small', {}, p.lastError ? `Last launch failed: ${p.lastError}` : p.lastLaunchAt ? `Last launch ${p.lastLaunchAt.slice(0, 16).replace('T', ' ')} UTC · ${p.learners} learner${p.learners === 1 ? '' : 's'}` : 'No launches yet')),
+        h('small', {}, p.lastError ? t('learn.main.lastLaunchFailed', { lastError: p.lastError }) : p.lastLaunchAt ? t('learn.main.lastLaunch', { when: p.lastLaunchAt.slice(0, 16).replace('T', ' '), n: p.learners }) : t('learn.main.noLaunchesYet'))),
       h('div', { class: 'lx-row' },
         h('button', { type: 'button', class: 'btn btn-sm', onclick: () => test(p) }, t('learn.main.test')),
         canEdit && h('button', { type: 'button', class: 'btn btn-sm', onclick: () => openLtiPlatform(p) }, t('learn.main.change')),
@@ -608,20 +608,20 @@ function openStream(cid, sid) {
           return h('li', { style: `--tone:${tr?.tone ?? '#999'}` },
             h('span', { class: 'tc-stream-ic' }, icon(tt.icon, 13)),
             h('button', { type: 'button', class: 'tc-linkish', onclick: () => openBlock(cid, b.id) }, h('b', {}, b.title, isAiBlock(b) ? [' ', AiMark({ size: 11 })] : null), h('small', {}, `${tt.label} · ${shortDate(dateOf(c.run.start, b.start))} · ${tr?.name ?? ''}`)),
-            canEdit && h('button', { type: 'button', class: 'btn btn-ghost btn-xs', title: t('learn.main.takeItOutOfThe'), onclick: () => { setCartridge(unlinkBlock(doc.cartridges[cid], b.id), 'Unlinked'); render(); drawer?.setBody(draw()); } }, icon('close', 12), t('learn.main.unlink')));
+            canEdit && h('button', { type: 'button', class: 'btn btn-ghost btn-xs', title: t('learn.main.takeItOutOfThe'), onclick: () => { setCartridge(unlinkBlock(doc.cartridges[cid], b.id), t('learn.main.unlinked')); render(); drawer?.setBody(draw()); } }, icon('close', 12), t('learn.main.unlink')));
         })),
-        canEdit && nearby.length > 0 && h('div', { class: 'lx-row' }, field(t('learn.main.addABlock'), h('select', { class: 'select select-sm', onchange: (e) => { if (e.target.value) { setCartridge(addToStream(doc.cartridges[cid], sid, e.target.value), 'Added to the pack'); render(); drawer?.setBody(draw()); } } },
+        canEdit && nearby.length > 0 && h('div', { class: 'lx-row' }, field(t('learn.main.addABlock'), h('select', { class: 'select select-sm', onchange: (e) => { if (e.target.value) { setCartridge(addToStream(doc.cartridges[cid], sid, e.target.value), t('learn.main.addedToThePack')); render(); drawer?.setBody(draw()); } } },
           h('option', { value: '' }, t('learn.main.pickABlock')), nearby.map((b) => h('option', { value: b.id }, `${b.title} (${shortDate(dateOf(c.run.start, b.start))})`)))))),
       h('p', { class: 'lx-note' }, t('learn.main.dragAnyBlockInA')),
       canEdit && h('div', { class: 'lx-row' },
         h('button', { type: 'button', class: 'btn btn-sm', onclick: () => {
           const tpl = streamToTemplate(doc.cartridges[cid], sid);
           doc = { ...doc, streamTemplates: { ...(doc.streamTemplates ?? {}), [tpl.id]: tpl } };
-          save(`“${tpl.name}” saved: find it under Packs in the tool tray`);
+          save(t('learn.main.savedFindItUnderPacks', { name: tpl.name }));
           render();
         } }, icon('download', 14), t('learn.main.saveAsATemplate')),
-        h('button', { type: 'button', class: 'btn btn-sm', onclick: () => { setCartridge(dissolveStream(doc.cartridges[cid], sid), 'Unlinked: the blocks stay'); drawer?.close(); render(); } }, icon('link', 14), t('learn.main.unlinkAll')),
-        h('button', { type: 'button', class: 'btn btn-sm btn-ghost text-error', onclick: async () => { if (await uiConfirm(`Remove “${st.name}” and its ${bs.length} blocks?`, { ok: t('learn.main.remove'), danger: true })) { setCartridge(removeStream(doc.cartridges[cid], sid), 'Pack removed'); drawer?.close(); render(); } } }, icon('trash', 14), t('learn.main.removeWithItsBlocks'))));
+        h('button', { type: 'button', class: 'btn btn-sm', onclick: () => { setCartridge(dissolveStream(doc.cartridges[cid], sid), t('learn.main.unlinkedTheBlocksStay')); drawer?.close(); render(); } }, icon('link', 14), t('learn.main.unlinkAll')),
+        h('button', { type: 'button', class: 'btn btn-sm btn-ghost text-error', onclick: async () => { if (await uiConfirm(t('learn.main.removeAndItsBlocks', { name: st.name, n: bs.length }), { ok: t('learn.main.remove'), danger: true })) { setCartridge(removeStream(doc.cartridges[cid], sid), t('learn.main.packRemoved')); drawer?.close(); render(); } } }, icon('trash', 14), t('learn.main.removeWithItsBlocks'))));
   };
   const st = doc.cartridges[cid]?.streams?.[sid];
   if (!st) return;
@@ -645,7 +645,7 @@ function ChecksAside(c, issues) {
     h('section', { class: 'lx-panel' },
       h('h3', {}, icon('target', 15), t('learn.main.udlBalance')),
       h('p', { class: 'lx-note' }, t('learn.main.blocksServingEachPrincipleOf')),
-      h('div', { class: 'tc-udl' }, [['engage', 'Engagement', 'why: belonging, choice, reflection'], ['represent', 'Representation', 'what: many ways to take it in'], ['express', 'Action and expression', 'how: many ways to show it']].map(([k, label, sub]) =>
+      h('div', { class: 'tc-udl' }, [['engage', t('learn.main.engagement'), 'why: belonging, choice, reflection'], ['represent', t('learn.main.representation'), 'what: many ways to take it in'], ['express', t('learn.main.actionAndExpression'), 'how: many ways to show it']].map(([k, label, sub]) =>
         h('div', {}, h('span', {}, h('b', {}, label), h('small', {}, sub)), h('i', { style: `--w:${(udl[k] / max) * 100}%` }), h('em', {}, udl[k]))))));
 }
 const Issue = (c) => (i) => h('li', { class: `l-${i.level}` },
@@ -655,8 +655,8 @@ const Issue = (c) => (i) => h('li', { class: `l-${i.level}` },
 /* ------------------------------------------------------------ path, checks */
 
 /* The path as a mixing desk: each week is a channel strip, with a master strip at the end. */
-const WAYS = [['text', 'Read'], ['audio', 'Listen'], ['visual', 'Watch'], ['live', 'Live'], ['hands-on', 'Do']];
-const PRES = [['teaching', 'T', 'Teaching'], ['social', 'S', 'Social'], ['reflective', 'R', 'Reflective']];
+const WAYS = [['text', t('learn.main.read')], ['audio', t('learn.main.listen')], ['visual', t('learn.main.watch')], ['live', t('learn.main.live')], ['hands-on', 'Do']];
+const PRES = [['teaching', 'T', t('learn.main.teaching')], ['social', 'S', t('learn.main.social')], ['reflective', 'R', t('learn.main.reflective')]];
 const ALT_WAY = { transcript: 'text', captions: 'text', reading: 'text', audio: 'audio' };
 const hrs = (min) => `${Math.round(min / 6) / 10} h`;
 
@@ -736,8 +736,8 @@ function PathPage(c) {
       h('div', { class: 'tc-strip-body' },
         Meter(p.minutes, w.week === 0 ? promise / 2 : promise),
         h('div', { class: 'tc-strip-side' },
-          Leds('Ways in', WAYS, p.ways),
-          Leds('Presence', PRES, p.pres, true),
+          Leds(t('learn.main.waysIn'), WAYS, p.ways),
+          Leds(t('learn.checks.presence'), PRES, p.pres, true),
           h('dl', { class: 'tc-strip-counts' },
             h('div', {}, h('dt', {}, t('learn.main.blocks')), h('dd', {}, w.blocks.length)),
             h('div', {}, h('dt', {}, t('learn.main.required')), h('dd', {}, p.required)),
@@ -761,8 +761,8 @@ function PathPage(c) {
     h('div', { class: 'tc-strip-body' },
       Meter(avg, promise, true),
       h('div', { class: 'tc-strip-side' },
-        Leds('Ways in', WAYS, all.ways),
-        Leds('Presence', PRES, all.pres, true),
+        Leds(t('learn.main.waysIn'), WAYS, all.ways),
+        Leds(t('learn.checks.presence'), PRES, all.pres, true),
         h('dl', { class: 'tc-strip-counts' },
           h('div', {}, h('dt', {}, t('learn.main.blocks')), h('dd', {}, Object.keys(c.blocks).length)),
           h('div', {}, h('dt', {}, t('learn.main.total')), h('dd', {}, hrs(all.minutes))),
@@ -776,17 +776,17 @@ function PathPage(c) {
 
 /* Checks: a full report, rule by rule, whether or not anything is wrong. */
 const PASS = {
-  alt: (n) => `${n.images} picture${n.images === 1 ? '' : 's'} checked: each has alt text or is marked decorative.`,
-  transcript: (n) => `${n.media} audio or video block${n.media === 1 ? '' : 's'}, each with a transcript or captions.`,
-  contrast: (n) => `Text on all ${n.tracks} track colours reads at 4.5 to 1 or better.`,
-  reading: () => 'Every block with words reads at about grade 10 or below.',
-  timing: () => 'No timed quiz or exam is missing extensions.',
-  load: (n) => `Every week stays within the ${n.hours} hours promised (with a little give).`,
-  udl: () => 'Each week offers content more than one way: read, listen or watch.',
-  presence: () => 'Each week in session has teaching, social and reflective presence.',
-  feedback: (n) => `${n.assessed} assessed block${n.assessed === 1 ? '' : 's'}, each followed by feedback within two weeks.`,
-  dates: () => 'Nothing is due in the first 48 hours or on a public holiday.',
-  ref: () => 'Every content block has its content chosen or written.',
+  alt: (n) => t('learn.main.passAlt', { n: n.images }),
+  transcript: (n) => t('learn.main.passTranscript', { n: n.media }),
+  contrast: (n) => t('learn.main.textOnAllTrackColours', { tracks: n.tracks }),
+  reading: () => t('learn.main.everyBlockWithWordsReads'),
+  timing: () => t('learn.main.noTimedQuizOrExam'),
+  load: (n) => t('learn.main.everyWeekStaysWithinThe', { hours: n.hours }),
+  udl: () => t('learn.main.eachWeekOffersContentMore'),
+  presence: () => t('learn.main.eachWeekInSessionHas'),
+  feedback: (n) => t('learn.main.passFeedback', { n: n.assessed }),
+  dates: () => t('learn.main.nothingIsDueInThe'),
+  ref: () => t('learn.main.everyContentBlockHasIts'),
 };
 
 function ChecksPage(c) {
@@ -813,7 +813,7 @@ function ChecksPage(c) {
   const head = h('section', { class: `tc-report-head ${state}` },
     h('div', { class: 'tc-report-badge' }, icon(state === 'bad' ? 'warn' : 'check', 26)),
     h('div', {},
-      h('h2', {}, state === 'great' ? t('learn.main.readyToPublishAndNothing') : state === 'good' ? 'Ready to publish, with a few things worth a look' : `${count('block')} thing${count('block') === 1 ? '' : 's'} to fix before publishing`),
+      h('h2', {}, state === 'great' ? t('learn.main.readyToPublishAndNothing') : state === 'good' ? t('learn.main.readyToPublishWithA') : `${count('block')} thing${count('block') === 1 ? '' : 's'} to fix before publishing`),
       h('p', {}, t('learn.main.checksRanOverBlocksTracks', { n: RULES.length, n2: blocks.length, n3: c.tracks.length, n4: path.length, passed, n5: RULES.length }))),
     h('dl', { class: 'tc-report-stats' },
       h('div', { class: 'l-block' }, h('dt', {}, t('learn.main.toFix2')), h('dd', {}, count('block'))),
@@ -846,7 +846,7 @@ function ChecksPage(c) {
         h('tbody', {}, path.map((w) => { const have = new Set(w.blocks.flatMap((b) => blockType(b.type).presence)); return h('tr', {}, h('th', {}, `W${w.week}`), PRES.map(([id]) => h('td', { class: have.has(id) ? 'on' : '' }, have.has(id) ? '●' : '○'))); }))),
       h('p', { class: 'lx-note' }, t('learn.main.teachingSocialAndReflectivePresence'))),
     h('section', { class: 'lx-panel' }, h('h3', {}, icon('target', 15), t('learn.main.udlBalance')),
-      h('div', { class: 'tc-udl' }, [['engage', 'Engagement'], ['represent', 'Representation'], ['express', 'Action and expression']].map(([k, label]) =>
+      h('div', { class: 'tc-udl' }, [['engage', t('learn.main.engagement')], ['represent', t('learn.main.representation')], ['express', t('learn.main.actionAndExpression')]].map(([k, label]) =>
         h('div', {}, h('span', {}, h('b', {}, label)), h('i', { style: `--w:${(udl[k] / udlMax) * 100}%` }), h('em', {}, udl[k]))))));
   return h('div', { class: 'lx-wrap' }, tabs('home'), CartridgeBar(c, 'checks'),
     head,
@@ -883,7 +883,7 @@ function PeoplePage() {
     h('section', { class: 'lx-panel' },
       h('div', { class: 'lx-ahead' }, h('h3', {}, icon('users', 15), t('learn.main.coursesAndWhoTheyReach'))),
       pub.length ? h('div', { class: 'tc-table-wrap' }, h('table', { class: 'tc-table' },
-        h('thead', {}, h('tr', {}, ['Course', 'Shared with', 'Reached', 'Joined', 'Progress', 'Overdue', 'Next date', ''].map((x) => h('th', { scope: 'col' }, x)))),
+        h('thead', {}, h('tr', {}, [t('learn.cartridge.course'), t('learn.main.sharedWith'), t('learn.main.reached'), t('learn.main.joined'), t('learn.main.progress'), t('learn.main.overdue'), t('learn.main.nextDate'), ''].map((x) => h('th', { scope: 'col' }, x)))),
         h('tbody', {}, rows.map(({ c, k, offers }) => h('tr', {},
           h('th', { scope: 'row' }, h('a', { href: `#c/${c.id}/people` }, c.title), h('small', {}, [c.series, kindLabel(c.kind), `v${c.version}`].filter(Boolean).join(' · '))),
           h('td', {}, offers.length ? h('div', { class: 'tc-aud' }, offers.map((o) => h('span', { class: `tc-aud-chip m-${o.mode}` }, o.mode === 'assigned' ? icon('flag', 11) : icon('sparkle', 11), audienceLabel(org, o.to)))) : h('span', { class: 'tc-muted' }, t('learn.main.anyoneCanJoinFromThe'))),
@@ -925,7 +925,7 @@ function LearnersPage(c) {
   const f = ROSTER_FILTERS.find((x) => x.id === rosterFilter) ?? ROSTER_FILTERS[0];
   const shown = roster.filter(f.test);
   const nudgeable = shown.filter((r) => r.status !== 'finished');
-  const how = (r) => (r.assigned ? 'Assigned' : r.offered ? 'Offered' : 'Chose it');
+  const how = (r) => (r.assigned ? t('learn.main.assigned') : r.offered ? t('learn.main.offered') : t('learn.main.choseIt'));
   return h('div', { class: 'lx-wrap' }, tabs('home'), CartridgeBar(c, 'people'),
     c.status !== 'published' ? h('section', { class: 'lx-panel' }, h('p', {}, icon('info', 15), t('learn.main.thisCartridgeIsADraft')))
       : h('div', { class: 'tc-learners' },
@@ -936,9 +936,9 @@ function LearnersPage(c) {
             return h('li', { class: `m-${o.mode}` },
               h('span', { class: 'tc-offer-ic', 'aria-hidden': 'true' }, icon(o.mode === 'assigned' ? 'flag' : 'sparkle', 14)),
               h('div', {}, h('b', {}, audienceLabel(org, o.to)),
-                h('small', {}, `${o.mode === 'assigned' ? `Assigned${o.due ? `, finish by ${fmtDue(o.due)}` : ''}` : 'Offered in their catalogue'} · ${n(reach, 'person', 'people')}${o.by && org.staff?.[o.by] ? ` · by ${org.staff[o.by].name}` : ''}`),
+                h('small', {}, [o.mode === 'assigned' ? (o.due ? t('learn.main.assignedFinishBy', { date: fmtDue(o.due) }) : t('learn.main.assignedPlain')) : t('learn.main.offeredInTheirCatalogue'), n(reach, 'person'), o.by && org.staff?.[o.by] && t('learn.main.byName', { name: org.staff[o.by].name })].filter(Boolean).join(' · ')),
                 o.note && h('small', { class: 'tc-offer-note' }, `“${o.note}”`)),
-              canEdit && h('button', { type: 'button', class: 'btn btn-ghost btn-xs btn-square', 'aria-label': t('learn.main.stopSharingWith', { audienceLabel: audienceLabel(org, o.to) }), title: t('learn.main.stopSharingPeopleWhoJoined'), onclick: async () => { if (await uiConfirm(`Stop sharing “${c.title}” with ${audienceLabel(org, o.to)}? Anyone who joined keeps their place and progress.`, { ok: t('learn.main.stopSharing') })) { doc = removeOffer(doc, o.id); save('No longer shared'); render(); } } }, icon('close', 13)));
+              canEdit && h('button', { type: 'button', class: 'btn btn-ghost btn-xs btn-square', 'aria-label': t('learn.main.stopSharingWith', { audienceLabel: audienceLabel(org, o.to) }), title: t('learn.main.stopSharingPeopleWhoJoined'), onclick: async () => { if (await uiConfirm(t('learn.main.stopSharingWithAnyoneWho', { title: c.title, audienceLabel: audienceLabel(org, o.to) }), { ok: t('learn.main.stopSharing') })) { doc = removeOffer(doc, o.id); save(t('learn.main.noLongerShared')); render(); } } }, icon('close', 13)));
           })) : h('p', { class: 'lx-note' }, t('learn.main.notSharedWithAnyoneYet2')),
           h('div', { class: 'tc-tiles small' },
             h('div', { class: 'tc-tile' }, h('b', {}, String(k.joined)), h('span', {}, t('learn.main.ofJoined', { reached: k.reached }))),
@@ -947,10 +947,10 @@ function LearnersPage(c) {
           Stack(k)),
         h('section', { class: 'lx-panel' },
           h('div', { class: 'lx-ahead' }, h('h3', {}, icon('users', 15), t('learn.main.learners')),
-            canEdit && nudgeable.length > 0 && h('button', { type: 'button', class: 'btn btn-sm', title: t('learn.main.aFriendlyReminderSentWith'), onclick: () => toast(`A kind nudge is queued for ${n(nudgeable.length, 'person', 'people')}. It goes out with the pace emails once Convene is in.`) }, icon('mail', 14), t('learn.main.nudge', { n: nudgeable.length }))),
+            canEdit && nudgeable.length > 0 && h('button', { type: 'button', class: 'btn btn-sm', title: t('learn.main.aFriendlyReminderSentWith'), onclick: () => toast(t('learn.main.aKindNudgeIsQueued', { n: n(nudgeable.length, 'person', 'people') })) }, icon('mail', 14), t('learn.main.nudge', { n: nudgeable.length }))),
           h('div', { class: 'tc-seg', role: 'group', 'aria-label': t('learn.main.show') }, ROSTER_FILTERS.map((x) => h('button', { type: 'button', class: f.id === x.id ? 'on' : '', 'aria-pressed': String(f.id === x.id), onclick: () => { rosterFilter = x.id; render(); } }, x.label, h('small', { class: 'tc-count' }, String(roster.filter(x.test).length))))),
           shown.length ? h('div', { class: 'tc-table-wrap' }, h('table', { class: 'tc-table' },
-            h('thead', {}, h('tr', {}, ['Person', 'How', 'Where they are', 'Finish by', 'Last active'].map((x) => h('th', { scope: 'col' }, x)))),
+            h('thead', {}, h('tr', {}, [t('learn.main.person'), t('learn.main.how'), t('learn.main.whereTheyAre'), t('learn.main.finishBy'), t('learn.main.lastActive')].map((x) => h('th', { scope: 'col' }, x)))),
             h('tbody', {}, shown.map((r) => h('tr', { class: r.overdue ? 'late' : '' },
               h('th', { scope: 'row' }, h('span', {}, r.staff.name), h('small', {}, r.staff.title ?? '')),
               h('td', {}, how(r)),
@@ -980,18 +980,18 @@ function openShare(cid) {
         icon(m.id === 'assigned' ? 'flag' : 'sparkle', 16), h('b', {}, m.label), h('small', {}, m.blurb)))),
       h('div', { class: 'lx-row' },
         field(t('learn.main.with'), h('select', { class: 'select select-sm', onchange: (e) => { st.kind = e.target.value; st.id = targets()[0]?.id ?? ''; d.setBody(draw()); } }, options(AUDIENCES, st.kind))),
-        st.kind !== 'everyone' && field(st.kind === 'team' ? t('learn.main.team') : st.kind === 'role' ? 'Role' : 'Person', h('select', { class: 'select select-sm', onchange: (e) => { st.id = e.target.value; d.setBody(draw()); } }, options(targets(), st.id)))),
+        st.kind !== 'everyone' && field(st.kind === 'team' ? t('learn.main.team') : st.kind === 'role' ? t('learn.main.role') : t('learn.main.person'), h('select', { class: 'select select-sm', onchange: (e) => { st.id = e.target.value; d.setBody(draw()); } }, options(targets(), st.id)))),
       st.mode === 'assigned' && field(t('learn.main.finishBy'), h('input', { type: 'date', class: 'input input-sm', value: st.due, min: today, onchange: (e) => { st.due = e.target.value; } }), t('learn.main.aKindDateNotA')),
       field(t('learn.main.aNoteForThemOptional'), h('input', { class: 'input input-sm', value: st.note, placeholder: t('learn.main.eGBeforeTheStrategy'), oninput: (e) => { st.note = e.target.value; } })),
       h('p', { class: 'tc-reach-preview' }, icon('users', 14), ' ', already ? t('learn.main.reachesAlready', { people: n(reach.length, 'person'), already }) : t('learn.main.reaches', { people: n(reach.length, 'person') })));
   };
-  const d = openDrawer({ title: `Share “${c.title}”`, sub: t('learn.main.assignItOrOfferIt'), actions: [
+  const d = openDrawer({ title: t('learn.main.share2', { title: c.title }), sub: t('learn.main.assignItOrOfferIt'), actions: [
     h('button', { type: 'button', class: 'btn btn-sm', onclick: () => d.close() }, t('learn.main.cancel')),
     h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: () => {
       const to = { kind: st.kind, id: st.kind === 'everyone' ? null : st.id };
       if (st.kind !== 'everyone' && !st.id) { toast(t('learn.main.pickWhoToShareIt'), 'error'); return; }
       doc = addOffer(doc, { cid, to, mode: st.mode, due: st.mode === 'assigned' ? st.due || null : null, note: st.note.trim(), by: me });
-      save(`${st.mode === 'assigned' ? 'Assigned' : 'Offered'} to ${audienceLabel(org, to)}`);
+      save(`${st.mode === 'assigned' ? t('learn.main.assigned') : t('learn.main.offered')} to ${audienceLabel(org, to)}`);
       d.close();
       render();
     } }, icon('share', 14), t('learn.main.share')),
@@ -1005,8 +1005,8 @@ function BlocksPage() {
   setCrumbs([]);
   return h('div', { class: 'lx-wrap' }, tabs('blocks'),
     h('p', { class: 'lx-note' }, t('learn.main.everyKindOfBlockA')),
-    h('div', { class: 'tc-rules' }, BLOCK_GROUPS.map((g) => h('section', { class: 'lx-panel' }, h('h3', {}, g),
-      h('ul', { class: 'tc-types' }, BLOCK_TYPES.filter((tt) => tt.group === g).map((tt) => h('li', { style: `--tone:${trackKind(tt.track).tone}` }, icon(tt.icon, 15), h('b', {}, tt.label), h('small', {}, `${tt.blurb}${tt.minutes ? ` About ${tt.minutes} minutes.` : ''}`))))))));
+    h('div', { class: 'tc-rules' }, BLOCK_GROUPS.map((g) => h('section', { class: 'lx-panel' }, h('h3', {}, groupLabel(g)),
+      h('ul', { class: 'tc-types' }, BLOCK_TYPES.filter((tt) => tt.group === g).map((tt) => h('li', { style: `--tone:${trackKind(tt.track).tone}` }, icon(tt.icon, 15), h('b', {}, tt.label), h('small', {}, `${tt.blurb}${tt.minutes ? ` ${t('learn.main.aboutMinutes', { minutes: tt.minutes })}` : ''}`))))))));
 }
 
 /* --------------------------------------------------------------- drawers */
@@ -1028,12 +1028,12 @@ let trayFull = false;
 /** Where each kind of block is made in full, in another plugin. Hidden if that plugin is off for you. */
 function fullEditor(b) {
   const go = (plugin, hash, label) => { const href = linkTo(plugin, hash); return href ? { href, label } : null; };
-  if (b.type === 'slideshow') return go('podcasts', '#studio', 'Open in the Studio');
-  if (b.type === 'podcast') return go('podcasts', b.ref?.id ? `#episodes/${b.ref.id}` : '#episodes', 'Open in Listen');
-  if (b.type === 'page') return go('pages', '#pages', 'Open in Web');
-  if (['reading', 'case'].includes(b.type)) return go('library', '#', 'Open the Library');
-  if (b.type === 'resource') return go('assets', '#', 'Open the Asset manager');
-  if (b.type === 'mapwalk') return go('mapper', '#', 'Open Ecosystem');
+  if (b.type === 'slideshow') return go('podcasts', '#studio', t('learn.main.openInTheStudio'));
+  if (b.type === 'podcast') return go('podcasts', b.ref?.id ? `#episodes/${b.ref.id}` : '#episodes', t('learn.main.openInListen'));
+  if (b.type === 'page') return go('pages', '#pages', t('learn.main.openInWeb'));
+  if (['reading', 'case'].includes(b.type)) return go('library', '#', t('learn.main.openTheLibrary'));
+  if (b.type === 'resource') return go('assets', '#', t('learn.main.openTheAssetManager'));
+  if (b.type === 'mapwalk') return go('mapper', '#', t('learn.main.openEcosystem'));
   return null;
 }
 
@@ -1043,7 +1043,7 @@ function openBlock(cid, bid) {
   // Changes save as you type; Cancel puts the cartridge back the way it was when the tray opened.
   const before = structuredClone(doc.cartridges[cid]);
   const cancel = () => {
-    if (JSON.stringify(doc.cartridges[cid]) !== JSON.stringify(before)) { setCartridge(structuredClone(before), 'Changes to the block undone'); render(); }
+    if (JSON.stringify(doc.cartridges[cid]) !== JSON.stringify(before)) { setCartridge(structuredClone(before), t('learn.main.changesToTheBlockUndone')); render(); }
     drawer?.close();
   };
   const sub = () => { const c = doc.cartridges[cid]; const x = c.blocks[bid]; return `${blockType(x.type).label} · ${shortDate(dateOf(c.run.start, x.start))}${x.length > 1 ? ` – ${shortDate(dateOf(c.run.start, x.start + x.length - 1))}` : ''}${x.streamId ? ` · in ${c.streams?.[x.streamId]?.name ?? 'a pack'}` : ''}`; };
@@ -1056,7 +1056,7 @@ function openBlock(cid, bid) {
     const issues = runChecks(c).filter((i) => i.blockId === bid);
     const full = fullEditor(b);
     const tabsEl = h('div', { class: 'tc-tray-tabs', role: 'tablist' },
-      [['content', 'Content', tt.icon], ['when', 'When and where', 'calendar'], ['access', 'Access and links', 'eye'], ['checks', `Checks${issues.length ? ` (${issues.length})` : ''}`, 'checklist']].map(([id, label, ic]) =>
+      [['content', t('learn.main.content'), tt.icon], ['when', t('learn.main.whenAndWhere'), 'calendar'], ['access', t('learn.main.accessAndLinks'), 'eye'], ['checks', issues.length ? t('learn.main.checksN', { n: issues.length }) : t('learn.main.checks'), 'checklist']].map(([id, label, ic]) =>
         h('button', { type: 'button', role: 'tab', 'aria-selected': String(blockTab === id), class: blockTab === id ? 'on' : '', onclick: () => { blockTab = id; drawer?.setBody(draw()); } }, icon(ic, 14), label)),
       h('span', { class: 'tc-grow' }),
       full && h('a', { class: 'btn btn-sm', href: full.href }, icon('export', 14), full.label),
@@ -1072,8 +1072,8 @@ function openBlock(cid, bid) {
         ContentEditor(c, b, set, field(t('learn.main.title'), text(b.title, (v) => set({ title: v || tt.label }))))),
       h('aside', { class: 'tc-tray-preview', 'aria-label': t('learn.main.whatLearnersSee') }, h('h4', {}, icon('eye', 13), t('learn.main.whatLearnersSee')), LearnerPreview(c, b)));
     drawer?.setActions?.(canEdit ? [
-      h('button', { type: 'button', class: 'btn btn-sm btn-ghost text-error', onclick: async () => { if (await uiConfirm(`Remove “${b.title}”?`, { ok: t('learn.main.remove'), danger: true })) { setCartridge(removeBlock(doc.cartridges[cid], bid), 'Block removed'); selected = null; drawer.close(); render(); } } }, icon('trash', 14), t('learn.main.remove')),
-      h('button', { type: 'button', class: 'btn btn-sm', onclick: () => { const r = duplicateBlock(doc.cartridges[cid], bid); setCartridge(r.cartridge, 'Copied a week later'); selected = r.id; render(); openBlock(cid, r.id); } }, icon('copy', 14), t('learn.main.copyToNextWeek')),
+      h('button', { type: 'button', class: 'btn btn-sm btn-ghost text-error', onclick: async () => { if (await uiConfirm(t('learn.main.remove2', { title: b.title }), { ok: t('learn.main.remove'), danger: true })) { setCartridge(removeBlock(doc.cartridges[cid], bid), t('learn.main.blockRemoved')); selected = null; drawer.close(); render(); } } }, icon('trash', 14), t('learn.main.remove')),
+      h('button', { type: 'button', class: 'btn btn-sm', onclick: () => { const r = duplicateBlock(doc.cartridges[cid], bid); setCartridge(r.cartridge, t('learn.main.copiedAWeekLater')); selected = r.id; render(); openBlock(cid, r.id); } }, icon('copy', 14), t('learn.main.copyToNextWeek')),
       b.streamId && h('button', { type: 'button', class: 'btn btn-sm', onclick: () => openStream(cid, b.streamId) }, icon('link', 14), t('learn.main.itsPack')),
       h('span', { class: 'spacer' }),
       h('button', { type: 'button', class: 'btn btn-sm btn-ghost', title: t('learn.main.undoWhatYouChangedSince'), onclick: cancel }, t('learn.main.cancel')),
@@ -1096,23 +1096,23 @@ function WhenPane(c, b, set) {
   const start = c.run.start;
   const end = b.start + b.length - 1;
   return h('div', { class: 'tc-tray-narrow tc-fsecs' },
-    formSec('Where it sits', 'rows',
+    formSec(t('learn.main.whereItSits'), 'rows',
       h('div', { class: 'tc-grid-2' },
         field(t('learn.main.track'), h('select', { class: 'select select-sm', disabled: !canEdit, onchange: (e) => set({ trackId: e.target.value }) }, options(c.tracks.map((x) => ({ id: x.id, label: x.name })), b.trackId))),
-        field(t('learn.main.kindOfBlock'), h('select', { class: 'select select-sm', disabled: !canEdit, onchange: (e) => set({ type: e.target.value }) }, BLOCK_GROUPS.map((g) => h('optgroup', { label: g }, options(BLOCK_TYPES.filter((x) => x.group === g).map((x) => ({ id: x.id, label: x.label })), b.type)))))),
+        field(t('learn.main.kindOfBlock'), h('select', { class: 'select select-sm', disabled: !canEdit, onchange: (e) => set({ type: e.target.value }) }, BLOCK_GROUPS.map((g) => h('optgroup', { label: groupLabel(g) }, options(BLOCK_TYPES.filter((x) => x.group === g).map((x) => ({ id: x.id, label: x.label })), b.type)))))),
       b.streamId && h('p', { class: 'tc-fnote' }, icon('link', 13), ' ', c.streams?.[b.streamId]?.name ? t('learn.main.partOfPack', { name: c.streams[b.streamId].name }) : t('learn.main.partOfAPack'))),
-    formSec('When', 'calendar',
+    formSec(t('learn.main.when'), 'calendar',
       h('div', { class: 'tc-grid-3' },
-        field(t('learn.main.opens'), h('input', { type: 'date', class: 'input input-sm', disabled: !canEdit, value: dateOf(start, b.start), onchange: (e) => e.target.value && set({ start: dayOf(start, e.target.value) }) }), `Course day ${b.start}${c.pacing === 'self' ? ', from each learner’s start' : ''}`),
-        field(t('learn.main.daysOpen'), h('input', { type: 'number', min: '1', max: '120', class: 'input input-sm', disabled: !canEdit, value: String(b.length), onchange: (e) => set({ length: Math.max(1, Number(e.target.value) || 1) }) }), b.length > 1 ? `Until ${shortDate(dateOf(start, end))}` : t('learn.main.justThatDay')),
+        field(t('learn.main.opens'), h('input', { type: 'date', class: 'input input-sm', disabled: !canEdit, value: dateOf(start, b.start), onchange: (e) => e.target.value && set({ start: dayOf(start, e.target.value) }) }), c.pacing === 'self' ? t('learn.main.courseDaySelf', { day: b.start }) : t('learn.main.courseDay', { day: b.start })),
+        field(t('learn.main.daysOpen'), h('input', { type: 'number', min: '1', max: '120', class: 'input input-sm', disabled: !canEdit, value: String(b.length), onchange: (e) => set({ length: Math.max(1, Number(e.target.value) || 1) }) }), b.length > 1 ? t('learn.main.until', { date: shortDate(dateOf(start, end)) }) : t('learn.main.justThatDay')),
         field(t('learn.main.time'), h('input', { type: 'time', class: 'input input-sm', disabled: !canEdit, value: b.at ?? '', onchange: (e) => set({ at: e.target.value || null }) }), b.at ? c.run.tz : t('learn.main.anyTimeThatDay'))),
       DayStrip(c, b)),
-    formSec('Effort', 'clock',
+    formSec(t('learn.main.effort'), 'clock',
       h('div', { class: 'tc-grid-3' },
         field(t('learn.main.learnerEffortMinutes'), h('input', { type: 'number', min: '0', max: '600', step: '5', class: 'input input-sm', disabled: !canEdit, value: String(b.minutes ?? 0), onchange: (e) => set({ minutes: Math.max(0, Number(e.target.value) || 0) }) }), t('learn.main.countsTowardsTheWeeksLoad')),
         h('div', { class: 'lx-field' }, h('span', {}, t('learn.main.toFinishTheCourse')), h('label', { class: 'lx-check' }, h('input', { type: 'checkbox', class: 'checkbox checkbox-sm', disabled: !canEdit, checked: !!b.required, onchange: (e) => set({ required: e.target.checked }) }), t('learn.main.required')), h('small', {}, b.required ? t('learn.main.learnersNeedItToFinish') : t('learn.main.niceToDoNeverNeeded'))),
         h('div', { class: 'lx-field' }, h('span', {}, t('learn.main.whoSeesIt')), h('label', { class: 'lx-check' }, h('input', { type: 'checkbox', class: 'checkbox checkbox-sm', disabled: !canEdit, checked: b.settings?.visibility === 'teachers', onchange: (e) => set({ settings: { ...b.settings, visibility: e.target.checked ? 'teachers' : 'learners' } }) }), t('learn.main.teachersOnly')), h('small', {}, t('learn.main.aNoteToYourselfHidden'))))),
-    formSec('Order', 'flow', WaitsFor(c, b, set)));
+    formSec(t('learn.main.order'), 'flow', WaitsFor(c, b, set)));
 }
 
 /** A little strip of the run with this block on it, so the dates mean something. */
@@ -1146,7 +1146,7 @@ function WaitsFor(c, b, set) {
         h('span', { class: 'tc-wait-t' }, x.title), h('small', {}, shortDate(dateOf(c.run.start, x.start))));
     }))));
   return h('div', { class: 'lx-field' },
-    h('span', {}, after.size ? `Waits for ${n(after.size, 'block')}` : t('learn.main.waitsForNothingLearnersChoose')),
+    h('span', {}, after.size ? t('learn.main.waitsFor', { n: n(after.size, 'block') }) : t('learn.main.waitsForNothingLearnersChoose')),
     after.size > 0 && h('div', { class: 'tc-wait-chips' }, [...after].filter((id) => c.blocks[id]).map((id) => h('button', { type: 'button', class: 'tc-wait-chip', disabled: !canEdit, title: t('learn.main.remove'), onclick: () => toggle(id, false) }, c.blocks[id].title, icon('close', 11)))),
     list,
     h('small', {}, t('learn.main.learnersCanOpenThisOnce')));
@@ -1155,11 +1155,11 @@ function WaitsFor(c, b, set) {
 function AccessPane(c, b, set) {
   const tt = blockType(b.type);
   return h('div', { class: 'tc-fsecs tc-tray-narrow' },
-    formSec('Other ways in', 'eye', field(t('learn.main.alternatives'), h('div', { class: 'lx-chips' }, [['transcript', 'Transcript'], ['captions', 'Captions'], ['reading', 'Reading version'], ['audio', 'Audio version']].map(([k, label]) =>
+    formSec(t('learn.main.otherWaysIn'), 'eye', field(t('learn.main.alternatives'), h('div', { class: 'lx-chips' }, [['transcript', t('learn.main.transcript')], ['captions', t('learn.main.captions')], ['reading', t('learn.main.readingVersion')], ['audio', t('learn.main.audioVersion')]].map(([k, label]) =>
       h('label', { class: 'lx-chip' }, h('input', { type: 'checkbox', disabled: !canEdit, checked: (b.alts ?? []).includes(k), onchange: (e) => set({ alts: e.target.checked ? [...(b.alts ?? []), k] : (b.alts ?? []).filter((a) => a !== k) }) }), label))),
       tt.media ? t('learn.main.audioAndVideoNeedA') : t('learn.main.alternativesLetLearnersChooseHow'))),
-    c.competencies?.length > 0 && formSec('Builds towards', 'target', field(t('learn.main.competencies'), h('div', { class: 'lx-chips' }, c.competencies.map((k) => h('label', { class: 'lx-chip' }, h('input', { type: 'checkbox', disabled: !canEdit, checked: (b.competencies ?? []).includes(k.id), onchange: (e) => set({ competencies: e.target.checked ? [...(b.competencies ?? []), k.id] : (b.competencies ?? []).filter((x) => x !== k.id) }) }), k.name))))),
-    formSec('Pack', 'link', field(t('learn.main.linkedTo'), h('select', { class: 'select select-sm', disabled: !canEdit, onchange: (e) => { const v = e.target.value; setCartridge(v ? addToStream(doc.cartridges[c.id], v, b.id) : unlinkBlock(doc.cartridges[c.id], b.id), v ? 'Added to the pack' : 'Unlinked'); render(); openBlock(c.id, b.id); } },
+    c.competencies?.length > 0 && formSec(t('learn.main.buildsTowards'), 'target', field(t('learn.main.competencies'), h('div', { class: 'lx-chips' }, c.competencies.map((k) => h('label', { class: 'lx-chip' }, h('input', { type: 'checkbox', disabled: !canEdit, checked: (b.competencies ?? []).includes(k.id), onchange: (e) => set({ competencies: e.target.checked ? [...(b.competencies ?? []), k.id] : (b.competencies ?? []).filter((x) => x !== k.id) }) }), k.name))))),
+    formSec(t('learn.main.pack'), 'link', field(t('learn.main.linkedTo'), h('select', { class: 'select select-sm', disabled: !canEdit, onchange: (e) => { const v = e.target.value; setCartridge(v ? addToStream(doc.cartridges[c.id], v, b.id) : unlinkBlock(doc.cartridges[c.id], b.id), v ? t('learn.main.addedToThePack') : t('learn.main.unlinked')); render(); openBlock(c.id, b.id); } },
       h('option', { value: '' }, t('learn.main.notLinked')), Object.values(c.streams ?? {}).map((st) => h('option', { value: st.id, selected: b.streamId === st.id }, st.name))), t('learn.main.blocksInAPackMove'))));
 }
 
@@ -1180,7 +1180,7 @@ function ContentEditor(c, b, set, titleEl = null) {
   else if (b.type === 'poll') parts.push(PollField(b, set));
   else if (b.type === 'scenario') parts.push(DocEditor(b, set, { label: t('learn.main.theSituation'), rows: 4 }), ScenarioField(b, set));
   else {
-    const label = { page: 'The page', reading: 'The reading', case: 'The case', assignment: 'The brief', discussion: 'The question for the group', reflection: 'The prompt', voice: 'What to talk about', showcase: 'What to share', mapwalk: 'Prompts along the walk', live: 'Agenda', office: 'What to bring', meetup: 'What it’s for', whiteboard: 'What you’ll do on the board' }[b.type] ?? 'Words';
+    const label = { page: t('learn.main.thePage'), reading: t('learn.main.theReading'), case: t('learn.main.theCase'), assignment: t('learn.cartridge.theBrief'), discussion: t('learn.main.theQuestionForTheGroup'), reflection: t('learn.main.thePrompt'), voice: t('learn.main.whatToTalkAbout'), showcase: t('learn.main.whatToShare'), mapwalk: t('learn.main.promptsAlongTheWalk'), live: t('learn.main.agenda'), office: t('learn.main.whatToBring'), meetup: t('learn.main.whatItsFor'), whiteboard: t('learn.main.whatYoullDoOnThe') }[b.type] ?? t('learn.main.words');
     parts.push(DocEditor(b, set, { label, rows: ['page', 'reading', 'case'].includes(b.type) ? 12 : 6 }));
   }
   // Type-specific settings.
@@ -1190,8 +1190,8 @@ function ContentEditor(c, b, set, titleEl = null) {
       h('option', { value: '' }, t('learn.main.aLinkInstead')), assetItems.map((a) => h('option', { value: a.id, selected: b.ref?.id === a.id }, a.title ?? a.id)))));
   }
   if (['live', 'office', 'meetup', 'whiteboard'].includes(b.type)) secs.push(SessionFields(c, b, set));
-  if (['resource', 'video'].includes(b.type)) extra.push(field(b.type === 'video' ? t('learn.main.videoLink') : b.type === 'resource' ? 'Link' : 'Meeting link (Zoom, Meet, Teams)', text(b.settings?.url, (v) => set({ settings: { ...b.settings, url: v } }), { type: 'url', placeholder: 'https://' })));
-  if (b.type === 'whiteboard') secs.push(formSec('The board', 'palette', WhiteboardField(c, b, set)));
+  if (['resource', 'video'].includes(b.type)) extra.push(field(b.type === 'video' ? t('learn.main.videoLink') : b.type === 'resource' ? t('learn.main.link') : t('learn.main.meetingLinkZoomMeetTeams'), text(b.settings?.url, (v) => set({ settings: { ...b.settings, url: v } }), { type: 'url', placeholder: 'https://' })));
+  if (b.type === 'whiteboard') secs.push(formSec(t('learn.main.theBoard'), 'palette', WhiteboardField(c, b, set)));
   if (b.type === 'weave') {
     // The AI plugin's weaves, when this person can see them (they keep a copy of the one they pick).
     const ai = loadDoc('ai');
@@ -1211,8 +1211,8 @@ function ContentEditor(c, b, set, titleEl = null) {
   const tt = blockType(b.type);
   return h('div', { class: 'tc-fsecs' },
     formSec(tt.label, tt.icon, h('div', { class: 'lx-form' }, titleEl, parts)),
-    formSec(`Linked to this block${b.assets?.length ? ` (${b.assets.length})` : ''}`, 'link', Manifest(c, b, set)),
-    extra.length > 0 && formSec('Settings', 'settings', h('div', { class: 'tc-grid-2' }, extra)),
+    formSec(b.assets?.length ? t('learn.main.linkedToBlockN', { n: b.assets.length }) : t('learn.main.linkedToBlock'), 'link', Manifest(c, b, set)),
+    extra.length > 0 && formSec(t('learn.main.settings'), 'settings', h('div', { class: 'tc-grid-2' }, extra)),
     ...secs);
 }
 
@@ -1231,10 +1231,10 @@ function Manifest(c, b, set) {
       const href = now?.href ?? a.href;
       return h('li', { class: now ? '' : 'gone' },
         h('span', { class: 'tc-linker-ic' }, icon(now?.icon ?? a.icon ?? 'file', 15)),
-        h('span', { class: 'tc-linker-text' }, h('b', {}, now?.title ?? a.title), h('small', {}, now ? now.kind : `${a.kind ?? 'Item'} · no longer there`)),
+        h('span', { class: 'tc-linker-text' }, h('b', {}, now?.title ?? a.title), h('small', {}, now ? now.kind : `${a.kind ?? t('learn.main.item')} · no longer there`)),
         href && h('a', { class: 'btn btn-ghost btn-xs', href, target: '_blank', rel: 'noopener', title: t('learn.main.openItWhereItLives') }, icon('export', 13)),
         canEdit && i > 0 && h('button', { type: 'button', class: 'btn btn-ghost btn-xs btn-square', 'aria-label': t('learn.main.moveUp'), onclick: () => { const nx = [...list]; [nx[i - 1], nx[i]] = [nx[i], nx[i - 1]]; put(nx); } }, icon('chevronUp', 13)),
-        canEdit && h('button', { type: 'button', class: 'btn btn-ghost btn-xs btn-square', 'aria-label': t('learn.main.unlink2', { title: a.title }), onclick: () => put(list.filter((_, j) => j !== i), 'Unlinked') }, icon('close', 13)));
+        canEdit && h('button', { type: 'button', class: 'btn btn-ghost btn-xs btn-square', 'aria-label': t('learn.main.unlink2', { title: a.title }), onclick: () => put(list.filter((_, j) => j !== i), t('learn.main.unlinked')) }, icon('close', 13)));
     })) : h('p', { class: 'lx-note' }, b.type === 'experiment' ? t('learn.main.nothingLinkedYetLinkA') : t('learn.main.nothingLinkedYetAddDocuments')),
     canEdit && h('button', { type: 'button', class: 'btn btn-sm', onclick: () => openLinkPicker({
       items: allLinkables(), start: b.type === 'experiment' ? 'lab' : null,
@@ -1253,24 +1253,24 @@ function Glance(c, b, issues) {
     h('div', { class: 'tc-glance-card', style: `--tone:${tr?.tone ?? '#999'}` },
       h('header', {}, h('span', { class: 'tc-wait-ic' }, icon(tt.icon, 13)), h('b', {}, b.title)),
       h('dl', {},
-        row('Kind', tt.label),
-        row('Track', tr?.name ?? '—'),
-        row('Opens', `${shortDate(dateOf(c.run.start, b.start))}${b.at ? ` at ${b.at}` : ''}`),
-        row('Open for', n(b.length, 'day')),
-        row('Effort', b.minutes ? `${b.minutes} min` : 'None counted'),
-        row('Needed', b.required ? 'Required' : 'Optional'),
-        row('Seen by', b.settings?.visibility === 'teachers' ? 'Teachers only' : 'Learners'),
-        row('Waits for', b.after?.length ? n(b.after.length, 'block') : 'Nothing'),
-        row('Other ways in', (b.alts ?? []).length ? b.alts.join(', ') : 'None yet'),
-        st && row('Pack', st.name),
-        row('Checks', issues.length ? `${issues.length} to look at` : 'All clear'))));
+        row(t('learn.main.kind'), tt.label),
+        row(t('learn.main.track'), tr?.name ?? '—'),
+        row(t('learn.main.opens'), `${shortDate(dateOf(c.run.start, b.start))}${b.at ? ` at ${b.at}` : ''}`),
+        row(t('learn.main.openFor'), n(b.length, 'day')),
+        row(t('learn.main.effort'), b.minutes ? `${b.minutes} min` : t('learn.main.noneCounted')),
+        row(t('learn.main.needed'), b.required ? t('learn.main.required') : t('learn.courseware.optional')),
+        row(t('learn.main.seenBy'), b.settings?.visibility === 'teachers' ? t('learn.main.teachersOnly') : t('learn.main.learners')),
+        row(t('learn.main.waitsFor2'), b.after?.length ? n(b.after.length, 'block') : t('learn.main.nothing')),
+        row(t('learn.main.otherWaysIn'), (b.alts ?? []).length ? b.alts.join(', ') : t('learn.main.noneYet')),
+        st && row(t('learn.main.pack'), st.name),
+        row(t('learn.main.checks'), issues.length ? `${issues.length} to look at` : t('learn.main.allClear')))));
 }
 
 /** A live session's details: when, how long, where, who hosts, and what happens after. */
 function SessionFields(c, b, set) {
   const st = b.settings ?? {};
   const put = (patch) => set({ settings: { ...st, ...patch } });
-  return formSec('The session', 'video',
+  return formSec(t('learn.main.theSession'), 'video',
     h('p', { class: 'tc-fnote' }, icon('calendar', 13), ' ', b.at ? t('learn.main.whenAt', { date: shortDate(dateOf(c.run.start, b.start)), time: b.at, tz: c.run.tz }) : t('learn.main.whenNoTime', { date: shortDate(dateOf(c.run.start, b.start)), tz: c.run.tz })),
     h('div', { class: 'tc-grid-2' },
       b.type !== 'whiteboard' && field(t('learn.main.meetingLink'), text(st.url, (v) => put({ url: v }), { type: 'url', placeholder: 'https://zoom.us/j/…' }), t('learn.main.zoomMeetOrTeams')),
@@ -1283,7 +1283,7 @@ function SessionFields(c, b, set) {
 }
 
 /** A light markdown editor: a few buttons, the words, and the preview beside it in the tray. */
-function DocEditor(b, set, { label = 'Words', rows = 6, key = 'body' } = {}) {
+function DocEditor(b, set, { label = t('learn.main.words'), rows = 6, key = 'body' } = {}) {
   const area = h('textarea', { class: 'textarea textarea-sm tc-doc-area', rows, disabled: !canEdit, value: b[key] ?? '', onchange: (e) => set({ [key]: e.target.value }) });
   const wrap = (before, after = before, placeholder = 'text') => {
     const { selectionStart: s0, selectionEnd: s1, value } = area;
@@ -1341,7 +1341,7 @@ function LessonBuilder(b, set) {
       let bodyEl;
       if (x.kind === 'image') bodyEl = h('div', { class: 'lx-row' }, field(t('learn.main.pictureAddress'), text(x.src, (v) => patch(i, { src: v }), { placeholder: '/media/photos/…' })), field(t('learn.main.altText'), text(x.alt, (v) => patch(i, { alt: v }), { placeholder: t('learn.main.whatItShows') })));
       else if (x.kind === 'video') bodyEl = h('div', { class: 'lx-row' }, field(t('learn.main.videoLink'), text(x.src, (v) => patch(i, { src: v }), { type: 'url', placeholder: 'https://' })), field(t('learn.main.caption'), text(x.text, (v) => patch(i, { text: v }))));
-      else bodyEl = h('textarea', { class: 'textarea textarea-sm', rows: x.kind === 'text' ? 4 : 2, disabled: !canEdit, value: x.text ?? '', placeholder: x.kind === 'callout' ? t('learn.main.somethingToRemember') : x.kind === 'question' ? 'A question to sit with (no answer needed)' : 'A short paragraph or two', onchange: (e) => patch(i, { text: e.target.value }) });
+      else bodyEl = h('textarea', { class: 'textarea textarea-sm', rows: x.kind === 'text' ? 4 : 2, disabled: !canEdit, value: x.text ?? '', placeholder: x.kind === 'callout' ? t('learn.main.somethingToRemember') : x.kind === 'question' ? t('learn.main.aQuestionToSitWith') : t('learn.main.aShortParagraphOrTwo'), onchange: (e) => patch(i, { text: e.target.value }) });
       return h('li', { class: `tc-sec k-${x.kind}` },
         h('header', {}, icon(k.icon, 13), h('b', {}, k.label), h('span', { class: 'tc-grow' }),
           canEdit && h('button', { type: 'button', class: 'btn btn-ghost btn-xs btn-square', disabled: i === 0, 'aria-label': t('learn.main.moveUp'), onclick: () => move(i, -1) }, icon('chevronUp', 12)),
@@ -1356,8 +1356,8 @@ function LessonBuilder(b, set) {
 function ShowEditor(b, set) {
   const episodes = Object.values(podcasts?.episodes ?? {}).sort((x, y) => (y.publishedAt ?? '').localeCompare(x.publishedAt ?? ''));
   const ep = b.ref?.id ? podcasts?.episodes?.[b.ref.id] : null;
-  const slides = (ep?.show?.slides ?? ep?.slides ?? []).length ? (ep.show?.slides ?? ep.slides).map((s, i) => ({ title: s.title ?? s.text ?? `Slide ${i + 1}` }))
-    : ['Title', 'The question', 'What we found', 'One story', 'What it means', 'Thanks'].map((title) => ({ title }));
+  const slides = (ep?.show?.slides ?? ep?.slides ?? []).length ? (ep.show?.slides ?? ep.slides).map((s, i) => ({ title: s.title ?? s.text ?? t('learn.main.slide', { num: String(i + 1) }) }))
+    : [t('learn.main.title'), t('learn.main.theQuestion'), t('learn.main.whatWeFound'), t('learn.main.oneStory'), t('learn.main.whatItMeans'), t('learn.main.thanks')].map((title) => ({ title }));
   const notes = b.settings?.slideNotes ?? {};
   return h('div', { class: 'lx-form' },
     field(b.type === 'slideshow' ? t('learn.main.slideshowPodcast') : t('learn.main.episode'),
@@ -1397,7 +1397,7 @@ function PollField(b, set) {
   return h('div', { class: 'lx-form' },
     field(t('learn.main.theQuestion'), text(b.body, (v) => set({ body: v }), { placeholder: t('learn.main.eGWhichOfThese') })),
     h('div', { class: 'lx-field' }, h('span', {}, t('learn.main.choices')),
-      h('ol', { class: 'tc-cardlist' }, opts.map((o, i) => h('li', {}, text(o, (v) => put(opts.map((x, j) => (j === i ? v : x))), { placeholder: `Choice ${i + 1}` }),
+      h('ol', { class: 'tc-cardlist' }, opts.map((o, i) => h('li', {}, text(o, (v) => put(opts.map((x, j) => (j === i ? v : x))), { placeholder: t('learn.main.choice', { num: String(i + 1) }) }),
         canEdit && opts.length > 2 && h('button', { type: 'button', class: 'btn btn-ghost btn-xs btn-square', 'aria-label': t('learn.main.removeChoice'), onclick: () => put(opts.filter((_, j) => j !== i)) }, icon('trash', 12))))),
       canEdit && opts.length < 8 && h('button', { type: 'button', class: 'btn btn-sm', onclick: () => put([...opts, '']) }, icon('plus', 14), t('learn.main.addAChoice'))),
     h('label', { class: 'lx-check' }, h('input', { type: 'checkbox', class: 'checkbox checkbox-sm', disabled: !canEdit, checked: b.settings?.showResults !== false, onchange: (e) => set({ settings: { ...b.settings, showResults: e.target.checked } }) }), t('learn.main.showEveryoneTheResultsAfter')));
@@ -1408,7 +1408,7 @@ function ScenarioField(b, set) {
   const put = (list) => set({ settings: { ...b.settings, choices: list } });
   return h('div', { class: 'lx-field' }, h('span', {}, t('learn.main.whatCouldTheyDoOne')),
     h('ol', { class: 'tc-cardlist' }, ch.map((x, i) => h('li', {},
-      text(x.text, (v) => put(ch.map((y, j) => (j === i ? { ...y, text: v } : y))), { placeholder: `Choice ${i + 1}` }),
+      text(x.text, (v) => put(ch.map((y, j) => (j === i ? { ...y, text: v } : y))), { placeholder: t('learn.main.choice', { num: String(i + 1) }) }),
       text(x.outcome, (v) => put(ch.map((y, j) => (j === i ? { ...y, outcome: v } : y))), { placeholder: t('learn.main.whatHappens') }),
       canEdit && ch.length > 2 && h('button', { type: 'button', class: 'btn btn-ghost btn-xs btn-square', 'aria-label': t('learn.main.removeChoice'), onclick: () => put(ch.filter((_, j) => j !== i)) }, icon('trash', 12))))),
     canEdit && h('button', { type: 'button', class: 'btn btn-sm', onclick: () => put([...ch, { text: '', outcome: '' }]) }, icon('plus', 14), t('learn.main.addAChoice')));
@@ -1431,7 +1431,7 @@ function LearnerPreview(c, b) {
   } else if (b.type === 'slideshow') {
     bodyEl = [h('div', { class: 'tc-pv-show' }, icon('play', 22), h('span', {}, b.ref ? t('learn.main.theSlideshowPlaysHere') : t('learn.main.chooseAShow2'))), b.body && Markdown(b.body)];
   } else if (['quiz', 'exam'].includes(b.type)) {
-    bodyEl = (b.settings?.questions ?? []).slice(0, 3).map((q, i) => h('div', { class: 'tc-pv-q' }, h('b', {}, `${i + 1}. ${q.q || 'A question'}`), h('ul', {}, q.options.map((o) => h('li', {}, o || '…')))));
+    bodyEl = (b.settings?.questions ?? []).slice(0, 3).map((q, i) => h('div', { class: 'tc-pv-q' }, h('b', {}, `${i + 1}. ${q.q || t('learn.main.aQuestion')}`), h('ul', {}, q.options.map((o) => h('li', {}, o || '…')))));
   } else if (b.type === 'poll') {
     bodyEl = [h('b', {}, b.body || t('learn.main.aQuestion')), h('ul', { class: 'tc-pv-poll' }, (b.settings?.options ?? []).map((o) => h('li', {}, o || '…')))];
   } else if (b.type === 'flashcards') {
@@ -1453,7 +1453,7 @@ function WhiteboardField(c, b, set) {
     h('div', { class: 'lx-row' },
       field(t('learn.main.template'), h('select', { class: 'select select-sm', disabled: !canEdit, onchange: (e) => set({ settings: { ...b.settings, template: e.target.value } }) }, options(TEMPLATES, b.settings?.template ?? 'blank'))),
       canEdit && h('button', { type: 'button', class: 'btn btn-sm', onclick: () => { const brd = createBoard({ title: b.title, template: b.settings?.template, cartridgeId: c.id, blockId: b.id }); set({ ref: { plugin: 'collab', type: 'board', id: brd.id } }, 'Board made (pretend, until Collab arrives)'); } }, icon('brush', 14), board ? t('learn.main.makeANewBoard') : t('learn.main.makeTheBoard'))),
-    h('small', {}, board ? `Board ${board.id}: ${templateLabel(b.settings?.template)}. A mock: the real board comes with the Collab plugin.` : t('learn.main.collabIsDashisWhiteboardPlugin')));
+    h('small', {}, board ? t('learn.main.boardMock', { id: board.id, template: templateLabel(b.settings?.template) }) : t('learn.main.collabIsDashisWhiteboardPlugin')));
 }
 
 function QuestionsField(b, set) {
@@ -1478,7 +1478,7 @@ let lyceumShelf = null;
 const lyApi = async (method, url, body) => {
   const res = await fetch(url, { method, headers: { 'content-type': 'application/json', 'x-toolbox': '1' }, body: body && JSON.stringify(body) });
   const out = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(out.error ?? `The server said ${res.status}`);
+  if (!res.ok) throw new Error(out.error ?? t('learn.main.theServerSaid', { status: res.status }));
   return out;
 };
 
@@ -1494,7 +1494,7 @@ function LyceumShare(cid, redraw) {
     return box;
   }
   const shared = lyceumMine.find((x) => x.cartridgeId === cid);
-  const pick = { licence: LICENCES.some((l) => l.id === c.licence) ? c.licence : 'CC BY 4.0', subjects: [...(shared?.subjects ?? [])], level: shared?.level ?? 'intro', next: [...(shared?.next ?? [])], badge: shared ? !!shared.badge : true };
+  const pick = { licence: LICENCES.some((l) => l.id === c.licence) ? c.licence : t('learn.lyceum.ccBy40'), subjects: [...(shared?.subjects ?? [])], level: shared?.level ?? 'intro', next: [...(shared?.next ?? [])], badge: shared ? !!shared.badge : true };
   const problems = h('ul', { class: 'small tc-ly-problems' });
   const showProblems = () => { const r = shareCheck(doc.cartridges[cid], pick); problems.replaceChildren(...r.problems.map((p) => h('li', {}, p))); shareBtn.disabled = !canEdit || !r.ok; };
   const subjects = h('div', { class: 'tc-ly-subjects', role: 'group', 'aria-label': t('learn.main.subjectsUpToFour') }, SUBJECTS.map((sub) => h('label', { class: 'lx-check' },
@@ -1509,12 +1509,12 @@ function LyceumShare(cid, redraw) {
     try {
       const out = await lyApi('POST', '/api/lyceum/share', { cartridgeId: cid, ...pick });
       lyceumMine = [out, ...lyceumMine.filter((x) => x.id !== out.id)];
-      toast(shared ? `Updated in the Lyceum (version ${out.version})` : t('learn.main.sharedInTheLyceum'));
+      toast(shared ? t('learn.main.updatedInTheLyceumVersion', { version: out.version }) : t('learn.main.sharedInTheLyceum'));
       redraw();
     } catch (err) { toast(err.message, 'error'); }
   } }, icon('upload', 14), shared?.status === 'open' ? t('learn.main.shareTheNewVersion') : t('learn.main.shareInTheLyceum'));
   box.append(
-    shared ? h('p', { class: 'small' }, shared.status === 'open' ? `On the shelf: version ${shared.version}, ${shared.copies} ${shared.copies === 1 ? 'copy' : 'copies'} made. ` : t('learn.main.takenOffTheShelfShare'), h('a', { href: linkTo('lyceum', `#cart/${shared.id}`) }, t('learn.main.openInTheLyceum'))) : h('small', {}, t('learn.main.anyoneCanReadAShared')),
+    shared ? h('p', { class: 'small' }, shared.status === 'open' ? t('learn.main.onShelfVersion', { version: shared.version, copies: n(shared.copies, 'copy') }) + ' ' : t('learn.main.takenOffTheShelfShare'), h('a', { href: linkTo('lyceum', `#cart/${shared.id}`) }, t('learn.main.openInTheLyceum'))) : h('small', {}, t('learn.main.anyoneCanReadAShared')),
     h('div', { class: 'lx-row' },
       field(t('learn.main.licence'), h('select', { class: 'select select-sm', disabled: !canEdit, onchange: (e) => { pick.licence = e.target.value; showProblems(); } }, options(licencesFor(c.adaptedFrom?.licence).map((l) => ({ id: l.id, label: l.label })), pick.licence)), LICENCES.find((l) => l.id === pick.licence)?.blurb),
       field(t('learn.main.level'), h('select', { class: 'select select-sm', disabled: !canEdit, onchange: (e) => { pick.level = e.target.value; } }, options(LY_LEVELS, pick.level))),
@@ -1539,7 +1539,7 @@ function fromLyceum(id) {
   lyApi('GET', `/api/lyceum/carts/${encodeURIComponent(id)}`).then((cart) => {
     const by = /** @type {any} */ (currentWho(org)).staffId ?? null;
     const c = copyOf(cart, { by });
-    setCartridge(c, `Copied “${c.title}” from the Lyceum: it’s your draft now. ${attribution(cart)}`);
+    setCartridge(c, t('learn.main.copiedFromTheLyceumIts', { title: c.title, attribution: attribution(cart) }));
     lyApi('POST', `/api/lyceum/carts/${encodeURIComponent(id)}/copied`).catch(() => {});
     location.replace(`#c/${c.id}`);
   }).catch((err) => { toast(err.message, 'error'); location.hash = '#home'; });
@@ -1549,7 +1549,7 @@ function openSettings(cid) {
   drawer?.close();
   const draw = () => {
     const c = doc.cartridges[cid];
-    const set = (patch, note) => { setCartridge(updateCartridge(doc.cartridges[cid], patch), note); render(); drawer?.setBody(draw()); drawer?.setTitle(doc.cartridges[cid].title, 'Cartridge settings'); };
+    const set = (patch, note) => { setCartridge(updateCartridge(doc.cartridges[cid], patch), note); render(); drawer?.setBody(draw()); drawer?.setTitle(doc.cartridges[cid].title, t('learn.main.cartridgeSettings')); };
     return h('div', { class: 'lx-form' },
       field(t('learn.main.title'), text(c.title, (v) => set({ title: v || 'Untitled cartridge' }))),
       field(t('learn.main.subtitle'), text(c.subtitle, (v) => set({ subtitle: v }))),
@@ -1566,7 +1566,7 @@ function openSettings(cid) {
         field(t('learn.main.postEndDays'), h('input', { type: 'number', min: '0', max: '60', class: 'input input-sm', disabled: !canEdit, value: String(c.span.post), onchange: (e) => set({ span: { ...c.span, post: Math.max(0, Number(e.target.value) || 0) } }) }))),
       h('div', { class: 'lx-row' },
         field(t('learn.main.whoCanSeeIt'), h('select', { class: 'select select-sm', disabled: !canEdit, onchange: (e) => set({ visibility: e.target.value }) }, options([{ id: 'org', label: t('learn.main.peopleInTheOrganisation') }, { id: 'public', label: t('learn.main.anyoneAnOpenOffering') }], c.visibility === 'lyceum' ? 'public' : c.visibility))),
-        field(t('learn.main.licence'), h('select', { class: 'select select-sm', disabled: !canEdit, onchange: (e) => set({ licence: e.target.value }) }, options([...licencesFor(c.adaptedFrom?.licence).map((l) => ({ id: l.id, label: l.label })), ...(c.adaptedFrom ? [] : [{ id: 'All rights reserved', label: t('learn.main.allRightsReserved') }])], c.licence)))),
+        field(t('learn.main.licence'), h('select', { class: 'select select-sm', disabled: !canEdit, onchange: (e) => set({ licence: e.target.value }) }, options([...licencesFor(c.adaptedFrom?.licence).map((l) => ({ id: l.id, label: l.label })), ...(c.adaptedFrom ? [] : [{ id: t('learn.main.allRightsReserved'), label: t('learn.main.allRightsReserved') }])], c.licence)))),
       h('section', { class: 'lx-field' }, h('span', {}, t('learn.timeline.tracks')),
         h('ul', { class: 'tc-track-list' }, c.tracks.map((tt, i) => h('li', { style: `--tone:${tt.tone}` },
           h('i', { 'aria-hidden': 'true' }), h('b', {}, tt.name), h('small', {}, trackKind(tt.kind).label),
@@ -1579,7 +1579,7 @@ function openSettings(cid) {
         h('button', { type: 'button', class: 'btn btn-sm', onclick: () => { const blob = new Blob([exportCartridge(c)], { type: 'application/json' }); const a = h('a', { href: URL.createObjectURL(blob), download: `${c.title.replace(/[^\w]+/g, '-').toLowerCase()}.cartridge.json` }); a.click(); URL.revokeObjectURL(a.href); } }, icon('download', 14), t('learn.main.saveAsJson')),
         h('button', { type: 'button', class: 'btn btn-sm', title: t('learn.main.imsCommonCartridge13'), onclick: () => exportImscc(c) }, icon('download', 14), t('learn.main.commonCartridgeImscc')),
         canEdit && c.status === 'published' && h('button', { type: 'button', class: 'btn btn-sm', onclick: () => { set({ status: 'draft' }, 'Back to draft: learners keep the version they have'); } }, t('learn.main.unpublish')),
-        canEdit && h('button', { type: 'button', class: 'btn btn-sm btn-ghost text-error', onclick: async () => { if (await uiConfirm(`Delete “${c.title}” and all its blocks?`, { ok: t('learn.main.delete'), danger: true })) { const next = { ...doc.cartridges }; delete next[cid]; doc = { ...doc, cartridges: next }; save('Cartridge deleted'); drawer.close(); location.hash = '#home'; } } }, icon('trash', 14), t('learn.main.delete'))));
+        canEdit && h('button', { type: 'button', class: 'btn btn-sm btn-ghost text-error', onclick: async () => { if (await uiConfirm(t('learn.main.deleteAndAllItsBlocks', { title: c.title }), { ok: t('learn.main.delete'), danger: true })) { const next = { ...doc.cartridges }; delete next[cid]; doc = { ...doc, cartridges: next }; save(t('learn.main.cartridgeDeleted')); drawer.close(); location.hash = '#home'; } } }, icon('trash', 14), t('learn.main.delete'))));
   };
   openDrawer({ title: doc.cartridges[cid].title, sub: t('learn.main.cartridgeSettings'), wide: true, actions: [h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: () => drawer.close() }, t('learn.linkPicker.done'))] });
   drawer.setBody(draw());
@@ -1597,7 +1597,7 @@ function openTrack(cid, tid) {
       field(t('learn.main.kind'), h('select', { class: 'select select-sm', disabled: !canEdit, onchange: (e) => set({ kind: e.target.value }) }, options(TRACK_KINDS, tt.kind))),
       field(t('learn.main.colour'), h('div', { class: 'tc-swatches' }, WHEEL.map((w) => h('button', { type: 'button', class: tt.tone === w.hex ? 'on' : '', style: `background:${w.hex}`, 'aria-label': w.label, title: w.label, disabled: !canEdit, onclick: () => set({ tone: w.hex }) })))),
       h('label', { class: 'lx-check' }, h('input', { type: 'checkbox', class: 'checkbox checkbox-sm', disabled: !canEdit, checked: !!tt.muted, onchange: (e) => set({ muted: e.target.checked }) }), t('learn.main.hiddenFromLearnersWhileYou')),
-      canEdit && h('button', { type: 'button', class: 'btn btn-sm btn-ghost text-error', onclick: async () => { const k = Object.values(c.blocks).filter((b) => b.trackId === tid).length; if (await uiConfirm(k ? `Remove “${tt.name}” and its ${k} blocks?` : `Remove “${tt.name}”?`, { ok: t('learn.main.remove'), danger: true })) { setCartridge(removeTrack(doc.cartridges[cid], tid), 'Track removed'); drawer.close(); render(); } } }, icon('trash', 14), t('learn.main.removeTrack')));
+      canEdit && h('button', { type: 'button', class: 'btn btn-sm btn-ghost text-error', onclick: async () => { const k = Object.values(c.blocks).filter((b) => b.trackId === tid).length; if (await uiConfirm(k ? t('learn.main.removeAndItsBlocks2', { name: tt.name, k }) : t('learn.main.remove3', { name: tt.name }), { ok: t('learn.main.remove'), danger: true })) { setCartridge(removeTrack(doc.cartridges[cid], tid), t('learn.main.trackRemoved')); drawer.close(); render(); } } }, icon('trash', 14), t('learn.main.removeTrack')));
   };
   openDrawer({ title: t('learn.main.track'), sub: doc.cartridges[cid].tracks.find((x) => x.id === tid)?.name, actions: [h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: () => drawer.close() }, t('learn.linkPicker.done'))] });
   drawer.setBody(draw());
@@ -1617,7 +1617,7 @@ function openPace(cid, pid) {
         field(t('learn.timeline.day'), h('input', { type: 'date', class: 'input input-sm', disabled: !canEdit, value: dateOf(c.run.start, p.day), onchange: (e) => e.target.value && set({ day: dayOf(c.run.start, e.target.value) }) })),
         field(t('learn.main.for'), h('select', { class: 'select select-sm', disabled: !canEdit, onchange: (e) => set({ to: e.target.value }) }, options([{ id: 'learners', label: t('learn.main.learners') }, { id: 'teachers', label: t('learn.main.teachers') }], p.to))),
         field(t('learn.main.send'), h('select', { class: 'select select-sm', disabled: !canEdit, onchange: (e) => set({ send: e.target.value }) }, options([{ id: 'none', label: t('learn.main.justANote') }, { id: 'email', label: t('learn.main.emailOnTheDayStage') }], p.send)))),
-      canEdit && h('button', { type: 'button', class: 'btn btn-sm btn-ghost text-error', onclick: () => { setCartridge(removePace(doc.cartridges[cid], pid), 'Pace note removed'); drawer.close(); render(); } }, icon('trash', 14), t('learn.main.removeNote')));
+      canEdit && h('button', { type: 'button', class: 'btn btn-sm btn-ghost text-error', onclick: () => { setCartridge(removePace(doc.cartridges[cid], pid), t('learn.main.paceNoteRemoved')); drawer.close(); render(); } }, icon('trash', 14), t('learn.main.removeNote')));
   };
   openDrawer({ title: t('learn.main.paceNote'), actions: [h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: () => drawer.close() }, t('learn.linkPicker.done'))] });
   drawer.setBody(draw());

@@ -46,7 +46,7 @@ let filter = 'all';
 const api = async (method, url, body) => {
   const res = await fetch(url, { method, headers: { 'content-type': 'application/json', 'x-toolbox': '1' }, body: body && JSON.stringify(body) });
   const out = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(out.error ?? `The server said ${res.status}`);
+  if (!res.ok) throw new Error(out.error ?? t('learn.main.theServerSaid', { status: res.status }));
   return out;
 };
 /** A count with its noun, in the reader's language: n(3, 'block') → '3 blocks'. */
@@ -58,7 +58,7 @@ const monthOf = (s) => at(s).toLocaleDateString(locale(), { month: 'long', year:
 const ago = (iso) => new Date(iso).toLocaleDateString(locale(), { month: 'short', day: 'numeric' }) + ', ' + new Date(iso).toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit' });
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const chip = (text, cls = '') => h('span', { class: `cv-chip ${cls}` }, text);
-const REL = { self: 'Ours', federation: 'Federation', network: 'Network' };
+const REL = { self: t('learn.main.ours'), federation: t('learn.main.federation'), network: t('learn.main.network') };
 // Inside a federation, "Federation: Office" reads as just "Office"; the hub keeps its full name.
 const family = org.name.split(': ')[0];
 const short = (name) => (name && name.startsWith(`${family}: `) ? name.slice(family.length + 2) : name ?? '');
@@ -129,14 +129,14 @@ function drawSide(view) {
 function Card(e) {
   const when = e.start ? at(e.start) : null;
   const full = e.seatsLeft === 0 && !e.going;
-  const state = e.status === 'draft' ? chip('Draft', 'cv-muted') : e.status === 'closed' ? chip('Sign-up closed', 'cv-muted') : e.going ? chip('You’re signed up', 'cv-going') : full ? chip('Full', 'cv-warn') : null;
+  const state = e.status === 'draft' ? chip(t('learn.main.draft'), 'cv-muted') : e.status === 'closed' ? chip(t('learn.main.signUpClosed'), 'cv-muted') : e.going ? chip(t('learn.join.youreSignedUp'), 'cv-going') : full ? chip(t('learn.main.full'), 'cv-warn') : null;
   return h('a', { class: `cv-card${e.going ? ' is-going' : ''}`, href: `#event/${e.host?.id ?? org.id}/${e.id}` },
     h('span', { class: 'cv-date', 'aria-hidden': 'true' }, when ? [h('b', {}, String(when.getDate())), h('small', {}, when.toLocaleDateString(locale(), { month: 'short' }))] : h('small', {}, t('learn.main.tbc'))),
     h('span', { class: 'cv-card-text' },
       h('strong', {}, e.title || t('learn.main.untitledEvent')),
-      h('small', {}, [e.start && `${day(e.start)}, ${time(e.start)}`, e.online ? 'Online' : null, e.place || null].filter(Boolean).join(' · ')),
+      h('small', {}, [e.start && `${day(e.start)}, ${time(e.start)}`, e.online ? t('learn.main.online') : null, e.place || null].filter(Boolean).join(' · ')),
       h('span', { class: 'cv-tags' },
-        chip(e.rel && e.rel !== 'self' ? `${REL[e.rel]} · ${short(e.host?.name)}` : 'Ours', e.rel && e.rel !== 'self' ? 'cv-from' : 'cv-ours'),
+        chip(e.rel && e.rel !== 'self' ? `${REL[e.rel]} · ${short(e.host?.name)}` : t('learn.main.ours'), e.rel && e.rel !== 'self' ? 'cv-from' : 'cv-ours'),
         chip(AUDIENCES.find((x) => x.id === e.audience)?.label ?? e.audience, 'cv-aud'),
         state)),
     h('span', { class: 'cv-count' }, h('b', {}, String(e.count ?? 0)), h('small', {}, e.capacity ? `of ${e.capacity} seats` : t('learn.main.signedUp'))));
@@ -197,11 +197,11 @@ function EventPage(host, id) {
     ? h('div', { class: 'cv-signed' },
       h('p', {}, icon('check', 15), h('strong', {}, t('learn.main.youreSignedUp'))),
       e.online && /^https:/.test(e.online) && h('a', { class: 'btn btn-sm btn-primary', href: e.online, target: '_blank', rel: 'noopener' }, icon('video', 14), t('learn.main.joinTheCall')),
-      h('button', { class: 'btn btn-xs btn-ghost', onclick: () => act(() => api('DELETE', `/api/convene/register?host=${encodeURIComponent(host)}&id=${encodeURIComponent(id)}`), 'Your seat is cancelled') }, t('learn.main.cancelMySeat')))
+      h('button', { class: 'btn btn-xs btn-ghost', onclick: () => act(() => api('DELETE', `/api/convene/register?host=${encodeURIComponent(host)}&id=${encodeURIComponent(id)}`), t('learn.main.yourSeatIsCancelled')) }, t('learn.main.cancelMySeat')))
     : e.status !== 'open' ? h('p', { class: 'cv-note' }, e.status === 'draft' ? t('learn.main.aDraftOpenItFor') : t('learn.join.signUpHasClosed'))
       : e.seatsLeft === 0 ? h('p', { class: 'cv-note' }, t('learn.main.thisEventIsFull'))
-        : h('form', { class: 'cv-signup', onsubmit: (ev) => { ev.preventDefault(); act(() => api('POST', '/api/convene/register', { host, id, consent: consent.checked }), `Signed up for ${e.title}`); } },
-          h('label', { class: 'cv-consent' }, consent, h('span', {}, e.mine ? t('learn.main.shareMyNameWithThe') : `Share my name, email and organisation with ${e.host.name} for this event. Signing up doesn’t make me a member of ${e.host.name}.`)),
+        : h('form', { class: 'cv-signup', onsubmit: (ev) => { ev.preventDefault(); act(() => api('POST', '/api/convene/register', { host, id, consent: consent.checked }), t('learn.main.signedUpFor', { title: e.title })); } },
+          h('label', { class: 'cv-consent' }, consent, h('span', {}, e.mine ? t('learn.main.shareMyNameWithThe') : t('learn.main.shareMyNameEmailAnd', { name: e.host.name, name2: e.host.name }))),
           h('button', { class: 'btn btn-sm btn-primary', type: 'submit' }, t('learn.join.signMeUp')),
           e.seatsLeft != null && h('small', { class: 'cv-note' }, t('learn.main.left', { num: n(e.seatsLeft, 'seat') })));
 
@@ -217,7 +217,7 @@ function EventPage(host, id) {
       h('div', { class: 'cv-stack' },
         h('section', { class: 'cv-panel' },
           h('h2', {}, e.title),
-          h('div', { class: 'cv-tags' }, chip(e.mine ? 'Ours' : `${REL[e.rel] ?? 'From'} · ${short(e.host.name)}`, e.mine ? 'cv-ours' : 'cv-from'), chip(AUDIENCES.find((x) => x.id === e.audience)?.label ?? '', 'cv-aud'), e.status !== 'open' && chip(e.status === 'draft' ? 'Draft' : 'Sign-up closed', 'cv-muted')),
+          h('div', { class: 'cv-tags' }, chip(e.mine ? t('learn.main.ours') : `${REL[e.rel] ?? t('learn.main.from')} · ${short(e.host.name)}`, e.mine ? 'cv-ours' : 'cv-from'), chip(AUDIENCES.find((x) => x.id === e.audience)?.label ?? '', 'cv-aud'), e.status !== 'open' && chip(e.status === 'draft' ? t('learn.main.draft') : t('learn.main.signUpClosed'), 'cv-muted')),
           e.about ? h('div', { class: 'cv-about' }, e.about.split(/\n{2,}/).map((p) => h('p', {}, p))) : h('p', { class: 'cv-note' }, t('learn.main.noDescriptionYet'))),
         Board(e, host, id, act),
         e.registrations && Registrations(e)),
@@ -225,8 +225,8 @@ function EventPage(host, id) {
         h('section', { class: 'cv-panel cv-when' },
           h('p', {}, icon('calendar', 15), h('span', {}, h('strong', {}, day(e.start)), h('br'), `${time(e.start)}${end ? ` to ${sameDay ? time(end) : `${day(end)}, ${time(end)}`}` : ''}${e.tz ? ` (${e.tz})` : ''}`)),
           e.place && h('p', {}, icon('pin', 15), h('span', {}, e.place)),
-          e.online && h('p', {}, icon('video', 15), h('span', {}, /^https:/.test(e.online) ? (e.going || e.mine ? h('a', { href: e.online, target: '_blank', rel: 'noopener' }, t('learn.main.theCallLink')) : 'Online') : `Online: ${e.online}`))),
-        e.mine ? h('section', { class: 'cv-panel' }, h('h3', {}, t('learn.main.youreHosting')), h('p', { class: 'cv-note' }, e.status === 'open' ? t('learn.main.openForSignUpYour') : e.status === 'draft' ? 'A draft: only your people see it. Open it for sign-up from Edit.' : 'Sign-up has closed.'))
+          e.online && h('p', {}, icon('video', 15), h('span', {}, /^https:/.test(e.online) ? (e.going || e.mine ? h('a', { href: e.online, target: '_blank', rel: 'noopener' }, t('learn.main.theCallLink')) : t('learn.main.online')) : `Online: ${e.online}`))),
+        e.mine ? h('section', { class: 'cv-panel' }, h('h3', {}, t('learn.main.youreHosting')), h('p', { class: 'cv-note' }, e.status === 'open' ? t('learn.main.openForSignUpYour') : e.status === 'draft' ? t('learn.main.aDraftOnlyYourPeople') : t('learn.join.signUpHasClosed')))
           : h('section', { class: 'cv-panel' }, h('h3', {}, t('learn.main.yourSeat')), signUp),
         h('section', { class: 'cv-panel' }, h('h3', {}, t('learn.main.whosComing')), who,
           e.mine && e.guestSeatsLeft != null && e.audience === 'public' && h('small', { class: 'cv-note' }, t('learn.main.leftOnYourPlan', { num: n(e.guestSeatsLeft, 'guest seat') }))),
@@ -242,7 +242,7 @@ function Board(e, host, id, act) {
     h('header', { class: 'cv-panel-head' }, h('h3', {}, t('learn.main.board')), h('small', { class: 'cv-note' }, e.mine ? t('learn.convene.forSignedUpAndYours') : t('learn.convene.forSignedUpAndHosts', { host: e.host.name }))),
     e.board.length ? h('ol', { class: 'cv-posts' }, e.board.map((p) => h('li', {},
       h('div', { class: 'cv-post-head' }, h('strong', {}, p.name), p.home && h('small', {}, short(p.home)), h('small', { class: 'cv-note' }, ago(p.createdAt)),
-        (p.yours || (e.mine && canEdit)) && h('button', { class: 'btn btn-ghost btn-xs', 'aria-label': t('learn.main.takeThisPostDown'), onclick: async () => { if (await uiConfirm(t('learn.main.takeThisPostDown2'), { ok: t('learn.main.takeItDown') })) act(() => api('DELETE', `/api/convene/board/${p.id}`), 'Post taken down'); } }, icon('trash', 13))),
+        (p.yours || (e.mine && canEdit)) && h('button', { class: 'btn btn-ghost btn-xs', 'aria-label': t('learn.main.takeThisPostDown'), onclick: async () => { if (await uiConfirm(t('learn.main.takeThisPostDown2'), { ok: t('learn.main.takeItDown') })) act(() => api('DELETE', `/api/convene/board/${p.id}`), t('learn.main.postTakenDown')); } }, icon('trash', 13))),
       h('p', {}, p.body)))) : h('p', { class: 'cv-note' }, t('learn.main.nothingOnTheBoardYet')),
     h('form', { class: 'cv-compose', onsubmit: (ev) => { ev.preventDefault(); if (box.value.trim()) act(() => api('POST', '/api/convene/board', { host, id, body: box.value })); } },
       box, h('button', { class: 'btn btn-sm', type: 'submit' }, t('learn.main.post'))));
@@ -254,9 +254,9 @@ function Registrations(e) {
   return h('section', { class: 'cv-panel' },
     h('header', { class: 'cv-panel-head' }, h('h3', {}, t('learn.main.signedUp2')), h('small', { class: 'cv-note' }, t('learn.main.onlyYourOrganisationsEditorsSee'))),
     rows.length ? h('div', { class: 'cv-table-wrap' }, h('table', { class: 'cv-table' },
-      h('thead', {}, h('tr', {}, ['Name', 'From', 'Email', 'Taking part as', 'Signed up'].map((c) => h('th', { scope: 'col' }, c)))),
+      h('thead', {}, h('tr', {}, [t('learn.main.name'), t('learn.main.from'), t('learn.main.email'), t('learn.main.takingPartAs'), t('learn.main.signedUp2')].map((c) => h('th', { scope: 'col' }, c)))),
       h('tbody', {}, rows.map((r) => h('tr', {},
-        h('td', {}, r.name), h('td', {}, r.homeOrgId === org.id ? chip('Ours', 'cv-ours') : r.home ? short(r.home) : chip('Guest', 'cv-aud')),
+        h('td', {}, r.name), h('td', {}, r.homeOrgId === org.id ? chip(t('learn.main.ours'), 'cv-ours') : r.home ? short(r.home) : chip(t('learn.convene.guest'), 'cv-aud')),
         h('td', {}, r.email ? h('a', { href: `mailto:${r.email}` }, r.email) : ''), h('td', {}, role(r)), h('td', {}, ago(r.createdAt))))))) : h('p', { class: 'cv-note' }, t('learn.main.nobodyYet2')));
 }
 
@@ -287,12 +287,12 @@ function Form(existing) {
   });
   const save = (status) => {
     const next = { ...read(), status };
-    const bad = status === 'draft' ? (next.title ? [] : ['Give it a title.']) : checkEvent(next);
+    const bad = status === 'draft' ? (next.title ? [] : [t('learn.main.giveItATitle')]) : checkEvent(next);
     problems.replaceChildren(...bad.map((p) => h('li', {}, icon('warn', 13), p)));
     if (bad.length) return;
     doc.events[next.id] = next;
     saveDoc('convene', doc);
-    toast(status === 'open' ? `${next.title} is open for sign-up` : status === 'closed' ? 'Sign-up closed' : 'Saved as a draft');
+    toast(status === 'open' ? `${next.title} is open for sign-up` : status === 'closed' ? t('learn.main.signUpClosed') : t('learn.main.savedAsADraft'));
     detail.delete(`${org.id}/${next.id}`);
     loadList(true);
     location.hash = `#event/${org.id}/${next.id}`;
@@ -301,12 +301,12 @@ function Form(existing) {
   return page(existing ? 'hosting' : 'new',
     h('form', { class: 'cv-panel cv-form', onsubmit: (ev) => { ev.preventDefault(); save('open'); } },
       h('h2', {}, existing ? `Edit: ${existing.title || 'event'}` : t('learn.main.newEvent')),
-      row('Title', f.title),
-      row('About', f.about),
-      h('div', { class: 'cv-row3' }, row('Date', f.date), row('Starts', f.time), row('How long', f.minutes)),
-      h('div', { class: 'cv-row2' }, row('Time zone', f.tz), row('Seats', f.capacity)),
-      row('Online', f.online),
-      row('In person', f.place),
+      row(t('learn.main.title'), f.title),
+      row(t('learn.main.about'), f.about),
+      h('div', { class: 'cv-row3' }, row(t('learn.main.date'), f.date), row(t('learn.main.starts2'), f.time), row(t('learn.main.howLong'), f.minutes)),
+      h('div', { class: 'cv-row2' }, row(t('learn.main.timeZone'), f.tz), row(t('learn.main.seats'), f.capacity)),
+      row(t('learn.main.online'), f.online),
+      row(t('learn.main.inPerson'), f.place),
       h('fieldset', { class: 'cv-field' }, h('legend', {}, t('learn.main.whoCanSeeItAnd')), aud),
       problems,
       h('div', { class: 'cv-actions' },
@@ -314,7 +314,7 @@ function Form(existing) {
         h('button', { class: 'btn btn-sm', type: 'button', onclick: () => save('draft') }, t('learn.main.saveAsADraft')),
         existing && e.status === 'open' && h('button', { class: 'btn btn-sm btn-ghost', type: 'button', onclick: () => save('closed') }, t('learn.main.closeSignUp')),
         existing && h('button', { class: 'btn btn-sm btn-ghost btn-error', type: 'button', onclick: async () => {
-          if (!await uiConfirm(`Delete ${existing.title || 'this event'}? People signed up lose their seats, and its board goes with it.`, { ok: t('learn.main.delete') })) return;
+          if (!await uiConfirm(t('learn.main.deletePeopleSignedUpLose', { value: existing.title || 'this event' }), { ok: t('learn.main.delete') })) return;
           delete doc.events[existing.id]; saveDoc('convene', doc); toast(t('learn.main.eventDeleted')); loadList(true); location.hash = '#hosting';
         } }, t('learn.main.delete'))),
       h('p', { class: 'cv-note' }, t('learn.main.theCallLinkShowsOnly'))));
@@ -323,14 +323,14 @@ function Form(existing) {
 function About() {
   const ref = (title, rows) => h('section', { class: 'cv-panel' }, h('h3', {}, title), h('dl', { class: 'cv-ref' }, rows.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])));
   return page('about', h('div', { class: 'cv-two' },
-    ref('How Convene works', [
-      ['Events', 'An organisation hosts an event: a briefing, a workshop, a meet-up, a training day. It chooses who can see it.'],
-      ['A seat, not a membership', 'People sign up from your organisation, from other Dashi organisations, or as guests with no account. Nobody joins your organisation by signing up, and nobody sees another person’s email except your editors.'],
-      ['The board', 'Each event has a board for the people signed up and the host’s own people.'],
-      ['Federations', 'Every office sees the hub’s federation events beside its own. Open the Hub to see the federation itself.'],
-      ['Video', 'A link to the call tool you already use, shown only to the people signed up.'],
+    ref(t('learn.main.howConveneWorks'), [
+      [t('learn.main.events'), t('learn.main.anOrganisationHostsAnEvent')],
+      [t('learn.main.aSeatNotAMembership'), t('learn.main.peopleSignUpFromYour')],
+      [t('learn.main.theBoard'), t('learn.main.eachEventHasABoard')],
+      [t('learn.main.federations'), t('learn.main.everyOfficeSeesTheHubs')],
+      [t('learn.main.video'), t('learn.main.aLinkToTheCall')],
     ]),
-    ref('Who can see it', AUDIENCES.map((a) => [a.label, a.about])),
+    ref(t('learn.main.whoCanSeeIt'), AUDIENCES.map((a) => [a.label, a.about])),
     plugins.has('hub') && h('section', { class: 'cv-panel' }, h('h3', {}, t('learn.main.yourFederation')), h('p', {}, h('a', { href: linkTo('hub') }, t('learn.main.openTheHub')), t('learn.main.toSeeTheOfficesWhat')))));
 }
 

@@ -48,7 +48,7 @@ let filters = { q: '', subject: '', level: '' };
 const api = async (method, url, body) => {
   const res = await fetch(url, { method, headers: { 'content-type': 'application/json', 'x-toolbox': '1' }, body: body && JSON.stringify(body) });
   const out = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(out.error ?? `The server said ${res.status}`);
+  if (!res.ok) throw new Error(out.error ?? t('learn.main.theServerSaid', { status: res.status }));
   return out;
 };
 let asked = false;
@@ -101,7 +101,7 @@ function drawSide(view) {
     { title: t('learn.main.lyceumExperimental'), items: [
       { label: t('learn.main.shelf'), sub: shelf ? `${n(carts.length, 'open cart')} from ${n(orgs, 'organisation')}` : t('learn.main.openCartsFromAcrossDashi'), icon: 'books', href: '#shelf', on: view === 'shelf' || view === 'cart' },
       { label: t('learn.main.learningGraph'), sub: t('learn.main.adaptedFromFollowsOnShares'), icon: 'connect', href: '#graph', on: view === 'graph' },
-      { label: t('learn.main.sharedByUs'), sub: mine ? (mine.carts.length ? n(mine.carts.filter((c) => c.status === 'open').length, 'cart') + ' on the shelf' : 'Nothing shared yet') : t('learn.main.whatWeveShared'), icon: 'upload', href: '#ours', on: view === 'ours' },
+      { label: t('learn.main.sharedByUs'), sub: mine ? (mine.carts.length ? n(mine.carts.filter((c) => c.status === 'open').length, 'cart') + ' on the shelf' : t('learn.main.nothingSharedYet')) : t('learn.main.whatWeveShared'), icon: 'upload', href: '#ours', on: view === 'ours' },
       { label: t('learn.main.about'), sub: t('learn.main.licencesCreditAndCare'), icon: 'help', href: '#about', on: view === 'about' },
     ] },
     { title: t('learn.main.subjects'), items: SUBJECTS.filter((s) => carts.some((c) => c.subjects.includes(s.id))).map((s) => ({
@@ -127,8 +127,8 @@ function Card(c) {
       h('span', { class: 'ly-tags' },
         chip(levelLabel(c.level), '#16181d'),
         chip(licenceById[c.licence]?.label ?? c.licence, '#3d6b8f'),
-        c.badge ? chip('Badge', '#7a4fb0') : null,
-        c.adaptedFrom ? chip('Adapted', '#c98a12') : null,
+        c.badge ? chip(t('learn.main.badge'), '#7a4fb0') : null,
+        c.adaptedFrom ? chip(t('learn.main.adapted'), '#c98a12') : null,
         c.copies ? chip(`${n(c.copies, 'copy', 'copies')}`, '#2a8c82') : null),
       h('small', { class: 'ly-facts' }, factsOf(c))));
 }
@@ -264,7 +264,7 @@ function GraphPage() {
   }
   const NS = 'http://www.w3.org/2000/svg';
   const s = (tag, attrs = {}, ...kids) => { const el = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) if (v != null) el.setAttribute(k, String(v)); el.append(...kids); return el; };
-  const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'ly-graph', role: 'img', 'aria-label': `The learning graph: ${n(g.nodes.length, 'cart')} and ${n(g.edges.length, 'link')}` });
+  const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'ly-graph', role: 'img', 'aria-label': t('learn.main.theLearningGraphAnd', { n: n(g.nodes.length, 'cart'), n2: n(g.edges.length, 'link') }) });
   svg.append(s('defs', {}, ...['adapted', 'next'].map((k) => s('marker', { id: `ly-arrow-${k}`, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, s('path', { d: 'M0 0 L10 5 L0 10 Z', fill: EDGE[k].colour })))));
   const edges = s('g', { class: 'ly-edges' });
   for (const e of [...g.edges].sort((a, b) => (a.kind === 'shares' ? -1 : 0) - (b.kind === 'shares' ? -1 : 0))) {
@@ -314,7 +314,7 @@ function Ours() {
   if (!mine) return page('ours', h('p', { class: 'muted ly-wait' }, t('learn.main.looking')));
   const teach = teachHref('#home');
   const withdraw = async (c) => {
-    if (!(await uiConfirm(`Take “${c.title}” off the shelf? Copies other organisations have made stay theirs.`))) return;
+    if (!(await uiConfirm(t('learn.main.takeOffTheShelfCopies', { title: c.title })))) return;
     try { await api('POST', `/api/lyceum/carts/${c.id}/withdraw`); toast(t('learn.main.takenOffTheShelf')); asked = false; detail.delete(c.id); load(true); } catch (err) { toast(err.message); }
   };
   if (!mine.carts.length) return page('ours', EmptyState({ icon: 'upload', title: t('learn.main.nothingSharedYet'), text: t('learn.main.shareACartridgeFromTeach'), actions: teach ? [h('a', { class: 'btn btn-sm btn-primary', href: teach }, t('learn.main.openTeach'))] : [] }));
@@ -322,7 +322,7 @@ function Ours() {
     h('p', { class: 'ly-intro' }, t('learn.main.whatYourOrganisationHasShared')),
     h('div', { class: 'ly-ours' }, mine.carts.map((c) => h('div', { class: `ly-row${c.status === 'open' ? '' : ' is-off'}` },
       h('span', {}, h('a', { href: `#cart/${c.id}` }, h('strong', {}, c.title)), h('small', {}, t('learn.lyceum.versionLine', { version: c.version, licence: licenceById[c.licence]?.label ?? c.licence, copies: n(c.copies, 'copy') }))),
-      chip(c.status === 'open' ? 'On the shelf' : 'Taken down', c.status === 'open' ? '#2a8c82' : '#8a8f98'),
+      chip(c.status === 'open' ? t('learn.main.onTheShelf') : t('learn.main.takenDown'), c.status === 'open' ? '#2a8c82' : '#8a8f98'),
       teach ? h('a', { class: 'btn btn-xs', href: teachHref(`#c/${c.cartridgeId}`) }, t('learn.main.openInTeach')) : null,
       c.status === 'open' && canWriteDoc('teach') ? h('button', { type: 'button', class: 'btn btn-xs btn-ghost', onclick: () => withdraw(c) }, t('learn.main.takeDown')) : null))));
 }
@@ -357,7 +357,7 @@ function InCommons(cartId) {
     .then((entries) => {
       const boxes = toolboxesWithCart(entries, cartId);
       if (!boxes.length) return;
-      el.replaceChildren(icon('package', 13), ' In the Dashi Commons: ', ...boxes.flatMap((b, i) => [i ? ', ' : '', h('a', { href: b.url, target: '_blank', rel: 'noopener' }, b.title), ` (${b.org})`]));
+      el.replaceChildren(icon('package', 13), ` ${t('learn.main.inTheDashiCommons')} `, ...boxes.flatMap((b, i) => [i ? ', ' : '', h('a', { href: b.url, target: '_blank', rel: 'noopener' }, b.title), ` (${b.org})`]));
       el.hidden = false;
     });
   return el;

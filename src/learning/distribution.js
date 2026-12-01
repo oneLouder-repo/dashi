@@ -41,10 +41,10 @@ export function audienceOf(org, to) {
   return org?.staff?.[to.id] ? [to.id] : [];
 }
 export function audienceLabel(org, to) {
-  if (to.kind === 'everyone') return 'Everyone on staff';
-  if (to.kind === 'team') return org?.teams?.[to.id]?.name ?? 'A team that has gone';
-  if (to.kind === 'role') { const r = ROLES.find((x) => x.id === to.id); return r ? `Every ${r.label.toLowerCase()}` : 'A role'; }
-  return org?.staff?.[to.id]?.name ?? 'Someone who has left';
+  if (to.kind === 'everyone') return t('learn.distribution.everyoneOnStaff');
+  if (to.kind === 'team') return org?.teams?.[to.id]?.name ?? t('learn.distribution.aTeamThatHasGone');
+  if (to.kind === 'role') { const r = ROLES.find((x) => x.id === to.id); return r ? t('learn.distribution.every', { what: r.label.toLowerCase() }) : t('learn.distribution.aRole'); }
+  return org?.staff?.[to.id]?.name ?? t('learn.distribution.someoneWhoHasLeft');
 }
 
 export function addOffer(teach, { cid, to, mode = 'assigned', due = null, note = '', by = null, at = new Date().toISOString(), id = rid() }) {
@@ -87,7 +87,7 @@ export function statusOf(c, e) {
   if (p.of && p.done >= p.of) return 'finished';
   return Object.keys(e.done ?? {}).length ? 'in-progress' : 'not-started';
 }
-export const STATUS_LABEL = { 'not-joined': 'Not joined', 'not-started': 'Not started', 'in-progress': 'In progress', finished: 'Finished' };
+export const STATUS_LABEL = { 'not-joined': t('learn.main.notJoined'), 'not-started': t('learn.main.notStarted'), 'in-progress': t('learn.main.inProgress'), finished: t('learn.main.finished') };
 const lastAt = (e) => (e?.log ?? []).reduce((m, l) => (l.at > m ? l.at : m), e?.at ?? '');
 
 /* ------------------------------------------------------------- the shelf */

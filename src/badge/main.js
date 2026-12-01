@@ -20,15 +20,15 @@ async function main() {
   let b;
   try {
     const res = await fetch(`/api/badges/${encodeURIComponent(id)}`);
-    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'No badge with that address');
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || t('learn.main.noBadgeWithThatAddress'));
     b = await res.json();
   } catch (e) { return frame(h('p', { class: 'lx-note' }, e.message)); }
   const s = summaryOf(b.credential);
   const state = b.check.ok ? 'good' : b.check.signed ? 'back' : 'bad';
   const verdict = {
-    good: [icon('check', 18), 'This badge is real. Dashi signed it, and nothing in it has changed since.'],
-    back: [icon('alert', 18), `This badge was signed by Dashi, but ${b.check.why.charAt(0).toLowerCase()}${b.check.why.slice(1)}${b.revoked?.reason ? `: ${b.revoked.reason}` : ''}.`],
-    bad: [icon('alert', 18), `This badge doesn’t check out. ${b.check.why}.`],
+    good: [icon('check', 18), t('learn.main.thisBadgeIsRealDashi')],
+    back: [icon('alert', 18), t('learn.badge.signedBut', { why: b.check.why.charAt(0).toLowerCase() + b.check.why.slice(1) + (b.revoked?.reason ? `: ${b.revoked.reason}` : '') })],
+    bad: [icon('alert', 18), t('learn.main.thisBadgeDoesntCheckOut', { why: b.check.why })],
   }[state];
   frame(
     h('p', { class: `bdg-verdict ${state}`, role: 'status' }, ...verdict),
