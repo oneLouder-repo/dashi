@@ -5,6 +5,7 @@
  */
 import { mediaUrl, audioSrc } from '../../platform/media.js';
 import { audible, clipEnd, encodeWav, findSilences, voiceSpans, projectLength } from './project.js';
+import { t } from '../../i18n/index.js';
 
 let ctx = null;
 export const audioContext = () => (ctx ??= new (window.AudioContext || window.webkitAudioContext)());
@@ -29,12 +30,12 @@ export function loadBuffer(source, getEpisode = () => null) {
       const url = source.mediaId ? await mediaUrl(source.mediaId)
         : source.episodeId ? await audioSrc(getEpisode(source.episodeId)?.audio ?? {})
         : source.url;
-      if (!url) throw new Error('That sound is missing: it may have been deleted.');
+      if (!url) throw new Error(t('listen.audio.thatSoundIsMissingIt'));
       const tell = (state) => { loading.set(key, state); loadNews.dispatchEvent(new Event('change')); };
       tell({ phase: 'fetch', got: 0, total: 0 });
       try {
         const res = await fetch(url);
-        if (!res.ok) throw new Error(`Couldn’t load the sound (${res.status}).`);
+        if (!res.ok) throw new Error(t('listen.audio.couldntLoad', { status: res.status }));
         // Read it in pieces, so the Studio can say how far along a long file is.
         const total = Number(res.headers.get('content-length')) || 0;
         const parts = [];
@@ -88,13 +89,13 @@ export async function wavePeaks(buffer, per = 100) {
   const span = len / buckets;
   const out = new Float32Array(buckets * 2);
   const stride = Math.max(1, Math.floor(span / 400));
-  let t = performance.now();
+  let tt = performance.now();
   for (let b = 0; b < buckets; b++) {
     const s = Math.floor(b * span), e = Math.min(len, Math.floor((b + 1) * span));
     let lo = 0, hi = 0;
     for (let c = 0; c < n; c++) { const d = chans[c]; for (let i = s; i < e; i += stride) { const v = d[i]; if (v < lo) lo = v; if (v > hi) hi = v; } }
     out[b * 2] = lo; out[b * 2 + 1] = hi;
-    if ((b & 1023) === 0 && performance.now() - t > 30) { await new Promise((r) => setTimeout(r, 0)); t = performance.now(); }
+    if ((b & 1023) === 0 && performance.now() - tt > 30) { await new Promise((r) => setTimeout(r, 0)); tt = performance.now(); }
   }
   return out;
 }
@@ -116,8 +117,8 @@ export async function silencesOf(source, getEpisode, opts) {
 async function voiceSilences(project, getEpisode) {
   const out = {};
   for (const c of Object.values(project.clips)) {
-    const t = project.tracks.find((x) => x.id === c.trackId);
-    if (t?.kind === 'voice') out[c.id] = await silencesOf(c.source, getEpisode).catch(() => []);
+    const tt = project.tracks.find((x) => x.id === c.trackId);
+    if (tt?.kind === 'voice') out[c.id] = await silencesOf(c.source, getEpisode).catch(() => []);
   }
   return out;
 }
@@ -134,23 +135,23 @@ async function wire(ac, project, { from = 0, when = ac.currentTime + 0.05, maste
   const live = audible(project);
   const sources = [];
   const trackNodes = {};
-  for (const t of project.tracks) {
+  for (const tt of project.tracks) {
     const g = ac.createGain();
-    g.gain.value = t.gain;
+    g.gain.value = tt.gain;
     const pan = ac.createStereoPanner ? ac.createStereoPanner() : null;
-    if (pan) { pan.pan.value = t.pan; g.connect(pan).connect(master); } else g.connect(master);
-    trackNodes[t.id] = g;
+    if (pan) { pan.pan.value = tt.pan; g.connect(pan).connect(master); } else g.connect(master);
+    trackNodes[tt.id] = g;
     // Music that dips under voices.
-    if (t.kind === 'music' && t.duck && spans?.length) {
+    if (tt.kind === 'music' && tt.duck && spans?.length) {
       const at = (s) => when + Math.max(0, s - from);
-      g.gain.setValueAtTime(t.gain, when);
+      g.gain.setValueAtTime(tt.gain, when);
       for (const [s, e] of spans) {
         if (e < from) continue;
         const s0 = Math.max(from, s - RAMP);
-        g.gain.setValueAtTime(s > from ? t.gain : t.gain * DUCK, at(s0));
-        g.gain.linearRampToValueAtTime(t.gain * DUCK, at(Math.max(from, s)));
-        g.gain.setValueAtTime(t.gain * DUCK, at(e));
-        g.gain.linearRampToValueAtTime(t.gain, at(e + RAMP * 2));
+        g.gain.setValueAtTime(s > from ? tt.gain : tt.gain * DUCK, at(s0));
+        g.gain.linearRampToValueAtTime(tt.gain * DUCK, at(Math.max(from, s)));
+        g.gain.setValueAtTime(tt.gain * DUCK, at(e));
+        g.gain.linearRampToValueAtTime(tt.gain, at(e + RAMP * 2));
       }
     }
   }
@@ -210,7 +211,7 @@ export class Transport {
     try { this.master?.disconnect(); } catch { /* gone */ }
     this.playing = false;
   }
-  seek(t) { this.from = Math.max(0, t); }
+  seek(tt) { this.from = Math.max(0, tt); }
   level() { return levelOf(this.analyser); }
 }
 
@@ -239,8 +240,8 @@ export async function playOnce(source, getEpisode) {
 /** Render the whole session to stereo samples, then a WAV file. onProgress is called with a word. */
 export async function mixdown(project, getEpisode, { sampleRate = 44100, onProgress = () => {} } = {}) {
   const length = projectLength(project);
-  if (length <= 0) throw new Error('There is nothing to mix yet: add or record some sound first.');
-  onProgress('Loading the sound…');
+  if (length <= 0) throw new Error(t('listen.audio.thereIsNothingToMix'));
+  onProgress(t('listen.audio.loadingTheSound'));
   const spans = voiceSpans(project, await voiceSilences(project, getEpisode));
   const off = new OfflineAudioContext(2, Math.ceil(length * sampleRate) + sampleRate / 10, sampleRate);
   const master = off.createGain();
@@ -249,9 +250,9 @@ export async function mixdown(project, getEpisode, { sampleRate = 44100, onProgr
   comp.threshold.value = -3; comp.knee.value = 0; comp.ratio.value = 20; comp.attack.value = 0.003; comp.release.value = 0.1;
   master.connect(comp).connect(off.destination);
   await wire(off, project, { from: 0, when: 0, master, getEpisode, spans });
-  onProgress('Mixing…');
+  onProgress(t('listen.audio.mixing'));
   const out = await off.startRendering();
-  onProgress('Writing the file…');
+  onProgress(t('listen.audio.writingTheFile'));
   const wav = encodeWav([out.getChannelData(0), out.getChannelData(1)], sampleRate);
   return { blob: new Blob([wav], { type: 'audio/wav' }), duration: length, buffer: out };
 }
@@ -282,7 +283,7 @@ export class Recorder {
     const done = new Promise((r) => { this.rec.onstop = r; });
     this.rec.stop();
     await done;
-    for (const t of this.stream.getTracks()) t.stop();
+    for (const tt of this.stream.getTracks()) tt.stop();
     try { this.input.disconnect(); } catch { /* gone */ }
     this.startedAt = 0;
     const raw = new Blob(this.chunks, { type: this.rec.mimeType || 'audio/webm' });
@@ -292,7 +293,7 @@ export class Recorder {
     const wav = new Blob([encodeWav([samples], buffer.sampleRate)], { type: 'audio/wav' });
     return { wav, buffer, duration: buffer.duration };
   }
-  cancel() { try { this.rec?.stop(); } catch { /* not started */ } for (const t of this.stream?.getTracks() ?? []) t.stop(); this.startedAt = 0; }
+  cancel() { try { this.rec?.stop(); } catch { /* not started */ } for (const tt of this.stream?.getTracks() ?? []) tt.stop(); this.startedAt = 0; }
 }
 
 export async function microphones() {

@@ -13,16 +13,17 @@
  */
 import { WHEEL } from '../../ui/wheel.js';
 import { newProject, addClip } from './project.js';
+import { t } from '../../i18n/index.js';
 
 const rid = (p) => `${p}_${Math.random().toString(36).slice(2, 9)}`;
-const round = (t) => Math.round(t * 10) / 10;
+const round = (tt) => Math.round(tt * 10) / 10;
 const TONES = ['red', 'orange', 'amber', 'green', 'teal', 'blue', 'violet', 'orchid'].map((id) => WHEEL.find((w) => w.id === id)?.hex).filter(Boolean);
 
 export const SLIDE_KINDS = [
-  { id: 'title', label: 'Title' },
-  { id: 'point', label: 'Point' },
-  { id: 'quote', label: 'Quote' },
-  { id: 'name', label: 'Name' },
+  { id: 'title', label: t('listen.format.title') },
+  { id: 'point', label: t('listen.format.point') },
+  { id: 'quote', label: t('listen.format.quote') },
+  { id: 'name', label: t('listen.format.name') },
 ];
 
 /** Slides in time order, each with when it ends (the next one's start, or the end). */
@@ -31,13 +32,13 @@ export function slideSpans(slides = [], end = 0) {
   return s.map((x, i) => ({ ...x, until: Math.max(x.at, i + 1 < s.length ? s[i + 1].at : Math.max(end, x.at + 8)) }));
 }
 /** The slide showing at time t (the last one started), or null before the first. */
-export function slideAt(slides = [], t = 0) {
+export function slideAt(slides = [], tt = 0) {
   let hit = null;
-  for (const x of slides) if (x.at <= t + 1e-6 && (!hit || x.at >= hit.at)) hit = x;
+  for (const x of slides) if (x.at <= tt + 1e-6 && (!hit || x.at >= hit.at)) hit = x;
   return hit;
 }
 
-export const addSlide = (slides = [], at, patch = {}) => [...slides, { id: rid('sld'), at: round(Math.max(0, at)), title: 'New slide', body: '', kind: 'point', tone: TONES[slides.length % TONES.length], ...patch }].sort((a, b) => a.at - b.at);
+export const addSlide = (slides = [], at, patch = {}) => [...slides, { id: rid('sld'), at: round(Math.max(0, at)), title: t('listen.format.newSlide'), body: '', kind: 'point', tone: TONES[slides.length % TONES.length], ...patch }].sort((a, b) => a.at - b.at);
 export const updateSlide = (slides = [], id, patch) => slides.map((x) => (x.id === id ? { ...x, ...patch, ...(patch.at != null ? { at: round(Math.max(0, patch.at)) } : {}) } : x)).sort((a, b) => a.at - b.at);
 export const removeSlide = (slides = [], id) => slides.filter((x) => x.id !== id);
 

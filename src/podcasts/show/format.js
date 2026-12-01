@@ -32,6 +32,7 @@
  * upgraded by normaliseSlide(): the body becomes a text block.
  */
 import { WHEEL, INK, inkOn } from '../../ui/wheel.js';
+import { t } from '../../i18n/index.js';
 
 export const FORMAT = 'dashi.slideshow';
 export const VERSION = 1;
@@ -40,43 +41,43 @@ export const VERSION = 1;
 export const LIMITS = { words: 300, images: 2, blocks: 8 };
 
 export const KINDS = [
-  { id: 'title', label: 'Title', blurb: 'Big words, the start of a part' },
-  { id: 'point', label: 'Point', blurb: 'A heading and a few lines' },
-  { id: 'story', label: 'Story', blurb: 'A short story with a picture' },
-  { id: 'data', label: 'Data', blurb: 'A number that matters' },
-  { id: 'quote', label: 'Quote', blurb: 'Someone’s words' },
-  { id: 'name', label: 'Name', blurb: 'Who is speaking' },
+  { id: 'title', label: t('listen.format.title'), blurb: t('listen.format.bigWordsTheStartOf') },
+  { id: 'point', label: t('listen.format.point'), blurb: t('listen.format.aHeadingAndAFew') },
+  { id: 'story', label: t('listen.format.story'), blurb: t('listen.format.aShortStoryWithA') },
+  { id: 'data', label: t('listen.format.data'), blurb: t('listen.format.aNumberThatMatters') },
+  { id: 'quote', label: t('listen.format.quote'), blurb: t('listen.format.someonesWords') },
+  { id: 'name', label: t('listen.format.name'), blurb: t('listen.format.whoIsSpeaking') },
 ];
 
 export const TRANSITIONS = [
-  { id: 'cut', label: 'Cut', ms: 0 },
-  { id: 'fade', label: 'Fade', ms: 500 },
-  { id: 'slide', label: 'Slide', ms: 550 },
-  { id: 'push', label: 'Push', ms: 550 },
-  { id: 'zoom', label: 'Zoom', ms: 500 },
-  { id: 'wipe', label: 'Wipe', ms: 600 },
+  { id: 'cut', label: t('listen.format.cut'), ms: 0 },
+  { id: 'fade', label: t('listen.format.fade'), ms: 500 },
+  { id: 'slide', label: t('listen.format.slide'), ms: 550 },
+  { id: 'push', label: t('listen.format.push'), ms: 550 },
+  { id: 'zoom', label: t('listen.format.zoom'), ms: 500 },
+  { id: 'wipe', label: t('listen.format.wipe'), ms: 600 },
 ];
-const TRANSITION_IDS = new Set(TRANSITIONS.map((t) => t.id));
+const TRANSITION_IDS = new Set(TRANSITIONS.map((tt) => tt.id));
 
 export const CARD_KINDS = [
-  { id: 'stat', label: 'Number', blurb: 'A big figure and what it counts' },
-  { id: 'progress', label: 'Progress', blurb: 'How far along, as a bar' },
-  { id: 'quote', label: 'Quote', blurb: 'A line someone said' },
-  { id: 'callout', label: 'Callout', blurb: 'A note that stands out' },
+  { id: 'stat', label: t('listen.format.number'), blurb: t('listen.format.aBigFigureAndWhat') },
+  { id: 'progress', label: t('listen.format.progress'), blurb: t('listen.format.howFarAlongAsA') },
+  { id: 'quote', label: t('listen.format.quote'), blurb: t('listen.format.aLineSomeoneSaid') },
+  { id: 'callout', label: t('listen.format.callout'), blurb: t('listen.format.aNoteThatStandsOut') },
 ];
 
 export const BLOCK_TYPES = [
-  { id: 'text', label: 'Text' },
-  { id: 'bullets', label: 'Bullets' },
-  { id: 'image', label: 'Picture' },
-  { id: 'card', label: 'Data card' },
+  { id: 'text', label: t('listen.format.text') },
+  { id: 'bullets', label: t('listen.format.bullets') },
+  { id: 'image', label: t('listen.format.picture') },
+  { id: 'card', label: t('listen.format.dataCard') },
 ];
 
 /** The card colours: the wheel, plus white and Dashi's black. */
 export const SWATCHES = ['#ffffff', ...WHEEL.map((w) => w.hex), '#f4f1ea', INK];
 
 const rid = (p) => `${p}_${Math.random().toString(36).slice(2, 9)}`;
-const round = (t) => Math.round(t * 10) / 10;
+const round = (tt) => Math.round(tt * 10) / 10;
 const str = (v) => (v == null ? '' : String(v));
 
 /* ------------------------------------------------------------ safe words */
@@ -131,10 +132,10 @@ const countWords = (s) => (str(s).trim() ? str(s).trim().split(/\s+/).length : 0
 /* ------------------------------------------------------------ blocks */
 export function newBlock(type, patch = {}) {
   const id = rid('blk');
-  if (type === 'bullets') return { id, type, items: ['First point', 'Second point'], ordered: false, ...patch };
+  if (type === 'bullets') return { id, type, items: [t('listen.format.firstPoint'), t('listen.format.secondPoint')], ordered: false, ...patch };
   if (type === 'image') return { id, type, src: '', alt: '', caption: '', ...patch };
-  if (type === 'card') return { id, type, card: { kind: 'stat', label: 'people reached', value: '120', note: '', ...(patch.card ?? {}) } };
-  return { id, type: 'text', html: 'A few words.', ...patch };
+  if (type === 'card') return { id, type, card: { kind: 'stat', label: t('listen.format.peopleReached'), value: '120', note: '', ...(patch.card ?? {}) } };
+  return { id, type: 'text', html: t('listen.format.aFewWords'), ...patch };
 }
 
 function normaliseBlock(b) {
@@ -178,7 +179,7 @@ export function normaliseSlide(s = {}, n = 0) {
     bg: { colour: /^#[0-9a-f]{3,8}$/i.test(bg.colour ?? '') ? bg.colour : '#ffffff', image: bg.image ? str(bg.image) : null, overlay: Math.max(0, Math.min(1, Number(bg.overlay ?? (bg.image ? 0.35 : 0)))) },
     banner: s.banner == null ? true : !!s.banner,
     ink: /^#[0-9a-f]{3,8}$/i.test(s.ink ?? '') ? s.ink : null,
-    transition: { type: tr.type, ms: Math.max(0, Math.min(2000, Number(tr.ms ?? TRANSITIONS.find((t) => t.id === tr.type).ms))) },
+    transition: { type: tr.type, ms: Math.max(0, Math.min(2000, Number(tr.ms ?? TRANSITIONS.find((tt) => tt.id === tr.type).ms))) },
     notes: str(s.notes),
   };
 }
@@ -186,7 +187,7 @@ export const normaliseSlides = (slides = []) => [...slides].map(normaliseSlide).
 
 /** A new slide at `at` seconds. */
 export function newSlide(at = 0, patch = {}, n = 0) {
-  return normaliseSlide({ id: rid('sld'), at, kind: 'point', title: 'New slide', subtitle: '', blocks: [newBlock('text')], bg: { colour: '#ffffff' }, transition: { type: 'fade' }, ...patch }, n);
+  return normaliseSlide({ id: rid('sld'), at, kind: 'point', title: t('listen.format.newSlide'), subtitle: '', blocks: [newBlock('text')], bg: { colour: '#ffffff' }, transition: { type: 'fade' }, ...patch }, n);
 }
 
 /** The colour for words on this slide: the one chosen, or black or white to suit the card. */
@@ -267,21 +268,21 @@ export function spans(slides = [], end = 0) {
   return s.map((x, i) => ({ ...x, until: Math.max(x.at, i + 1 < s.length ? s[i + 1].at : Math.max(end, x.at + 8)) }));
 }
 /** The index of the slide showing at t, or -1 before the first. */
-export function indexAt(sorted, t) {
+export function indexAt(sorted, tt) {
   let hit = -1;
-  for (let i = 0; i < sorted.length; i++) if (sorted[i].at <= t + 1e-6) hit = i;
+  for (let i = 0; i < sorted.length; i++) if (sorted[i].at <= tt + 1e-6) hit = i;
   return hit;
 }
 /**
  * What the screen shows at t: the slide, the one before it, and how far
  * through its arriving transition it is (0 to 1; 1 once it has arrived).
  */
-export function frameAt(sorted, t) {
-  const i = indexAt(sorted, t);
+export function frameAt(sorted, tt) {
+  const i = indexAt(sorted, tt);
   if (i < 0) return { index: -1, slide: null, prev: null, p: 1 };
   const s = sorted[i];
   const ms = s.transition?.type === 'cut' ? 0 : s.transition?.ms ?? 0;
-  const p = ms > 0 ? Math.min(1, Math.max(0, ((t - s.at) * 1000) / ms)) : 1;
+  const p = ms > 0 ? Math.min(1, Math.max(0, ((tt - s.at) * 1000) / ms)) : 1;
   return { index: i, slide: s, prev: i > 0 ? sorted[i - 1] : null, p };
 }
 
@@ -299,7 +300,7 @@ export function xapiActivity(show, base = 'https://dashi.app/xapi') {
   const id = `${base.replace(/\/$/, '')}/slideshow/${encodeURIComponent(show.id)}`;
   return {
     id,
-    objectType: 'Activity',
+    objectType: t('listen.format.activity'),
     definition: {
       type: 'http://adlnet.gov/expapi/activities/media',
       name: { en: show.title },
@@ -328,15 +329,15 @@ export function checks(slide) {
   const s = normaliseSlide(slide);
   const out = [];
   const b = budget(s);
-  if (b.words > LIMITS.words) out.push({ level: 'warn', text: `${b.words} words: a phone card holds about ${LIMITS.words}. Split it into two slides.` });
-  if (b.images > LIMITS.images) out.push({ level: 'warn', text: `${b.images} pictures: keep it to ${LIMITS.images}.` });
+  if (b.words > LIMITS.words) out.push({ level: 'warn', text: t('listen.format.tooManyWords', { n: b.words, max: LIMITS.words }) });
+  if (b.images > LIMITS.images) out.push({ level: 'warn', text: t('listen.format.tooManyPictures', { n: b.images, max: LIMITS.images }) });
   if (!s.bg.image || s.banner) {
     const r = contrast(inkFor(s), s.bg.colour);
-    if (r < 3) out.push({ level: 'warn', text: `The words are hard to read on this colour (contrast ${r.toFixed(1)}:1). Choose another text colour.` });
+    if (r < 3) out.push({ level: 'warn', text: t('listen.format.theWordsAreHardTo', { toFixed: r.toFixed(1) }) });
     else if (r < 4.5 && s.blocks.length) out.push({ level: 'tip', text: `Body text contrast is ${r.toFixed(1)}:1; 4.5:1 reads better for everyone.` });
-  } else if (s.bg.overlay < 0.25) out.push({ level: 'tip', text: 'Words over a photo: a darker shade (0.3 or more) keeps them readable.' });
-  for (const x of s.blocks) if (x.type === 'image' && x.src && !x.alt.trim()) { out.push({ level: 'warn', text: 'A picture has no description (alt text) for people who can’t see it.' }); break; }
-  if (!s.title.trim()) out.push({ level: 'tip', text: 'No title: a title helps people follow along and find their place.' });
-  if (!s.notes.trim()) out.push({ level: 'tip', text: 'No notes: the words said under a slide make a transcript for people who can’t hear it.' });
+  } else if (s.bg.overlay < 0.25) out.push({ level: 'tip', text: t('listen.format.wordsOverAPhotoA') });
+  for (const x of s.blocks) if (x.type === 'image' && x.src && !x.alt.trim()) { out.push({ level: 'warn', text: t('listen.format.aPictureHasNoDescription') }); break; }
+  if (!s.title.trim()) out.push({ level: 'tip', text: t('listen.format.noTitleATitleHelps') });
+  if (!s.notes.trim()) out.push({ level: 'tip', text: t('listen.format.noNotesTheWordsSaid') });
   return out;
 }

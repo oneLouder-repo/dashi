@@ -12,6 +12,7 @@ import { Face, Fitted } from '../show/face.js';
 import { Movie } from './Movie.js';
 import { PluginHeader } from '../../ui/PluginHeader.js';
 import { Transport, Recorder, loadBuffer, cachedBuffer, keepBuffer, sourceKey, monoOf, wavePeaks, silencesOf, mixdown, playOnce, audioContext, loading, loadNews } from './audio.js';
+import { t } from '../../i18n/index.js';
 
 /**
  * The Podcast Studio: record, import, arrange and edit an episode in the
@@ -31,7 +32,7 @@ import { Transport, Recorder, loadBuffer, cachedBuffer, keepBuffer, sourceKey, m
 export function StudioHome(ctx) {
   const projects = Object.values(ctx.doc().projects ?? {}).sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''));
   const create = async (template) => {
-    const name = await uiPrompt('Name the session (an episode, a trailer, a clip…)', TEMPLATE_TITLE[template] ?? 'Untitled session');
+    const name = await uiPrompt(t('listen.studio.nameTheSessionAnEpisode'), TEMPLATE_TITLE[template] ?? t('listen.studio.untitledSession'));
     if (!name?.trim()) return;
     const p = P.newProject({ title: name.trim(), template, podcastId: showsInOrder(ctx.doc())[0]?.id ?? null });
     ctx.store.apply(ctx.col.add('projects', p));
@@ -39,32 +40,32 @@ export function StudioHome(ctx) {
   };
   return h('div', { class: 'pc-main st-home' },
     // The plugin's own header, with its colour (alpha 0.3 PR 17), like every other page.
-    PluginHeader('podcasts', { title: 'Studio', actions: [h('a', { class: 'btn btn-sm', href: '#studio/files' }, icon('waveform', 14), 'Audio files')] }),
+    PluginHeader('podcasts', { title: t('listen.main.studio'), actions: [h('a', { class: 'btn btn-sm', href: '#studio/files' }, icon('waveform', 14), t('listen.main.audioFiles'))] }),
     h('section', { class: 'st-templates' },
-      h('h2', {}, 'Start a session'),
-      h('div', { class: 'st-tpl-grid' }, P.TEMPLATES.map((t) =>
-        h('button', { type: 'button', class: 'st-tpl', onclick: () => create(t.id) },
-          h('span', { class: 'st-tpl-lanes', 'aria-hidden': 'true' }, t.tracks.map(([, k]) => h('i', { class: `k-${k}` }))),
-          h('strong', {}, t.label), h('small', {}, t.blurb))))),
+      h('h2', {}, t('listen.studio.startASession')),
+      h('div', { class: 'st-tpl-grid' }, P.TEMPLATES.map((tt) =>
+        h('button', { type: 'button', class: 'st-tpl', onclick: () => create(tt.id) },
+          h('span', { class: 'st-tpl-lanes', 'aria-hidden': 'true' }, tt.tracks.map(([, k]) => h('i', { class: `k-${k}` }))),
+          h('strong', {}, tt.label), h('small', {}, tt.blurb))))),
     projects.length > 0 && h('section', { class: 'st-sessions' },
-      h('h2', {}, 'Your sessions'),
+      h('h2', {}, t('listen.studio.yourSessions')),
       h('div', { class: 'st-session-list' }, projects.map((p) => {
         const len = P.projectLength(p);
         const series = ctx.doc().podcasts[p.podcastId];
         return h('a', { class: 'st-session', href: `#studio/${p.id}` },
-          h('span', { class: 'st-session-mini', 'aria-hidden': 'true' }, p.tracks.slice(0, 5).map((t) => h('i', { class: `k-${t.kind}` },
-            P.clipsOn(p, t.id).map((c) => h('b', { style: `left:${len ? (c.start / len) * 100 : 0}%;width:${len ? Math.max(1, (c.length / len) * 100) : 0}%` }))))),
+          h('span', { class: 'st-session-mini', 'aria-hidden': 'true' }, p.tracks.slice(0, 5).map((tt) => h('i', { class: `k-${tt.kind}` },
+            P.clipsOn(p, tt.id).map((c) => h('b', { style: `left:${len ? (c.start / len) * 100 : 0}%;width:${len ? Math.max(1, (c.length / len) * 100) : 0}%` }))))),
           h('span', { class: 'st-session-text' },
             h('strong', {}, p.title),
-            h('small', { class: 'muted' }, [series?.title, len ? P.clock(len, { tenths: false }) : 'Empty', `${Object.keys(p.clips).length} clips`, p.episodeId && ctx.doc().episodes[p.episodeId] ? 'Sent to the station' : null].filter(Boolean).join(' · '))));
+            h('small', { class: 'muted' }, [series?.title, len ? P.clock(len, { tenths: false }) : t('listen.main.empty'), t('listen.count.clips', { n: Object.keys(p.clips).length }), p.episodeId && ctx.doc().episodes[p.episodeId] ? t('listen.studio.sentToTheStation') : null].filter(Boolean).join(' · '))));
       }))));
 }
-const TEMPLATE_TITLE = { interview: 'New interview', solo: 'New episode', panel: 'Panel discussion', radio: 'Radio hour', blank: 'Untitled session' };
+const TEMPLATE_TITLE = { interview: t('listen.studio.newInterview'), solo: t('listen.main.newEpisode'), panel: t('listen.studio.panelDiscussion'), radio: t('listen.project.radioHour'), blank: t('listen.studio.untitledSession') };
 
 /* ================================================================== the editor */
 export function StudioEditor(ctx, projectId) {
   let project = structuredClone(ctx.doc().projects[projectId]);
-  if (!project) return h('div', { class: 'pc-main' }, h('p', { class: 'empty' }, 'That session isn’t here.'), h('a', { class: 'btn btn-sm', href: '#studio' }, 'All sessions'));
+  if (!project) return h('div', { class: 'pc-main' }, h('p', { class: 'empty' }, t('listen.studio.thatSessionIsntHere')), h('a', { class: 'btn btn-sm', href: '#studio' }, t('listen.main.allSessions')));
   migrate(project);
   const getEpisode = (id) => ctx.doc().episodes[id];
   const transport = new Transport();
@@ -106,7 +107,7 @@ export function StudioEditor(ctx, projectId) {
     delete next.lastId;
     project = next;
     if (selected && !project.clips[selected]) selected = null;
-    if (!project.tracks.some((t) => t.id === track)) track = project.tracks[0]?.id ?? null;
+    if (!project.tracks.some((tt) => tt.id === track)) track = project.tracks[0]?.id ?? null;
     save();
     if (transport.playing) restart();
     const keepStage = keepStageOnce;
@@ -116,18 +117,18 @@ export function StudioEditor(ctx, projectId) {
   const commitSlides = (slides, { keepStage = false } = {}) => { keepStageOnce = keepStage; commit({ ...structuredClone(project), slides: F.normaliseSlides(slides) }); };
   const doUndo = () => { if (!undo.length) return; redo.push(project); project = undo.pop(); save(); draw(); };
   const doRedo = () => { if (!redo.length) return; undo.push(project); project = redo.pop(); save(); draw(); };
-  const restart = () => { const t = transport.position(); transport.play(project, t, getEpisode); };
+  const restart = () => { const tt = transport.position(); transport.play(project, tt, getEpisode); };
 
   /* ---------- layout */
   const root = h('div', { class: 'st', tabindex: '-1' });
-  const titleIn = h('input', { class: 'st-title', value: project.title, 'aria-label': 'Session name', onchange: (e) => commit({ ...structuredClone(project), title: e.target.value.trim() || project.title }) });
-  const seriesSel = h('select', { class: 'select select-sm', 'aria-label': 'For which series', onchange: (e) => commit({ ...structuredClone(project), podcastId: e.target.value || null }) },
-    h('option', { value: '' }, 'No series yet'), options(showsInOrder(ctx.doc()).map((s) => ({ id: s.id, label: s.title })), project.podcastId));
+  const titleIn = h('input', { class: 'st-title', value: project.title, 'aria-label': t('listen.studio.sessionName'), onchange: (e) => commit({ ...structuredClone(project), title: e.target.value.trim() || project.title }) });
+  const seriesSel = h('select', { class: 'select select-sm', 'aria-label': t('listen.studio.forWhichSeries'), onchange: (e) => commit({ ...structuredClone(project), podcastId: e.target.value || null }) },
+    h('option', { value: '' }, t('listen.studio.noSeriesYet')), options(showsInOrder(ctx.doc()).map((s) => ({ id: s.id, label: s.title })), project.podcastId));
   const timeEl = h('output', { class: 'st-time', 'aria-live': 'off' }, '0:00.0');
   const meter = h('span', { class: 'st-meter', 'aria-hidden': 'true' }, h('i'));
-  const playBtn = h('button', { type: 'button', class: 'st-tbtn st-play', title: 'Play or pause (space)', 'aria-label': 'Play', onclick: () => togglePlay() }, icon('play', 18));
-  const recBtn = h('button', { type: 'button', class: 'st-tbtn st-rec', title: 'Record on the selected track (R)', 'aria-label': 'Record', onclick: () => toggleRecord() }, h('span', { class: 'st-rec-dot' }));
-  const zoomIn = h('input', { type: 'range', class: 'st-zoom', min: 0.2, max: 400, step: 'any', value: pps, 'aria-label': 'Zoom', oninput: (e) => { const c = scroller.scrollLeft / pps + scroller.clientWidth / 2 / pps; pps = +e.target.value; draw(); scroller.scrollLeft = c * pps - scroller.clientWidth / 2; } });
+  const playBtn = h('button', { type: 'button', class: 'st-tbtn st-play', title: t('listen.studio.playOrPauseSpace'), 'aria-label': t('listen.player.play'), onclick: () => togglePlay() }, icon('play', 18));
+  const recBtn = h('button', { type: 'button', class: 'st-tbtn st-rec', title: t('listen.studio.recordOnTheSelectedTrack'), 'aria-label': t('listen.studio.record'), onclick: () => toggleRecord() }, h('span', { class: 'st-rec-dot' }));
+  const zoomIn = h('input', { type: 'range', class: 'st-zoom', min: 0.2, max: 400, step: 'any', value: pps, 'aria-label': t('listen.format.zoom'), oninput: (e) => { const c = scroller.scrollLeft / pps + scroller.clientWidth / 2 / pps; pps = +e.target.value; draw(); scroller.scrollLeft = c * pps - scroller.clientWidth / 2; } });
   const fileIn = h('input', { type: 'file', accept: '.mp3,.wav,audio/*', multiple: true, class: 'sr-only', onchange: (e) => importFiles([...e.target.files], track, freeSpot(track, playhead)) });
   // Where an import goes: the playhead, or after the track's last clip if something is already there.
   const freeSpot = (trackId, at) => {
@@ -136,7 +137,7 @@ export function StudioEditor(ctx, projectId) {
   };
 
   // The slide showing at the playhead, small, in the transport (alpha 0.3 PR 17). Click it for the Slides tab.
-  const miniScreen = h('button', { type: 'button', class: 'st-mini-screen', title: 'The slide showing now: open the Slides tab', onclick: () => { dock = 'slides'; drawDock(); } });
+  const miniScreen = h('button', { type: 'button', class: 'st-mini-screen', title: t('listen.studio.theSlideShowingNowOpen'), onclick: () => { dock = 'slides'; drawDock(); } });
   const bigScreen = h('div', { class: 'st-screen', 'aria-live': 'polite' });
   const heads = h('div', { class: 'st-heads' });
   const ruler = h('div', { class: 'st-ruler' });
@@ -156,37 +157,37 @@ export function StudioEditor(ctx, projectId) {
   const drawLoading = () => {
     const rows = [...loading].map(([key, st]) => {
       const pct = st.total ? Math.min(100, Math.round((st.got / st.total) * 100)) : null;
-      const what = st.phase === 'decode' ? 'Getting it ready to edit…' : pct != null ? `${pct}% · ${mb(st.got)} of ${mb(st.total)}` : mb(st.got);
+      const what = st.phase === 'decode' ? t('listen.studio.gettingItReadyToEdit') : pct != null ? `${pct}% · ${mb(st.got)} of ${mb(st.total)}` : mb(st.got);
       return h('div', { class: 'st-loading-row' },
         h('span', { class: 'loading loading-spinner loading-xs', 'aria-hidden': 'true' }),
-        h('span', { class: 'st-loading-text' }, h('strong', {}, `Loading ${nameOfKey(key)}`), h('small', {}, what)),
+        h('span', { class: 'st-loading-text' }, h('strong', {}, t('listen.studio.loading', { nameOfKey: nameOfKey(key) })), h('small', {}, what)),
         h('span', { class: 'st-loading-bar', 'aria-hidden': 'true' }, h('span', { style: `width:${st.phase === 'decode' ? 100 : pct ?? 8}%` })));
     });
     loadingEl.hidden = !rows.length;
-    loadingEl.replaceChildren(...rows, rows.length ? h('small', { class: 'st-loading-note' }, 'Long episodes take a little while. You can look around meanwhile; editing works once it’s in.') : null);
+    loadingEl.replaceChildren(...rows, rows.length ? h('small', { class: 'st-loading-note' }, t('listen.studio.longEpisodesTakeALittle')) : null);
   };
   loadNews.addEventListener('change', drawLoading);
 
   const tool = (label, ic, onclick, { key, title, cls = '' } = {}) => h('button', { type: 'button', class: `st-tool ${cls}`, title: `${title ?? label}${key ? ` (${key})` : ''}`, onclick }, icon(ic, 15), h('span', {}, label));
-  const toolbar = h('div', { class: 'st-toolbar', role: 'toolbar', 'aria-label': 'Editing tools' });
+  const toolbar = h('div', { class: 'st-toolbar', role: 'toolbar', 'aria-label': t('listen.studio.editingTools') });
   const drawToolbar = () => toolbar.replaceChildren(
-    tool('Undo', 'undo', doUndo, { key: '⌘Z' }), tool('Redo', 'redo', doRedo, { key: '⇧⌘Z' }),
+    tool(t('listen.studio.undo'), 'undo', doUndo, { key: '⌘Z' }), tool(t('listen.studio.redo'), 'redo', doRedo, { key: '⇧⌘Z' }),
     h('span', { class: 'st-sep' }),
-    tool('Split', 'scissors', splitHere, { key: 'S', title: 'Cut the selected clip (or every clip) at the playhead' }),
-    tool('Delete', 'trash', deleteSelection, { key: '⌫', title: 'Delete the selected clip, or the selected time (closing the gap)' }),
-    tool('Duplicate', 'copy', () => selected && commit(P.duplicateClip(project, selected)), { key: 'D' }),
+    tool(t('listen.studio.split'), 'scissors', splitHere, { key: 'S', title: t('listen.studio.cutTheSelectedClipOr') }),
+    tool(t('listen.main.delete'), 'trash', deleteSelection, { key: '⌫', title: t('listen.studio.deleteTheSelectedClipOr') }),
+    tool(t('listen.movie.duplicate'), 'copy', () => selected && commit(P.duplicateClip(project, selected)), { key: 'D' }),
     h('span', { class: 'st-sep' }),
-    tool('Marker', 'flag', () => commit(P.addMarker(project, playhead)), { key: 'M', title: 'Add a chapter marker at the playhead' }),
-    tool('Slide', 'image', () => addSlideHere(), { key: 'L', title: 'Add a slide at the playhead, on the slide track' }),
-    tool('Silence', 'plus', async () => { const s = Number(await uiPrompt('Seconds of silence to insert at the playhead', '2')); if (s > 0) commit(P.insertSilence(project, playhead, s)); }, { title: 'Insert silence at the playhead, pushing everything after it along' }),
+    tool(t('listen.studio.marker'), 'flag', () => commit(P.addMarker(project, playhead)), { key: 'M', title: t('listen.studio.addAChapterMarkerAt') }),
+    tool(t('listen.format.slide'), 'image', () => addSlideHere(), { key: 'L', title: t('listen.studio.addASlideAtThe') }),
+    tool(t('listen.studio.silence'), 'plus', async () => { const s = Number(await uiPrompt(t('listen.studio.secondsOfSilenceToInsert'), '2')); if (s > 0) commit(P.insertSilence(project, playhead, s)); }, { title: t('listen.studio.insertSilenceAtThePlayhead') }),
     h('span', { class: 'st-sep' }),
-    h('label', { class: 'st-snap', title: 'Snap clips to each other’s edges' }, h('input', { type: 'checkbox', class: 'toggle toggle-xs', checked: snapOn, onchange: (e) => { snapOn = e.target.checked; } }), 'Snap'),
+    h('label', { class: 'st-snap', title: t('listen.studio.snapClipsToEachOthers') }, h('input', { type: 'checkbox', class: 'toggle toggle-xs', checked: snapOn, onchange: (e) => { snapOn = e.target.checked; } }), t('listen.studio.snap')),
     h('span', { class: 'spacer' }),
     h('label', { class: 'st-zoom-wrap' }, icon('search', 14), zoomIn));
 
-  const viewToggle = h('div', { class: 'st-view', role: 'group', 'aria-label': 'View' });
-  const drawViewToggle = () => viewToggle.replaceChildren(...[['movie', 'Slideshow', 'image'], ['daw', 'Audio', 'waveform']].map(([id, label, ic]) =>
-    h('button', { type: 'button', class: view === id ? 'on' : '', 'aria-pressed': String(view === id), title: id === 'movie' ? 'Slides above snug tracks, like a film editor' : 'Full-size audio tracks', onclick: () => setView(id) }, icon(ic, 13), label)));
+  const viewToggle = h('div', { class: 'st-view', role: 'group', 'aria-label': t('listen.studio.view') });
+  const drawViewToggle = () => viewToggle.replaceChildren(...[['movie', t('listen.main.slideshow'), 'image'], ['daw', t('listen.studio.audio'), 'waveform']].map(([id, label, ic]) =>
+    h('button', { type: 'button', class: view === id ? 'on' : '', 'aria-pressed': String(view === id), title: id === 'movie' ? t('listen.studio.slidesAboveSnugTracksLike') : t('listen.studio.fullSizeAudioTracks'), onclick: () => setView(id) }, icon(ic, 13), label)));
   const movie = Movie({
     project: () => project,
     playhead: () => (transport.playing ? transport.position() : playhead),
@@ -195,7 +196,7 @@ export function StudioEditor(ctx, projectId) {
     pick: () => slidePick,
     setPick: (id) => { slidePick = id; },
     commitSlides,
-    seek: (t) => { seek(t); draw(); },
+    seek: (tt) => { seek(tt); draw(); },
     addSlideHere: () => addSlideHere(),
     play: () => { if (!transport.playing) togglePlay(); },
     say: (...m) => say(...m),
@@ -218,16 +219,16 @@ export function StudioEditor(ctx, projectId) {
 
   root.append(
     h('header', { class: 'st-head' },
-      h('a', { class: 'btn btn-sm btn-ghost btn-square', href: '#studio', title: 'All sessions', 'aria-label': 'All sessions' }, icon('chevronLeft', 16)),
+      h('a', { class: 'btn btn-sm btn-ghost btn-square', href: '#studio', title: t('listen.main.allSessions'), 'aria-label': t('listen.main.allSessions') }, icon('chevronLeft', 16)),
       titleIn, seriesSel,
       viewToggle,
       h('span', { class: 'spacer' }),
-      h('label', { class: 'btn btn-sm' }, icon('upload', 14), 'Import audio', fileIn),
-      h('button', { type: 'button', class: 'btn btn-sm', onclick: () => exportWav() }, icon('download', 14), 'Download WAV'),
-      h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: () => toEpisode() }, icon('radio', 14), project.episodeId && getEpisode(project.episodeId) ? 'Update the episode' : 'Send to the station')),
+      h('label', { class: 'btn btn-sm' }, icon('upload', 14), t('listen.studio.importAudio'), fileIn),
+      h('button', { type: 'button', class: 'btn btn-sm', onclick: () => exportWav() }, icon('download', 14), t('listen.studio.downloadWav')),
+      h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: () => toEpisode() }, icon('radio', 14), project.episodeId && getEpisode(project.episodeId) ? t('listen.studio.updateTheEpisode') : t('listen.studio.sendToTheStation'))),
     movie.el,
     h('div', { class: 'st-transport' },
-      h('button', { type: 'button', class: 'st-tbtn', title: 'Back to the start (Home)', 'aria-label': 'Back to the start', onclick: () => seek(0) }, icon('skipBack', 16)),
+      h('button', { type: 'button', class: 'st-tbtn', title: t('listen.studio.backToTheStartHome'), 'aria-label': t('listen.studio.backToTheStart'), onclick: () => seek(0) }, icon('skipBack', 16)),
       playBtn, recBtn, timeEl, meter, toolbar, miniScreen),
     h('div', { class: 'st-body' }, heads, scroller, loadingEl),
     dockEl, status);
@@ -236,7 +237,7 @@ export function StudioEditor(ctx, projectId) {
   let LANE = 76;
   let SLANE = 62;
   applyView();
-  const x = (t) => t * pps;
+  const x = (tt) => tt * pps;
   const tAt = (clientX) => Math.max(0, (clientX - canvasWrap.getBoundingClientRect().left) / pps);
 
   function draw({ keepStage = false } = {}) {
@@ -254,48 +255,48 @@ export function StudioEditor(ctx, projectId) {
   }
 
   function drawHeads() {
-    heads.replaceChildren(h('div', { class: 'st-heads-top' }, h('button', { type: 'button', class: 'btn btn-xs btn-ghost', onclick: addTrackAsk }, icon('plus', 12), 'Track')),
-      ...project.tracks.map((t, i) => h('div', { class: `st-head-row k-${t.kind}${t.id === track ? ' armed' : ''}`, style: `height:${LANE}px`, onpointerdown: (e) => {
+    heads.replaceChildren(h('div', { class: 'st-heads-top' }, h('button', { type: 'button', class: 'btn btn-xs btn-ghost', onclick: addTrackAsk }, icon('plus', 12), t('listen.studio.track'))),
+      ...project.tracks.map((tt, i) => h('div', { class: `st-head-row k-${tt.kind}${tt.id === track ? ' armed' : ''}`, style: `height:${LANE}px`, onpointerdown: (e) => {
           // Pick the track to record on; a control inside keeps its focus.
-          track = t.id;
+          track = tt.id;
           for (const r of heads.querySelectorAll('.st-head-row')) r.classList.toggle('armed', r === e.currentTarget);
-          for (const l of lanes.querySelectorAll('.st-lane')) l.classList.toggle('armed', l.dataset.track === t.id);
+          for (const l of lanes.querySelectorAll('.st-lane')) l.classList.toggle('armed', l.dataset.track === tt.id);
         } },
         h('div', { class: 'st-head-top' },
-          h('input', { class: 'st-track-name', value: t.name, 'aria-label': 'Track name', onchange: (e) => commit(P.updateTrack(project, t.id, { name: e.target.value || t.name })) }),
-          h('button', { type: 'button', class: `st-ms${t.muted ? ' on' : ''}`, title: 'Mute', 'aria-pressed': String(t.muted), onclick: () => commit(P.updateTrack(project, t.id, { muted: !t.muted })) }, 'M'),
-          h('button', { type: 'button', class: `st-ms solo${t.solo ? ' on' : ''}`, title: 'Solo', 'aria-pressed': String(t.solo), onclick: () => commit(P.updateTrack(project, t.id, { solo: !t.solo })) }, 'S')),
+          h('input', { class: 'st-track-name', value: tt.name, 'aria-label': t('listen.studio.trackName'), onchange: (e) => commit(P.updateTrack(project, tt.id, { name: e.target.value || tt.name })) }),
+          h('button', { type: 'button', class: `st-ms${tt.muted ? ' on' : ''}`, title: t('listen.studio.mute'), 'aria-pressed': String(tt.muted), onclick: () => commit(P.updateTrack(project, tt.id, { muted: !tt.muted })) }, 'M'),
+          h('button', { type: 'button', class: `st-ms solo${tt.solo ? ' on' : ''}`, title: t('listen.studio.solo'), 'aria-pressed': String(tt.solo), onclick: () => commit(P.updateTrack(project, tt.id, { solo: !tt.solo })) }, 'S')),
         h('div', { class: 'st-head-mid' },
-          h('select', { class: 'st-kind', 'aria-label': 'Kind of track', onchange: (e) => commit(P.updateTrack(project, t.id, { kind: e.target.value, duck: e.target.value === 'music' })) }, options(P.TRACK_KINDS.map((k) => ({ id: k.id, label: k.label })), t.kind)),
-          h('input', { type: 'range', class: 'st-vol', min: 0, max: 2, step: 0.05, value: t.gain, title: `Volume ${Math.round(P.gainToDb(t.gain) * 10) / 10} dB`, 'aria-label': `${t.name} volume`, onchange: (e) => commit(P.updateTrack(project, t.id, { gain: +e.target.value })) }),
-          h('input', { type: 'range', class: 'st-pan', min: -1, max: 1, step: 0.1, value: t.pan, title: 'Left · right', 'aria-label': `${t.name} pan`, onchange: (e) => commit(P.updateTrack(project, t.id, { pan: +e.target.value })) })),
+          h('select', { class: 'st-kind', 'aria-label': t('listen.studio.kindOfTrack'), onchange: (e) => commit(P.updateTrack(project, tt.id, { kind: e.target.value, duck: e.target.value === 'music' })) }, options(P.TRACK_KINDS.map((k) => ({ id: k.id, label: k.label })), tt.kind)),
+          h('input', { type: 'range', class: 'st-vol', min: 0, max: 2, step: 0.05, value: tt.gain, title: t('listen.studio.volumeDb', { num: String(Math.round(P.gainToDb(tt.gain) * 10) / 10) }), 'aria-label': t('listen.studio.volume', { name: tt.name }), onchange: (e) => commit(P.updateTrack(project, tt.id, { gain: +e.target.value })) }),
+          h('input', { type: 'range', class: 'st-pan', min: -1, max: 1, step: 0.1, value: tt.pan, title: t('listen.studio.leftRight'), 'aria-label': t('listen.studio.pan', { name: tt.name }), onchange: (e) => commit(P.updateTrack(project, tt.id, { pan: +e.target.value })) })),
         h('div', { class: 'st-head-bot' },
-          t.kind === 'music' && h('label', { class: 'st-duck', title: 'Dip this music while voices are speaking' }, h('input', { type: 'checkbox', checked: t.duck, onchange: (e) => commit(P.updateTrack(project, t.id, { duck: e.target.checked })) }), 'Duck under voices'),
+          tt.kind === 'music' && h('label', { class: 'st-duck', title: t('listen.studio.dipThisMusicWhileVoices') }, h('input', { type: 'checkbox', checked: tt.duck, onchange: (e) => commit(P.updateTrack(project, tt.id, { duck: e.target.checked })) }), t('listen.studio.duckUnderVoices')),
           h('span', { class: 'spacer' }),
-          h('button', { type: 'button', class: 'st-icon', title: 'Move up', 'aria-label': 'Move track up', disabled: i === 0, onclick: () => commit(P.moveTrack(project, t.id, -1)) }, icon('chevronUp', 12)),
-          h('button', { type: 'button', class: 'st-icon', title: 'Move down', 'aria-label': 'Move track down', disabled: i === project.tracks.length - 1, onclick: () => commit(P.moveTrack(project, t.id, 1)) }, icon('chevronDown', 12)),
-          h('button', { type: 'button', class: 'st-icon', title: 'Remove track', 'aria-label': 'Remove track', onclick: async () => { if (!P.clipsOn(project, t.id).length || await uiConfirm(`Remove “${t.name}” and its clips?`, { danger: true, ok: 'Remove' })) commit(P.removeTrack(project, t.id)); } }, icon('trash', 12))))),
+          h('button', { type: 'button', class: 'st-icon', title: t('listen.studio.moveUp'), 'aria-label': t('listen.studio.moveTrackUp'), disabled: i === 0, onclick: () => commit(P.moveTrack(project, tt.id, -1)) }, icon('chevronUp', 12)),
+          h('button', { type: 'button', class: 'st-icon', title: t('listen.studio.moveDown'), 'aria-label': t('listen.studio.moveTrackDown'), disabled: i === project.tracks.length - 1, onclick: () => commit(P.moveTrack(project, tt.id, 1)) }, icon('chevronDown', 12)),
+          h('button', { type: 'button', class: 'st-icon', title: t('listen.studio.removeTrack'), 'aria-label': t('listen.studio.removeTrack'), onclick: async () => { if (!P.clipsOn(project, tt.id).length || await uiConfirm(t('listen.studio.removeAndItsClips', { name: tt.name }), { danger: true, ok: t('listen.main.remove') })) commit(P.removeTrack(project, tt.id)); } }, icon('trash', 12))))),
       h('div', { class: 'st-head-row st-head-slides', style: `height:${SLANE}px` },
-        h('div', { class: 'st-head-top' }, h('strong', {}, icon('image', 13), 'Slides'), h('span', { class: 'muted small' }, String(project.slides.length))),
-        h('div', { class: 'st-head-bot' }, h('button', { type: 'button', class: 'btn btn-xs btn-ghost', onclick: () => addSlideHere() }, icon('plus', 12), 'At the playhead'))));
+        h('div', { class: 'st-head-top' }, h('strong', {}, icon('image', 13), t('listen.studio.slides')), h('span', { class: 'muted small' }, String(project.slides.length))),
+        h('div', { class: 'st-head-bot' }, h('button', { type: 'button', class: 'btn btn-xs btn-ghost', onclick: () => addSlideHere() }, icon('plus', 12), t('listen.studio.atThePlayhead')))));
   }
 
   function drawRuler(len) {
     const step = P.rulerStep(pps);
     lanes.style.setProperty('--grid', `${x(step)}px`);
     const ticks = [];
-    for (let t = 0; t <= len; t += step) ticks.push(h('span', { class: 'st-tick', style: `left:${x(t)}px` }, P.clock(t, { tenths: step < 1 })));
+    for (let tt = 0; tt <= len; tt += step) ticks.push(h('span', { class: 'st-tick', style: `left:${x(tt)}px` }, P.clock(tt, { tenths: step < 1 })));
     ruler.replaceChildren(...ticks, ...project.markers.map((m) => h('button', { type: 'button', class: 'st-marker', style: `left:${x(m.at)}px`, title: `${m.title} · ${P.clock(m.at)}`, onclick: (e) => { e.stopPropagation(); seek(m.at); dock = 'chapters'; drawDock(); } }, icon('flag', 11), h('span', {}, m.title))));
   }
 
   function drawLanes() {
-    lanes.replaceChildren(...project.tracks.map((t) => {
-      const lane = h('div', { class: `st-lane k-${t.kind}${t.id === track ? ' armed' : ''}`, 'data-track': t.id, style: `height:${LANE}px` });
-      for (const c of P.clipsOn(project, t.id)) lane.append(Clip(c, t));
-      if (recorder && t.id === track) lane.append(h('div', { class: 'st-clip recording', style: `left:${x(recStart)}px;width:${x(recorder.elapsed())}px` }, h('span', { class: 'st-clip-name' }, 'Recording…')));
+    lanes.replaceChildren(...project.tracks.map((tt) => {
+      const lane = h('div', { class: `st-lane k-${tt.kind}${tt.id === track ? ' armed' : ''}`, 'data-track': tt.id, style: `height:${LANE}px` });
+      for (const c of P.clipsOn(project, tt.id)) lane.append(Clip(c, tt));
+      if (recorder && tt.id === track) lane.append(h('div', { class: 'st-clip recording', style: `left:${x(recStart)}px;width:${x(recorder.elapsed())}px` }, h('span', { class: 'st-clip-name' }, t('listen.studio.recording'))));
       lane.addEventListener('dragover', (e) => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); lane.classList.add('drop'); } });
       lane.addEventListener('dragleave', () => lane.classList.remove('drop'));
-      lane.addEventListener('drop', (e) => { e.preventDefault(); lane.classList.remove('drop'); importFiles([...e.dataTransfer.files], t.id, tAt(e.clientX)); });
+      lane.addEventListener('drop', (e) => { e.preventDefault(); lane.classList.remove('drop'); importFiles([...e.dataTransfer.files], tt.id, tAt(e.clientX)); });
       return lane;
     }), SlideLane());
   }
@@ -332,7 +333,7 @@ export function StudioEditor(ctx, projectId) {
       });
       lane.append(el);
     });
-    if (!spans.length) lane.append(h('span', { class: 'st-slide-empty muted small' }, 'No slides yet. Press L, or Slide in the toolbar, to add one at the playhead.'));
+    if (!spans.length) lane.append(h('span', { class: 'st-slide-empty muted small' }, t('listen.studio.noSlidesYetPressL')));
     return lane;
   }
   function addSlideHere() {
@@ -345,11 +346,11 @@ export function StudioEditor(ctx, projectId) {
     commitSlides([...project.slides, fresh]);
   }
   /** A slide as it shows on the screen: its colour, its kind, its words. */
-  const SlideFace = (sl, n, height) => (sl ? Fitted(Face(sl, { n, total: project.slides.length }), { height }) : h('div', { class: 'st-face empty' }, h('p', {}, project.slides.length ? 'Before the first slide' : 'No slides')));
-  function updateScreen(t) {
+  const SlideFace = (sl, n, height) => (sl ? Fitted(Face(sl, { n, total: project.slides.length }), { height }) : h('div', { class: 'st-face empty' }, h('p', {}, project.slides.length ? t('listen.studio.beforeTheFirstSlide') : t('listen.studio.noSlides'))));
+  function updateScreen(tt) {
     if (!project.slides.length || view === 'movie') { miniScreen.hidden = true; return; }
     miniScreen.hidden = false;
-    const sl = S.slideAt(project.slides, t);
+    const sl = S.slideAt(project.slides, tt);
     if (sl === shown) return;
     shown = sl;
     const n = sl ? [...project.slides].sort((a, b) => a.at - b.at).indexOf(sl) + 1 : 0;
@@ -358,18 +359,18 @@ export function StudioEditor(ctx, projectId) {
     for (const el of lanes.querySelectorAll('.st-slide')) el.classList.toggle('live', el.dataset.slide === sl?.id);
   }
 
-  function Clip(c, t) {
-    const el = h('div', { class: `st-clip k-${t.kind}${c.id === selected ? ' on' : ''}`, style: `left:${x(c.start)}px;width:${Math.max(3, x(c.length))}px`, 'data-clip': c.id, title: `${c.name} · ${P.clock(c.length)}` });
+  function Clip(c, tt) {
+    const el = h('div', { class: `st-clip k-${tt.kind}${c.id === selected ? ' on' : ''}`, style: `left:${x(c.start)}px;width:${Math.max(3, x(c.length))}px`, 'data-clip': c.id, title: `${c.name} · ${P.clock(c.length)}` });
     const cv = h('canvas', { class: 'st-wave', height: LANE - 18 });
     el.append(...[
-      h('span', { class: 'st-clip-name' }, c.name, c.gain !== 1 && h('small', {}, ` ${c.gain > 1 ? '+' : ''}${Math.round(P.gainToDb(c.gain) * 10) / 10} dB`)),
+      h('span', { class: 'st-clip-name' }, c.name, c.gain !== 1 && h('small', {}, ` ${t('listen.studio.gainDb', { sign: c.gain > 1 ? '+' : '', db: Math.round(P.gainToDb(c.gain) * 10) / 10 })}`)),
       cv,
       c.fadeIn > 0 && h('span', { class: 'st-fade in', style: `width:${x(c.fadeIn)}px` }),
       c.fadeOut > 0 && h('span', { class: 'st-fade out', style: `width:${x(c.fadeOut)}px` }),
-      h('span', { class: 'st-edge l', 'data-act': 'trim-start', title: 'Drag to trim' }),
-      h('span', { class: 'st-edge r', 'data-act': 'trim-end', title: 'Drag to trim' }),
-      h('span', { class: 'st-fh l', 'data-act': 'fade-in', title: 'Drag to fade in' }),
-      h('span', { class: 'st-fh r', 'data-act': 'fade-out', title: 'Drag to fade out' })].filter(Boolean));
+      h('span', { class: 'st-edge l', 'data-act': 'trim-start', title: t('listen.studio.dragToTrim') }),
+      h('span', { class: 'st-edge r', 'data-act': 'trim-end', title: t('listen.studio.dragToTrim') }),
+      h('span', { class: 'st-fh l', 'data-act': 'fade-in', title: t('listen.studio.dragToFadeIn') }),
+      h('span', { class: 'st-fh r', 'data-act': 'fade-out', title: t('listen.studio.dragToFadeOut') })].filter(Boolean));
     drawWave(cv, c, el);
     el.addEventListener('pointerdown', (e) => clipPointer(e, c));
     el.addEventListener('dblclick', (e) => { splitAtTime(c.id, tAt(e.clientX)); });
@@ -411,16 +412,16 @@ export function StudioEditor(ctx, projectId) {
   }
 
   function placePlayhead() {
-    const t = transport.playing ? transport.position() : playhead;
-    playLine.style.transform = `translateX(${x(t)}px)`;
-    timeEl.textContent = P.clock(t);
-    updateScreen(t);
+    const tt = transport.playing ? transport.position() : playhead;
+    playLine.style.transform = `translateX(${x(tt)}px)`;
+    timeEl.textContent = P.clock(tt);
+    updateScreen(tt);
   }
 
   /* ---------- the dock: clip, chapters, sound pads, episodes */
   function drawDock() {
     const c = project.clips[selected];
-    const tabs = [['clip', 'Clip'], view !== 'movie' && ['slides', `Slides (${project.slides.length})`], ['chapters', `Chapters (${project.markers.length})`], ['files', `Audio files (${Object.keys(ctx.doc().files ?? {}).length})`], ['pads', 'Sound pads'], ['library', 'From the station'], ['keys', 'Shortcuts']];
+    const tabs = [['clip', t('listen.studio.clip')], view !== 'movie' && ['slides', t('listen.studio.slides2', { n: project.slides.length })], ['chapters', t('listen.studio.chapters', { n: project.markers.length })], ['files', t('listen.studio.audioFilesN', { n: Object.keys(ctx.doc().files ?? {}).length })], ['pads', t('listen.studio.soundPads')], ['library', t('listen.studio.fromTheStation')], ['keys', t('listen.studio.shortcuts')]];
     const body = dock === 'slides' ? SlidesPanel() : dock === 'chapters' ? Chapters() : dock === 'files' ? FilesTab() : dock === 'pads' ? Pads() : dock === 'library' ? Library() : dock === 'keys' ? Keys() : ClipPanel(c);
     dockEl.replaceChildren(
       h('div', { class: 'st-tabs', role: 'tablist' }, tabs.filter(Boolean).map(([id, label]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(dock === id), class: dock === id ? 'on' : '', onclick: () => {
@@ -428,40 +429,40 @@ export function StudioEditor(ctx, projectId) {
         if (view === 'movie' && dock === id) dockOpen = !dockOpen; else { dock = id; dockOpen = true; }
         drawDock();
       } }, label)),
-        view === 'movie' && h('button', { type: 'button', class: 'st-dock-fold', 'aria-label': dockOpen ? 'Fold the panel away' : 'Open the panel', onclick: () => { dockOpen = !dockOpen; drawDock(); } }, icon(dockOpen ? 'chevronDown' : 'chevronUp', 13))),
+        view === 'movie' && h('button', { type: 'button', class: 'st-dock-fold', 'aria-label': dockOpen ? t('listen.studio.foldThePanelAway') : t('listen.studio.openThePanel'), onclick: () => { dockOpen = !dockOpen; drawDock(); } }, icon(dockOpen ? 'chevronDown' : 'chevronUp', 13))),
       (view !== 'movie' || dockOpen) ? h('div', { class: 'st-dock-body' }, body) : '');
     dockEl.classList.toggle('folded', view === 'movie' && !dockOpen);
   }
 
   function ClipPanel(c) {
-    if (!c) return h('p', { class: 'muted' }, range ? `Selected ${P.clock(range.from)} to ${P.clock(range.to)} (${P.clock(range.to - range.from)}). Delete takes it out of every track and closes the gap.` : 'Click a clip to work on it. Drag across the ruler to select a stretch of time. Drop audio files onto a track to bring them in.');
+    if (!c) return h('p', { class: 'muted' }, range ? t('listen.studio.selectedToDeleteTakesIt', { clock: P.clock(range.from), clock2: P.clock(range.to), clock3: P.clock(range.to - range.from) }) : t('listen.studio.clickAClipToWork'));
     const db = Math.round(P.gainToDb(c.gain) * 10) / 10;
     const num = (label, value, min, max, step, onchange, suffix = '') => h('label', { class: 'st-field' }, h('span', {}, label),
       h('input', { type: 'range', min, max, step, value, oninput: (e) => { e.target.nextSibling.textContent = `${(+e.target.value).toFixed(1)}${suffix}`; }, onchange: (e) => onchange(+e.target.value) }), h('output', {}, `${value.toFixed(1)}${suffix}`));
     return h('div', { class: 'st-clip-panel' },
       h('div', { class: 'st-field-row' },
-        h('label', { class: 'st-field' }, h('span', {}, 'Name'), h('input', { class: 'input input-xs', value: c.name, onchange: (e) => commit(P.updateClip(project, c.id, { name: e.target.value || c.name })) })),
-        h('span', { class: 'muted small' }, `Starts ${P.clock(c.start)} · ${P.clock(c.length)} long`)),
+        h('label', { class: 'st-field' }, h('span', {}, t('listen.format.name')), h('input', { class: 'input input-xs', value: c.name, onchange: (e) => commit(P.updateClip(project, c.id, { name: e.target.value || c.name })) })),
+        h('span', { class: 'muted small' }, t('listen.studio.startsLong', { clock: P.clock(c.start), clock2: P.clock(c.length) }))),
       h('div', { class: 'st-field-row' },
-        num('Volume', db, -24, 18, 0.5, (v) => commit(P.updateClip(project, c.id, { gain: P.dbToGain(v) })), ' dB'),
-        num('Fade in', c.fadeIn, 0, Math.min(10, c.length / 2), 0.1, (v) => commit(P.updateClip(project, c.id, { fadeIn: v })), ' s'),
-        num('Fade out', c.fadeOut, 0, Math.min(10, c.length / 2), 0.1, (v) => commit(P.updateClip(project, c.id, { fadeOut: v })), ' s')),
+        num(t('listen.studio.volume2'), db, -24, 18, 0.5, (v) => commit(P.updateClip(project, c.id, { gain: P.dbToGain(v) })), ' dB'),
+        num(t('listen.studio.fadeIn'), c.fadeIn, 0, Math.min(10, c.length / 2), 0.1, (v) => commit(P.updateClip(project, c.id, { fadeIn: v })), ' s'),
+        num(t('listen.studio.fadeOut'), c.fadeOut, 0, Math.min(10, c.length / 2), 0.1, (v) => commit(P.updateClip(project, c.id, { fadeOut: v })), ' s')),
       h('div', { class: 'st-actions' },
-        h('button', { type: 'button', class: 'btn btn-xs', title: 'Bring the loudest moment up (or down) to just under full', onclick: () => normalise(c) }, icon('waveform', 13), 'Normalise'),
-        h('button', { type: 'button', class: 'btn btn-xs', title: 'Shorten every pause longer than half a second, keeping the other tracks in step', onclick: () => tighten(c) }, icon('scissors', 13), 'Tighten pauses'),
-        h('button', { type: 'button', class: 'btn btn-xs', title: 'Trim the quiet off the start and end', onclick: () => trimQuiet(c) }, icon('arrowsIn', 13), 'Trim the quiet ends'),
-        h('button', { type: 'button', class: 'btn btn-xs', onclick: () => { commit(P.updateClip(project, c.id, { fadeIn: Math.min(1, c.length / 4), fadeOut: Math.min(2, c.length / 4) })); } }, 'Quick fades'),
-        h('button', { type: 'button', class: 'btn btn-xs', title: 'Keep it on the sound board, to drop in again', onclick: () => commit(P.addPad(project, { name: c.name, source: c.source, offset: c.offset, length: c.length })) }, icon('tiles', 13), 'Make a sound pad'),
-        h('button', { type: 'button', class: 'btn btn-xs btn-ghost', onclick: () => commit(P.removeClips(project, [c.id])) }, icon('trash', 13), 'Delete')));
+        h('button', { type: 'button', class: 'btn btn-xs', title: t('listen.studio.bringTheLoudestMomentUp'), onclick: () => normalise(c) }, icon('waveform', 13), t('listen.studio.normalise')),
+        h('button', { type: 'button', class: 'btn btn-xs', title: t('listen.studio.shortenEveryPauseLongerThan'), onclick: () => tighten(c) }, icon('scissors', 13), t('listen.studio.tightenPauses')),
+        h('button', { type: 'button', class: 'btn btn-xs', title: t('listen.studio.trimTheQuietOffThe'), onclick: () => trimQuiet(c) }, icon('arrowsIn', 13), t('listen.studio.trimTheQuietEnds')),
+        h('button', { type: 'button', class: 'btn btn-xs', onclick: () => { commit(P.updateClip(project, c.id, { fadeIn: Math.min(1, c.length / 4), fadeOut: Math.min(2, c.length / 4) })); } }, t('listen.studio.quickFades')),
+        h('button', { type: 'button', class: 'btn btn-xs', title: t('listen.studio.keepItOnTheSound'), onclick: () => commit(P.addPad(project, { name: c.name, source: c.source, offset: c.offset, length: c.length })) }, icon('tiles', 13), t('listen.studio.makeASoundPad')),
+        h('button', { type: 'button', class: 'btn btn-xs btn-ghost', onclick: () => commit(P.removeClips(project, [c.id])) }, icon('trash', 13), t('listen.main.delete'))));
   }
 
   function Chapters() {
-    if (!project.markers.length) return h('p', { class: 'muted' }, 'Chapter markers become the episode’s chapters, so listeners can skip to a part. Press M (or Marker) to add one at the playhead.');
+    if (!project.markers.length) return h('p', { class: 'muted' }, t('listen.studio.chapterMarkersBecomeTheEpisodes'));
     return h('ol', { class: 'st-chapters' }, project.markers.map((m) => h('li', {},
       h('button', { type: 'button', class: 'st-chap-time', onclick: () => seek(m.at) }, P.clock(m.at, { tenths: false })),
-      h('input', { class: 'input input-xs', value: m.title, 'aria-label': 'Chapter title', onchange: (e) => commit(P.updateMarker(project, m.id, { title: e.target.value || m.title })) }),
-      h('button', { type: 'button', class: 'btn btn-xs btn-ghost', title: 'Move it to the playhead', onclick: () => commit(P.updateMarker(project, m.id, { at: playhead })) }, 'Move here'),
-      h('button', { type: 'button', class: 'st-icon', 'aria-label': 'Remove chapter', onclick: () => commit(P.removeMarker(project, m.id)) }, icon('trash', 12)))));
+      h('input', { class: 'input input-xs', value: m.title, 'aria-label': t('listen.main.chapterTitle'), onchange: (e) => commit(P.updateMarker(project, m.id, { title: e.target.value || m.title })) }),
+      h('button', { type: 'button', class: 'btn btn-xs btn-ghost', title: t('listen.studio.moveItToThePlayhead'), onclick: () => commit(P.updateMarker(project, m.id, { at: playhead })) }, t('listen.studio.moveHere')),
+      h('button', { type: 'button', class: 'st-icon', 'aria-label': t('listen.main.removeChapter'), onclick: () => commit(P.removeMarker(project, m.id)) }, icon('trash', 12)))));
   }
 
   function Pads() {
@@ -475,12 +476,12 @@ export function StudioEditor(ctx, projectId) {
     } });
     return h('div', { class: 'st-pads' },
       ...project.pads.map((d, i) => h('div', { class: 'st-pad', style: `--pad:${d.colour}` },
-        h('button', { type: 'button', class: 'st-pad-hit', title: `Play ${d.name} (${i + 1})`, onclick: () => playOnce(d.source, getEpisode).catch((err) => say(err.message)) }, h('strong', {}, d.name), h('small', {}, `${i < 9 ? `${i + 1} · ` : ''}${P.clock(d.length)}`)),
+        h('button', { type: 'button', class: 'st-pad-hit', title: t('listen.studio.play', { name: d.name, num: String(i + 1) }), onclick: () => playOnce(d.source, getEpisode).catch((err) => say(err.message)) }, h('strong', {}, d.name), h('small', {}, `${i < 9 ? `${i + 1} · ` : ''}${P.clock(d.length)}`)),
         h('div', { class: 'st-pad-tools' },
-          h('button', { type: 'button', title: 'Drop it on the selected track at the playhead', onclick: () => dropPad(d) }, icon('download', 12), 'Insert'),
-          h('button', { type: 'button', 'aria-label': `Remove ${d.name}`, onclick: () => commit(P.removePad(project, d.id)) }, icon('close', 12))))),
-      h('label', { class: 'st-pad st-pad-add' }, icon('plus', 18), h('small', {}, 'Add a jingle, sting or bed'), padIn),
-      h('p', { class: 'muted small st-pads-note' }, 'Tap a pad to hear it; Insert drops it on the selected track at the playhead. Keys 1 to 9 play the first nine.'));
+          h('button', { type: 'button', title: t('listen.studio.dropItOnTheSelected'), onclick: () => dropPad(d) }, icon('download', 12), t('listen.studio.insert')),
+          h('button', { type: 'button', 'aria-label': t('listen.studio.remove', { name: d.name }), onclick: () => commit(P.removePad(project, d.id)) }, icon('close', 12))))),
+      h('label', { class: 'st-pad st-pad-add' }, icon('plus', 18), h('small', {}, t('listen.studio.addAJingleStingOr')), padIn),
+      h('p', { class: 'muted small st-pads-note' }, t('listen.studio.tapAPadToHear')));
   }
 
   /** The org's audio files, a lighter chooser: hear one, add it at the playhead. */
@@ -488,12 +489,12 @@ export function StudioEditor(ctx, projectId) {
     return FilesPicker(ctx, {
       onUploaded: () => drawDock(),
       onAdd: async (f) => {
-        say(`Loading ${f.name}…`);
+        say(t('listen.studio.loading2', { name: f.name }));
         try {
           const source = { mediaId: f.mediaId };
           const b = await loadBuffer(source, getEpisode);
           commit(P.addClip(project, { trackId: track, source, name: f.name, start: playhead, length: b.duration, sourceLength: b.duration }));
-          say(`Added ${f.name} at ${P.clock(playhead)}.`);
+          say(t('listen.studio.addedAt', { name: f.name, clock: P.clock(playhead) }));
         } catch (err) { say(err.message); }
       },
     });
@@ -501,20 +502,20 @@ export function StudioEditor(ctx, projectId) {
 
   function Library() {
     const eps = Object.values(ctx.doc().episodes).filter((e) => e.audio && (e.audio.url || e.audio.mediaId)).sort((a, b) => (b.publishedAt ?? '').localeCompare(a.publishedAt ?? '')).slice(0, 40);
-    if (!eps.length) return h('p', { class: 'muted' }, 'Episodes on the station appear here, to bring their audio into this session (a clip for a trailer, a “previously on…”).');
+    if (!eps.length) return h('p', { class: 'muted' }, t('listen.studio.episodesOnTheStationAppear'));
     // Audio linked from another website can't be opened for editing here (the browser keeps other sites' files apart).
     const here = (e) => e.audio.mediaId || !/^https?:/i.test(e.audio.url) || new URL(e.audio.url).origin === location.origin;
     return h('ul', { class: 'st-lib' }, eps.map((e) => h('li', {},
       h('span', {}, h('strong', {}, e.title), h('small', { class: 'muted' }, ` ${ctx.doc().podcasts[e.podcastId]?.title ?? ''}`)),
-      !here(e) ? h('small', { class: 'muted', title: e.audio.url }, 'Linked from another website: download it, then Import audio') : h('button', { type: 'button', class: 'btn btn-xs', onclick: async () => {
-        say(`Loading ${e.title}…`);
+      !here(e) ? h('small', { class: 'muted', title: e.audio.url }, t('listen.studio.linkedFromAnotherWebsiteDownload')) : h('button', { type: 'button', class: 'btn btn-xs', onclick: async () => {
+        say(t('listen.studio.loading3', { title: e.title }));
         try {
           const source = { episodeId: e.id };
           const b = await loadBuffer(source, getEpisode);
           commit(P.addClip(project, { trackId: track, source, name: e.title, start: playhead, length: b.duration, sourceLength: b.duration }));
-          say(`Added ${e.title} at ${P.clock(playhead)}.`);
+          say(t('listen.studio.addedAt2', { title: e.title, clock: P.clock(playhead) }));
         } catch (err) { say(err.message); }
-      } }, icon('plus', 12), 'Add at the playhead'))));
+      } }, icon('plus', 12), t('listen.studio.addAtThePlayhead')))));
   }
 
   /** The Slides tab: the screen as it is at the playhead, and the slide picked, to edit. */
@@ -526,29 +527,29 @@ export function StudioEditor(ctx, projectId) {
     const set = (patch) => commitSlides(F.patchSlide(project.slides, sl.id, patch));
     const go = (d) => { const n = sorted[i + d]; if (!n) return; slidePick = n.id; seek(n.at); draw(); };
     return h('div', { class: 'st-slides-panel' },
-      h('div', { class: 'st-screen-wrap' }, bigScreen, h('p', { class: 'muted small' }, 'What shows at the playhead. Play the session to watch the slides change.')),
+      h('div', { class: 'st-screen-wrap' }, bigScreen, h('p', { class: 'muted small' }, t('listen.studio.whatShowsAtThePlayhead'))),
       sl ? h('div', { class: 'st-slide-edit' },
         h('div', { class: 'st-field-row' },
           h('button', { type: 'button', class: 'btn btn-xs btn-ghost', disabled: i <= 0, onclick: () => go(-1) }, icon('chevronLeft', 12)),
-          h('strong', {}, `Slide ${i + 1} of ${sorted.length}`),
+          h('strong', {}, t('listen.movie.slideOf', { num: String(i + 1), n: sorted.length })),
           h('button', { type: 'button', class: 'btn btn-xs btn-ghost', disabled: i >= sorted.length - 1, onclick: () => go(1) }, icon('chevronRight', 12)),
-          h('span', { class: 'muted small' }, `Starts ${P.clock(sl.at)}`),
-          h('button', { type: 'button', class: 'btn btn-xs', title: 'Start this slide at the playhead', onclick: () => set({ at: playhead }) }, 'Start at the playhead'),
+          h('span', { class: 'muted small' }, t('listen.movie.starts', { clock: P.clock(sl.at) })),
+          h('button', { type: 'button', class: 'btn btn-xs', title: t('listen.studio.startThisSlideAtThe'), onclick: () => set({ at: playhead }) }, t('listen.studio.startAtThePlayhead')),
           h('span', { class: 'spacer' }),
-          h('button', { type: 'button', class: 'btn btn-xs btn-ghost text-error', 'aria-label': 'Delete this slide', onclick: () => { slidePick = null; commitSlides(S.removeSlide(project.slides, sl.id)); } }, icon('trash', 12))),
+          h('button', { type: 'button', class: 'btn btn-xs btn-ghost text-error', 'aria-label': t('listen.studio.deleteThisSlide'), onclick: () => { slidePick = null; commitSlides(S.removeSlide(project.slides, sl.id)); } }, icon('trash', 12))),
         h('div', { class: 'st-field-row' },
-          h('label', { class: 'st-field grow' }, h('span', {}, 'Title'), h('input', { class: 'input input-xs', value: sl.title, onchange: (e) => set({ title: e.target.value || sl.title }) })),
-          h('label', { class: 'st-field' }, h('span', {}, 'Kind'), h('select', { class: 'select select-xs', onchange: (e) => set({ kind: e.target.value }) }, options(F.KINDS.map((k) => ({ id: k.id, label: k.label })), sl.kind))),
-          h('label', { class: 'st-field' }, h('span', {}, 'Card colour'), h('input', { type: 'color', value: /^#[0-9a-f]{6}$/i.test(sl.bg.colour) ? sl.bg.colour : '#ffffff', onchange: (e) => set({ bg: { ...sl.bg, colour: e.target.value } }) }))),
-        h('p', { class: 'muted small' }, 'Words, lists, pictures, data cards, backgrounds and transitions are designed in the slideshow view. ',
-          h('button', { type: 'button', class: 'btn btn-xs', onclick: () => setView('movie') }, icon('image', 12), 'Open the slideshow view')))
-        : h('p', { class: 'muted' }, 'No slides yet. Add one at the playhead with L, or Slide in the toolbar. Each slide shows until the next one starts.'));
+          h('label', { class: 'st-field grow' }, h('span', {}, t('listen.format.title')), h('input', { class: 'input input-xs', value: sl.title, onchange: (e) => set({ title: e.target.value || sl.title }) })),
+          h('label', { class: 'st-field' }, h('span', {}, t('listen.studio.kind')), h('select', { class: 'select select-xs', onchange: (e) => set({ kind: e.target.value }) }, options(F.KINDS.map((k) => ({ id: k.id, label: k.label })), sl.kind))),
+          h('label', { class: 'st-field' }, h('span', {}, t('listen.studio.cardColour')), h('input', { type: 'color', value: /^#[0-9a-f]{6}$/i.test(sl.bg.colour) ? sl.bg.colour : '#ffffff', onchange: (e) => set({ bg: { ...sl.bg, colour: e.target.value } }) }))),
+        h('p', { class: 'muted small' }, t('listen.studio.wordsListsPicturesDataCards'),
+          h('button', { type: 'button', class: 'btn btn-xs', onclick: () => setView('movie') }, icon('image', 12), t('listen.studio.openTheSlideshowView'))))
+        : h('p', { class: 'muted' }, t('listen.studio.noSlidesYetAddOne')));
   }
 
   const Keys = () => h('dl', { class: 'st-keys' }, [
-    ['Space', 'Play or pause'], ['R', 'Record on the selected track'], ['S', 'Split at the playhead'], ['⌫ / Delete', 'Delete the clip or the selected time'],
-    ['D', 'Duplicate the clip'], ['M', 'Add a chapter marker'], ['L', 'Add a slide'], ['⌘Z / ⇧⌘Z', 'Undo / redo'], ['+ / −', 'Zoom'], ['← / →', 'Nudge the playhead (⇧ for 5 s)'],
-    ['Home', 'Back to the start'], ['1–9', 'Play a sound pad'], ['Double-click a clip', 'Split it there'],
+    [t('listen.studio.space'), t('listen.studio.playOrPause')], ['R', t('listen.studio.recordOnTheSelectedTrack2')], ['S', t('listen.studio.splitAtThePlayhead')], ['⌫ / Delete', t('listen.studio.deleteTheClipOrThe')],
+    ['D', t('listen.studio.duplicateTheClip')], ['M', t('listen.studio.addAChapterMarker')], ['L', t('listen.studio.addASlide')], ['⌘Z / ⇧⌘Z', t('listen.studio.undoRedo')], ['+ / −', t('listen.format.zoom')], ['← / →', t('listen.studio.nudgeThePlayheadFor5')],
+    [t('listen.main.home'), t('listen.studio.backToTheStart')], ['1–9', t('listen.studio.playASoundPad')], [t('listen.studio.doubleClickAClip'), t('listen.studio.splitItThere')],
   ].flatMap(([k, v]) => [h('dt', {}, h('kbd', {}, k)), h('dd', {}, v)]));
 
   /* ---------- pointer work on the timeline */
@@ -625,24 +626,24 @@ export function StudioEditor(ctx, projectId) {
   scroller.addEventListener('wheel', (e) => {
     if (!(e.ctrlKey || e.metaKey)) return;
     e.preventDefault();
-    const t = tAt(e.clientX);
+    const tt = tAt(e.clientX);
     const before = e.clientX - scroller.getBoundingClientRect().left;
     pps = Math.max(4, Math.min(400, pps * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
     zoomIn.value = pps;
     draw();
-    scroller.scrollLeft = t * pps - before;
+    scroller.scrollLeft = tt * pps - before;
   }, { passive: false });
   heads.addEventListener('scroll', () => { scroller.scrollTop = heads.scrollTop; });
   scroller.addEventListener('scroll', () => { heads.scrollTop = scroller.scrollTop; });
 
   /* ---------- editing actions */
-  function seek(t) {
-    playhead = Math.max(0, t);
+  function seek(tt) {
+    playhead = Math.max(0, tt);
     if (transport.playing) transport.play(project, playhead, getEpisode);
     else transport.seek(playhead);
     placePlayhead();
   }
-  function splitAtTime(id, t) { const { project: next, rightId } = P.splitClip(project, id, t); if (rightId) { selected = rightId; commit(next); } }
+  function splitAtTime(id, tt) { const { project: next, rightId } = P.splitClip(project, id, tt); if (rightId) { selected = rightId; commit(next); } }
   function splitHere() {
     const at = transport.playing ? transport.position() : playhead;
     if (selected) return splitAtTime(selected, at);
@@ -650,7 +651,7 @@ export function StudioEditor(ctx, projectId) {
     if (next !== project) commit(next);
   }
   function deleteSelection() {
-    if (range) { commit(P.rippleDelete(project, range.from, range.to)); say(`Took out ${P.clock(range.to - range.from)} and closed the gap.`); range = null; draw(); return; }
+    if (range) { commit(P.rippleDelete(project, range.from, range.to)); say(t('listen.studio.tookOutAndClosedThe', { clock: P.clock(range.to - range.from) })); range = null; draw(); return; }
     if (selected) commit(P.removeClips(project, [selected]));
   }
   async function normalise(c) {
@@ -661,12 +662,12 @@ export function StudioEditor(ctx, projectId) {
     say(`Normalised “${c.name}”: ${g >= 1 ? '+' : ''}${Math.round(P.gainToDb(g) * 10) / 10} dB.`);
   }
   async function tighten(c) {
-    say('Listening for long pauses…');
+    say(t('listen.studio.listeningForLongPauses'));
     const sil = await silencesOf(c.source, getEpisode, { thresholdDb: -40, minLength: 0.7 });
     const { project: next, removed } = P.tightenPauses(project, c.id, sil, { keep: 0.5 });
-    if (!removed) { say('No pauses longer than about a second in that clip.'); return; }
+    if (!removed) { say(t('listen.studio.noPausesLongerThanAbout')); return; }
     commit(next);
-    say(`Tightened the pauses: ${P.clock(removed)} shorter, every track kept in step. Undo brings them back.`);
+    say(t('listen.studio.tightenedThePausesShorterEvery', { clock: P.clock(removed) }));
   }
   async function trimQuiet(c) {
     const sil = await silencesOf(c.source, getEpisode, { thresholdDb: -45, minLength: 0.15 });
@@ -677,9 +678,9 @@ export function StudioEditor(ctx, projectId) {
     const nc = next.clips[c.id];
     const tail = inClip.find((s) => s.to >= c.offset + c.length - 0.01);
     if (tail && tail.from > nc.offset) next = P.trimClip(next, c.id, 'end', nc.start + (tail.from - nc.offset) + 0.15);
-    if (next === project) { say('No quiet at either end of that clip.'); return; }
+    if (next === project) { say(t('listen.studio.noQuietAtEitherEnd')); return; }
     commit(next);
-    say('Trimmed the quiet off the ends.');
+    say(t('listen.studio.trimmedTheQuietOffThe'));
   }
   async function dropPad(d) {
     if (!track) return;
@@ -689,51 +690,51 @@ export function StudioEditor(ctx, projectId) {
     } catch (err) { say(err.message); }
   }
   async function addTrackAsk() {
-    const kind = project.tracks.some((t) => t.kind === 'voice') ? (project.tracks.some((t) => t.kind === 'music') ? 'fx' : 'music') : 'voice';
-    commit(P.addTrack(project, `${P.TRACK_KINDS.find((k) => k.id === kind).label} ${project.tracks.filter((t) => t.kind === kind).length + 1}`, kind));
+    const kind = project.tracks.some((tt) => tt.kind === 'voice') ? (project.tracks.some((tt) => tt.kind === 'music') ? 'fx' : 'music') : 'voice';
+    commit(P.addTrack(project, `${P.TRACK_KINDS.find((k) => k.id === kind).label} ${project.tracks.filter((tt) => tt.kind === kind).length + 1}`, kind));
   }
 
   /* ---------- sound in */
   async function storeFile(file) {
-    if (!isAudioFile(file) && !/^audio\//.test(file.type)) { uiAlert(`${file.name} isn’t an audio file (.mp3 or .wav).`); return null; }
-    say(`Saving ${file.name}…`);
+    if (!isAudioFile(file) && !/^audio\//.test(file.type)) { uiAlert(t('listen.studio.isntAnAudioFileMp3', { name: file.name })); return null; }
+    say(t('listen.studio.saving', { name: file.name }));
     try {
       const buf = await audioContext().decodeAudioData(await file.arrayBuffer());
-      const mediaId = await putMedia(file, { onProgress: (f) => say(`Saving ${file.name}… ${Math.floor(f * 100)}%`) });
+      const mediaId = await putMedia(file, { onProgress: (f) => say(t('listen.studio.saving2', { name: file.name, floor: Math.floor(f * 100) })) });
       const source = { mediaId };
       keepBuffer(source, buf);
       // Every import is kept in the org's audio files, to use again in any session.
       rememberFile(ctx, { mediaId, name: file.name.replace(/\.[a-z0-9]+$/i, ''), duration: buf.duration, size: file.size, type: file.type, origin: 'import' });
-      say(`${file.name} is in.`);
+      say(t('listen.studio.isIn', { name: file.name }));
       return { source, buffer: buf, name: file.name.replace(/\.[a-z0-9]+$/i, '') };
-    } catch (err) { say(''); uiAlert(`Couldn’t bring in ${file.name}: ${err.message}`); return null; }
+    } catch (err) { say(''); uiAlert(t('listen.studio.couldntBringIn', { name: file.name, message: err.message })); return null; }
   }
   async function importFiles(files, trackId, at) {
-    let t = at;
+    let tt = at;
     let next = project;
     for (const f of files) {
       const s = await storeFile(f);
       if (!s) continue;
-      next = P.addClip(next, { trackId: trackId ?? next.tracks[0]?.id, source: s.source, name: s.name, start: t, length: s.buffer.duration, sourceLength: s.buffer.duration });
+      next = P.addClip(next, { trackId: trackId ?? next.tracks[0]?.id, source: s.source, name: s.name, start: tt, length: s.buffer.duration, sourceLength: s.buffer.duration });
       selected = next.lastId;
-      t += s.buffer.duration;
+      tt += s.buffer.duration;
     }
     if (next !== project) commit(next);
   }
 
   async function toggleRecord() {
     if (recorder) return stopRecording();
-    if (!track) { uiAlert('Add a track to record on first.'); return; }
-    if (!navigator.mediaDevices?.getUserMedia) { uiAlert('This browser can’t record. Try Chrome, Edge, Firefox or Safari over https.'); return; }
+    if (!track) { uiAlert(t('listen.studio.addATrackToRecord')); return; }
+    if (!navigator.mediaDevices?.getUserMedia) { uiAlert(t('listen.studio.thisBrowserCantRecordTry')); return; }
     const r = new Recorder();
-    try { await r.start(micId); } catch (err) { uiAlert(err.name === 'NotAllowedError' ? 'The browser wasn’t allowed to use the microphone. Allow it in the address bar, then try again.' : `Couldn’t start the microphone: ${err.message}`); return; }
+    try { await r.start(micId); } catch (err) { uiAlert(err.name === 'NotAllowedError' ? t('listen.studio.theBrowserWasntAllowedTo') : t('listen.studio.couldntStartTheMicrophone', { message: err.message })); return; }
     recorder = r;
     recStart = playhead;
     recBtn.classList.add('on');
     root.classList.add('is-recording');
     // Hear the rest of the session while recording (headphones on).
     if (Object.keys(project.clips).length) transport.play(project, playhead, getEpisode);
-    say(`Recording on ${project.tracks.find((t) => t.id === track)?.name}. Press R or the red button to stop. Wear headphones so the other tracks don’t leak in.`);
+    say(t('listen.studio.recordingOn', { track: project.tracks.find((tt) => tt.id === track)?.name }));
     draw();
   }
   async function stopRecording() {
@@ -742,20 +743,20 @@ export function StudioEditor(ctx, projectId) {
     recBtn.classList.remove('on');
     root.classList.remove('is-recording');
     transport.stop();
-    say('Saving the take…');
+    say(t('listen.studio.savingTheTake'));
     try {
       const take = await r.stop();
-      const name = `Take ${Object.values(project.clips).filter((c) => /^Take /.test(c.name)).length + 1}`;
+      const name = t('listen.studio.take', { num: String(Object.values(project.clips).filter((c) => /^Take /.test(c.name)).length + 1) });
       const file = new File([take.wav], `${slugify(project.title) || 'session'}-${slugify(name)}.wav`, { type: 'audio/wav' });
-      const mediaId = await putMedia(file, { onProgress: (f) => say(`Saving the take… ${Math.floor(f * 100)}%`) });
+      const mediaId = await putMedia(file, { onProgress: (f) => say(t('listen.studio.savingTheTake2', { floor: Math.floor(f * 100) })) });
       keepBuffer({ mediaId }, take.buffer);
       rememberFile(ctx, { mediaId, name: `${project.title} · ${name}`, duration: take.duration, size: file.size, type: 'audio/wav', origin: 'recording' });
       const next = P.addClip(project, { trackId: track, source: { mediaId }, name, start: recStart, length: take.duration, sourceLength: take.duration });
       selected = next.lastId;
       playhead = recStart + take.duration;
       commit(next);
-      say(`${name} saved: ${P.clock(take.duration)}.`);
-    } catch (err) { say(''); uiAlert(`The take couldn’t be saved: ${err.message}`); draw(); }
+      say(t('listen.studio.takeSaved', { name, length: P.clock(take.duration) }));
+    } catch (err) { say(''); uiAlert(t('listen.studio.theTakeCouldntBeSaved', { message: err.message })); draw(); }
   }
   const micId = null;   // the system's default microphone
 
@@ -772,20 +773,20 @@ export function StudioEditor(ctx, projectId) {
       const { blob } = await mixdown(project, getEpisode, { onProgress: say });
       const a = h('a', { href: URL.createObjectURL(blob), download: `${slugify(project.title) || 'session'}.wav` });
       document.body.append(a); a.click(); a.remove();
-      say(`Mixed down: ${(blob.size / 1048576).toFixed(1)} MB WAV.`);
+      say(t('listen.studio.mixedDownMbWav', { toFixed: (blob.size / 1048576).toFixed(1) }));
     } catch (err) { say(''); uiAlert(err.message); }
   }
   async function toEpisode() {
     const doc = ctx.doc();
     const series = doc.podcasts[project.podcastId] ?? showsInOrder(doc)[0];
-    if (!series) { uiAlert('Make a series first (Listen → New series), then send the session to it.'); return; }
+    if (!series) { uiAlert(t('listen.studio.makeASeriesFirstListen')); return; }
     const existing = project.episodeId && doc.episodes[project.episodeId];
-    if (existing && !(await uiConfirm(`Replace the audio and chapters of “${existing.title}” with this mix?`, { ok: 'Replace' }))) return;
+    if (existing && !(await uiConfirm(t('listen.studio.replaceTheAudioAndChapters', { title: existing.title }), { ok: t('listen.studio.replace') }))) return;
     try {
       const { blob, duration } = await mixdown(project, getEpisode, { onProgress: say });
       const file = new File([blob], `${slugify(project.title) || 'episode'}.wav`, { type: 'audio/wav' });
-      say('Sending to the station…');
-      const mediaId = await putMedia(file, { onProgress: (f) => say(`Sending to the station… ${Math.floor(f * 100)}%`) });
+      say(t('listen.studio.sendingToTheStation'));
+      const mediaId = await putMedia(file, { onProgress: (f) => say(t('listen.studio.sendingToTheStation2', { floor: Math.floor(f * 100) })) });
       const audio = { mediaId, duration: Math.round(duration), mimetype: 'audio/wav', size: file.size, name: file.name };
       const chapters = P.chaptersOf(project);
       let id = existing?.id;
@@ -804,7 +805,7 @@ export function StudioEditor(ctx, projectId) {
       }
       project = { ...project, episodeId: id };
       save();
-      say(existing ? 'The episode has the new mix. ' : 'Sent to the station as a draft episode, with its chapters. ', h('a', { href: `#episodes/${id}` }, 'Open it to add the details and publish'));
+      say(existing ? `${t('listen.studio.theEpisodeHasTheNew')} ` : `${t('listen.studio.sentToTheStationAs')} `, h('a', { href: `#episodes/${id}` }, t('listen.studio.openItToAddThe')));
       draw();
     } catch (err) { say(''); uiAlert(err.message); }
   }
@@ -837,10 +838,10 @@ export function StudioEditor(ctx, projectId) {
   const tick = () => {
     if (!root.isConnected) { transport.stop(); recorder?.cancel(); return; }
     if (transport.playing) {
-      const t = transport.position();
-      if (t > transport.end + 0.5 && !recorder) { transport.stop(); playhead = 0; transport.seek(0); playBtn.replaceChildren(icon('play', 18)); }
+      const tt = transport.position();
+      if (tt > transport.end + 0.5 && !recorder) { transport.stop(); playhead = 0; transport.seek(0); playBtn.replaceChildren(icon('play', 18)); }
       // Keep the playhead in view.
-      const px = x(t);
+      const px = x(tt);
       if (px > scroller.scrollLeft + scroller.clientWidth - 60 || px < scroller.scrollLeft) scroller.scrollLeft = px - 80;
     }
     placePlayhead();
@@ -863,6 +864,6 @@ export function StudioEditor(ctx, projectId) {
 
 function migrate(p) {
   p.tracks ??= []; p.clips ??= {}; p.markers ??= []; p.pads ??= []; p.slides = F.normaliseSlides(p.slides ?? []);
-  for (const t of p.tracks) { t.gain ??= 1; t.pan ??= 0; t.duck ??= t.kind === 'music'; }
+  for (const tt of p.tracks) { tt.gain ??= 1; tt.pan ??= 0; tt.duck ??= tt.kind === 'music'; }
   for (const c of Object.values(p.clips)) { c.gain ??= 1; c.fadeIn ??= 0; c.fadeOut ??= 0; c.offset ??= 0; }
 }

@@ -37,6 +37,7 @@ import { PluginHeader } from '../ui/PluginHeader.js';
 import { uiAlert, uiConfirm, uiPrompt, uiPanel } from '../ui/dialog.js';
 import { linkTo } from '../plugins.js';
 import { resourcesAdmin } from './resources.js';
+import { t } from '../i18n/index.js';
 
 /**
  * Web (formerly the Public Portal, Web views, and before that Sites & Pages): one
@@ -84,13 +85,13 @@ const liveEpisodes = () => Object.values(docs.podcasts.episodes).filter((e) => p
 
 /** The Data Workbench's tools, as the Portal's side list shows them (src/palette/main.js has the tools themselves). */
 const DATA_TOOLS = [
-  { id: 'dashboards', name: 'Dashboards', sub: 'Private and public', icon: 'chart' },
-  { id: 'data', name: 'Program data', sub: 'The numbers behind them', icon: 'timeline' },
-  { id: 'stories', name: 'Data stories', sub: 'Words, charts and voices', icon: 'story' },
-  { id: 'impact', name: 'Impact calculator', sub: 'What a gift makes possible', icon: 'gift' },
-  { id: 'postcards', name: 'Data postcards', sub: 'One number, beautifully', icon: 'media' },
-  { id: 'feedback', name: 'Feedback forms', sub: 'Ask what readers think', icon: 'chats' },
-  { id: 'reports', name: 'Funder reports', sub: 'A first draft, from your data', icon: 'handshake' },
+  { id: 'dashboards', name: t('web.main.dashboards'), sub: t('web.main.privateAndPublic'), icon: 'chart' },
+  { id: 'data', name: t('web.main.programData'), sub: t('web.main.theNumbersBehindThem'), icon: 'timeline' },
+  { id: 'stories', name: t('web.main.dataStories'), sub: t('web.main.wordsChartsAndVoices'), icon: 'story' },
+  { id: 'impact', name: t('web.main.impactCalculator'), sub: t('web.main.whatAGiftMakesPossible'), icon: 'gift' },
+  { id: 'postcards', name: t('web.main.dataPostcards'), sub: t('web.main.oneNumberBeautifully'), icon: 'media' },
+  { id: 'feedback', name: t('web.main.feedbackForms'), sub: t('web.main.askWhatReadersThink'), icon: 'chats' },
+  { id: 'reports', name: t('web.main.funderReports'), sub: t('web.main.aFirstDraftFromYour'), icon: 'handshake' },
 ];
 
 function renderSide() {
@@ -98,22 +99,22 @@ function renderSide() {
   const list = (kind) => Object.values(doc().pages).filter((p) => p.kind === kind)
     .sort((a, b) => (kind === 'article' ? b.publishedAt.localeCompare(a.publishedAt) : (a.siteId ?? '').localeCompare(b.siteId ?? '') || a.order - b.order));
   const byVis = (v) => Object.values(org.sites).filter((x) => (v === 'private' ? x.visibility === 'private' : x.visibility !== 'private'));
-  side = swapSide(side, SideNav({ label: 'Web', sections: [
-    { title: 'Web', items: [
-      { label: 'Overview', sub: 'Every site, and what is live', icon: 'home', href: '#sites', on: r === 'sites' },
-      { label: 'Look and feel', sub: org.theme?.palette ? `${themeLabel(org.theme)} colours, ${shapeById[org.theme.shape]?.label?.toLowerCase() ?? 'rounded'}` : 'Colours and shapes', icon: 'palette', href: '#look', on: r === 'look' || r.startsWith('look/') },
+  side = swapSide(side, SideNav({ label: t('web.main.web'), sections: [
+    { title: t('web.main.web'), items: [
+      { label: t('web.main.overview'), sub: t('web.main.everySiteAndWhatIs'), icon: 'home', href: '#sites', on: r === 'sites' },
+      { label: t('web.main.lookAndFeel'), sub: org.theme?.palette ? t('web.main.coloursShape', { colours: themeLabel(org.theme), shape: shapeById[org.theme.shape]?.label?.toLowerCase() ?? t('web.main.rounded') }) : t('web.main.coloursAndShapes'), icon: 'palette', href: '#look', on: r === 'look' || r.startsWith('look/') },
     ].filter(Boolean) },
     // The Data Workbench lives here now (a sub-plugin of the Portal): every data tool, one click away.
-    { title: 'Data', items: DATA_TOOLS.map((t) => ({ label: t.name, sub: t.sub, icon: t.icon, href: linkTo('palette', `#${t.id}`) })) },
+    { title: t('web.main.data'), items: DATA_TOOLS.map((tt) => ({ label: tt.name, sub: tt.sub, icon: tt.icon, href: linkTo('palette', `#${tt.id}`) })) },
     // Alpha 0.3: one CMS section for everything written and published here.
     // (The "From other plugins" links are gone: the plan and the station are made in their own plugins.)
-    { title: 'CMS', items: [
-      { label: 'Pages', sub: `${list('page').length} pages · ${list('page').filter((p) => isLive(p, now)).length} live`, icon: 'doc', href: '#cms/pages', on: r === 'cms/pages' || doc().pages[r]?.kind === 'page' },
-      { label: 'News articles', sub: `${list('article').length} articles · ${list('article').filter((p) => isLive(p, now)).length} live`, icon: 'news', href: '#cms/news', on: r === 'cms/news' || doc().pages[r]?.kind === 'article' },
-      { label: 'New page', sub: 'In a site’s menu', icon: 'plus', onclick: () => newPage('page') },
-      { label: 'New article', sub: 'Dated news, with a cover', icon: 'plus', onclick: () => newPage('article') },
-      { label: 'Resources', sub: `${res.count()} toolbox${res.count() === 1 ? '' : 'es'} · ${res.live()} live`, icon: 'package', href: '#res', on: r === 'res' || r.startsWith('res/') },
-      { label: 'Sites', sub: `${byVis('public').length} public${byVis('private').length ? ` · ${byVis('private').length} members only` : ''}`, icon: 'globe', href: '#cms/sites', on: r === 'cms/sites' || r.startsWith('site/') },
+    { title: t('web.main.cms'), items: [
+      { label: t('web.main.pages'), sub: `${t('web.count.pages', { n: list('page').length })} · ${t('web.count.live', { n: list('page').filter((p) => isLive(p, now)).length })}`, icon: 'doc', href: '#cms/pages', on: r === 'cms/pages' || doc().pages[r]?.kind === 'page' },
+      { label: t('web.main.newsArticles'), sub: `${t('web.count.articles', { n: list('article').length })} · ${t('web.count.live', { n: list('article').filter((p) => isLive(p, now)).length })}`, icon: 'news', href: '#cms/news', on: r === 'cms/news' || doc().pages[r]?.kind === 'article' },
+      { label: t('web.main.newPage'), sub: t('web.main.inASitesMenu'), icon: 'plus', onclick: () => newPage('page') },
+      { label: t('web.main.newArticle'), sub: t('web.main.datedNewsWithACover'), icon: 'plus', onclick: () => newPage('article') },
+      { label: t('web.main.resources'), sub: `${t('web.count.toolboxes', { n: res.count() })} · ${t('web.count.live', { n: res.live() })}`, icon: 'package', href: '#res', on: r === 'res' || r.startsWith('res/') },
+      { label: t('web.main.sites'), sub: `${t('web.count.public', { n: byVis('public').length })}${byVis('private').length ? ` · ${t('web.count.membersOnly', { n: byVis('private').length })}` : ''}`, icon: 'globe', href: '#cms/sites', on: r === 'cms/sites' || r.startsWith('site/') },
     ] },
   ].filter(Boolean) }));
 }
@@ -121,25 +122,25 @@ function renderSide() {
 /** What a site opens on (alpha 0.3): its default home, the podcast station, or one of its pages. */
 function homeLabel(site) {
   const k = site.home?.kind ?? 'default';
-  if (k === 'station') return 'The podcast station';
-  if (k === 'page') return Object.values(doc().pages).find((p) => p.siteId === site.id && p.slug === site.home.slug)?.title ?? 'A page';
-  return 'Dashi home';
+  if (k === 'station') return t('web.main.thePodcastStation');
+  if (k === 'page') return Object.values(doc().pages).find((p) => p.siteId === site.id && p.slug === site.home.slug)?.title ?? t('web.main.aPage');
+  return t('web.main.dashiHome');
 }
 function HomeChooser(site, save) {
   const hasStation = pluginOn(org, 'podcasts') && docs.podcasts.station?.siteId === site.id;
   const pagesHere = Object.values(doc().pages).filter((p) => p.siteId === site.id && p.kind === 'page');
   const value = site.home?.kind === 'page' ? `page:${site.home.slug}` : site.home?.kind === 'station' && hasStation ? 'station' : 'default';
   const opts = [
-    { id: 'default', label: 'Dashi home (dashboards, news, episodes)' },
-    hasStation && { id: 'station', label: `The podcast station (${docs.podcasts.station.name || 'station'})` },
-    ...pagesHere.map((p) => ({ id: `page:${p.slug}`, label: `Page: ${p.title}` })),
+    { id: 'default', label: t('web.main.dashiHomeDashboardsNewsEpisodes') },
+    hasStation && { id: 'station', label: t('web.main.thePodcastStation2', { value: docs.podcasts.station.name || 'station' }) },
+    ...pagesHere.map((p) => ({ id: `page:${p.slug}`, label: t('web.main.pageNamed', { title: p.title }) })),
   ].filter(Boolean);
-  return h('label', { class: 'fieldset site-home-pick' }, h('span', { class: 'fieldset-legend' }, 'Homepage'),
+  return h('label', { class: 'fieldset site-home-pick' }, h('span', { class: 'fieldset-legend' }, t('web.main.homepage')),
     h('select', { class: 'select select-sm w-full', name: 'site-home', onchange: (e) => {
       const v = e.target.value;
       save({ home: v === 'default' ? { kind: 'default' } : v === 'station' ? { kind: 'station' } : { kind: 'page', slug: v.slice(5) } });
     } }, options(opts, value)),
-    h('span', { class: 'label muted small' }, hasStation ? 'A station-only client can open straight on its radio station.' : 'Put the podcast station on this site to offer it as the homepage.'));
+    h('span', { class: 'label muted small' }, hasStation ? t('web.main.aStationOnlyClientCan') : t('web.main.putThePodcastStationOn')));
 }
 
 /** The CMS lists (alpha 0.3): every page, or every news article, in one calm table. */
@@ -148,48 +149,48 @@ function CmsList(kind) {
   const rows = Object.values(doc().pages).filter((p) => p.kind === kind)
     .sort((a, b) => (article ? (b.publishedAt ?? '').localeCompare(a.publishedAt ?? '') : (a.siteId ?? '').localeCompare(b.siteId ?? '') || a.order - b.order));
   setCrumbs([]);
-  const state = (p) => (isLive(p, now) ? ['live', 'Published'] : p.status === 'draft' ? ['draft', 'Draft'] : ['published', 'Scheduled']);
+  const state = (p) => (isLive(p, now) ? ['live', t('web.main.published')] : p.status === 'draft' ? ['draft', t('web.main.draft')] : ['published', t('web.main.scheduled')]);
   return h('div', { class: 'cms' },
     h('header', { class: 'cms-head' },
-      h('div', {}, h('h2', {}, article ? 'News articles' : 'Pages'), h('p', { class: 'muted' }, article ? 'Dated news for your sites, newest first. Each has a cover and can go out on a schedule.' : 'The pages in your sites’ menus. Open one to write it, with a live preview beside it.')),
-      h('button', { type: 'button', class: 'btn btn-primary btn-sm', onclick: () => newPage(kind) }, icon('plus', 15), article ? 'New article' : 'New page')),
+      h('div', {}, h('h2', {}, article ? t('web.main.newsArticles') : t('web.main.pages')), h('p', { class: 'muted' }, article ? t('web.main.datedNewsForYourSites') : t('web.main.thePagesInYourSites'))),
+      h('button', { type: 'button', class: 'btn btn-primary btn-sm', onclick: () => newPage(kind) }, icon('plus', 15), article ? t('web.main.newArticle') : t('web.main.newPage'))),
     rows.length ? h('table', { class: 'table cms-table' },
-      h('thead', {}, h('tr', {}, h('th', {}, 'Title'), h('th', {}, 'Site'), h('th', {}, article ? 'Date' : 'Menu'), h('th', {}, 'Status'), h('th', { class: 'cms-open-col' }, h('span', { class: 'sr-only' }, 'Open')))),
+      h('thead', {}, h('tr', {}, h('th', {}, t('web.main.title')), h('th', {}, t('web.main.site')), h('th', {}, article ? t('web.main.date') : t('web.main.menu')), h('th', {}, t('web.main.status')), h('th', { class: 'cms-open-col' }, h('span', { class: 'sr-only' }, t('web.main.open'))))),
       h('tbody', {}, rows.map((p) => {
         const [cls, label] = state(p);
         return h('tr', { tabindex: 0, onclick: () => { location.hash = p.id; }, onkeydown: (e) => { if (e.key === 'Enter') location.hash = p.id; } },
-          h('td', {}, h('a', { href: `#${p.id}`, class: 'cms-title' }, p.title || 'Untitled'), p.summary && h('small', { class: 'muted cms-sum' }, p.summary)),
-          h('td', {}, org.sites[p.siteId]?.name ?? 'No site'),
-          h('td', {}, article ? (p.publishedAt ? short(p.publishedAt) : '–') : p.inNav ? 'In the menu' : 'Not in the menu'),
+          h('td', {}, h('a', { href: `#${p.id}`, class: 'cms-title' }, p.title || t('web.main.untitled')), p.summary && h('small', { class: 'muted cms-sum' }, p.summary)),
+          h('td', {}, org.sites[p.siteId]?.name ?? t('web.main.noSite')),
+          h('td', {}, article ? (p.publishedAt ? short(p.publishedAt) : '–') : p.inNav ? t('web.main.inTheMenu') : t('web.main.notInTheMenu')),
           h('td', {}, h('span', { class: 'cms-status' }, h('span', { class: `status-dot ${cls}` }), label)),
           // Open it to write, or see it on its site (a draft shows as a preview to people signed in).
           h('td', { class: 'cms-open' },
-            h('a', { class: 'btn btn-xs', href: `#${p.id}`, onclick: (e) => e.stopPropagation() }, icon('pencil', 13), 'Edit'),
-            p.siteId && h('a', { class: 'btn btn-xs btn-ghost', href: siteUrl(p.siteId, { page: p.slug }), target: '_blank', rel: 'noopener', title: 'Open it on its site, in a new tab', onclick: (e) => e.stopPropagation() }, icon('export', 13), 'View')));
+            h('a', { class: 'btn btn-xs', href: `#${p.id}`, onclick: (e) => e.stopPropagation() }, icon('pencil', 13), t('web.main.edit')),
+            p.siteId && h('a', { class: 'btn btn-xs btn-ghost', href: siteUrl(p.siteId, { page: p.slug }), target: '_blank', rel: 'noopener', title: t('web.main.openItOnItsSite'), onclick: (e) => e.stopPropagation() }, icon('export', 13), t('web.main.view'))));
       })))
-      : h('p', { class: 'empty' }, article ? 'No news articles yet.' : 'No pages yet.'));
+      : h('p', { class: 'empty' }, article ? t('web.main.noNewsArticlesYet') : t('web.main.noPagesYet')));
 }
 
 /** Every site, public and members only, with what is live on each. */
 function CmsSites() {
   setCrumbs([]);
   const sites = Object.values(org.sites);
-  const vis = (x) => (x.visibility === 'private' ? 'Members only' : x.visibility === 'unlisted' ? 'Unlisted' : 'Public');
+  const vis = (x) => (x.visibility === 'private' ? t('web.main.membersOnly') : x.visibility === 'unlisted' ? t('web.main.unlisted') : t('web.main.public'));
   return h('div', { class: 'cms' },
     h('header', { class: 'cms-head' },
-      h('div', {}, h('h2', {}, 'Sites'), h('p', { class: 'muted' }, 'Your public sites and members-only portals. Open one for its look, its homepage and what it shows.')),
-      h('button', { type: 'button', class: 'btn btn-primary btn-sm', onclick: newSite }, icon('plus', 15), 'New site')),
+      h('div', {}, h('h2', {}, t('web.main.sites')), h('p', { class: 'muted' }, t('web.main.yourPublicSitesAndMembers'))),
+      h('button', { type: 'button', class: 'btn btn-primary btn-sm', onclick: newSite }, icon('plus', 15), t('web.main.newSite'))),
     h('table', { class: 'table cms-table' },
-      h('thead', {}, h('tr', {}, h('th', {}, 'Site'), h('th', {}, 'Who sees it'), h('th', {}, 'Homepage'), h('th', {}, 'Live'))),
+      h('thead', {}, h('tr', {}, h('th', {}, t('web.main.site')), h('th', {}, t('web.main.whoSeesIt')), h('th', {}, t('web.main.homepage')), h('th', {}, t('web.main.live')))),
       h('tbody', {}, sites.map((x) => h('tr', { tabindex: 0, onclick: () => { location.hash = `site/${x.id}`; }, onkeydown: (e) => { if (e.key === 'Enter') location.hash = `site/${x.id}`; } },
         h('td', {}, h('a', { href: `#site/${x.id}`, class: 'cms-title' }, icon(x.visibility === 'private' ? 'lock' : 'globe', 15), x.name)),
         h('td', {}, vis(x)),
         h('td', {}, homeLabel(x)),
-        h('td', {}, `${propertiesOf(x).filter((q) => q.live).length} live`))))));
+        h('td', {}, t('web.main.live2', { n: propertiesOf(x).filter((q) => q.live).length })))))));
 }
 
 async function newSite() {
-  const name = await uiPrompt('Name the new site (you can change it later)', 'New site');
+  const name = await uiPrompt(t('web.main.nameTheNewSiteYou'), t('web.main.newSite'));
   if (!name?.trim()) return;
   const id = `site-${Math.random().toString(36).slice(2, 8)}`;
   org.sites[id] = { id, name: name.trim(), url: '', visibility: 'unlisted', shows: '', look: { template: 'harbour' } };
@@ -208,7 +209,7 @@ function render() {
 
 function newPage(kind, forSite = null) {
   const siteId = forSite ?? Object.values(org.sites).find((s) => s.visibility === 'public')?.id ?? Object.keys(org.sites)[0] ?? null;
-  const title = kind === 'article' ? 'Untitled article' : 'Untitled page';
+  const title = kind === 'article' ? t('web.main.untitledArticle') : t('web.main.untitledPage');
   const op = store.apply(col.add('pages', {
     kind, title, slug: uniqueSlug(doc(), title, siteId), summary: '', body: '', cover: null, siteId,
     status: 'draft', publishedAt: now, authorId: currentUser(org)?.id ?? null, inNav: kind === 'page',
@@ -228,31 +229,31 @@ function Sites() {
 
   // Getting the public side working, step by step.
   const steps = [
-    { done: publicSites.length > 0 && !!org.theme?.palette, title: 'Your look and your sites', text: org.theme?.palette ? `${themeLabel(org.theme)} colours, ${shapeById[org.theme.shape]?.label?.toLowerCase() ?? 'rounded'} shapes, ${publicSites.length} public site${publicSites.length === 1 ? '' : 's'}.` : 'Pick your colours and shape, and name your public sites.', href: '#look', action: 'Look and feel' },
-    { done: dashes.some((d) => d.visibility === 'public' && d.siteId), title: 'Live dashboards', text: `${dashes.filter((d) => d.visibility === 'public' && d.siteId).length} of ${dashes.length} dashboards are public. Design them as visitors will see them.`, href: linkTo('palette', '#dashboards'), action: 'Design dashboards' },
-    { done: plans.some(isLivePlan), title: 'Your strategic plan', text: plans.some(isLivePlan) ? 'Your plan is online, and downloads as a PDF.' : 'Turn your strategy into a designed plan to read online or download as a PDF.', href: linkTo('plandoc'), action: 'Plan designer' },
-    hasPods && { done: !!station, title: 'Your podcast station', text: station ? `On ${station.name}, with ${liveEpisodes().length} episodes out.` : 'Put the station on a site so listeners can find it.', href: linkTo('podcasts', '#station'), action: 'Station' },
-    { done: pages.some((p) => p.kind === 'page' && isLive(p, now)), title: 'Pages and news', text: `${pages.filter((p) => p.kind === 'page' && isLive(p, now)).length} pages and ${pages.filter((p) => p.kind === 'article' && isLive(p, now)).length} articles are live. Say who you are and what’s new.`, onclick: () => newPage('page'), action: 'New page' },
+    { done: publicSites.length > 0 && !!org.theme?.palette, title: t('web.main.yourLookAndYourSites'), text: org.theme?.palette ? t('web.main.lookSummary', { colours: themeLabel(org.theme), shape: shapeById[org.theme.shape]?.label?.toLowerCase() ?? t('web.main.rounded'), sites: t('web.count.publicSites', { n: publicSites.length }) }) : t('web.main.pickYourColoursAndShape'), href: '#look', action: t('web.main.lookAndFeel') },
+    { done: dashes.some((d) => d.visibility === 'public' && d.siteId), title: t('web.main.liveDashboards'), text: t('web.main.ofDashboardsArePublicDesign', { n: dashes.filter((d) => d.visibility === 'public' && d.siteId).length, n2: dashes.length }), href: linkTo('palette', '#dashboards'), action: t('web.main.designDashboards') },
+    { done: plans.some(isLivePlan), title: t('web.main.yourStrategicPlan'), text: plans.some(isLivePlan) ? t('web.main.yourPlanIsOnlineAnd') : t('web.main.turnYourStrategyIntoA'), href: linkTo('plandoc'), action: t('web.main.planDesigner') },
+    hasPods && { done: !!station, title: t('web.main.yourPodcastStation'), text: station ? t('web.main.onWithEpisodesOut', { name: station.name, n: liveEpisodes().length }) : t('web.main.putTheStationOnA'), href: linkTo('podcasts', '#station'), action: t('web.main.station') },
+    { done: pages.some((p) => p.kind === 'page' && isLive(p, now)), title: t('web.main.pagesAndNews'), text: t('web.main.pagesAndArticlesAreLive', { n: pages.filter((p) => p.kind === 'page' && isLive(p, now)).length, n2: pages.filter((p) => p.kind === 'article' && isLive(p, now)).length }), onclick: () => newPage('page'), action: t('web.main.newPage') },
   ].filter(reachable);
   const doneCount = steps.filter((x) => x.done).length;
 
   return h('div', { class: 'wv' },
-    PluginHeader('pages', { blurb: 'One way in to everything you show outside: your public sites, their dashboards, plan, station, pages and news, and the members-only portals for your board.' }),
+    PluginHeader('pages', { blurb: t('web.main.oneWayInToEverything') }),
     PropertiesMap(),
     h('section', { class: 'wv-steps' },
       h('div', { class: 'wv-steps-head' },
-        h('h2', {}, 'Getting your public side working'),
+        h('h2', {}, t('web.main.gettingYourPublicSideWorking')),
         h('span', { class: 'wv-progress' }, h('span', { style: `width:${(doneCount / steps.length) * 100}%` })),
-        h('span', { class: 'muted small' }, `${doneCount} of ${steps.length} done`)),
+        h('span', { class: 'muted small' }, t('web.main.ofDone', { doneCount, n: steps.length }))),
       h('ol', {}, steps.map((x, i) => h('li', { class: x.done ? 'done' : '' },
         h('span', { class: 'wv-step-num' }, x.done ? '✓' : String(i + 1)),
         h('div', {}, h('strong', {}, x.title), h('p', {}, x.text)),
         x.href ? h('a', { class: `btn btn-sm ${x.done ? 'btn-ghost' : 'btn-primary'}`, href: x.href }, x.action) : h('button', { class: `btn btn-sm ${x.done ? 'btn-ghost' : 'btn-primary'}`, onclick: x.onclick }, x.action))))),
     h('div', { class: 'wv-sites-head' },
-      h('h2', { class: 'wv-h2' }, 'Your sites, as visitors see them'),
+      h('h2', { class: 'wv-h2' }, t('web.main.yourSitesAsVisitorsSee')),
       h('span', { class: 'spacer' }),
       DeviceToggle(() => render()),
-      h('button', { class: 'btn btn-sm', onclick: newSite }, icon('plus', 14), 'New site')),
+      h('button', { class: 'btn btn-sm', onclick: newSite }, icon('plus', 14), t('web.main.newSite'))),
     h('div', { class: 'wv-site-grid' }, sites.map((s) => SiteCard(s))));
 }
 
@@ -272,14 +273,14 @@ function propertiesOf(site) {
   const pages = Object.values(doc().pages).filter((p) => p.siteId === site.id);
   for (const p of pages.filter((x) => x.kind === 'page')) add('Page', 'doc', p.title, isLive(p, now), `#${p.id}`);
   const articles = pages.filter((x) => x.kind === 'article');
-  if (articles.length) add('News', 'news', `${articles.filter((a) => isLive(a, now)).length} articles`, articles.some((a) => isLive(a, now)), `#${articles[0].id}`);
+  if (articles.length) add('News', 'news', t('web.count.articles', { n: articles.filter((a) => isLive(a, now)).length }), articles.some((a) => isLive(a, now)), `#${articles[0].id}`);
   for (const f of Object.values(docs.dashboards.forms ?? {}).filter((x) => x.siteId === site.id)) add('Feedback', 'chats', f.title, !isPublic || f.visibility === 'public', linkTo('palette', '#feedback'));
   if (site.visibility === 'public' && criticalOn(org) && docs.critical.settings?.corner !== false && onSiteFor(docs.critical.settings ?? {}, site.id)) add('Media smart', 'news', 'Lessons and tips', true, 'plugin.html?id=critical-media');
   if (!isPublic) {
     const board = Object.values(docs.library.items ?? {}).filter((it) => (it.tags ?? []).includes('board'));
-    for (const [tag, label, icon] of [['governance', 'Governance', 'scales'], ['minutes', 'Minutes', 'notePencil'], ['finance', 'Finance', 'chart']]) {
+    for (const [tag, label, icon] of [['governance', t('web.main.governance'), 'scales'], ['minutes', t('web.main.minutes'), 'notePencil'], ['finance', t('web.main.finance'), 'chart']]) {
       const n = board.filter((it) => it.tags.includes(tag)).length;
-      add('Papers', icon, `${label}: ${n} document${n === 1 ? '' : 's'}`, n > 0, linkTo('library', `#tag/${tag}`));
+      add('Papers', icon, `${label} : ${t('web.count.documents', { n })}`, n > 0, linkTo('library', `#tag/${tag}`));
     }
   }
   return out;
@@ -294,7 +295,7 @@ function PropertiesMap() {
   const sites = Object.values(org.sites).sort((a, b) => ({ public: 0, unlisted: 1, private: 2 })[a.visibility] - ({ public: 0, unlisted: 1, private: 2 })[b.visibility]);
   if (!sites.length) return null;
   const W = 1040, siteX = 250, siteW = 210, pillX = 520, pillMax = W - pillX - 10, rowH = 30;
-  const textW = (t) => t.length * 6.3;
+  const textW = (tt) => tt.length * 6.3;
   const layout = sites.map((site) => {
     const props = propertiesOf(site);
     const rows = [[]];
@@ -309,15 +310,15 @@ function PropertiesMap() {
     return { site, props, rows, h: Math.max(64, rows.length * rowH + 20) };
   });
   const gap = 22;
-  const H = layout.reduce((t, l) => t + l.h, 0) + gap * (layout.length - 1) + 40;
-  const el = svg('svg', { class: 'pm', viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Your public properties' });
+  const H = layout.reduce((tt, l) => tt + l.h, 0) + gap * (layout.length - 1) + 40;
+  const el = svg('svg', { class: 'pm', viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': t('web.main.yourPublicProperties') });
   const hubY = H / 2;
   // The hub
   const hub = svg('g', { class: 'pm-hub' }, el);
   svg('circle', { cx: 92, cy: hubY, r: 58, class: 'pm-hub-ring' }, hub);
   svg('circle', { cx: 92, cy: hubY, r: 46, class: 'pm-hub-core' }, hub);
-  svg('text', { x: 92, y: hubY - 4, 'text-anchor': 'middle', class: 'pm-hub-title' }, hub).textContent = 'Public';
-  svg('text', { x: 92, y: hubY + 13, 'text-anchor': 'middle', class: 'pm-hub-title' }, hub).textContent = 'Web';
+  svg('text', { x: 92, y: hubY - 4, 'text-anchor': 'middle', class: 'pm-hub-title' }, hub).textContent = t('web.main.public');
+  svg('text', { x: 92, y: hubY + 13, 'text-anchor': 'middle', class: 'pm-hub-title' }, hub).textContent = t('web.main.web');
   let y = 20;
   let live = 0, design = 0;
   for (const l of layout) {
@@ -327,42 +328,42 @@ function PropertiesMap() {
     svg('path', { class: `pm-link${isPrivate ? ' private' : ''}`, d: `M150 ${hubY} C 200 ${hubY}, 200 ${cy}, ${siteX} ${cy}` }, el);
     // The site
     const a = svg('a', { href: `#site/${l.site.id}`, class: `pm-site ${l.site.visibility}` }, el);
-    svg('title', {}, a).textContent = `${l.site.name} (${l.site.visibility}): see and change what is on it`;
+    svg('title', {}, a).textContent = t('web.main.seeAndChangeWhatIs', { name: l.site.name, visibility: l.site.visibility });
     svg('rect', { x: siteX, y: cy - 28, width: siteW, height: 56, rx: 14, class: 'pm-site-box' }, a);
     const ic = h('span'); ic.append(icon(isPrivate ? 'lock' : l.site.visibility === 'unlisted' ? 'eyeOff' : 'globe', 18));
     const g = svg('g', { transform: `translate(${siteX + 14} ${cy - 9})`, class: 'pm-site-icon' }, a);
     g.innerHTML = ic.firstChild.innerHTML;
     g.setAttribute('transform', `translate(${siteX + 14} ${cy - 9}) scale(${18 / 256})`);
     svg('text', { x: siteX + 42, y: cy - 3, class: 'pm-site-name' }, a).textContent = l.site.name.length > 22 ? `${l.site.name.slice(0, 21)}…` : l.site.name;
-    svg('text', { x: siteX + 42, y: cy + 14, class: 'pm-site-vis' }, a).textContent = isPrivate ? 'Members only' : `${l.site.visibility === 'unlisted' ? 'Unlisted' : 'Public'} · ${l.props.filter((p) => p.live).length ? `${l.props.filter((p) => p.live).length} live` : 'in design'}`;
+    svg('text', { x: siteX + 42, y: cy + 14, class: 'pm-site-vis' }, a).textContent = isPrivate ? t('web.main.membersOnly') : `${l.site.visibility === 'unlisted' ? t('web.main.unlisted') : t('web.main.public')} · ${l.props.filter((p) => p.live).length ? t('web.count.live', { n: l.props.filter((p) => p.live).length }) : t('web.main.inDesign').toLowerCase()}`;
     // Site → its pills
     const top = cy - (l.rows.length * rowH) / 2;
     if (l.props.length) svg('path', { class: 'pm-link thin', d: `M${siteX + siteW} ${cy} H ${pillX - 24} M${pillX - 24} ${top + rowH / 2 - 2} V ${top + (l.rows.length - 0.5) * rowH + 2}` }, el);
-    else svg('text', { x: pillX, y: cy + 4, class: 'pm-empty' }, el).textContent = 'Nothing here yet';
+    else svg('text', { x: pillX, y: cy + 4, class: 'pm-empty' }, el).textContent = t('web.main.nothingHereYet');
     l.rows.forEach((row, ri) => {
       const ry = top + ri * rowH + 3;
       svg('path', { class: 'pm-link thin', d: `M${pillX - 24} ${ry + 12} H ${pillX - 2}` }, el);
       for (const p of row) {
         p.live ? live++ : design++;
         const pa = svg('a', { href: p.href, class: `pm-pill ${p.live ? 'live' : 'design'}` }, el);
-        svg('title', {}, pa).textContent = `${p.kind}: ${p.title}. ${p.live ? 'Live' : 'In design'}. Open where it is made.`;
+        svg('title', {}, pa).textContent = t('web.main.propTip', { kind: p.kind, title: p.title, state: p.live ? t('web.main.live') : t('web.main.inDesign') });
         svg('rect', { x: pillX + p.x, y: ry, width: p.w, height: 24, rx: 12, class: 'pm-pill-box' }, pa);
         svg('circle', { cx: pillX + p.x + 13, cy: ry + 12, r: 4, class: 'pm-pill-dot' }, pa);
-        const t = svg('text', { x: pillX + p.x + 24, y: ry + 16, class: 'pm-pill-text' }, pa);
-        svg('tspan', { class: 'pm-pill-kind' }, t).textContent = `${p.kind} `;
-        svg('tspan', {}, t).textContent = p.label;
+        const tt = svg('text', { x: pillX + p.x + 24, y: ry + 16, class: 'pm-pill-text' }, pa);
+        svg('tspan', { class: 'pm-pill-kind' }, tt).textContent = `${p.kind} `;
+        svg('tspan', {}, tt).textContent = p.label;
       }
     });
     y += l.h + gap;
   }
   return h('section', { class: 'pm-panel' },
     h('div', { class: 'pm-head' },
-      h('div', {}, h('h2', {}, 'Your web properties'), h('p', { class: 'muted small' }, 'Everything you show outside, site by site. Click a site to manage it, or a piece to change it.')),
+      h('div', {}, h('h2', {}, t('web.main.yourWebProperties')), h('p', { class: 'muted small' }, t('web.main.everythingYouShowOutsideSite'))),
       h('div', { class: 'pm-legend' },
-        h('span', {}, h('i', { class: 'pm-key live' }), `${live} live`),
-        h('span', {}, h('i', { class: 'pm-key design' }), `${design} in design`),
-        h('span', {}, icon('lock', 13), 'Members only'),
-        h('button', { class: 'btn btn-sm btn-primary pm-add', onclick: addProperty }, icon('plus', 14), 'Add property'))),
+        h('span', {}, h('i', { class: 'pm-key live' }), t('web.main.live3', { live })),
+        h('span', {}, h('i', { class: 'pm-key design' }), t('web.main.inDesign2', { design })),
+        h('span', {}, icon('lock', 13), t('web.main.membersOnly')),
+        h('button', { class: 'btn btn-sm btn-primary pm-add', onclick: addProperty }, icon('plus', 14), t('web.main.addProperty')))),
     h('div', { class: 'pm-scroll' }, el));
 }
 
@@ -372,7 +373,7 @@ function PropertiesMap() {
  */
 function SitePreview(s, { width = 320, page = null, mode = deviceMode(), tpl = null, aspect = 0.62 } = {}) {
   const src = siteUrl(s.id, { frame: '1', ...(page ? { page } : {}), ...(tpl ? { tpl } : {}) });
-  return DevicePreview({ src, title: `${s.name}, as visitors see it`, mode, width, aspect, url: s.url || `${org.name} · ${s.name}`, phoneHeight: 760 });
+  return DevicePreview({ src, title: t('web.asVisitorsSee', { name: s.name }), mode, width, aspect, url: s.url || `${org.name} · ${s.name}`, phoneHeight: 760 });
 }
 /** Tell open previews of the sites about a change, so they redraw without reloading. */
 /** @type {ReturnType<typeof setTimeout> | undefined} */
@@ -408,28 +409,28 @@ function loadInTurn(frames) {
   setTimeout(() => { for (const { f } of queue) f.closest('.lk-tpl-shot')?.classList.add('waiting'); next(); }, 0);
 }
 
-const visLabel = (v) => ({ public: 'Public', unlisted: 'Unlisted', private: 'Members only' })[v] ?? v;
-const visBlurb = (v) => ({ public: 'Anyone can find it, and it is listed on your other sites.', unlisted: 'Anyone with the link can read it, but it is not listed anywhere yet.', private: 'Only people signed in to your organisation can open it: staff, board directors and guests.' })[v];
+const visLabel = (v) => ({ public: t('web.main.public'), unlisted: t('web.main.unlisted'), private: t('web.main.membersOnly') })[v] ?? v;
+const visBlurb = (v) => ({ public: t('web.main.anyoneCanFindItAnd'), unlisted: t('web.main.anyoneWithTheLinkCan'), private: t('web.main.onlyPeopleSignedInTo') })[v];
 
 /** A site on the overview: its front page, small, what is on it, and the way in. */
 function SiteCard(s) {
   const props = propertiesOf(s);
   const live = props.filter((p) => p.live).length;
   return h('article', { class: `wv-card ${s.visibility}` },
-    h('a', { class: `wv-card-shot ${deviceMode()}`, href: `#site/${s.id}`, title: `Manage ${s.name}` }, SitePreview(s, { width: 300 })),
+    h('a', { class: `wv-card-shot ${deviceMode()}`, href: `#site/${s.id}`, title: t('web.main.manage2', { name: s.name }) }, SitePreview(s, { width: 300 })),
     h('div', { class: 'wv-card-body' },
       h('div', { class: 'wv-card-title' },
         h('a', { href: `#site/${s.id}` }, h('strong', {}, s.name)),
         h('span', { class: `wv-vis ${s.visibility}` }, icon(s.visibility === 'private' ? 'lock' : s.visibility === 'unlisted' ? 'eyeOff' : 'globe', 12), visLabel(s.visibility))),
-      h('p', { class: 'muted small' }, s.shows || s.url || 'Nothing described yet.'),
+      h('p', { class: 'muted small' }, s.shows || s.url || t('web.main.nothingDescribedYet')),
       h('div', { class: 'wv-card-kinds' }, [...new Set(props.map((p) => p.kind))].slice(0, 6).map((k) => {
         const of = props.filter((p) => p.kind === k);
         return h('span', { class: `wv-kind-pill ${of.some((p) => p.live) ? 'live' : 'design'}` }, `${k}${of.length > 1 ? ` · ${of.length}` : ''}`);
       })),
       h('div', { class: 'wv-card-foot' },
-        h('span', { class: 'muted small' }, props.length ? `${live} live, ${props.length - live} in design` : 'Nothing on it yet'),
-        h('a', { class: 'btn btn-xs btn-ghost', href: siteUrl(s.id), target: '_blank', rel: 'noopener' }, icon('share', 12), 'Open'),
-        h('a', { class: 'btn btn-xs btn-primary', href: `#site/${s.id}` }, 'Manage'))));
+        h('span', { class: 'muted small' }, props.length ? t('web.main.liveCommaDesign', { live, design: props.length - live }) : t('web.main.nothingOnItYet')),
+        h('a', { class: 'btn btn-xs btn-ghost', href: siteUrl(s.id), target: '_blank', rel: 'noopener' }, icon('share', 12), t('web.main.open')),
+        h('a', { class: 'btn btn-xs btn-primary', href: `#site/${s.id}` }, t('web.main.manage')))));
 }
 
 /** One site: the real thing on the left, everything on it (and its settings) on the right. */
@@ -442,65 +443,65 @@ function SitePage(s) {
   const saveSite = (patch, redraw = true) => { Object.assign(org.sites[s.id], patch); saveDoc('org', org); if (redraw) render(); };
   const groups = {};
   for (const p of props) (groups[p.kind] ??= []).push(p);
-  const kindLabel = { Dashboard: 'Dashboards', Plan: 'Strategic plan', Station: 'Podcast station', Story: 'Data stories', Calculator: 'Impact calculators', Page: 'Pages', News: 'News', Feedback: 'Feedback forms', 'Media smart': 'Media smart', Papers: 'Board papers' };
+  const kindLabel = { Dashboard: t('web.main.dashboards'), Plan: t('web.main.strategicPlan'), Station: t('web.main.podcastStation'), Story: t('web.main.dataStories'), Calculator: t('web.main.impactCalculators'), Page: t('web.main.pages'), News: t('web.main.news'), Feedback: t('web.main.feedbackForms'), 'Media smart': t('web.main.mediaSmart'), Papers: t('web.main.boardPapers') };
   const addLinks = [
-    { label: 'Page', icon: 'doc', onclick: () => newPage('page', s.id) },
-    { label: 'News article', icon: 'news', onclick: () => newPage('article', s.id) },
-    { label: 'Dashboard', icon: 'chart', href: linkTo('palette', '#dashboards') },
-    { label: 'Feedback form', icon: 'chats', href: linkTo('palette', '#feedback') },
-    { label: 'Data story', icon: 'story', href: linkTo('palette', '#stories') },
-    !isPublic && { label: 'Board paper', icon: 'books', href: linkTo('library', '#tag/board') },
+    { label: t('web.main.page'), icon: 'doc', onclick: () => newPage('page', s.id) },
+    { label: t('web.main.newsArticle'), icon: 'news', onclick: () => newPage('article', s.id) },
+    { label: t('web.main.dashboard'), icon: 'chart', href: linkTo('palette', '#dashboards') },
+    { label: t('web.main.feedbackForm'), icon: 'chats', href: linkTo('palette', '#feedback') },
+    { label: t('web.main.dataStory'), icon: 'story', href: linkTo('palette', '#stories') },
+    !isPublic && { label: t('web.main.boardPaper'), icon: 'books', href: linkTo('library', '#tag/board') },
   ].filter(reachable);
 
   return h('div', { class: 'wv-sitepage' },
     h('header', { class: 'wv-sitepage-head' },
       h('div', { class: 'wv-sitepage-title' },
-        h('input', { class: 'title-input', name: 'site-name', value: s.name, 'aria-label': 'Site name', onchange: (e) => saveSite({ name: e.target.value.trim() || s.name }) }),
+        h('input', { class: 'title-input', name: 'site-name', value: s.name, 'aria-label': t('web.main.siteName'), onchange: (e) => saveSite({ name: e.target.value.trim() || s.name }) }),
         h('span', { class: 'muted small' }, visBlurb(s.visibility))),
       h('div', { class: 'wv-sitepage-actions' },
-        h('a', { class: 'btn btn-sm btn-primary', href: siteUrl(s.id), target: '_blank', rel: 'noopener' }, icon(isPublic ? 'globe' : 'lock', 14), isPublic ? 'Open the site' : 'Open the portal'))),
+        h('a', { class: 'btn btn-sm btn-primary', href: siteUrl(s.id), target: '_blank', rel: 'noopener' }, icon(isPublic ? 'globe' : 'lock', 14), isPublic ? t('web.main.openTheSite') : t('web.main.openThePortal')))),
     h('div', { class: 'wv-sitepage-grid' },
       h('section', { class: 'wv-sitepage-preview' },
         h('div', { class: 'wv-preview-bar' },
           DeviceToggle(() => render()),
-          h('span', { class: 'muted small' }, 'Live: this is the site as visitors get it today.')),
+          h('span', { class: 'muted small' }, t('web.main.liveThisIsTheSite'))),
         h('div', { class: `wv-preview-stage ${deviceMode()}` }, SitePreview(s, { width: Math.max(420, Math.min(760, (main.clientWidth || 1100) - 460)) })),
         h('a', { class: 'wv-look-line', href: `#look/${s.id}` },
-          h('span', { class: 'wv-look-text' }, h('strong', {}, `${templateById[look.template].label} template`), h('small', {}, [look.masthead.preset === 'none' ? 'No banner' : look.masthead.preset === 'upload' ? 'Your own banner' : `${MASTHEADS.find((m) => m.id === look.masthead.preset)?.label} banner`, SITE_FONTS.find((f) => f.id === look.type)?.label, org.theme?.palette && `${themeLabel(org.theme)} colours`].filter(Boolean).join(' · '))),
-          h('span', { class: 'btn btn-sm' }, icon('palette', 14), 'Change the look'))),
+          h('span', { class: 'wv-look-text' }, h('strong', {}, t('web.main.template2', { label: templateById[look.template].label })), h('small', {}, [look.masthead.preset === 'none' ? t('web.main.noBanner') : look.masthead.preset === 'upload' ? t('web.main.yourOwnBanner') : t('web.main.banner', { name: MASTHEADS.find((m) => m.id === look.masthead.preset)?.label }), SITE_FONTS.find((f) => f.id === look.type)?.label, org.theme?.palette && t('web.main.colours', { colours: themeLabel(org.theme) })].filter(Boolean).join(' · '))),
+          h('span', { class: 'btn btn-sm' }, icon('palette', 14), t('web.main.changeTheLook')))),
       h('aside', { class: 'wv-sitepage-side' },
         h('section', { class: 'wv-box' },
-          h('h3', {}, 'Settings'),
-          h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, 'Who can see it'),
+          h('h3', {}, t('web.main.settings')),
+          h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, t('web.main.whoCanSeeIt')),
             h('select', { class: 'select select-sm w-full', name: 'site-vis', onchange: (e) => saveSite({ visibility: e.target.value }) },
-              options([{ id: 'public', label: 'Public: listed and open to all' }, { id: 'unlisted', label: 'Unlisted: open to anyone with the link' }, { id: 'private', label: 'Members only: sign in to see it' }], s.visibility))),
+              options([{ id: 'public', label: t('web.main.publicListedAndOpenTo') }, { id: 'unlisted', label: t('web.main.unlistedOpenToAnyoneWith') }, { id: 'private', label: t('web.main.membersOnlySignInTo') }], s.visibility))),
           s.visibility !== 'private' && HomeChooser(s, (patch) => saveSite(patch)),
-          h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, 'Address'),
+          h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, t('web.main.address')),
             h('input', { class: 'input input-sm w-full', name: 'site-url', value: s.url ?? '', placeholder: 'https://…', onchange: (e) => saveSite({ url: e.target.value.trim() }) })),
-          h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, 'What it shows (one line)'),
+          h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, t('web.main.whatItShowsOneLine')),
             h('input', { class: 'input input-sm w-full', name: 'site-shows', value: s.shows ?? '', onchange: (e) => saveSite({ shows: e.target.value }, false) })),
           h('button', { class: 'btn btn-xs btn-ghost btn-error wv-remove', onclick: async () => {
-            if (!await uiConfirm(`Remove ${s.name}? What was on it (pages, dashboards, the station) is kept, and you can put it on another site.`)) return;
+            if (!await uiConfirm(t('web.main.removeWhatWasOnIt', { name: s.name }))) return;
             delete org.sites[s.id];
             saveDoc('org', org);
             location.hash = 'sites';
-          } }, icon('trash', 13), 'Remove this site')),
+          } }, icon('trash', 13), t('web.main.removeThisSite'))),
         h('section', { class: 'wv-box' },
-          h('h3', {}, 'On this site', h('small', { class: 'muted' }, ` ${props.filter((p) => p.live).length} live · ${props.filter((p) => !p.live).length} in design`)),
+          h('h3', {}, t('web.main.onThisSite'), h('small', { class: 'muted' }, ` ${t('web.main.liveInDesign', { n: props.filter((p) => p.live).length, n2: props.filter((p) => !p.live).length })}`)),
           props.length ? Object.entries(groups).map(([k, list]) => h('div', { class: 'wv-group' },
             h('h4', {}, kindLabel[k] ?? k),
             h('ul', {}, list.map((p) => h('li', {},
               icon(p.icon, 15),
               h('a', { class: 'wv-item', href: p.href }, p.title),
-              h('span', { class: `wv-chip ${p.live ? 'on' : ''}` }, p.live ? 'Live' : 'In design')))))) : h('p', { class: 'muted small' }, 'Nothing here yet. Add something below.'),
-          drafts.length > 0 && h('p', { class: 'muted small' }, `${drafts.length} page${drafts.length === 1 ? '' : 's'} not out yet: `, drafts.map((d, i) => [i ? ', ' : '', h('a', { href: `#${d.id}` }, d.title)])),
-          c.nav.length > 0 && h('p', { class: 'muted small' }, 'Menu: Home, ', c.nav.map((p) => p.title).join(', '), '.')),
+              h('span', { class: `wv-chip ${p.live ? 'on' : ''}` }, p.live ? t('web.main.live') : t('web.main.inDesign'))))))) : h('p', { class: 'muted small' }, t('web.main.nothingHereYetAddSomething')),
+          drafts.length > 0 && h('p', { class: 'muted small' }, t('web.main.pagesNotOutYet', { n: drafts.length }), drafts.map((d, i) => [i ? ', ' : '', h('a', { href: `#${d.id}` }, d.title)])),
+          c.nav.length > 0 && h('p', { class: 'muted small' }, t('web.main.menuHome'), c.nav.map((p) => p.title).join(', '), '.')),
         h('section', { class: 'wv-box' },
-          h('h3', {}, 'Add to this site'),
+          h('h3', {}, t('web.main.addToThisSite')),
           h('div', { class: 'wv-add' }, addLinks.map((x) => x.href
             ? h('a', { class: 'btn btn-sm', href: x.href }, icon(x.icon, 14), x.label)
             : h('button', { class: 'btn btn-sm', onclick: x.onclick }, icon(x.icon, 14), x.label)))),
-        !isPublic && h('p', { class: 'muted small wv-note' }, icon('info', 13), ' Board papers are Library documents tagged “board” plus governance, minutes or finance.'))));
+        !isPublic && h('p', { class: 'muted small wv-note' }, icon('info', 13), t('web.main.boardPapersAreLibraryDocuments')))));
 }
 
 /**
@@ -517,7 +518,7 @@ function SitePage(s) {
 function Look(siteId) {
   const sites = Object.values(org.sites);
   const s = org.sites[siteId] ?? sites.find((x) => x.visibility === 'public') ?? sites[0];
-  if (!s) return h('div', { class: 'wv look' }, h('h1', {}, 'Look and feel'), h('p', { class: 'muted' }, 'Make a site first: its look is chosen here.'), h('button', { class: 'btn btn-sm btn-primary', onclick: newSite }, 'New site'));
+  if (!s) return h('div', { class: 'wv look' }, h('h1', {}, t('web.main.lookAndFeel')), h('p', { class: 'muted' }, t('web.main.makeASiteFirstIts')), h('button', { class: 'btn btn-sm btn-primary', onclick: newSite }, t('web.main.newSite')));
   setCrumbs(sites.length > 1 ? [{ label: s.name }] : []);
   const theme = () => org.theme ?? {};
   const design = () => siteDesign(org.sites[s.id]);
@@ -536,31 +537,31 @@ function Look(siteId) {
   const tplBox = h('section', { class: 'lk-box' });
   const controls = h('div', { class: 'lk-controls' }, tplBox, rest);
   // The template renders are real iframes: drawn once, so changing other things never reloads them.
-  const tplShots = Object.fromEntries(TEMPLATES.map((t) => [t.id, SitePreview(s, { width: 176, mode: 'desktop', tpl: t.id, aspect: 0.7 })]));
+  const tplShots = Object.fromEntries(TEMPLATES.map((tt) => [tt.id, SitePreview(s, { width: 176, mode: 'desktop', tpl: tt.id, aspect: 0.7 })]));
   const chosen = siteDesign(org.sites[s.id]).template;
-  loadInTurn([chosen, ...TEMPLATES.map((t) => t.id).filter((id) => id !== chosen)].map((id) => tplShots[id]?.querySelector('iframe')).filter(Boolean));
+  loadInTurn([chosen, ...TEMPLATES.map((tt) => tt.id).filter((id) => id !== chosen)].map((id) => tplShots[id]?.querySelector('iframe')).filter(Boolean));
   tplBox.append(
-    h('div', { class: 'lk-box-head' }, h('h2', {}, 'Template'), h('span', { class: 'muted small' }, 'How every page is laid out')),
-    h('div', { class: 'lk-tpls', role: 'radiogroup', 'aria-label': 'Template' }, COLLECTIONS.map((c) => [
+    h('div', { class: 'lk-box-head' }, h('h2', {}, t('web.main.template')), h('span', { class: 'muted small' }, t('web.main.howEveryPageIsLaid'))),
+    h('div', { class: 'lk-tpls', role: 'radiogroup', 'aria-label': t('web.main.template') }, COLLECTIONS.map((c) => [
       h('p', { class: 'lk-tpl-group' }, h('strong', {}, c.label), h('small', {}, c.blurb)),
-      TEMPLATES.filter((t) => t.collection === c.id).map((t) =>
-        h('button', { type: 'button', role: 'radio', class: 'lk-choice lk-tpl', 'data-tpl': t.id, onclick: () => pickTemplate(t.id) },
-          h('span', { class: 'lk-tpl-shot' }, tplShots[t.id]),
-          h('span', { class: 'lk-tpl-text' }, h('strong', {}, t.label, t.kind && h('em', { class: 'lk-tpl-kind' }, t.kind)), h('small', {}, t.blurb))))])));
+      TEMPLATES.filter((tt) => tt.collection === c.id).map((tt) =>
+        h('button', { type: 'button', role: 'radio', class: 'lk-choice lk-tpl', 'data-tpl': tt.id, onclick: () => pickTemplate(tt.id) },
+          h('span', { class: 'lk-tpl-shot' }, tplShots[tt.id]),
+          h('span', { class: 'lk-tpl-text' }, h('strong', {}, tt.label, tt.kind && h('em', { class: 'lk-tpl-kind' }, tt.kind)), h('small', {}, tt.blurb))))])));
   // The palette builder lives across redraws, so a slider keeps the pointer while the preview follows it.
   const builder = PaletteBuilder({
     theme: theme(),
-    onDraft: (t) => { org.theme = t; tellPreviews(); },
-    onChange: (t) => { org.theme = t; commit(); },
+    onDraft: (tt) => { org.theme = tt; tellPreviews(); },
+    onChange: (tt) => { org.theme = tt; commit(); },
     brands: () => org.palettes ?? [],
-    onSaveBrand: async (t) => {
-      const name = await uiPrompt('Name this palette, so you can pick it again (and use it on your podcast station)', 'Our colours');
+    onSaveBrand: async (tt) => {
+      const name = await uiPrompt(t('web.main.nameThisPaletteSoYou'), t('web.main.ourColours'));
       if (!name?.trim()) return;
-      org.palettes = [...(org.palettes ?? []), brandPalette(name.trim(), t)];
+      org.palettes = [...(org.palettes ?? []), brandPalette(name.trim(), tt)];
       commit(); builder.update(theme());
     },
     onDeleteBrand: async (id) => {
-      if (!(await uiConfirm('Remove this saved palette? Sites using it keep their colours.'))) return;
+      if (!(await uiConfirm(t('web.main.removeThisSavedPaletteSites')))) return;
       org.palettes = (org.palettes ?? []).filter((b) => b.id !== id);
       commit(); builder.update(theme());
     },
@@ -568,45 +569,45 @@ function Look(siteId) {
   function drawControls() {
     const d = design();
     const th = theme();
-    const upload = h('input', { type: 'file', accept: 'image/*', class: 'sr-only', 'aria-label': 'Upload a banner picture', onchange: async (e) => {
+    const upload = h('input', { type: 'file', accept: 'image/*', class: 'sr-only', 'aria-label': t('web.main.uploadABannerPicture'), onchange: async (e) => {
       try { setMast({ preset: 'upload', image: await readImage(e.target.files[0], 2000), photoId: null, credit: null }); } catch (err) { uiAlert(err.message); }
     } });
     for (const b of tplBox.querySelectorAll('.lk-tpl')) { const on = b.dataset.tpl === d.template; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); }
     rest.replaceChildren(
       h('section', { class: 'lk-box' },
-        h('div', { class: 'lk-box-head' }, h('h2', {}, 'Masthead banner'), h('span', { class: 'muted small' }, 'Across the top of the site, in your colours')),
-        h('div', { class: 'lk-masts', role: 'radiogroup', 'aria-label': 'Masthead banner' },
+        h('div', { class: 'lk-box-head' }, h('h2', {}, t('web.main.mastheadBanner')), h('span', { class: 'muted small' }, t('web.main.acrossTheTopOfThe'))),
+        h('div', { class: 'lk-masts', role: 'radiogroup', 'aria-label': t('web.main.mastheadBanner') },
           MASTHEADS.map((m) => {
             const art = themed(h('span', { class: 'lk-mast-art mh' }));
             art.innerHTML = mastheadSvg(m.id);
             return choice(d.masthead.preset === m.id, { class: `lk-mast${d.masthead.preset === m.id ? ' on' : ''}`, title: m.blurb, onclick: () => setMast({ preset: m.id }) }, art, h('small', {}, m.label));
           }),
-          h('label', { class: `lk-mast lk-mast-upload${d.masthead.preset === 'upload' ? ' on' : ''}`, title: 'A wide picture, 2000 pixels across or more, works best' },
+          h('label', { class: `lk-mast lk-mast-upload${d.masthead.preset === 'upload' ? ' on' : ''}`, title: t('web.main.aWidePicture2000Pixels') },
             d.masthead.image ? h('span', { class: 'lk-mast-art' }, h('img', { src: d.masthead.image, alt: '' })) : h('span', { class: 'lk-mast-art lk-mast-add' }, icon('upload', 18)),
-            h('small', {}, d.masthead.photoId ? 'Library photo' : d.masthead.image ? 'Your picture' : 'Upload your own'), upload),
-          choice(d.masthead.preset === 'none', { class: `lk-mast${d.masthead.preset === 'none' ? ' on' : ''}`, onclick: () => setMast({ preset: 'none' }) }, h('span', { class: 'lk-mast-art lk-mast-none' }, 'None'), h('small', {}, 'No banner'))),
-        PhotoRow({ current: d.masthead.preset === 'upload' ? d.masthead.photoId : null, label: 'Or a photo from the library', pick: (ph) => setMast(photoMasthead(ph)) }),
+            h('small', {}, d.masthead.photoId ? t('web.main.libraryPhoto') : d.masthead.image ? t('web.main.yourPicture') : t('web.main.uploadYourOwn')), upload),
+          choice(d.masthead.preset === 'none', { class: `lk-mast${d.masthead.preset === 'none' ? ' on' : ''}`, onclick: () => setMast({ preset: 'none' }) }, h('span', { class: 'lk-mast-art lk-mast-none' }, t('web.main.none')), h('small', {}, t('web.main.noBanner')))),
+        PhotoRow({ current: d.masthead.preset === 'upload' ? d.masthead.photoId : null, label: t('web.main.orAPhotoFromThe'), pick: (ph) => setMast(photoMasthead(ph)) }),
         d.masthead.preset !== 'none' && h('div', { class: 'lk-row' },
-          h('span', { class: 'lk-label' }, 'Height'),
-          h('div', { class: 'device-toggle xs', role: 'radiogroup', 'aria-label': 'Banner height' }, MASTHEAD_HEIGHTS.map((x) =>
+          h('span', { class: 'lk-label' }, t('web.main.height')),
+          h('div', { class: 'device-toggle xs', role: 'radiogroup', 'aria-label': t('web.main.bannerHeight') }, MASTHEAD_HEIGHTS.map((x) =>
             h('button', { type: 'button', role: 'radio', 'aria-checked': String(d.masthead.height === x.id), class: d.masthead.height === x.id ? 'on' : '', onclick: () => setMast({ height: x.id }) }, x.label)))),
         d.masthead.preset === 'upload' && h('div', { class: 'lk-row' },
-          h('label', { class: 'lk-label', for: 'lk-focus' }, 'Show more of the'),
-          h('input', { id: 'lk-focus', type: 'range', class: 'range range-xs', min: 0, max: 100, step: 5, value: d.masthead.focus ?? 50, 'aria-label': 'Banner focus, top to bottom', onchange: (e) => setMast({ focus: +e.target.value }) }),
-          h('span', { class: 'muted small' }, 'top · bottom'),
-          h('button', { type: 'button', class: 'btn btn-xs btn-ghost', onclick: () => setMast({ preset: 'ripples', image: null }) }, 'Remove'))),
+          h('label', { class: 'lk-label', for: 'lk-focus' }, t('web.main.showMoreOfThe')),
+          h('input', { id: 'lk-focus', type: 'range', class: 'range range-xs', min: 0, max: 100, step: 5, value: d.masthead.focus ?? 50, 'aria-label': t('web.main.bannerFocusTopToBottom'), onchange: (e) => setMast({ focus: +e.target.value }) }),
+          h('span', { class: 'muted small' }, t('web.main.topBottom')),
+          h('button', { type: 'button', class: 'btn btn-xs btn-ghost', onclick: () => setMast({ preset: 'ripples', image: null }) }, t('web.main.remove')))),
       h('section', { class: 'lk-box' },
-        h('div', { class: 'lk-box-head' }, h('h2', {}, 'Type and header')),
-        h('div', { class: 'lk-fonts', role: 'radiogroup', 'aria-label': 'Type' }, SITE_FONTS.map((f) =>
-          choice(d.type === f.id, { class: `lk-font f-${f.id}${d.type === f.id ? ' on' : ''}`, onclick: () => setLook({ type: f.id }) }, h('span', { class: 'lk-font-aa' }, 'Aa'), h('strong', {}, f.label), h('small', {}, f.blurb)))),
+        h('div', { class: 'lk-box-head' }, h('h2', {}, t('web.main.typeAndHeader'))),
+        h('div', { class: 'lk-fonts', role: 'radiogroup', 'aria-label': t('web.main.type') }, SITE_FONTS.map((f) =>
+          choice(d.type === f.id, { class: `lk-font f-${f.id}${d.type === f.id ? ' on' : ''}`, onclick: () => setLook({ type: f.id }) }, h('span', { class: 'lk-font-aa' }, t('web.main.aa')), h('strong', {}, f.label), h('small', {}, f.blurb)))),
         h('div', { class: 'lk-row' },
-          h('span', { class: 'lk-label' }, 'Header'),
-          h('div', { class: 'device-toggle xs', role: 'radiogroup', 'aria-label': 'Header' }, HEADERS.map((x) =>
+          h('span', { class: 'lk-label' }, t('web.main.header')),
+          h('div', { class: 'device-toggle xs', role: 'radiogroup', 'aria-label': t('web.main.header') }, HEADERS.map((x) =>
             h('button', { type: 'button', role: 'radio', title: x.blurb, 'aria-checked': String(d.header === x.id), class: d.header === x.id ? 'on' : '', onclick: () => setLook({ header: x.id }) }, x.label))))),
       h('section', { class: 'lk-box' },
-        h('div', { class: 'lk-box-head' }, h('h2', {}, 'Colours and shape'), h('span', { class: 'lk-shared' }, icon('globe', 12), 'Shared by all your sites')),
+        h('div', { class: 'lk-box-head' }, h('h2', {}, t('web.main.coloursAndShape')), h('span', { class: 'lk-shared' }, icon('globe', 12), t('web.main.sharedByAllYourSites'))),
         builder,
-        h('div', { class: 'shape-grid', role: 'radiogroup', 'aria-label': 'Shape' }, SHAPES.map((x) =>
+        h('div', { class: 'shape-grid', role: 'radiogroup', 'aria-label': t('web.main.shape') }, SHAPES.map((x) =>
           h('button', { type: 'button', class: `shape-option${th.shape === x.id ? ' on' : ''}`, role: 'radio', 'aria-checked': String(th.shape === x.id), onclick: () => setTheme({ shape: x.id }), style: `--r:${x.vars['--radius-box']}` },
             h('span', { class: 'shape-sample' }), h('strong', {}, x.label), h('small', {}, x.blurb))))));
   }
@@ -616,18 +617,18 @@ function Look(siteId) {
   return h('div', { class: 'wv look lk' },
     h('header', { class: 'lk-head' },
       h('div', {},
-        h('h1', {}, 'Look and feel'),
-        h('p', { class: 'muted' }, 'Dress each public site and portal: a template, a banner, type and colours. Every change is live on the site straight away. Staff pages keep Dashi’s own look.')),
-      sites.length > 1 && h('nav', { class: 'lk-sites', 'aria-label': 'Which site' }, sites.map((x) =>
+        h('h1', {}, t('web.main.lookAndFeel')),
+        h('p', { class: 'muted' }, t('web.main.dressEachPublicSiteAnd'))),
+      sites.length > 1 && h('nav', { class: 'lk-sites', 'aria-label': t('web.main.whichSite') }, sites.map((x) =>
         h('a', { href: `#look/${x.id}`, class: x.id === s.id ? 'on' : '', 'aria-current': x.id === s.id ? 'page' : null }, icon(x.visibility === 'private' ? 'lock' : x.visibility === 'unlisted' ? 'eyeOff' : 'globe', 14), x.name)))),
     h('div', { class: 'lk-grid' },
       controls,
-      h('aside', { class: 'lk-preview', 'aria-label': 'Preview' },
+      h('aside', { class: 'lk-preview', 'aria-label': t('web.main.preview') },
         h('div', { class: 'lk-preview-bar' },
           DeviceToggle(() => render()),
           h('span', { class: 'muted small' }, s.name),
           h('span', { class: 'spacer' }),
-          h('a', { class: 'btn btn-sm btn-ghost', href: siteUrl(s.id), target: '_blank', rel: 'noopener' }, icon('share', 13), 'Open')),
+          h('a', { class: 'btn btn-sm btn-ghost', href: siteUrl(s.id), target: '_blank', rel: 'noopener' }, icon('share', 13), t('web.main.open'))),
         h('div', { class: `lk-stage ${deviceMode()}` }, SitePreview(s, { width: room, aspect: 0.66 })))));
 }
 
@@ -639,27 +640,27 @@ function Look(siteId) {
 async function addProperty() {
   const sites = Object.values(org.sites);
   const KINDS = [
-    { id: 'site', label: 'Site or portal', sub: 'A new public site, or a members-only portal', icon: 'globe' },
-    { id: 'page', label: 'Page', sub: 'Who you are, how to get involved', icon: 'doc', needsSite: true },
-    { id: 'article', label: 'News article', sub: 'What’s new, with a date', icon: 'news', needsSite: true },
-    { id: 'toolbox', label: 'Resources toolbox', sub: 'Free courses, tools and articles, as cards people can search and share', icon: 'package', needsSite: true },
-    { id: 'dashboard', label: 'Dashboard', sub: 'In the Data Workbench', icon: 'chart', href: linkTo('palette', '#dashboards') },
-    { id: 'feedback', label: 'Feedback form', sub: 'In the Data Workbench', icon: 'chats', href: linkTo('palette', '#feedback') },
-    { id: 'story', label: 'Data story', sub: 'In the Data Workbench', icon: 'story', href: linkTo('palette', '#stories') },
-    { id: 'calculator', label: 'Impact calculator', sub: 'In the Data Workbench', icon: 'gift', href: linkTo('palette', '#impact') },
-    { id: 'plan', label: 'Strategic plan', sub: 'In the Plan designer', icon: 'strategy', href: linkTo('plandoc') },
-    pluginOn(org, 'podcasts') && { id: 'station', label: 'Podcast station', sub: 'In Listen', icon: 'mic', href: linkTo('podcasts', '#station') },
+    { id: 'site', label: t('web.main.siteOrPortal'), sub: t('web.main.aNewPublicSiteOr'), icon: 'globe' },
+    { id: 'page', label: t('web.main.page'), sub: t('web.main.whoYouAreHowTo'), icon: 'doc', needsSite: true },
+    { id: 'article', label: t('web.main.newsArticle'), sub: t('web.main.whatsNewWithADate'), icon: 'news', needsSite: true },
+    { id: 'toolbox', label: t('web.main.resourcesToolbox'), sub: t('web.main.freeCoursesToolsAndArticles'), icon: 'package', needsSite: true },
+    { id: 'dashboard', label: t('web.main.dashboard'), sub: t('web.main.inTheDataWorkbench'), icon: 'chart', href: linkTo('palette', '#dashboards') },
+    { id: 'feedback', label: t('web.main.feedbackForm'), sub: t('web.main.inTheDataWorkbench'), icon: 'chats', href: linkTo('palette', '#feedback') },
+    { id: 'story', label: t('web.main.dataStory'), sub: t('web.main.inTheDataWorkbench'), icon: 'story', href: linkTo('palette', '#stories') },
+    { id: 'calculator', label: t('web.main.impactCalculator'), sub: t('web.main.inTheDataWorkbench'), icon: 'gift', href: linkTo('palette', '#impact') },
+    { id: 'plan', label: t('web.main.strategicPlan'), sub: t('web.main.inThePlanDesigner'), icon: 'strategy', href: linkTo('plandoc') },
+    pluginOn(org, 'podcasts') && { id: 'station', label: t('web.main.podcastStation'), sub: t('web.main.inListen'), icon: 'mic', href: linkTo('podcasts', '#station') },
   ].filter(reachable);
   let pick = KINDS[1];
   let siteId = sites.find((s) => s.visibility === 'public')?.id ?? sites[0]?.id ?? null;
   const choice = await uiPanel({
-    title: 'Add to your portal', message: 'Choose what to add. Pages and news are written here; the rest open in the tool that makes them.', ok: 'Add', cancel: 'Cancel',
+    title: t('web.main.addToYourPortal'), message: 'Choose what to add. Pages and news are written here; the rest open in the tool that makes them.', ok: t('web.main.add'), cancel: t('web.main.cancel'),
     build: (set) => {
       set({ kind: pick, siteId });
-      const siteRow = h('label', { class: 'dui-field ap-site' }, h('span', { class: 'dui-label' }, 'On which site'),
+      const siteRow = h('label', { class: 'dui-field ap-site' }, h('span', { class: 'dui-label' }, t('web.main.onWhichSite')),
         h('select', { class: 'select w-full', onchange: (e) => { siteId = e.target.value; set({ kind: pick, siteId }); } },
-          options(sites.map((s) => ({ id: s.id, label: `${s.name}${s.visibility === 'private' ? ' (members only)' : ''}` })), siteId)));
-      const grid = h('div', { class: 'ap-grid', role: 'radiogroup', 'aria-label': 'What to add' }, KINDS.map((k) =>
+          options(sites.map((s) => ({ id: s.id, label: `${s.name}${s.visibility === 'private' ? ` ${t('web.main.membersOnly2')}` : ''}` })), siteId)));
+      const grid = h('div', { class: 'ap-grid', role: 'radiogroup', 'aria-label': t('web.main.whatToAdd') }, KINDS.map((k) =>
         h('button', { type: 'button', role: 'radio', class: `ap-kind${k === pick ? ' on' : ''}`, 'aria-checked': String(k === pick), onclick: (e) => {
           pick = k;
           grid.querySelectorAll('.ap-kind').forEach((b) => { b.classList.toggle('on', b === e.currentTarget); b.setAttribute('aria-checked', String(b === e.currentTarget)); });
@@ -703,27 +704,27 @@ function Editor(p) {
         Markdown(pg.body, { embed })));
     // Embeds that won't show on the public site.
     const notes = embedsIn(pg.body).map(({ kind, id }) => {
-      if (kind === 'dashboard') { const d = docs.dashboards.dashboards[id]; return !d ? `No dashboard “${id}”.` : d.visibility !== 'public' ? `“${d.title}” is private, so the public site leaves it out.` : null; }
-      if (kind === 'episode') { const e = docs.podcasts.episodes[id]; return !e ? `No episode “${id}”.` : !published(e, now) ? `“${e.title}” isn’t published yet, so the public site leaves it out.` : null; }
-      if (kind === 'show') return docs.podcasts.podcasts[id] ? null : `No show “${id}”.`;
+      if (kind === 'dashboard') { const d = docs.dashboards.dashboards[id]; return !d ? t('web.main.noDashboard', { id }) : d.visibility !== 'public' ? t('web.main.isPrivateSoThePublic', { title: d.title }) : null; }
+      if (kind === 'episode') { const e = docs.podcasts.episodes[id]; return !e ? t('web.main.noEpisode', { id }) : !published(e, now) ? t('web.main.isntPublishedYetSoThe', { title: e.title }) : null; }
+      if (kind === 'show') return docs.podcasts.podcasts[id] ? null : t('web.main.noShow', { id });
       if (kind === 'calculator' || kind === 'story') {
         const x = docs.dashboards[kind === 'story' ? 'stories' : 'calculators'][id];
-        return !x ? `No ${kind} “${id}”.` : x.visibility !== 'public' ? `“${x.title}” is private, so the public site leaves it out.` : null;
+        return !x ? t('web.main.no', { kind, id }) : x.visibility !== 'public' ? t('web.main.isPrivateSoThePublic', { title: x.title }) : null;
       }
       if (kind === 'map') {
         const pd = placeDoc();
-        if (!pluginOn(org, 'place')) return 'Place is off for this organisation, so the public site leaves the map out.';
-        if (!pd.publicMap) return 'The map isn’t shared yet: in Place, turn on “Show on public sites”.';
-        return layersFor(publicPlace(pd), id).length ? null : `No public map layer “${id}”: in Place, mark a data layer “On public sites”.`;
+        if (!pluginOn(org, 'place')) return t('web.main.placeIsOffForThis');
+        if (!pd.publicMap) return t('web.main.theMapIsntSharedYet');
+        return layersFor(publicPlace(pd), id).length ? null : t('web.main.noPublicMapLayerIn', { id });
       }
-      if (kind === 'form') { const f = docs.dashboards.forms?.[id]; return !f ? `No form “${id}”.` : f.visibility !== 'public' || f.siteId !== cur().siteId ? `“${f.title}” isn’t public on this site, so the public site leaves it out.` : null; }
+      if (kind === 'form') { const f = docs.dashboards.forms?.[id]; return !f ? t('web.main.noForm', { id }) : f.visibility !== 'public' || f.siteId !== cur().siteId ? t('web.main.isntPublicOnThisSite', { title: f.title }) : null; }
       return null;
     }).filter(Boolean);
     warnings.replaceChildren(...notes.map((n) => h('div', { role: 'status', class: 'alert alert-warning alert-soft' }, n)));
   };
 
   let timer;
-  const body = h('textarea', { class: 'textarea page-body', name: 'page-body', rows: 18, 'aria-label': 'Body', spellcheck: true,
+  const body = h('textarea', { class: 'textarea page-body', name: 'page-body', rows: 18, 'aria-label': t('web.main.body'), spellcheck: true,
     oninput: () => { clearTimeout(timer); timer = setTimeout(() => { save({ body: body.value }); drawPreview(); }, 250); } }, p.body);
   const insert = (text) => {
     const at = body.selectionStart ?? body.value.length;
@@ -743,83 +744,83 @@ function Editor(p) {
     body.focus();
   };
   const linkIt = async () => {
-    const url = await uiPrompt('Link to (https://…, mailto:…, or a page like site.html?site=site-main&view=station)');
+    const url = await uiPrompt(t('web.main.linkToHttpsMailtoOr'));
     if (!url) return;
     const [a, b] = [body.selectionStart, body.selectionEnd];
     body.setRangeText(`[${body.value.slice(a, b) || 'link text'}](${url.trim()})`, a, b, 'end');
     save({ body: body.value });
     drawPreview();
   };
-  const embedMenu = h('select', { class: 'select select-sm', 'aria-label': 'Insert live content', onchange: (e) => { if (e.target.value) insert(e.target.value); e.target.value = ''; } },
-    h('option', { value: '' }, 'Insert…'),
-    h('optgroup', { label: 'Dashboards' }, Object.values(docs.dashboards.dashboards).map((d) => h('option', { value: `[[dashboard:${d.id}]]` }, `${d.title}${d.visibility === 'public' ? '' : ' (private)'}`))),
-    h('optgroup', { label: 'Impact calculators' }, Object.values(docs.dashboards.calculators).map((c) => h('option', { value: `[[calculator:${c.id}]]` }, `${c.title}${c.visibility === 'public' ? '' : ' (private)'}`))),
-    h('optgroup', { label: 'Data stories' }, Object.values(docs.dashboards.stories).map((s) => h('option', { value: `[[story:${s.id}]]` }, `${s.title}${s.visibility === 'public' ? '' : ' (private)'}`))),
-    pluginOn(org, 'podcasts') && h('optgroup', { label: 'Podcast episodes' }, liveEpisodes().map((e) => h('option', { value: `[[episode:${e.id}]]` }, `${docs.podcasts.podcasts[e.podcastId]?.title}: ${e.title}`))),
-    pluginOn(org, 'podcasts') && h('optgroup', { label: 'Podcast shows' }, Object.values(docs.podcasts.podcasts).map((s) => h('option', { value: `[[show:${s.id}]]` }, s.title))),
-    pluginOn(org, 'place') && h('optgroup', { label: 'Map (Place)' }, h('option', { value: '[[map:place]]' }, 'The shared map, every public layer'),
-      Object.values(placeDoc().data ?? {}).filter((l) => l.public).map((l) => h('option', { value: `[[map:${l.id}]]` }, `Map: ${l.name}`))),
-    Object.keys(docs.dashboards.forms ?? {}).length > 0 && h('optgroup', { label: 'Forms' }, Object.values(docs.dashboards.forms).map((f) => h('option', { value: `[[form:${f.id}]]` }, `${f.title}${f.visibility === 'public' ? '' : ' (private)'}`))));
+  const embedMenu = h('select', { class: 'select select-sm', 'aria-label': t('web.main.insertLiveContent'), onchange: (e) => { if (e.target.value) insert(e.target.value); e.target.value = ''; } },
+    h('option', { value: '' }, t('web.main.insert')),
+    h('optgroup', { label: t('web.main.dashboards') }, Object.values(docs.dashboards.dashboards).map((d) => h('option', { value: `[[dashboard:${d.id}]]` }, `${d.title}${d.visibility === 'public' ? '' : ' (private)'}`))),
+    h('optgroup', { label: t('web.main.impactCalculators') }, Object.values(docs.dashboards.calculators).map((c) => h('option', { value: `[[calculator:${c.id}]]` }, `${c.title}${c.visibility === 'public' ? '' : ' (private)'}`))),
+    h('optgroup', { label: t('web.main.dataStories') }, Object.values(docs.dashboards.stories).map((s) => h('option', { value: `[[story:${s.id}]]` }, `${s.title}${s.visibility === 'public' ? '' : ' (private)'}`))),
+    pluginOn(org, 'podcasts') && h('optgroup', { label: t('web.main.podcastEpisodes') }, liveEpisodes().map((e) => h('option', { value: `[[episode:${e.id}]]` }, `${docs.podcasts.podcasts[e.podcastId]?.title}: ${e.title}`))),
+    pluginOn(org, 'podcasts') && h('optgroup', { label: t('web.main.podcastShows') }, Object.values(docs.podcasts.podcasts).map((s) => h('option', { value: `[[show:${s.id}]]` }, s.title))),
+    pluginOn(org, 'place') && h('optgroup', { label: t('web.main.mapPlace') }, h('option', { value: '[[map:place]]' }, t('web.main.theSharedMapEveryPublic')),
+      Object.values(placeDoc().data ?? {}).filter((l) => l.public).map((l) => h('option', { value: `[[map:${l.id}]]` }, t('web.main.map', { name: l.name })))),
+    Object.keys(docs.dashboards.forms ?? {}).length > 0 && h('optgroup', { label: t('web.main.forms') }, Object.values(docs.dashboards.forms).map((f) => h('option', { value: `[[form:${f.id}]]` }, `${f.title}${f.visibility === 'public' ? '' : ' (private)'}`))));
 
-  const statusSel = h('select', { class: 'select select-sm', name: 'page-status', 'aria-label': 'Status', onchange: (e) => { save({ status: e.target.value }); render(); } },
-    options([{ id: 'draft', label: 'Draft' }, { id: 'published', label: 'Published' }], p.status));
+  const statusSel = h('select', { class: 'select select-sm', name: 'page-status', 'aria-label': t('web.main.status'), onchange: (e) => { save({ status: e.target.value }); render(); } },
+    options([{ id: 'draft', label: t('web.main.draft') }, { id: 'published', label: t('web.main.published') }], p.status));
   const live = isLive(p, now);
   const viewHref = siteUrl(p.siteId, { page: p.slug });
 
   const fields = h('div', { class: 'page-fields' },
-    h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, 'Kind'),
+    h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, t('web.main.kind')),
       h('select', { class: 'select select-sm', name: 'page-kind', onchange: (e) => { save({ kind: e.target.value, inNav: e.target.value === 'page' }); render(); } }, options(PAGE_KINDS, p.kind))),
-    h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, 'Site'),
+    h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, t('web.main.site')),
       h('select', { class: 'select select-sm', name: 'page-site', onchange: (e) => { save({ siteId: e.target.value, slug: uniqueSlug(doc(), cur().title, e.target.value, p.id) }); render(); } },
         options(Object.values(org.sites).map((s) => ({ id: s.id, label: `${s.name}${s.visibility === 'private' ? ' (private)' : ''}` })), p.siteId))),
-    h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, 'Status'), statusSel),
-    h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, p.kind === 'article' ? 'Date' : 'Publish from'),
+    h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, t('web.main.status')), statusSel),
+    h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, p.kind === 'article' ? t('web.main.date') : t('web.main.publishFrom')),
       h('input', { class: 'input input-sm', type: 'date', name: 'page-date', value: p.publishedAt, onchange: (e) => { save({ publishedAt: e.target.value || now }); render(); } })),
-    h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, 'Author'),
+    h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, t('web.main.author')),
       h('select', { class: 'select select-sm', name: 'page-author', onchange: (e) => save({ authorId: e.target.value || null }) },
-        h('option', { value: '' }, 'No byline'), options(staffList(org).map((s) => ({ id: s.id, label: s.name })), p.authorId))),
+        h('option', { value: '' }, t('web.main.noByline')), options(staffList(org).map((s) => ({ id: s.id, label: s.name })), p.authorId))),
     p.kind === 'page' && h('label', { class: 'fieldset feature-toggle' },
-      h('input', { type: 'checkbox', class: 'toggle toggle-sm toggle-primary', name: 'page-nav', checked: p.inNav, onchange: (e) => save({ inNav: e.target.checked }) }), 'In the site menu'),
-    h('label', { class: 'fieldset span-all' }, h('span', { class: 'fieldset-legend' }, 'Address'),
+      h('input', { type: 'checkbox', class: 'toggle toggle-sm toggle-primary', name: 'page-nav', checked: p.inNav, onchange: (e) => save({ inNav: e.target.checked }) }), t('web.main.inTheSiteMenu')),
+    h('label', { class: 'fieldset span-all' }, h('span', { class: 'fieldset-legend' }, t('web.main.address')),
       h('div', { class: 'slug-row' }, h('span', { class: 'muted' }, `${org.sites[p.siteId]?.url || 'site'}/`),
         h('input', { class: 'input input-sm', name: 'page-slug', value: p.slug, onchange: (e) => { save({ slug: uniqueSlug(doc(), e.target.value, p.siteId, p.id) }); render(); } }))));
 
   drawPreview();
   return h('div', { class: 'page-editor' },
     h('div', { class: 'page-editor-head' },
-      h('input', { class: 'title-input station-name', name: 'page-title', value: p.title, 'aria-label': 'Title', placeholder: 'Write a title', title: 'Click to edit the title', onchange: (e) => {
-        const title = e.target.value.trim() || 'Untitled';
+      h('input', { class: 'title-input station-name', name: 'page-title', value: p.title, 'aria-label': t('web.main.title'), placeholder: t('web.main.writeATitle'), title: t('web.main.clickToEditTheTitle'), onchange: (e) => {
+        const title = e.target.value.trim() || t('web.main.untitled');
         // Keep the address in step with the title until the page goes live.
         save({ title, ...(p.status === 'draft' ? { slug: uniqueSlug(doc(), title, p.siteId, p.id) } : {}) });
         render();
       } }),
-      h('span', { class: `badge ${live ? 'badge-success' : p.status === 'draft' ? 'badge-ghost' : 'badge-warning'}` }, live ? 'Published' : p.status === 'draft' ? 'Draft' : `Goes live ${short(p.publishedAt)}`),
-      live && org.sites[p.siteId]?.visibility === 'public' && h('a', { class: 'btn btn-sm', href: viewHref, target: '_blank', rel: 'noopener' }, icon('globe', 14), 'View on site'),
-      live && h('a', { class: 'btn btn-sm btn-ghost', href: siteUrl(p.siteId, { page: p.slug, edit: '1' }), target: '_blank', rel: 'noopener', title: 'Open the page as visitors see it, and change it where it stands' }, icon('pencil', 14), 'Edit on the page'),
-      p.status === 'draft' && h('button', { class: 'btn btn-sm btn-primary', onclick: () => { save({ status: 'published' }); render(); } }, 'Publish'),
-      h('button', { class: 'btn btn-sm btn-ghost btn-error', onclick: async () => { if (await uiConfirm(`Delete “${p.title}”?`)) { store.apply(col.remove('pages', p.id)); location.hash = 'sites'; } } }, 'Delete')),
+      h('span', { class: `badge ${live ? 'badge-success' : p.status === 'draft' ? 'badge-ghost' : 'badge-warning'}` }, live ? t('web.main.published') : p.status === 'draft' ? t('web.main.draft') : t('web.main.goesLive', { date: short(p.publishedAt) })),
+      live && org.sites[p.siteId]?.visibility === 'public' && h('a', { class: 'btn btn-sm', href: viewHref, target: '_blank', rel: 'noopener' }, icon('globe', 14), t('web.main.viewOnSite')),
+      live && h('a', { class: 'btn btn-sm btn-ghost', href: siteUrl(p.siteId, { page: p.slug, edit: '1' }), target: '_blank', rel: 'noopener', title: t('web.main.openThePageAsVisitors') }, icon('pencil', 14), t('web.main.editOnThePage')),
+      p.status === 'draft' && h('button', { class: 'btn btn-sm btn-primary', onclick: () => { save({ status: 'published' }); render(); } }, t('web.main.publish')),
+      h('button', { class: 'btn btn-sm btn-ghost btn-error', onclick: async () => { if (await uiConfirm(t('web.main.delete2', { title: p.title }))) { store.apply(col.remove('pages', p.id)); location.hash = 'sites'; } } }, t('web.main.delete'))),
     fields,
     h('div', { class: 'page-columns' },
       h('div', { class: 'page-write' },
-        h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, p.kind === 'article' ? 'Summary (shown in the news list)' : 'Summary'),
+        h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, p.kind === 'article' ? t('web.main.summaryShownInTheNews') : t('web.main.summary')),
           h('input', { class: 'input input-sm', name: 'page-summary', value: p.summary, onchange: (e) => { save({ summary: e.target.value }); drawPreview(); } })),
         h('div', { class: 'cover-row' },
-          h('label', { class: 'btn btn-sm' }, icon('media', 14), p.cover ? 'Change cover image' : 'Add a cover image',
+          h('label', { class: 'btn btn-sm' }, icon('media', 14), p.cover ? t('web.main.changeCoverImage') : t('web.main.addACoverImage'),
             h('input', { type: 'file', accept: 'image/*', class: 'sr-only', onchange: async (e) => { try { save({ cover: await readImage(e.target.files[0], 1200) }); render(); } catch (err) { uiAlert(err.message); } } })),
-          p.cover && h('button', { class: 'btn btn-sm btn-ghost', onclick: () => { save({ cover: null }); render(); } }, 'Remove cover')),
-        h('div', { class: 'md-toolbar', role: 'toolbar', 'aria-label': 'Formatting' },
-          h('button', { class: 'btn btn-xs', title: 'Bold', onclick: () => wrap('**', 'bold text') }, h('strong', {}, 'B')),
-          h('button', { class: 'btn btn-xs', title: 'Italic', onclick: () => wrap('_', 'italic text') }, h('em', {}, 'I')),
-          h('button', { class: 'btn btn-xs', title: 'Heading', onclick: () => insert('## Heading') }, 'H'),
-          h('button', { class: 'btn btn-xs', title: 'List', onclick: () => insert('- First\n- Second') }, '• List'),
-          h('button', { class: 'btn btn-xs', title: 'Quote', onclick: () => insert('> A quote') }, '“ Quote'),
-          h('button', { class: 'btn btn-xs', title: 'Link', onclick: linkIt }, icon('link', 12), 'Link'),
+          p.cover && h('button', { class: 'btn btn-sm btn-ghost', onclick: () => { save({ cover: null }); render(); } }, t('web.main.removeCover'))),
+        h('div', { class: 'md-toolbar', role: 'toolbar', 'aria-label': t('web.main.formatting') },
+          h('button', { class: 'btn btn-xs', title: t('web.main.bold'), onclick: () => wrap('**', 'bold text') }, h('strong', {}, 'B')),
+          h('button', { class: 'btn btn-xs', title: t('web.main.italic'), onclick: () => wrap('_', 'italic text') }, h('em', {}, 'I')),
+          h('button', { class: 'btn btn-xs', title: t('web.main.heading'), onclick: () => insert('## Heading') }, 'H'),
+          h('button', { class: 'btn btn-xs', title: t('web.main.list2'), onclick: () => insert('- First\n- Second') }, t('web.main.list')),
+          h('button', { class: 'btn btn-xs', title: t('web.main.quote2'), onclick: () => insert('> A quote') }, t('web.main.quote')),
+          h('button', { class: 'btn btn-xs', title: t('web.main.link'), onclick: linkIt }, icon('link', 12), t('web.main.link')),
           embedMenu),
         body,
-        h('p', { class: 'muted md-help' }, '## Heading · **bold** · _italic_ · - list · 1. numbered · > quote · [text](https://…) · a blank line starts a new paragraph.'),
+        h('p', { class: 'muted md-help' }, t('web.main.markdownHelp')),
         warnings),
       h('div', { class: `page-preview-wrap ${deviceMode()}` },
-        h('div', { class: 'page-preview-bar' }, h('span', { class: 'fieldset-legend' }, 'Preview'), DeviceToggle(() => render(), { size: 'xs' })),
+        h('div', { class: 'page-preview-bar' }, h('span', { class: 'fieldset-legend' }, t('web.main.preview')), DeviceToggle(() => render(), { size: 'xs' })),
         deviceMode() === 'phone' ? h('div', { class: 'page-preview-phone' }, PhoneShell(preview, { scale: 0.8, height: 760 })) : preview)));
 }
 
