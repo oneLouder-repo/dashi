@@ -46,7 +46,7 @@ export function exportMap(map, opts = {}) {
 export function parseMapFile(text) {
   let data;
   try { data = JSON.parse(text); } catch { throw new Error(t('mapper.file.itIsntAJsonFile')); }
-  if (data?.format && data.format !== MAP_FORMAT) throw new Error(`it is a ${data.format} file, not an ecosystem map`);
+  if (data?.format && data.format !== MAP_FORMAT) throw new Error(t('mapper.file.wrongFormat', { format: data.format }));
   if (data?.format && data.version > MAP_FORMAT_VERSION) throw new Error(t('mapper.file.itWasSavedByA'));
   const map = data?.format ? data.map : data;
   if (!map || typeof map.actors !== 'object' || typeof map.connectors !== 'object' || !Array.isArray(map.layers)) {

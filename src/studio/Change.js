@@ -98,7 +98,7 @@ export function Change(ctx, plan) {
           node && node.type !== 'framework' && LevelBadge(node.type, { plain: true }),
           node?.draft && h('span', { class: 'toc-draft' }, t('plan.change.draftInPlan')),
           h('span', { class: 'toc-card-title' }, x.title),
-          (inN || outN) ? h('small', { class: 'toc-card-meta' }, [inN && `${inN} in`, outN && `${outN} out`].filter(Boolean).join(' · '),
+          (inN || outN) ? h('small', { class: 'toc-card-meta' }, [inN && t('plan.change.nIn', { n: inN }), outN && t('plan.change.nOut', { n: outN })].filter(Boolean).join(' · '),
             flags.some((l) => l.signpost?.measureId) && h('span', { class: 'toc-flag', title: t('plan.change.hasASignpost') }, icon('chart', 11)),
             flags.some((l) => l.evidence?.length) && h('span', { class: 'toc-flag', title: t('plan.change.hasEvidence') }, icon('book', 11))) : h('small', { class: 'toc-card-meta muted' }, t('plan.change.notLinkedYet')));
         })),

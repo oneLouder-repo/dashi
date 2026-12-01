@@ -267,7 +267,7 @@ export function PlanDocument(pd, snap, { editable = false, onText, onImage, onPa
         intro,
         h('div', { class: 'pd-kmb-stats' }, stats.map(([v, l], i) => h('div', { class: 'pd-kmb-stat', style: `--hue:var(--pd-c${i % 3})` }, h('b', {}, String(v)), h('span', {}, l)))),
         h('div', { class: `pd-kmb-cols${full ? '' : ' one'}` },
-          list(t('plan.render.whatWeShared'), cap(p.shared, 3).map((x) => h('li', {}, h('b', {}, x.title), ` (${x.kind.toLowerCase()})`, x.for.length ? `, for ${x.for.join(', ').toLowerCase()}` : ''))),
+          list(t('plan.render.whatWeShared'), cap(p.shared, 3).map((x) => h('li', {}, h('b', {}, x.title), ` (${x.kind.toLowerCase()})`, x.for.length ? t('plan.render.forWhom', { who: x.for.join(', ').toLowerCase() }) : ''))),
           list(t('plan.render.whatCameBack'), cap(p.heard.filter((x) => x.kind !== 'count' || full), 3).map((x) => h('li', {}, x.text, x.n ? ` (${Number(x.n).toLocaleString(locale())})` : ''))),
           list(t('plan.render.whatChanged'), cap(p.changed, 2).map((x) => h('li', {}, h('b', {}, `${x.level}: `), x.text))),
           full && list(t('plan.render.whatThePlanLearned'), cap(p.learned, 1).map((tt) => h('li', {}, tt))),
@@ -310,7 +310,7 @@ export function PlanDocument(pd, snap, { editable = false, onText, onImage, onPa
       h('div', { class: 'pd-big-num' }, m.facts ? fmt(m.facts.value, m.unit) : '–', m.facts && m.unit && m.unit !== '%' && h('small', {}, ` ${m.unit}`)),
       h('div', { class: 'pd-big-name' }, m.name),
       m.facts?.ofTarget != null && h('div', { class: 'pd-bar' }, h('span', { style: `width:${Math.min(100, m.facts.ofTarget)}%` })),
-      h('div', { class: 'pd-big-sub' }, m.facts ? [m.facts.ofTarget != null && `${m.facts.ofTarget}% of target ${fmt(m.facts.target, m.unit)}`, m.facts.change != null && `${m.facts.change >= 0 ? '▲' : '▼'} ${Math.abs(m.facts.change)}% on last year`].filter(Boolean).join(' · ') : m.target ? t('plan.render.target2', { fmt: fmt(m.target, m.unit) }) : t('plan.reports.noDataYet')));
+      h('div', { class: 'pd-big-sub' }, m.facts ? [m.facts.ofTarget != null && t('plan.render.ofTargetN', { percent: m.facts.ofTarget, target: fmt(m.facts.target, m.unit) }), m.facts.change != null && t('plan.render.onLastYear', { arrow: m.facts.change >= 0 ? '▲' : '▼', percent: Math.abs(m.facts.change) })].filter(Boolean).join(' · ') : m.target ? t('plan.render.target2', { fmt: fmt(m.target, m.unit) }) : t('plan.reports.noDataYet')));
   }
 
   function HBar(m, i) {
@@ -319,7 +319,7 @@ export function PlanDocument(pd, snap, { editable = false, onText, onImage, onPa
     return h('div', { class: 'pd-hbar', style: `--hue:var(--pd-c${i % 3})` },
       h('div', { class: 'pd-hbar-row' }, h('span', {}, m.name), h('b', {}, f ? `${fmt(f.value, m.unit)}${m.unit && m.unit !== '%' ? ` ${m.unit}` : ''}` : '–')),
       h('div', { class: 'pd-hbar-track' }, h('span', { style: `width:${pct ?? 0}%` })),
-      h('div', { class: 'pd-measure-sub' }, pct != null ? `${f.ofTarget}% of the target, ${fmt(f.target, m.unit)}` : m.target ? t('plan.render.target2', { fmt: fmt(m.target, m.unit) }) : ''));
+      h('div', { class: 'pd-measure-sub' }, pct != null ? t('plan.render.ofTheTarget', { percent: f.ofTarget, target: fmt(f.target, m.unit) }) : m.target ? t('plan.render.target2', { fmt: fmt(m.target, m.unit) }) : ''));
   }
 
   function Story(st, a, i) {

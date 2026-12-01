@@ -136,7 +136,7 @@ function KnowledgePanel(ctx, n) {
     h('ul', { class: 'sw-know-list' }, sig.rows.map(({ object: o, signal, held }) => h('li', {},
       chip(signal),
       h('div', {}, href(`#object/${o.id}`) ? h('a', { href: href(`#object/${o.id}`) }, o.title) : h('strong', {}, o.title),
-        h('span', { class: 'muted' }, ` · ${stageById[o.stage]?.label ?? o.stage}${held ? ' · held by its holders' : ''}${o.uptake.length ? ` · ${o.uptake.length} back` : ''}`))))),
+        h('span', { class: 'muted' }, ` · ${stageById[o.stage]?.label ?? o.stage}${held ? ` · ${t('plan.detail.heldByHolders')}` : ''}${o.uptake.length ? ` · ${t('plan.detail.uptakeBack', { n: o.uptake.length })}` : ''}`))))),
     sig.proposals.length > 0 && h('div', { class: 'sw-proposals' }, h('h3', {}, icon('strategy', 14), t('plan.detail.proposedChangesToThePlan')),
       sig.proposals.map(({ object: o, review }) => h('blockquote', {}, review.planChange, h('footer', { class: 'muted' }, t('plan.detail.fromTheReviewOf', { title: o.title }))))));
 }

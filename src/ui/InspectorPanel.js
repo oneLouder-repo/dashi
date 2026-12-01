@@ -126,7 +126,7 @@ export function InspectorPanel(el, ctx) {
     const n = actorIds.length + connectorIds.length + groupIds.length;
     return [
       h('p', { class: 'ip-title' }, t('mapper.inspectorPanel.selected', { num: n })),
-      h('p', { class: 'ip-hint' }, [actorIds.length && `${actorIds.length} actors`, connectorIds.length && `${connectorIds.length} connectors`, groupIds.length && `${groupIds.length} groups`].filter(Boolean).join(' · ')),
+      h('p', { class: 'ip-hint' }, [actorIds.length && t('mapper.count.actors', { n: actorIds.length }), connectorIds.length && t('mapper.count.links', { n: connectorIds.length }), groupIds.length && t('mapper.count.groups', { n: groupIds.length })].filter(Boolean).join(' · ')),
       actorIds.length > 1 && field(t('mapper.inspectorPanel.moveToLayer'), select([{ id: '', label: t('mapper.inspectorPanel.chooseALayer') }, ...layerOpts()], '', (v) => v && store.apply(ops.batch(ctx.actions.actorsToLayerOps(actorIds, v))))),
       h('div', { class: 'ip-actions' },
         actorIds.length > 1 && h('button', { type: 'button', class: 'btn btn-sm', onclick: () => ctx.actions.groupSelection() }, t('mapper.inspectorPanel.groupThem')),

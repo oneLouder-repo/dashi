@@ -155,8 +155,8 @@ function LayersSection() {
   };
   const accepted = Object.values(store.doc.nodes).filter((n) => !n.draft && n.type !== 'framework').length;
   return { title: t('plan.main.layers'), fold: 'sw-layers', className: 'sw-section', body: h('ul', { class: 'sw-layers' },
-    row('plan', t('plan.planHome.thePlan'), `${accepted} accepted`, true),
-    Object.entries(found).map(([id, c]) => row(id, `${names[id]?.name ?? (id === 'toc' ? t('plan.swNav.theoryOfChange') : id === 'new' ? t('plan.main.newThinking') : id)} (draft)`, `${c} from the theory of change`))),
+    row('plan', t('plan.planHome.thePlan'), t('plan.main.accepted', { n: accepted }), true),
+    Object.entries(found).map(([id, c]) => row(id, `${names[id]?.name ?? (id === 'toc' ? t('plan.swNav.theoryOfChange') : id === 'new' ? t('plan.main.newThinking') : id)} (${t('plan.overview.draft')})`, t('plan.main.fromTheTheoryOfChange', { n: c })))),
   };
 }
 /** The theory layers' names and colours, from the Planning Studio, if this person can read it. */

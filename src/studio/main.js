@@ -185,7 +185,7 @@ function Framework() {
         phase && h('span', { class: `studio-phase ${phase}` }, PHASE_LABEL[phase]),
         alongside.length > 0 && h('span', { class: 'muted small' }, t('plan.main.alongside', { list: alongside.map((x) => x.title).join(', ') })),
         h('span', { class: 'spacer' }),
-        ProgressRing(tt.total ? tt.done / tt.total : 0, { size: 36, label: `${tt.done} of ${tt.total} tasks done` })),
+        ProgressRing(tt.total ? tt.done / tt.total : 0, { size: 36, label: t('plan.tasksDone', { done: tt.done, n: tt.total }) })),
       total > 0 && h('div', { class: 'sw-plan-time', title: t('plan.overview.ofTheWayThroughIts', { percent: Math.round(gone * 100) }) }, h('i', { style: `width:${gone * 100}%` }), h('b', { style: `left:${gone * 100}%` })),
       objectives.length > 0 && h('div', { class: 'studio-plan-objs' }, objectives.map(({ node, hue }) => h('a', { class: 'studio-obj-chip', href: `strategy.html#${node.id}`, style: `--hue:${hue}` }, node.title))),
       h('div', { class: 'soar-mini' }, QUADRANTS.map((q) => h('a', { href: `#${p.id}/${q.id === 'r' ? 'results' : ['s', 'o', 'a'].includes(q.id) ? q.id : 'soar'}`, style: `--q:${q.color}` }, h('strong', {}, String(q.id === 'r' ? results || cards.filter((c) => c.quadrant === 'r').length : cards.filter((c) => c.quadrant === q.id).length)), q.label))),

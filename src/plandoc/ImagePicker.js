@@ -50,7 +50,7 @@ export function ImagePicker({ current, seed = 1, palette, slotLabel = 'this pict
           results.replaceChildren(...data.results.map((r) => h('button', { type: 'button', class: 'ip-tile', title: r.title, onclick: () => pick({ kind: 'url', url: r.url, alt: r.title, credit: t('plan.imagePicker.by', { title: r.title, value: r.creator || 'unknown', license: r.license }), license: r.license, source: r.source }) },
             h('img', { src: r.thumbnail || r.url, alt: r.title, loading: 'lazy' }), h('span', {}, r.creator || r.title))));
         } catch (err) {
-          status.textContent = `${err.message}. You can still upload a picture or paste a web address.`;
+          status.textContent = t('plan.imagePicker.stillUpload', { message: err.message });
         }
       };
       q.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); search(); } });

@@ -356,4 +356,7 @@ export default {
   'mapper.snap.gone': 'Gone: {list}',
   'mapper.snap.goneMore': { one: 'Gone: {list} and {n} more', other: 'Gone: {list} and {n} more' },
   'mapper.topBar.used': { one: 'Used {n} time: {list}', other: 'Used {n} times: {list}' },
+  'mapper.file.wrongFormat': 'it is a {format} file, not an ecosystem map',
+  'mapper.powerTray.notPlacedYet': '{n} not placed yet',
+  'mapper.count.groups': { one: '{n} group', other: '{n} groups' },
 };

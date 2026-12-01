@@ -1,7 +1,7 @@
 // Alpha 0.9 (i18n): the translation engine, language choice, and the guards that keep catalogues whole.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, globSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { Linter } from 'eslint';
 import { translator, fill, slotsOf, merge } from '../src/i18n/core.js';
@@ -9,6 +9,9 @@ import { LANGUAGES, resolveLanguage, orgLanguages, localeFor } from '../src/i18n
 import { t, fmt, locale, currentLanguage } from '../src/i18n/index.js';
 import en from '../src/i18n/en/index.js';
 import i18nRules from '../scripts/eslint-i18n.js';
+import * as espree from 'espree';
+import * as eslintScope from 'eslint-scope';
+import { I18N_DONE } from '../src/i18n/done.js';
 
 const CAT_EN = { 'x.hello': 'Hello, {name}', 'x.count': { one: '{n} place', other: '{n} places' }, 'x.items': { '=0': 'No items', one: '{n} item', other: '{n} items' }, 'x.only': 'Only in English' };
 const CAT_FR = { 'x.hello': 'Bonjour, {name}', 'x.count': { one: '{n} lieu', other: '{n} lieux' }, 'x.items': { '=0': 'Aucun élément', one: '{n} élément', other: '{n} éléments' } };
@@ -102,6 +105,24 @@ test('lens and taxonomy text has French, and every French entry still matches a 
     for (const k of Object.keys(data)) assert.ok(texts.has(k), `${id}/data.js: "${k.slice(0, 60)}" no longer appears in a lens file`);
     if (LANGUAGES.find((l) => l.id === id).status === 'on') for (const s of texts) assert.ok(data[s], `${id}/data.js has no text for "${s.slice(0, 60)}"`);
   }
+});
+
+test('a translated file never hides t() behind a local t', () => {
+  const files = [...new Set(I18N_DONE.flatMap((g) => globSync(g)))];
+  const hidden = [];
+  for (const f of files) {
+    const src = readFileSync(f, 'utf8');
+    const ast = espree.parse(src, { ecmaVersion: 'latest', sourceType: 'module', loc: true, range: true });
+    for (const scope of eslintScope.analyze(ast, { ecmaVersion: 2024, sourceType: 'module' }).scopes) {
+      for (const ref of scope.references) {
+        const def = ref.identifier.name === 't' && ref.resolved?.defs[0];
+        if (!def || def.type === 'ImportBinding') continue;
+        const at = src.slice(ref.identifier.range[0], ref.identifier.range[0] + 60);
+        if (/^t\(\s*['`][a-z]+\.[\w.-]+['`]/.test(at)) hidden.push(`${f}:${ref.identifier.loc.start.line}`);
+      }
+    }
+  }
+  assert.deepEqual(hidden, [], 'these t(key) calls reach a local t, not the translator');
 });
 
 test('every key the code asks for exists in English, under its area’s prefix', () => {

@@ -8,7 +8,7 @@ import { objectiveHue } from '../ui/strategyLook.js';
 import { addDays, daysBetween, short, today, parse, monthStarts, monthShort } from './dates.js';
 import { keyDates } from '../mobilize/academic.js';
 import { linkTo } from '../plugins.js';
-import { t } from '../i18n/index.js';
+import { fmt, t } from '../i18n/index.js';
 
 /**
  * The roadmap as a road: time runs left to right along a gently winding
@@ -223,7 +223,7 @@ export function RoadSvg(doc, planId, { compact = false, dayPx = DAY_PX[zoom] ?? 
     const len = compact ? 16 + tier * 12 : 22 + tier * 38;
     const top = base - len;
     const a = node(p.node, `road-post light-${p.light}`);
-    svg('title', {}, a).textContent = `${p.node.title}: ${p.progress.done}/${p.progress.total} tasks done · ends ${short(p.date)}`;
+    svg('title', {}, a).textContent = t('plan.road.postTip', { title: p.node.title, done: p.progress.done, n: p.progress.total, date: short(p.date) });
     svg('line', { class: 'road-pole', x1: x, x2: x, y1: base, y2: top }, a);
     const bw = compact ? 8 : 14, bh = compact ? 20 : 36;
     const by = top - bh;
@@ -356,14 +356,14 @@ export function RoadSvg(doc, planId, { compact = false, dayPx = DAY_PX[zoom] ?? 
     if (x > W - 4) continue;
     const y = yOf(x);
     const g = svg('g', { class: 'road-finish', 'data-rk': `end:${p.id}` }, el);
-    svg('title', {}, g).textContent = `${p.title} ends ${short(p.end)}`;
+    svg('title', {}, g).textContent = t('plan.road.ends', { title: p.title, date: short(p.end) });
     // A chequered line across the road, like a finish line.
     const half = compact ? 6 : 12, cell = compact ? 3 : 4;
     for (let k = 0; k < (half * 2) / cell; k++) for (let c = 0; c < 2; c++) svg('rect', { x: x - cell + c * cell, y: y - half + k * cell, width: cell, height: cell, fill: (k + c) % 2 ? '#fff' : '#1d2230' }, g);
     if (!compact) finishes.push({ p, x, y, half });
   }
   const finishSigns = finishes.map(({ p, x, y, half }) => {
-    const tt = `${p.title.length > 30 ? `${p.title.slice(0, 29)}…` : p.title} ends ${short(p.end)}`;
+    const tt = t('plan.road.ends', { title: p.title.length > 30 ? `${p.title.slice(0, 29)}…` : p.title, date: short(p.end) });
     const chk = 18, sw = chk + 16 + tt.length * 6.2, sh = 22, top = 30;
     // The board hangs to the right of its pole; near the end of the road, to the left.
     let bx = x + sw > W - 4 ? x - sw : x;
@@ -458,18 +458,18 @@ const saveUi = () => { try { localStorage.setItem(UI_KEY, JSON.stringify(ui)); }
 export function roadBook(m, keys, layers = {}) {
   const on = (k) => layers[k] !== false;
   const rows = [];
-  if (on('lights')) for (const p of m.posts) rows.push({ key: p.node.id, date: p.date, kind: t('plan.road.workplanEnds'), title: p.node.title, sub: `${p.progress.done} of ${p.progress.total} tasks done`, glyph: 'lg-light', colour: LIGHT_COLOR[p.light] });
+  if (on('lights')) for (const p of m.posts) rows.push({ key: p.node.id, date: p.date, kind: t('plan.road.workplanEnds'), title: p.node.title, sub: t('plan.tasksDone', { done: p.progress.done, n: p.progress.total }), glyph: 'lg-light', colour: LIGHT_COLOR[p.light] });
   if (on('tasks')) for (const tt of m.tasks) rows.push({ key: tt.node.id, date: tt.date, kind: t('plan.road.taskDue'), title: tt.node.title, sub: tt.node.status === 'done' ? t('plan.road.done') : '', glyph: 'lg-eye', colour: LIGHT_COLOR[tt.light] });
   if (on('milestones')) for (const ms of m.milestones) rows.push({ key: `ms:${ms.id}`, date: ms.date, kind: t('plan.timeline.milestone'), title: ms.title, sub: ms.node.title, glyph: 'lg-flag' });
   if (on('objectives')) for (const o of m.objSigns) rows.push({ key: o.node.id, date: o.date, kind: t('plan.road.objectiveItsWorkEnds', { n: o.n }), title: o.node.title, sub: '', glyph: 'lg-obj' });
-  if (on('goals')) for (const g of m.signs) rows.push({ key: g.node.id, date: g.date, kind: t('plan.road.goalItsWorkEnds2'), title: g.node.title, sub: `${g.lights.filter((l) => l === 'green').length} of ${g.lights.length} lights green`, glyph: 'lg-sign' });
+  if (on('goals')) for (const g of m.signs) rows.push({ key: g.node.id, date: g.date, kind: t('plan.road.goalItsWorkEnds2'), title: g.node.title, sub: t('plan.road.lightsGreen', { green: g.lights.filter((l) => l === 'green').length, n: g.lights.length }), glyph: 'lg-sign' });
   if (on('knowledge')) for (const k of keys) rows.push({ key: k.id, date: k.date, kind: k.label, title: k.title, sub: k.done ? t('plan.road.done') : k.status ? k.status[0].toUpperCase() + k.status.slice(1) : '', glyph: `lg-ks${k.major ? '' : ' minor'}`, href: k.href ?? null });
   if (on('finish')) for (const p of m.plans) rows.push({ key: `end:${p.id}`, date: p.end, kind: t('plan.road.planEnds'), title: p.title, sub: '', glyph: 'lg-finish' });
   return rows.sort((a, b) => a.date.localeCompare(b.date) || a.kind.localeCompare(b.kind));
 }
 
 /** How far down the road, in days: "Today", "in 12 days", "34 days ago". */
-const distance = (date, now) => { const d = daysBetween(now, date); return d === 0 ? t('plan.road.today') : d > 0 ? `in ${d} day${d === 1 ? '' : 's'}` : `${-d} day${d === -1 ? '' : 's'} ago`; };
+const distance = (date, now) => { const d = daysBetween(now, date); return d === 0 ? t('plan.road.today') : fmt.relative(d, 'day'); };
 
 /** The full roadmap page: plan picker, zoom, a road that slides sideways, a strip to move along it, a sign key and a road book. */
 export function RoadmapRoad(ctx) {

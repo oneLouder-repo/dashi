@@ -70,7 +70,7 @@ export function swSections({ page, tab = null, planId = null, strategy, studio =
     // No plan yet: the tools have nothing to open, so each one starts a plan (it used to be a dead link).
     ...STUDIO_TOOLS.map((tt) => (!pid ? {
       label: tt.label, sub: t('plan.swNav.startAPlanFirst'), icon: tt.icon, className: 'side-tool',
-      ...(onNewPlan ? { onclick: onNewPlan, title: `${tt.label}: start a plan to use it` } : { href: toStudio('#framework') }),
+      ...(onNewPlan ? { onclick: onNewPlan, title: t('plan.swNav.startAPlanToUse', { label: tt.label }) } : { href: toStudio('#framework') }),
     } : {
       label: tt.label, sub: tt.sub, icon: tt.icon, href: tabHref(tt.id),
       on: !!pid && pid === planId && (studioTab === tt.id || (tt.id === 'soar' && ['s', 'o', 'a'].includes(studioTab))),

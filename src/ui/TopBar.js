@@ -130,7 +130,7 @@ export function TopBar(el, ctx) {
   const render = () => {
     lensSelect.replaceChildren(...options([...mapView.lenses.values()].map((l) => ({ id: l.id, label: l.name })), store.map.lensId));
     name.textContent = store.map.name || ctx.index.maps[ctx.mapId]?.title || t('mapper.mapper.untitledMap');
-    name.title = `${name.textContent}. Rename it in Share → Owner and members.`;
+    name.title = `${name.textContent}. ${t('mapper.topBar.renameItInShareOwner')}.`;
     undo.disabled = !store.undoStack.length;
     redo.disabled = !store.redoStack.length;
     tidyBtn.classList.toggle('tidied', ctx.actions.isTidied());
@@ -156,7 +156,7 @@ async function exportPicture(ctx) {
 
 /** After picking a file: open it as a new map, or replace this one. */
 export function OpenChoice(ctx, map, entry) {
-  const counts = `${Object.keys(map.actors).length} actors, ${Object.keys(map.connectors).length} connectors`;
+  const counts = t('mapper.snap.counts', { actors: t('mapper.count.actors', { n: Object.keys(map.actors).length }), links: t('mapper.count.links', { n: Object.keys(map.connectors).length }) });
   const dialog = h('dialog', { class: 'modal' },
     h('div', { class: 'modal-box' },
       h('h3', { class: 'text-lg font-bold' }, t('mapper.topBar.open', { value: entry.title || t('mapper.mapper.untitledMap') })),

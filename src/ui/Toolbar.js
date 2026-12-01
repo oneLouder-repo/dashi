@@ -22,7 +22,7 @@ export function Toolbar(el, ctx) {
   const { tools } = ctx;
   el.classList.add('menu', 'side-menu', 'tool-menu');
   el.setAttribute('role', 'toolbar');
-  el.setAttribute('aria-label', 'Tools');
+  el.setAttribute('aria-label', t('mapper.mapper.tools'));
   const label = (text, key, id) => [h('span', { class: 'side-text' }, text, h('small', {}, SUBS[id] ?? '')), key && h('kbd', { class: 'tool-key' }, key)];
   const toolButton = (tool) => {
     const on = tool === tools.active;
@@ -36,14 +36,14 @@ export function Toolbar(el, ctx) {
   };
 
   const render = () => {
-    const t = (id) => tools.tools.get(id);
+    const tool = (id) => tools.tools.get(id);
     el.replaceChildren(...[
-      toolButton(t('select')),
+      toolButton(tool('select')),
       AddButton(ctx, 'actor', t('mapper.inspector.actor'), 'A', label),
       AddButton(ctx, 'agent', t('mapper.inspector.agent'), '⇧A', label),
-      toolButton(t('connect')),
-      toolButton(t('pan')),
-      toolButton(t('dataviz')),
+      toolButton(tool('connect')),
+      toolButton(tool('pan')),
+      toolButton(tool('dataviz')),
     ].map((b) => h('li', { role: 'none' }, b)));
   };
   tools.addEventListener('change', render);

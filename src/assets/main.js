@@ -26,7 +26,7 @@ import {
   collectionTree, tagCounts, searchCards, prettySize, migrateAssets, keyOf, homeOf,
 } from '../platform/assetHub.js';
 import { AssetMapView } from './AssetMap.js';
-import { locale, t } from '../i18n/index.js';
+import { fmt, locale, t } from '../i18n/index.js';
 
 /**
  * The Asset manager: everything the organisation has to work with, in one
@@ -110,10 +110,10 @@ const who = (id) => org.staff?.[id] ?? null;
 const ago = (iso) => {
   if (!iso) return '';
   const s = (Date.now() - new Date(iso).getTime()) / 1000;
-  if (s < 60) return 'just now';
-  if (s < 3600) return `${Math.round(s / 60)} min ago`;
-  if (s < 86400) return `${Math.round(s / 3600)} h ago`;
-  if (s < 86400 * 30) return `${Math.round(s / 86400)} d ago`;
+  if (s < 60) return t('assets.main.justNow');
+  if (s < 3600) return fmt.relative(-Math.round(s / 60), 'minute');
+  if (s < 86400) return fmt.relative(-Math.round(s / 3600), 'hour');
+  if (s < 86400 * 30) return fmt.relative(-Math.round(s / 86400), 'day');
   return new Date(iso).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' });
 };
 
@@ -303,7 +303,7 @@ function dropOn(e, { coll, abcd }) {
     touch(hub, it, me?.id);
   }
   const n = cards.length;
-  toast(coll ? `${n} in “${hub.collections[coll]?.name}”` : `${n} sorted as ${abcdById[abcd]?.label}`);
+  toast(coll ? t('assets.main.nInCollection', { n, name: hub.collections[coll]?.name }) : t('assets.main.nSortedAs', { n, type: abcdById[abcd]?.label }));
   save(coll ? `filed ${n} in “${hub.collections[coll]?.name}”` : `sorted ${n} as ${abcdById[abcd]?.label}`);
 }
 
@@ -351,7 +351,7 @@ function Thumb(card, size = 'tile') {
     return el;
   }
   if (card.source === 'actor') {
-    const agent = card.kindLabel === 'Agent';
+    const agent = card.icon === 'agent';
     el.classList.add('note', agent ? 'agent' : 'actor');
     el.replaceChildren(h('div', { class: 'ah-sticky' }, h('strong', {}, card.title), card.description && h('span', {}, card.description)));
     return el;
@@ -549,7 +549,7 @@ function AssetMap(list) {
     el('text', { x: -w / 2 + 27, y: 4.5, class: 'ah-node-label' }, g).textContent = label;
     const ring = canEdit ? el('circle', { cx: w / 2 + 2, cy: 0, r: 7, class: 'ah-link-ring' }, g) : null;
     if (ring) el('title', {}, ring).textContent = t('assets.main.dragToAnotherAssetTo');
-    el('title', {}, g).textContent = `${c.title} · ${c.kindLabel}${linksOf(c) ? ` · ${linksOf(c)} links` : ''}`;
+    el('title', {}, g).textContent = `${c.title} · ${c.kindLabel}${linksOf(c) ? ` · ${t('assets.count.links', { n: linksOf(c) })}` : ''}`;
     g.addEventListener('keydown', (e) => { if (e.key === 'Enter') select(c, e); });
     g.addEventListener('pointerdown', (e) => (e.target === ring ? linkDrag(e, c, g) : moveDrag(e, c, g)));
     return g;
@@ -723,7 +723,7 @@ function AssetMap(list) {
         const [mx2, my2] = cands.find(([qx, qy]) => fits(qx, qy, 90, 22)) ?? pt(mid, R - 150);
         taken.push([mx2, my2, 90, 22]);
         const more = el('text', { x: mx2, y: my2 + 4, class: 'ah-more', 'text-anchor': 'middle' }, wg);
-        more.textContent = `+ ${cs.length - placed} more`;
+        more.textContent = t('assets.main.plusMore', { n: cs.length - placed });
       }
     });
     // The hub sits over the lines, so links between wedges pass behind it.
@@ -731,14 +731,14 @@ function AssetMap(list) {
     svgEl.insertBefore(hubG, nodes);
     el('circle', { cx, cy, r: r0 - 10, class: 'ah-core' }, hubG);
     el('text', { x: cx, y: cy - 2, class: 'ah-core-label', 'text-anchor': 'middle' }, hubG).textContent = short(org.name, 20);
-    el('text', { x: cx, y: cy + 16, class: 'ah-core-sub', 'text-anchor': 'middle' }, hubG).textContent = `${list.filter((c) => c.abcd).length} assets`;
+    el('text', { x: cx, y: cy + 16, class: 'ah-core-sub', 'text-anchor': 'middle' }, hubG).textContent = t('assets.count.assets', { n: list.filter((c) => c.abcd).length });
     // Not yet sorted: a tray along the bottom, to drag into a wedge.
     const loose = byType('none');
     if (loose.length) {
       el('text', { x: 24, y: H - 52, class: 'ah-tray-label' }, layer).textContent = t('assets.main.notYetSortedDragInto', { n: loose.length });
       let x = 60;
       for (const c of loose.slice(0, 7)) { const w = Math.max(70, short(c.title).length * 7.6 + 38); if (x + w > W - 120) break; Pill(c, x + w / 2 - 36, H - 24, { quiet: true }); x += w + 14; }
-      if (loose.length > 7) el('text', { x: W - 24, y: H - 20, class: 'ah-more', 'text-anchor': 'end' }, layer).textContent = `+ ${loose.length - 7} more in the list`;
+      if (loose.length > 7) el('text', { x: W - 24, y: H - 20, class: 'ah-more', 'text-anchor': 'end' }, layer).textContent = t('assets.main.plusMoreInList', { n: loose.length - 7 });
     }
     wrap.append(svgEl, h('p', { class: 'ah-map-note' }, t('assets.main.linesShowWhatConnectsSolid')));
   } else {
@@ -847,7 +847,7 @@ function Overview(cards) {
     h('h3', { class: 'ah-d-head' }, t('assets.main.atAGlance')),
     h('div', { class: 'ah-stats' },
       h('div', {}, h('strong', {}, String(cards.length)), h('span', {}, t('assets.main.assetsWord'))),
-      h('div', {}, h('strong', {}, prettySize(bytes) || '0 B'), h('span', {}, t('assets.main.uploaded'))),
+      h('div', {}, h('strong', {}, prettySize(bytes) || prettySize(0)), h('span', {}, t('assets.main.uploaded'))),
       h('div', {}, h('strong', {}, `${cards.length ? Math.round((sorted / cards.length) * 100) : 0}%`), h('span', {}, t('assets.main.sortedByAbcd')))),
     h('div', { class: 'ah-abcd-bar', role: 'img', 'aria-label': t('assets.main.assetsByAbcdType') }, ABCD.map((x) => {
       const n = cards.filter((c) => c.abcd === x.id).length;

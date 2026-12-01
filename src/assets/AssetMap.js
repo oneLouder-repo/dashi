@@ -88,7 +88,7 @@ function mount(d3, wrap, { data, mode = 'wheel', color, focus: focusNames = [], 
 
   /* ------------------------------------------------------------ tooltip */
   function showTip(e, d) {
-    tip.replaceChildren(h('strong', {}, d.data.name), h('small', {}, isLeaf(d) ? [d.data.what, d.data.home].filter(Boolean).join(' · ') : `${d.value} asset${d.value === 1 ? '' : 's'} · click to open`));
+    tip.replaceChildren(h('strong', {}, d.data.name), h('small', {}, isLeaf(d) ? [d.data.what, d.data.home].filter(Boolean).join(' · ') : `${t('assets.count.assets', { n: d.value })} · ${t('assets.assetMap.clickToOpen')}`));
     tip.hidden = false;
     tip.style.left = `${Math.min(innerWidth - 270, e.clientX + 12)}px`;
     tip.style.top = `${e.clientY + 14}px`;
@@ -134,7 +134,7 @@ function mount(d3, wrap, { data, mode = 'wheel', color, focus: focusNames = [], 
     cg.append('circle').attr('r', r0 - 6).attr('fill', focus === root ? '#f1efea' : focus.fill).attr('stroke', '#e2ded6');
     const cInk = focus === root ? '#16181d' : inkOn(focus.fill);
     cg.append('text').attr('text-anchor', 'middle').attr('y', -6).attr('font-size', 15).attr('font-weight', 600).attr('fill', cInk).text(fit(focus.data.name, 17));
-    cg.append('text').attr('text-anchor', 'middle').attr('y', 13).attr('font-size', 12).attr('fill', cInk).attr('opacity', 0.8).text(`${focus.value} asset${focus.value === 1 ? '' : 's'}`);
+    cg.append('text').attr('text-anchor', 'middle').attr('y', 13).attr('font-size', 12).attr('fill', cInk).attr('opacity', 0.8).text(t('assets.count.assets', { n: focus.value }));
     if (focus.parent) cg.append('text').attr('text-anchor', 'middle').attr('y', 32).attr('font-size', 11).attr('fill', cInk).attr('opacity', 0.7).text('‹ back');
     const arcs = (sel, rIn, rOut, sw) => sel.join('path').attr('fill', (s) => s.d.fill).attr('stroke', '#fff').attr('stroke-width', sw).style('cursor', 'pointer')
       .attr('tabindex', 0).attr('role', 'button').attr('aria-label', (s) => `${s.d.data.name}: ${s.d.value}, open`)
@@ -291,7 +291,7 @@ function mount(d3, wrap, { data, mode = 'wheel', color, focus: focusNames = [], 
       }
     }
     list.replaceChildren(...rows);
-    count.textContent = q ? `${visible.length} match${visible.length === 1 ? '' : 'es'}` : `${visible.length} in this group · ↑ ↓ to step through`;
+    count.textContent = q ? t('assets.assetMap.matches', { n: visible.length }) : t('assets.assetMap.inThisGroup', { n: visible.length });
     // Scroll the list only: scrollIntoView also scrolls the page, which made the wheel jump when a row was picked.
     const row = scroll && pickedKey && [...list.querySelectorAll('.am-row')].find((r) => r.dataset.key === pickedKey);
     if (row && list.scrollHeight > list.clientHeight) {

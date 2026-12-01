@@ -42,7 +42,7 @@ export function PowerTray(ctx) {
         grid,
         h('span', { class: 'pi-axis x' }, t('mapper.powerTray.interest'))),
       h('section', { class: 'pi-waiting' },
-        h('header', {}, h('b', {}, off.length ? `${off.length} not placed yet` : t('mapper.powerTray.everyoneIsPlaced')),
+        h('header', {}, h('b', {}, off.length ? t('mapper.powerTray.notPlacedYet', { n: off.length }) : t('mapper.powerTray.everyoneIsPlaced')),
           guessable.length > 0 && h('button', { type: 'button', class: 'btn btn-sm btn-ghost', onclick: placeFromRoles }, icon('spark', 14), t('mapper.powerTray.placeFromRoles', { n: guessable.length }))),
         off.length > 0 && h('div', { class: 'pi-row' }, off.map((a) => chipFor(a))),
         on.length > 0 && h('button', { type: 'button', class: 'btn btn-xs btn-ghost pi-clear', onclick: () => store.apply(ops.batch(on.map((a) => ops.updateActor(a.id, { power: null, interest: null })))) }, t('mapper.powerTray.takeEveryoneOffTheGrid'))),

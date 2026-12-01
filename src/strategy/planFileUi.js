@@ -31,7 +31,7 @@ export async function savePlanFile({ strategy, studio, org, current = null }) {
     chosen = plans.filter((p) => values[p.id]).map((p) => p.id);
   }
   const file = exportPlans(strategy, studio, chosen, { org });
-  const one = chosen.length === 1 ? strategy.nodes[chosen[0]].title : `${org?.name ?? 'our'} plans`;
+  const one = chosen.length === 1 ? strategy.nodes[chosen[0]].title : (org?.name ? t('plan.file.orgPlans', { org: org.name }) : t('plan.file.ourPlans'));
   downloadPlanFile(file, planFileName(one));
   toast(chosen.length === 1 ? t('plan.planFileUi.saved', { one }) : t('plan.planFileUi.savedPlans', { n: chosen.length }));
 }
@@ -47,9 +47,9 @@ export function openPlanFile({ strategy, org, apply }) {
       const result = importPlans(file, strategy, { orgId: org?.id ?? null });
       apply(result);
       const names = result.planIds.map((id) => result.nodes.find((n) => n.id === id)?.title).filter(Boolean);
-      const what = names.length === 1 ? `“${names[0]}”` : `${names.length} plans`;
-      if (result.notes.length) await uiAlert(result.notes.join(' '), { title: `Added ${what}` });
-      else toast(`Added ${what}`);
+      const what = names.length === 1 ? `“${names[0]}”` : t('plan.file.nPlans', { n: names.length });
+      if (result.notes.length) await uiAlert(result.notes.join(' '), { title: t('plan.file.added', { what }) });
+      else toast(t('plan.file.added', { what }));
     } catch (e) {
       await uiAlert(e.message, { title: t('plan.planFileUi.couldntOpenThatFile'), kind: 'error' });
     }

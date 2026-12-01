@@ -36,7 +36,7 @@ export function Gantt(ctx, nodeId, { compact = false, fullHref = null } = {}) {
   const dues = dash ? duesForNodes(dash, doc, [nodeId], now, { reports: dash.reports ?? {} }).filter((x) => x.due.due >= addDays(now, -45) && x.due.due <= addDays(now, 400)) : [];
   if (dues.length) {
     rows.push({ node: { id: 'reports', title: t('plan.gantt.reportsToFunders') }, kind: 'reports' });
-    for (const x of dues) rows.push({ node: { id: `${x.grant.id}/${x.due.id}`, title: `${x.grant.funder}: ${x.due.kind === 'final' ? 'final' : 'interim'} report`, start: addDays(x.due.due, -RAMP_DAYS), end: x.due.due }, kind: 'report', x });
+    for (const x of dues) rows.push({ node: { id: `${x.grant.id}/${x.due.id}`, title: t(x.due.kind === 'final' ? 'plan.gantt.finalReport' : 'plan.gantt.interimReport', { funder: x.grant.funder }), start: addDays(x.due.due, -RAMP_DAYS), end: x.due.due }, kind: 'report', x });
   }
 
   const dated = rows.map((r) => r.node).filter((n) => n.start && n.end);
@@ -78,7 +78,7 @@ export function Gantt(ctx, nodeId, { compact = false, fullHref = null } = {}) {
       const dx = xOf(r.x.due.due) + dayW / 2, dy = y + ROW / 2, k = compact ? 6 : 8;
       svg('polygon', { class: 'due', points: `${dx},${dy - k} ${dx + k},${dy} ${dx},${dy + k} ${dx - k},${dy}` }, g);
       const title = svg('title', {}, g);
-      title.textContent = `${r.node.title}, due ${short(r.x.due.due)}${r.x.state.current ? ` · next: ${r.x.state.current.label}` : ''}`;
+      title.textContent = `${t('plan.gantt.dueOn', { title: r.node.title, date: short(r.x.due.due) })}${r.x.state.current ? ` · ${t('plan.gantt.next', { step: r.x.state.current.label })}` : ''}`;
       g.addEventListener('click', () => { location.href = linkTo('palette', '#reports'); });
       return;
     }
@@ -96,7 +96,7 @@ export function Gantt(ctx, nodeId, { compact = false, fullHref = null } = {}) {
   const labels = h('div', { class: 'gantt-labels', style: `padding-top:${HEAD}px` },
     rows.map((r) =>
       r.kind === 'reports' ? h('div', { class: 'gantt-label reports' }, r.node.title)
-      : r.kind === 'report' ? h('a', { class: `gantt-label report rt-${r.x.state.phase}`, href: linkTo('palette', '#reports'), title: t('plan.gantt.due', { title: r.node.title, date: short(r.x.due.due) }) }, h('span', { class: 'dot diamond', 'aria-hidden': 'true' }), r.node.title)
+      : r.kind === 'report' ? h('a', { class: `gantt-label report rt-${r.x.state.phase}`, href: linkTo('palette', '#reports'), title: t('plan.gantt.dueOn', { title: r.node.title, date: short(r.x.due.due) }) }, h('span', { class: 'dot diamond', 'aria-hidden': 'true' }), r.node.title)
       : h('button', {
         class: `gantt-label ${r.kind}${r.node.id === ctx.selectedId ? ' selected' : ''}`,
         title: `${r.node.title} · ${short(r.node.start)} – ${short(r.node.end)}`,

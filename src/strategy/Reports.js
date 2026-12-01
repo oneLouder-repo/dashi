@@ -60,7 +60,7 @@ export function StrategicData(ctx) {
           h('td', {}, h('strong', {}, m.name), m.nodeType === 'goal' && h('small', { class: 'muted block' }, h('a', { href: `#${m.nodeId}` }, m.nodeTitle))),
           h('td', {}, f ? [h('strong', {}, withUnit(f.value, m.unit)), h('small', { class: 'muted block' }, monthLabel(f.date))] : h('span', { class: 'muted' }, t('plan.reports.noDataYet'))),
           h('td', {}, f?.target != null ? withUnit(f.target, m.unit) : m.target || '—'),
-          h('td', { class: 'meter-cell' }, f?.ofTarget != null ? [Meter(f.ofTarget, { label: `${m.name}: ${f.ofTarget}% of target` }), h('small', {}, `${f.ofTarget}%`)] : '—'),
+          h('td', { class: 'meter-cell' }, f?.ofTarget != null ? [Meter(f.ofTarget, { label: t('plan.reports.ofTargetFor', { name: m.name, percent: f.ofTarget }) }), h('small', {}, `${f.ofTarget}%`)] : '—'),
           h('td', {}, f ? Sparkline(f.points) : ''),
           h('td', {}, f?.change != null ? `${f.change >= 0 ? '▲' : '▼'} ${Math.abs(f.change)}%` : '—')))))))));
 }

@@ -259,7 +259,7 @@ function drawPanel(pd, snap) {
   const look = docColours(pd, pd.palette || org.theme?.palette);
   const summary = {
     starts: starterById[pd.starter]?.label ?? t('plan.main.setTheWholeDocumentUp'),
-    content: `${layoutOf(pd).filter((id) => !pd.hidden?.[id]).length} parts showing`,
+    content: t('plan.main.partsShowing', { n: layoutOf(pd).filter((id) => !pd.hidden?.[id]).length }),
     template: TEMPLATES.find((tt) => tt.id === pd.template)?.label ?? t('plan.main.template'),
     cover: COVERS.find((c) => c.id === (pd.cover ?? 'template'))?.label ?? t('plan.main.asTheTemplate'),
     colour: pd.colours ? t('plan.main.customColours') : paletteLabel(pd.palette ?? ''),
@@ -358,7 +358,7 @@ function CoverTool(pd) {
  */
 const partLabel = (pd, snap, id) => {
   const sec = SECTIONS.find((x) => x.id === id);
-  if (sec) return { label: sec.label, sub: id === 'objectives' ? `${snap.objectives.length} page${snap.objectives.length === 1 ? '' : 's'}` : t('plan.main.fromTheStrategy'), icon: { cover: 'image', letter: 'mail', foundations: 'compass', glance: 'tiles', objectives: 'target', numbers: 'chart', closing: 'phone' }[id] ?? 'doc' };
+  if (sec) return { label: sec.label, sub: id === 'objectives' ? t('plan.main.nPages', { n: snap.objectives.length }) : t('plan.main.fromTheStrategy'), icon: { cover: 'image', letter: 'mail', foundations: 'compass', glance: 'tiles', objectives: 'target', numbers: 'chart', closing: 'phone' }[id] ?? 'doc' };
   const a = pd.areas[id];
   const k = areaKindById[a.kind];
   const title = textOf(pd, snap, `area:${id}:title`) || k.label;

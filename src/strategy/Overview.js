@@ -48,7 +48,7 @@ export function Overview(ctx) {
       h('div', { class: 'sw-card sw-progress-card' },
         h('div', { class: 'sw-card-head' }, h('h3', {}, icon('gauge', 16), t('plan.overview.workDone'))),
         h('div', { class: 'sw-progress' },
-          ProgressRing(tasks.total ? tasks.done / tasks.total : 0, { size: 92, stroke: 9, label: `${tasks.done} of ${tasks.total} tasks done` }),
+          ProgressRing(tasks.total ? tasks.done / tasks.total : 0, { size: 92, stroke: 9, label: t('plan.tasksDone', { done: tasks.done, n: tasks.total }) }),
           h('div', { class: 'sw-status-bars' },
             TASK_STATUSES.map((s) => h('div', { class: 'sw-status-row' },
               h('span', { class: 'sw-dot', style: `background:${s.color}` }), h('span', {}, s.label), h('strong', {}, String(tasks[s.id] ?? 0)),
@@ -74,7 +74,7 @@ function ObjectiveCard(ctx, o, hue, now) {
   return h('article', { class: 'sw-obj', style: `--hue:${hue}` },
     h('header', {},
       h('div', {}, h('a', { class: 'sw-obj-title', href: `#${o.id}` }, o.title), plan && h('small', { class: 'muted' }, plan.title)),
-      ProgressRing(s.total ? s.done / s.total : 0, { size: 40, color: hue, label: `${s.done} of ${s.total} tasks done` })),
+      ProgressRing(s.total ? s.done / s.total : 0, { size: 40, color: hue, label: t('plan.tasksDone', { done: s.done, n: s.total }) })),
     h('ul', { class: 'sw-goals' }, goals.map((g) => {
       const wps = descendants(doc, g.id).filter((n) => n.type === 'workplan');
       const gs = taskSummary(doc, g.id);
@@ -156,7 +156,7 @@ function WholeSunburst(ctx, root, now) {
           onDraw: (f) => { fillOf = f; show(sunPinned ? doc.nodes[sunPinned] : centre); },
           onZoom: (path, d) => { sunPath = path; centre = doc.nodes[d.id] ?? root; sunPinned = null; show(centre); },
           // Alpha 0.3 PR 13: pointing shows only the tooltip; the panel changes on a click.
-          tip: (d) => { const n = doc.nodes[d.data.id]; return `${NODE_TYPES[n?.type]?.label ?? ''}${d.children ? ` · ${d.value} task${d.value === 1 ? '' : 's'}` : n?.type === 'task' ? ` · ${statusById[n.status]?.label ?? ''}` : ''}${n?.draft ? ' · draft' : ''}`; },
+          tip: (d) => { const n = doc.nodes[d.data.id]; return `${NODE_TYPES[n?.type]?.label ?? ''}${d.children ? ` · ${t('plan.count.tasks', { n: d.value })}` : n?.type === 'task' ? ` · ${statusById[n.status]?.label ?? ''}` : ''}${n?.draft ? ` · ${t('plan.overview.draft')}` : ''}`; },
           color: (d) => {
             const n = doc.nodes[d.data.id];
             if (!n) return '#8a90a0';
@@ -212,7 +212,7 @@ function Details(ctx, n, now, { hovering, isDraft, lightOfWp, pinned, unpin, rin
         TASK_STATUSES.map((tt) => s[tt.id] ? h('i', { style: `flex:${s[tt.id]};background:${tt.color}`, title: `${tt.label}: ${s[tt.id]}` }) : null)),
       h('ul', { class: 'sw-sb-stats' },
         TASK_STATUSES.map((tt) => h('li', {}, h('span', { class: 'sw-dot', style: `background:${tt.color}` }), h('strong', {}, String(s[tt.id] ?? 0)), h('span', {}, tt.label)))),
-      h('p', { class: 'muted small' }, [['objective', 'objectives'], ['goal', 'goals'], ['workplan', 'workplans']].map(([tt, w]) => count(tt) ? `${count(tt)} ${count(tt) === 1 ? tt : w}` : null).filter(Boolean).join(' · ') || `${s.total} tasks`),
+      h('p', { class: 'muted small' }, ['objective', 'goal', 'workplan'].map((tt) => count(tt) ? t(`plan.count.${tt}s`, { n: count(tt) }) : null).filter(Boolean).join(' · ') || t('plan.count.tasks', { n: s.total })),
       n.type === 'workplan' && h('p', { class: 'sw-sb-status' }, h('span', { class: 'sw-dot', style: `background:${lightOfWp(n).color}` }), PROGRESS_STATES[workplanProgress(doc, n.id, now).state].label),
       n.measures?.length > 0 && h('p', { class: 'muted small' }, t('plan.overview.measures', { list: n.measures.map((m) => m.name).join(', ') })));
   }

@@ -68,7 +68,7 @@ export function watchIdle(minutes) {
     bar.hidden = s.state !== 'warn';
     if (s.state === 'warn') {
       const sec = Math.ceil(s.left / 1000);
-      left.textContent = sec > 60 ? `${Math.ceil(sec / 60)} minutes` : `${sec} seconds`;
+      left.textContent = sec > 60 ? t('shell.idle.minutes', { n: Math.ceil(sec / 60) }) : t('shell.idle.seconds', { n: sec });
       if (!showing) stay.focus({ preventScroll: true });
     }
     ping();

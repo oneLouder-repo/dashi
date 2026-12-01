@@ -356,4 +356,7 @@ export default {
   'mapper.snap.gone': 'Disparus : {list}',
   'mapper.snap.goneMore': { one: 'Disparus : {list} et {n} autre', other: 'Disparus : {list} et {n} autres' },
   'mapper.topBar.used': { one: 'Utilisée {n} fois : {list}', other: 'Utilisée {n} fois : {list}' },
+  'mapper.file.wrongFormat': 'c’est un fichier {format}, pas une carte d’écosystème',
+  'mapper.powerTray.notPlacedYet': '{n} pas encore placés',
+  'mapper.count.groups': { one: '{n} groupe', other: '{n} groupes' },
 };
