@@ -51,7 +51,7 @@ async function badgeTrack(c) {
   const action = h('div', { class: 'cw-badge-action' });
   const paint = () => {
     const n = p.counted.filter((x) => done.has(x)).length;
-    tally.textContent = `${n} of ${p.counted.length}`;
+    tally.textContent = t('learn.tpl.nOf', { n, of: p.counted.length });
     bar.style.setProperty('--w', `${p.counted.length ? (n / p.counted.length) * 100 : 0}%`);
     const ready = n === p.counted.length;
     action.replaceChildren(badge
@@ -92,7 +92,7 @@ async function start() {
     if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? t('learn.main.thatCartIsntOnThe'));
     c = await res.json();
   } catch (err) { return frame(h('section', { class: 'cw-card' }, h('h1', {}, t('learn.courseware.thisCoursewareIsntHere')), h('p', {}, t('learn.courseware.itMayHaveBeenTaken', { message: err.message })))); }
-  document.title = `${c.title} · open courseware`;
+  document.title = t('learn.tpl.openCourseware', { title: c.title });
   const lic = licenceById[c.licence];
   const weeks = outline(c.snapshot);
   const track = c.badge ? await badgeTrack(c) : null;

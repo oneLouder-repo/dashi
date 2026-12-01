@@ -9,7 +9,7 @@ import { t } from '../i18n/index.js';
  * open courseware and the LTI page show blocks this way. `extra` goes in the block's header;
  * `needsNote` says what happens to parts that use media kept in Dashi.
  */
-export function Block(b, extra = null, { needsNote = 'This part used media from the sharing organisation’s own Dashi, which stays with them.' } = {}) {
+export function Block(b, extra = null, { needsNote = t('learn.tpl.needsNote') } = {}) {
   const tt = blockType(b.type);
   const parts = [];
   if (b.body) parts.push(Markdown(b.body));
@@ -25,6 +25,6 @@ export function Block(b, extra = null, { needsNote = 'This part used media from 
   for (const c of b.settings?.cards ?? []) parts.push(h('details', { class: 'cw-q' }, h('summary', {}, c.front), h('p', {}, c.back)));
   if (b.needs && needsNote) parts.push(h('p', { class: 'cw-note' }, needsNote));
   return h('section', { class: 'cw-block' },
-    h('header', {}, h('span', { class: 'cw-btype', 'aria-hidden': 'true' }, icon(tt.icon, 15)), h('div', {}, h('h4', {}, b.title), h('small', {}, `${tt.label}${b.minutes ? ` · about ${b.minutes} min` : ''}`)), extra),
+    h('header', {}, h('span', { class: 'cw-btype', 'aria-hidden': 'true' }, icon(tt.icon, 15)), h('div', {}, h('h4', {}, b.title), h('small', {}, `${tt.label}${b.minutes ? ` · ${t('learn.tpl.aboutMin', { n: b.minutes })}` : ''}`)), extra),
     parts.length ? h('div', { class: 'cw-body' }, parts) : h('p', { class: 'cw-note' }, tt.blurb));
 }

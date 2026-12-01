@@ -111,8 +111,8 @@ function drawSide(view) {
   const hosting = Object.values(doc.events);
   side = swapSide(side, SideNav({ label: t('learn.main.convene'), sections: [
     { title: t('learn.main.conveneExperimental'), items: [
-      { label: t('learn.main.upcoming'), sub: list ? `${n(up.length, 'event')}${going ? ` · ${going} signed up` : ''}` : t('learn.main.gatheringsYouCanJoin'), icon: 'calendar', href: '#upcoming', on: view === 'upcoming' || view === 'event' },
-      { label: t('learn.main.hosting'), sub: hosting.length ? `${n(hosting.length, 'event')}, ${hosting.filter((e) => e.status === 'draft').length} drafts` : t('learn.main.nothingHostedYet'), icon: 'users', href: '#hosting', on: view === 'hosting' },
+      { label: t('learn.main.upcoming'), sub: list ? `${n(up.length, 'event')}${going ? ` · ${t('learn.tpl.signedUp', { n: going })}` : ''}` : t('learn.main.gatheringsYouCanJoin'), icon: 'calendar', href: '#upcoming', on: view === 'upcoming' || view === 'event' },
+      { label: t('learn.main.hosting'), sub: hosting.length ? `${n(hosting.length, 'event')}, ${t('learn.tpl.drafts', { n: hosting.filter((e) => e.status === 'draft').length })}` : t('learn.main.nothingHostedYet'), icon: 'users', href: '#hosting', on: view === 'hosting' },
       canEdit && { label: t('learn.main.newEvent'), sub: t('learn.main.forYourPeopleNetworkOr'), icon: 'plus', href: '#new', on: view === 'new' || view === 'edit' },
       { label: t('learn.main.about'), sub: t('learn.main.howConveneWorks'), icon: 'help', href: '#about', on: view === 'about' },
     ] },
@@ -139,7 +139,7 @@ function Card(e) {
         chip(e.rel && e.rel !== 'self' ? `${REL[e.rel]} · ${short(e.host?.name)}` : t('learn.main.ours'), e.rel && e.rel !== 'self' ? 'cv-from' : 'cv-ours'),
         chip(AUDIENCES.find((x) => x.id === e.audience)?.label ?? e.audience, 'cv-aud'),
         state)),
-    h('span', { class: 'cv-count' }, h('b', {}, String(e.count ?? 0)), h('small', {}, e.capacity ? `of ${e.capacity} seats` : t('learn.main.signedUp'))));
+    h('span', { class: 'cv-count' }, h('b', {}, String(e.count ?? 0)), h('small', {}, e.capacity ? t('learn.tpl.ofSeats', { n: e.capacity }) : t('learn.main.signedUp'))));
 }
 
 const FILTERS = [
@@ -207,7 +207,7 @@ function EventPage(host, id) {
 
   const who = h('div', { class: 'cv-who' },
     h('b', {}, n(e.count, 'person', 'people')),
-    h('small', {}, [e.from.ours && `${e.from.ours} from ${e.mine ? 'us' : short(e.host.name)}`, e.from.otherOrgs && `${e.from.otherOrgs} from ${n(e.from.orgs, 'other organisation')}`, e.from.guests && n(e.from.guests, 'guest')].filter(Boolean).join(' · ') || t('learn.main.nobodyYet')));
+    h('small', {}, [e.from.ours && t('learn.tpl.fromWho', { n: e.from.ours, who: e.mine ? t('learn.tpl.us') : short(e.host.name) }), e.from.otherOrgs && t('learn.tpl.fromOrgs', { n: e.from.otherOrgs, orgs: n(e.from.orgs, 'other organisation') }), e.from.guests && n(e.from.guests, 'guest')].filter(Boolean).join(' · ') || t('learn.main.nobodyYet')));
 
   const guestLink = e.mine && e.audience === 'public' ? `${location.origin}/join.html?id=${encodeURIComponent(e.id)}` : null;
   return page(e.mine ? 'hosting' : 'upcoming',
@@ -223,9 +223,9 @@ function EventPage(host, id) {
         e.registrations && Registrations(e)),
       h('aside', { class: 'cv-stack' },
         h('section', { class: 'cv-panel cv-when' },
-          h('p', {}, icon('calendar', 15), h('span', {}, h('strong', {}, day(e.start)), h('br'), `${time(e.start)}${end ? ` to ${sameDay ? time(end) : `${day(end)}, ${time(end)}`}` : ''}${e.tz ? ` (${e.tz})` : ''}`)),
+          h('p', {}, icon('calendar', 15), h('span', {}, h('strong', {}, day(e.start)), h('br'), `${time(e.start)}${end ? ` ${t('learn.tpl.toTime', { time: sameDay ? time(end) : `${day(end)}, ${time(end)}` })}` : ''}${e.tz ? ` (${e.tz})` : ''}`)),
           e.place && h('p', {}, icon('pin', 15), h('span', {}, e.place)),
-          e.online && h('p', {}, icon('video', 15), h('span', {}, /^https:/.test(e.online) ? (e.going || e.mine ? h('a', { href: e.online, target: '_blank', rel: 'noopener' }, t('learn.main.theCallLink')) : t('learn.main.online')) : `Online: ${e.online}`))),
+          e.online && h('p', {}, icon('video', 15), h('span', {}, /^https:/.test(e.online) ? (e.going || e.mine ? h('a', { href: e.online, target: '_blank', rel: 'noopener' }, t('learn.main.theCallLink')) : t('learn.main.online')) : t('learn.tpl.online', { where: e.online })))),
         e.mine ? h('section', { class: 'cv-panel' }, h('h3', {}, t('learn.main.youreHosting')), h('p', { class: 'cv-note' }, e.status === 'open' ? t('learn.main.openForSignUpYour') : e.status === 'draft' ? t('learn.main.aDraftOnlyYourPeople') : t('learn.join.signUpHasClosed')))
           : h('section', { class: 'cv-panel' }, h('h3', {}, t('learn.main.yourSeat')), signUp),
         h('section', { class: 'cv-panel' }, h('h3', {}, t('learn.main.whosComing')), who,
@@ -270,9 +270,9 @@ function Form(existing) {
     about: h('textarea', { class: 'textarea textarea-sm', name: 'cv-about', rows: 6, placeholder: t('learn.main.whatHappensWhoItsFor') }, e.about),
     date: h('input', { class: 'input input-sm', type: 'date', name: 'cv-date', value: d0 }),
     time: h('input', { class: 'input input-sm', type: 'time', name: 'cv-time', value: t0 }),
-    minutes: h('select', { class: 'select select-sm', name: 'cv-minutes', 'aria-label': t('learn.main.howLong') }, options([30, 45, 60, 90, 120, 180, 240, 360, 480].map((m) => ({ id: String(m), label: m < 60 ? `${m} minutes` : m === 60 ? '1 hour' : `${m / 60} hours` })), String(e.minutes))),
+    minutes: h('select', { class: 'select select-sm', name: 'cv-minutes', 'aria-label': t('learn.main.howLong') }, options([30, 45, 60, 90, 120, 180, 240, 360, 480].map((m) => ({ id: String(m), label: m < 60 ? t('learn.tpl.minutes', { n: m }) : t('learn.tpl.hours', { n: m / 60 }) })), String(e.minutes))),
     tz: h('input', { class: 'input input-sm', name: 'cv-tz', value: e.tz, placeholder: t('learn.main.halifaxTime') }),
-    online: h('input', { class: 'input input-sm', type: 'url', name: 'cv-online', value: e.online, placeholder: 'https:// link to your call (Zoom, Teams, Meet…)' }),
+    online: h('input', { class: 'input input-sm', type: 'url', name: 'cv-online', value: e.online, placeholder: t('learn.tpl.callPlaceholder') }),
     place: h('input', { class: 'input input-sm', name: 'cv-place', value: e.place, placeholder: t('learn.main.aRoomOrAddressIf') }),
     capacity: h('input', { class: 'input input-sm', type: 'number', min: 1, name: 'cv-capacity', value: e.capacity ?? '', placeholder: t('learn.main.noLimit') }),
   };
@@ -292,7 +292,7 @@ function Form(existing) {
     if (bad.length) return;
     doc.events[next.id] = next;
     saveDoc('convene', doc);
-    toast(status === 'open' ? `${next.title} is open for sign-up` : status === 'closed' ? t('learn.main.signUpClosed') : t('learn.main.savedAsADraft'));
+    toast(status === 'open' ? t('learn.tpl.openForSignUp', { title: next.title }) : status === 'closed' ? t('learn.main.signUpClosed') : t('learn.main.savedAsADraft'));
     detail.delete(`${org.id}/${next.id}`);
     loadList(true);
     location.hash = `#event/${org.id}/${next.id}`;
@@ -300,7 +300,7 @@ function Form(existing) {
   const row = (label, ...kids) => h('label', { class: 'cv-field' }, h('span', {}, label), ...kids);
   return page(existing ? 'hosting' : 'new',
     h('form', { class: 'cv-panel cv-form', onsubmit: (ev) => { ev.preventDefault(); save('open'); } },
-      h('h2', {}, existing ? `Edit: ${existing.title || 'event'}` : t('learn.main.newEvent')),
+      h('h2', {}, existing ? t('learn.tpl.editEvent', { title: existing.title || t('learn.tpl.event') }) : t('learn.main.newEvent')),
       row(t('learn.main.title'), f.title),
       row(t('learn.main.about'), f.about),
       h('div', { class: 'cv-row3' }, row(t('learn.main.date'), f.date), row(t('learn.main.starts2'), f.time), row(t('learn.main.howLong'), f.minutes)),

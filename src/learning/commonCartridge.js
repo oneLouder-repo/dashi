@@ -255,7 +255,7 @@ export function fromCommonCartridge(files) {
   const text = read(files, 'imsmanifest.xml');
   if (!text) throw new Error(t('learn.commonCartridge.noImsmanifestXmlThisIsnt'));
   const m = parseXml(text);
-  const title = textOf(find(find(kid(m, 'metadata'), 'title'), 'string') ?? find(kid(m, 'metadata'), 'title')).trim() || 'Imported course';
+  const title = textOf(find(find(kid(m, 'metadata'), 'title'), 'string') ?? find(kid(m, 'metadata'), 'title')).trim() || t('learn.tpl.cc.imported');
   const summary = textOf(find(find(kid(m, 'metadata'), 'description'), 'string')).trim();
   const res = new Map(kids(kid(m, 'resources'), 'resource').map((r) => [r.attrs.identifier, r]));
   const org = find(kid(m, 'organizations'), 'organization');
@@ -269,7 +269,7 @@ export function fromCommonCartridge(files) {
   const blockFor = (item, start) => {
     const name = textOf(kid(item, 'title')).trim();
     const r = res.get(item.attrs.identifierref);
-    if (!r) { report.skipped.push(`${name || item.attrs.identifierref}: no resource`); return; }
+    if (!r) { report.skipped.push(t('learn.tpl.cc.noResource', { name: name || item.attrs.identifierref })); return; }
     const type = String(r.attrs.type ?? '');
     const href = r.attrs.href ?? kid(r, 'file')?.attrs.href ?? '';
     const base = href.includes('/') ? href.slice(0, href.lastIndexOf('/') + 1) : '';
@@ -277,7 +277,7 @@ export function fromCommonCartridge(files) {
     let patch = null;
     if (type.startsWith('webcontent')) {
       if (/\.html?$/i.test(href) && body != null) patch = { type: 'lesson', body: htmlMd(body, { dropTitle: true }) };
-      else if (files.has(href)) patch = { type: 'resource', body: `A file from the original course: ${href.split('/').pop()}. Add it to Assets and link it here.` };
+      else if (files.has(href)) patch = { type: 'resource', body: t('learn.tpl.cc.file', { file: href.split('/').pop() }) };
     } else if (type.startsWith('imswl')) {
       const x = body && parseXml(body);
       const url = x && find(x, 'url')?.attrs.href;
@@ -290,10 +290,10 @@ export function fromCommonCartridge(files) {
       const xml = read(files, qhref) ?? read(files, join(base, 'assessment.xml'));
       const questions = xml ? questionsOf(xml) : [];
       if (questions.length) patch = { type: 'quiz', settings: { questions } };
-      else report.skipped.push(`${name}: a quiz with question types Dashi can’t read yet`);
+      else report.skipped.push(t('learn.tpl.cc.quiz', { name }));
     } else if (type.startsWith('imsbasiclti')) {
-      report.skipped.push(`${name}: a link to another tool (LTI); add it again once LTI arrives`);
-    } else report.skipped.push(`${name}: ${type || 'unknown'} isn’t something Dashi reads`);
+      report.skipped.push(t('learn.tpl.cc.lti', { name }));
+    } else report.skipped.push(t('learn.tpl.cc.unknown', { name, type: type || t('learn.tpl.cc.unknownType') }));
     if (!patch) return;
     ({ cartridge: c } = addBlock(c, /** @type {any} */ ({ ...patch, start, title: name || blockType(patch.type).label })));
     report.blocks++;

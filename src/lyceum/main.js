@@ -99,9 +99,9 @@ function drawSide(view) {
   const orgs = new Set(carts.map((c) => c.orgId)).size;
   side = swapSide(side, SideNav({ label: t('learn.main.lyceum'), sections: [
     { title: t('learn.main.lyceumExperimental'), items: [
-      { label: t('learn.main.shelf'), sub: shelf ? `${n(carts.length, 'open cart')} from ${n(orgs, 'organisation')}` : t('learn.main.openCartsFromAcrossDashi'), icon: 'books', href: '#shelf', on: view === 'shelf' || view === 'cart' },
+      { label: t('learn.main.shelf'), sub: shelf ? t('learn.tpl.openCartsFrom', { carts: n(carts.length, 'open cart'), orgs: n(orgs, 'organisation') }) : t('learn.main.openCartsFromAcrossDashi'), icon: 'books', href: '#shelf', on: view === 'shelf' || view === 'cart' },
       { label: t('learn.main.learningGraph'), sub: t('learn.main.adaptedFromFollowsOnShares'), icon: 'connect', href: '#graph', on: view === 'graph' },
-      { label: t('learn.main.sharedByUs'), sub: mine ? (mine.carts.length ? n(mine.carts.filter((c) => c.status === 'open').length, 'cart') + ' on the shelf' : t('learn.main.nothingSharedYet')) : t('learn.main.whatWeveShared'), icon: 'upload', href: '#ours', on: view === 'ours' },
+      { label: t('learn.main.sharedByUs'), sub: mine ? (mine.carts.length ? t('learn.tpl.onTheShelf', { n: mine.carts.filter((c) => c.status === 'open').length }) : t('learn.main.nothingSharedYet')) : t('learn.main.whatWeveShared'), icon: 'upload', href: '#ours', on: view === 'ours' },
       { label: t('learn.main.about'), sub: t('learn.main.licencesCreditAndCare'), icon: 'help', href: '#about', on: view === 'about' },
     ] },
     { title: t('learn.main.subjects'), items: SUBJECTS.filter((s) => carts.some((c) => c.subjects.includes(s.id))).map((s) => ({
@@ -142,7 +142,7 @@ function Shelf() {
   const count = h('p', { class: 'muted small ly-count', 'aria-live': 'polite' });
   function drawList() {
     const rows = search(shelf.carts, filters).filter((c) => !filters.level || c.level === filters.level);
-    count.textContent = `${n(rows.length, 'cart')}${filters.subject ? ` in ${subjectById[filters.subject].label}` : ''}`;
+    count.textContent = `${n(rows.length, 'cart')}${filters.subject ? ` ${t('learn.tpl.inSubject', { subject: subjectById[filters.subject].label })}` : ''}`;
     list.replaceChildren(...(rows.length ? rows.map(Card) : [EmptyState({ compact: true, icon: 'books', title: t('learn.main.nothingOnTheShelfMatches'), text: t('learn.main.tryFewerWordsOrAnother') })]));
   }
   const pick = (key, value) => { filters = { ...filters, [key]: filters[key] === value ? '' : value }; render(); };
@@ -196,7 +196,7 @@ function CartPage(id) {
           h('h3', {}, t('learn.main.whatsInIt')),
           weeks.map((w) => h('section', { class: 'ly-week' },
             h('h4', {}, w.label),
-            h('ul', {}, w.blocks.map((b) => h('li', {}, h('span', { class: 'ly-btype', 'aria-hidden': 'true' }, icon(blockType(b.type).icon, 14)), h('span', {}, h('strong', {}, b.title, isAiBlock(b) ? [' ', AiMark({ size: 11 })] : null), h('small', {}, `${blockType(b.type).label}${b.minutes ? ` · ${b.minutes} min` : ''}${b.needs ? ' · bring your own media' : ''}`))))))),
+            h('ul', {}, w.blocks.map((b) => h('li', {}, h('span', { class: 'ly-btype', 'aria-hidden': 'true' }, icon(blockType(b.type).icon, 14)), h('span', {}, h('strong', {}, b.title, isAiBlock(b) ? [' ', AiMark({ size: 11 })] : null), h('small', {}, `${blockType(b.type).label}${b.minutes ? ` · ${t('learn.tpl.min', { n: b.minutes })}` : ''}${b.needs ? ' · ' + t('learn.tpl.bringOwnMedia') : ''}`))))))),
           c.snapshot.needs?.length ? h('aside', { class: 'ly-needs' }, h('strong', {}, t('learn.main.bringYourOwn')), h('p', { class: 'small' }, t('learn.main.theseLinkedThingsFromThe')), h('ul', {}, c.snapshot.needs.map((x) => h('li', { class: 'small' }, x.label)))) : null),
         h('aside', { class: 'ly-cart-side' },
           h('section', { class: 'ly-box' }, h('h3', {}, t('learn.main.licence')),

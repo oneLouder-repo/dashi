@@ -20,7 +20,7 @@ const call = async (method, path, body) => {
   return out;
 };
 const frame = (org, ...kids) => app.replaceChildren(h('div', { class: 'cw lti' },
-  h('header', { class: 'cw-top' }, Wordmark(18), h('span', { class: 'cw-top-label' }, org ? `${org} · in your LMS` : t('learn.main.inYourLms'))), ...kids));
+  h('header', { class: 'cw-top' }, Wordmark(18), h('span', { class: 'cw-top-label' }, org ? t('learn.tpl.inYourLms', { org }) : t('learn.main.inYourLms'))), ...kids));
 const oops = (msg) => frame('', h('section', { class: 'cw-card' }, h('h1', {}, t('learn.main.thisCantOpen')), h('p', {}, msg)));
 
 function Course(s) {
@@ -31,7 +31,7 @@ function Course(s) {
   const tally = h('b', {});
   const paint = () => {
     const n = s.counts.filter((id) => done.has(id)).length;
-    tally.textContent = `${n} of ${s.counts.length}`;
+    tally.textContent = t('learn.tpl.nOf', { n, of: s.counts.length });
     bar.style.setProperty('--w', `${s.counts.length ? (n / s.counts.length) * 100 : 0}%`);
   };
   const Mark = (b) => {
@@ -45,7 +45,7 @@ function Course(s) {
         done.clear(); for (const id of r.done) done.add(id);
         btn.setAttribute('aria-pressed', String(done.has(b.id)));
         paint();
-        status.textContent = r.grade?.note ? `Saved here. ${r.grade.note}; it will go with your next mark.` : s.grades ? t('learn.main.savedAndSentToYour') : t('learn.main.saved2');
+        status.textContent = r.grade?.note ? t('learn.tpl.savedHereNote', { note: r.grade.note }) : s.grades ? t('learn.main.savedAndSentToYour') : t('learn.main.saved2');
       } catch (e) { status.textContent = e.message; } finally { btn.disabled = false; }
     };
     return counts.has(b.id) ? btn : h('span', { class: 'lti-optional' }, t('learn.courseware.optional'));
@@ -93,7 +93,7 @@ async function start() {
   if (!token) return oops(t('learn.main.openThisFromACourse'));
   try {
     const s = await call('GET', '');
-    document.title = s.kind === 'resource' ? `${s.course.title} · Dashi` : t('learn.main.pickADashiCourse');
+    document.title = s.kind === 'resource' ? t('learn.tpl.courseDashi', { title: s.course.title }) : t('learn.main.pickADashiCourse');
     return s.kind === 'resource' ? Course(s) : Picker(s);
   } catch (e) { return oops(e.message); }
 }

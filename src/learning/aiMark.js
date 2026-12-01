@@ -19,6 +19,6 @@ function triangle(size) {
 
 /** @param {{ size?: number, label?: string | null, count?: number }} [o] */
 export function AiMark({ size = 12, label = null, count = 0 } = {}) {
-  const tip = count > 1 ? `${count} blocks use AI: learners’ words go to Claude, outside the course` : AI_MARK_TEXT;
+  const tip = count > 1 ? t('learn.tpl.aiBlocks', { n: count }) : AI_MARK_TEXT;
   return h('span', { class: `ai-mark${label ? ' with-label' : ''}`, title: tip, role: 'img', 'aria-label': tip }, triangle(size), label && h('span', {}, label));
 }

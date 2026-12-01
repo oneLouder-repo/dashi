@@ -23,10 +23,10 @@ import { t } from '../i18n/index.js';
 export const CONVENE_VERSION = 1;
 
 export const AUDIENCES = [
-  { id: 'org', label: t('learn.convene.ourPeople'), about: 'Only people in this organisation see it and sign up.' },
-  { id: 'federation', label: t('learn.convene.ourFederation'), about: 'Every office in your federation sees it beside its own events.' },
-  { id: 'network', label: t('learn.convene.ourNetwork'), about: 'Organisations linked with yours: your hub, members and their siblings.' },
-  { id: 'public', label: t('learn.convene.anyoneWithTheLink'), about: 'Your network sees it, and guests with no Dashi account sign up from a link you share.' },
+  { id: 'org', label: t('learn.convene.ourPeople'), about: t('learn.tpl.aud.org') },
+  { id: 'federation', label: t('learn.convene.ourFederation'), about: t('learn.tpl.aud.federation') },
+  { id: 'network', label: t('learn.convene.ourNetwork'), about: t('learn.tpl.aud.network') },
+  { id: 'public', label: t('learn.convene.anyoneWithTheLink'), about: t('learn.tpl.aud.public') },
 ];
 export const ROLES = [
   { id: 'host', label: t('learn.main.host') },
@@ -61,11 +61,11 @@ export const newEvent = (id, fields = {}) => ({
 /** Problems that stop an event from opening for sign-up. */
 export function checkEvent(e) {
   const out = [];
-  if (!String(e.title ?? '').trim()) out.push('Give it a title.');
-  if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(e.start ?? '')) out.push('Choose a date and a start time.');
-  if (!(Number(e.minutes) > 0)) out.push('How long does it run?');
-  if (e.online && !/^https:\/\/[^\s]+$/.test(e.online)) out.push('The call link should start with https://.');
-  if (e.capacity != null && !(Number(e.capacity) > 0)) out.push('Seats should be a number, or left empty for no limit.');
+  if (!String(e.title ?? '').trim()) out.push(t('learn.tpl.ev.title'));
+  if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(e.start ?? '')) out.push(t('learn.tpl.ev.start'));
+  if (!(Number(e.minutes) > 0)) out.push(t('learn.tpl.ev.minutes'));
+  if (e.online && !/^https:\/\/[^\s]+$/.test(e.online)) out.push(t('learn.tpl.ev.online'));
+  if (e.capacity != null && !(Number(e.capacity) > 0)) out.push(t('learn.tpl.ev.capacity'));
   return out;
 }
 

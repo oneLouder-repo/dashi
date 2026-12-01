@@ -34,7 +34,7 @@ async function start() {
   frame(
     h('small', { class: 'jn-host' }, e.host.name),
     h('h1', {}, e.title),
-    h('p', { class: 'jn-when' }, icon('calendar', 16), h('span', {}, day(e.start), h('br'), `${time(e.start)}${end ? ` to ${time(end)}` : ''}${e.tz ? ` (${e.tz})` : ''}`)),
+    h('p', { class: 'jn-when' }, icon('calendar', 16), h('span', {}, day(e.start), h('br'), `${time(e.start)}${end ? ` ${t('learn.tpl.toTime', { time: time(end) })}` : ''}${e.tz ? ` (${e.tz})` : ''}`)),
     e.place && h('p', { class: 'jn-when' }, icon('pin', 16), h('span', {}, e.place)),
     e.about && h('div', { class: 'jn-about' }, e.about.split(/\n{2,}/).map((p) => h('p', {}, p))),
     !e.open ? h('p', { class: 'jn-note' }, t('learn.join.signUpHasClosed'))

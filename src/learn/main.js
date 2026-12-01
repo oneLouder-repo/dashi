@@ -103,7 +103,7 @@ function render() {
     intro: t('learn.main.learnIsYourOwnLearning'),
     refs: [
       [t('learn.main.thePages'), [[t('learn.main.myLearning'), t('learn.main.whatsNextWhatsDueThis')], [t('learn.main.catalogue'), t('learn.main.coursesYouCanJoin')], [t('learn.main.myRecord'), t('learn.main.everythingLearnKeepsAboutYou3')], [t('learn.main.settings'), t('learn.main.textSizeAReadableFont')]]],
-      [t('learn.main.inACourse'), [[t('learn.main.thePath'), t('learn.main.eachWeekOnTheLeft')], [t('learn.main.markDone'), 'When you’ve finished a block; shows and quizzes mark themselves'], [t('learn.main.aDashedCircle'), t('learn.main.aBlockThatOpensLater')], [t('learn.courseware.optional'), t('learn.main.niceToDoNeverNeeded2')]]],
+      [t('learn.main.inACourse'), [[t('learn.main.thePath'), t('learn.main.eachWeekOnTheLeft')], [t('learn.main.markDone'), t('learn.tpl.markDoneHelp')], [t('learn.main.aDashedCircle'), t('learn.main.aBlockThatOpensLater')], [t('learn.courseware.optional'), t('learn.main.niceToDoNeverNeeded2')]]],
     ],
     data: t('learn.main.learnKeepsYourEnrolmentsWhat') }));
   else page = Home();
@@ -115,9 +115,9 @@ function drawSide(view, a) {
   const courses = myCourses();
   side = swapSide(side, SideNav({ label: t('learn.main.learn'), sections: [
     { title: t('learn.main.learnExperimental'), items: [
-      { label: t('learn.main.myLearning'), sub: `${n(courses.length, 'course')} · what’s next`, icon: 'graduation', href: '#home', on: view === 'home' },
+      { label: t('learn.main.myLearning'), sub: `${n(courses.length, 'course')} · ${t('learn.tpl.whatsNext')}`, icon: 'graduation', href: '#home', on: view === 'home' },
       { label: t('learn.main.myCourses'), sub: shelfSub(), icon: 'checklist', href: '#courses', on: view === 'courses' },
-      { label: t('learn.main.catalogue'), sub: `${n(published().filter((c) => !enrolment(c.id)).length, 'course')} to join`, icon: 'books', href: '#catalogue', on: view === 'catalogue' },
+      { label: t('learn.main.catalogue'), sub: t('learn.tpl.coursesToJoin', { n: published().filter((c) => !enrolment(c.id)).length }), icon: 'books', href: '#catalogue', on: view === 'catalogue' },
       { label: t('learn.main.myBadges'), sub: badgesSub(), icon: 'seal', href: '#badges', on: view === 'badges' },
       { label: t('learn.main.myRecord'), sub: t('learn.main.everythingLearnKeepsAboutYou'), icon: 'history', href: '#record', on: view === 'record' },
       { label: t('learn.main.settings'), sub: t('learn.main.textFontMotionCaptions'), icon: 'textAa', href: '#settings', on: view === 'settings' },
@@ -139,7 +139,7 @@ const tabs = (current) => PluginHeader('learn', {
 function shelfSub() {
   const list = shelf();
   const due = list.filter((x) => x.assigned && x.status !== 'finished').length;
-  return due ? `${n(due, 'course')} assigned to you` : t('learn.main.filterSortPinAndHide');
+  return due ? t('learn.tpl.coursesAssigned', { n: due }) : t('learn.main.filterSortPinAndHide');
 }
 
 function Home() {
@@ -152,7 +152,7 @@ function Home() {
   const next = courses.map((c) => ({ c, b: nextBlock(c, enrolment(c.id), today) })).filter((x) => x.b);
   const due = courses.flatMap((c) => dueSoon(c, enrolment(c.id), today, 7).map((d) => ({ ...d, c }))).sort((x, y) => x.date.localeCompare(y.date));
   return h('div', { class: 'lx-wrap' }, tabs('home'),
-    h('div', { class: 'ln-hello' }, h('h2', {}, first ? `Hello, ${first}` : t('learn.main.hello')), h('p', { class: 'lx-note' }, list.length ? t('learn.main.heresWhereYouAreGo') : t('learn.main.youreNotInACourse'))),
+    h('div', { class: 'ln-hello' }, h('h2', {}, first ? t('learn.tpl.hello', { name: first }) : t('learn.main.hello')), h('p', { class: 'lx-note' }, list.length ? t('learn.main.heresWhereYouAreGo') : t('learn.main.youreNotInACourse'))),
     list.length ? h('div', { class: 'ln-grid' },
       h('section', { class: 'lx-stack' },
         next.length ? Hero(next[0].c, next[0].b) : h('section', { class: 'lx-panel' }, h('h3', {}, icon('play', 15), t('learn.main.upNext')), h('p', { class: 'lx-note' }, t('learn.main.youreAllCaughtUpWell'))),
@@ -164,7 +164,7 @@ function Home() {
           h('div', { class: 'ln-courses' }, ordered.map((x) => CourseCard(x.c))))),
       h('section', { class: 'lx-panel' }, h('h3', {}, icon('calendar', 15), t('learn.main.thisWeek')),
         due.length ? h('ul', { class: 'ln-due' }, due.map(({ block, date, c }) => h('li', {}, h('time', { datetime: date }, date === today ? t('learn.timeline.today') : shortDate(date)),
-          h('span', {}, h('a', { href: `#play/${c.id}/${block.id}` }, block.title), h('small', {}, `${blockType(block.type).label}${block.at ? ` at ${block.at}` : ''} · ${c.title}`))))) : h('p', { class: 'lx-note' }, t('learn.main.nothingDueInTheNext')),
+          h('span', {}, h('a', { href: `#play/${c.id}/${block.id}` }, block.title), h('small', {}, `${blockType(block.type).label}${block.at ? ` ${t('learn.tpl.at', { at: block.at })}` : ''} · ${c.title}`))))) : h('p', { class: 'lx-note' }, t('learn.main.nothingDueInTheNext')),
         h('p', { class: 'lx-note' }, t('learn.main.datesAreRemindersNotDeadlines'))))
       : h('a', { class: 'btn btn-primary btn-sm', href: '#catalogue' }, icon('books', 14), t('learn.main.browseTheCatalogue')));
 }
@@ -179,7 +179,7 @@ function Hero(c, b) {
     h('div', { class: 'ln-hero-text' },
       h('span', { class: 'ln-eyebrow' }, t('learn.main.upNext2', { title: c.title })),
       h('h3', {}, b.title),
-      h('p', {}, `${tt.label}${b.minutes ? ` · about ${b.minutes} minutes` : ''}${b.required ? '' : ' · optional'}`)),
+      h('p', {}, `${tt.label}${b.minutes ? ` · ${t('learn.tpl.aboutMinutes', { n: b.minutes })}` : ''}${b.required ? '' : ` · ${t('learn.tpl.optional')}`}`)),
     h('div', { class: 'ln-hero-go' },
       Ring(p.pct, 48),
       h('a', { class: 'btn btn-primary', href: `#play/${c.id}/${b.id}` }, e?.done && Object.keys(e.done).length ? t('learn.main.continue') : t('learn.main.start'), icon('chevronRight', 14))));
@@ -190,7 +190,7 @@ function NextCard(c, b) {
   const tone = toneOf(c, b);
   return h('div', { class: 'ln-next-card', style: `--tone:${tone};--ink:${bestInk(tone)}` },
     h('span', { class: 'ln-ic', 'aria-hidden': 'true' }, icon(tt.icon, 20)),
-    h('div', {}, h('b', {}, b.title), h('small', {}, `${tt.label} · ${c.title}${b.minutes ? ` · about ${b.minutes} min` : ''}`)),
+    h('div', {}, h('b', {}, b.title), h('small', {}, `${tt.label} · ${c.title}${b.minutes ? ` · ${t('learn.tpl.aboutMin', { n: b.minutes })}` : ''}`)),
     h('a', { class: 'btn btn-sm btn-primary', href: `#play/${c.id}/${b.id}` }, t('learn.main.open')));
 }
 
@@ -198,7 +198,7 @@ function CourseCard(c, { join = false, note = '' } = {}) {
   const e = enrolment(c.id);
   const p = progress(c, e);
   const day = todayDay(c, e, today);
-  const where = c.pacing === 'self' ? 'Self-paced' : day < 0 ? t('learn.main.starts', { date: shortDate(c.run.start) }) : phaseOf(c, day) === 'session' ? `${weekLabel(weekOf(day))} of ${Math.ceil(c.span.length / 7)}` : phaseOf(c, day) === 'post' ? t('learn.main.wrappingUp') : t('learn.main.finished');
+  const where = c.pacing === 'self' ? t('learn.tpl.selfPaced') : day < 0 ? t('learn.main.starts', { date: shortDate(c.run.start) }) : phaseOf(c, day) === 'session' ? t('learn.tpl.weekOf', { week: weekLabel(weekOf(day)), of: Math.ceil(c.span.length / 7) }) : phaseOf(c, day) === 'post' ? t('learn.main.wrappingUp') : t('learn.main.finished');
   const cover = coverOf(c);
   return h(join ? 'div' : 'a', { class: 'ln-course', style: `--cover:${cover};--cover-ink:${inkOn(cover)}`, ...(join ? {} : { href: `#play/${c.id}` }) },
     h('div', { class: 'ln-cover', 'aria-hidden': 'true' }, h('span', {}, c.series ? `${c.series} · ${kindLabel(c.kind)}` : kindLabel(c.kind)), e && Ring(p.pct, 48)),
@@ -241,12 +241,12 @@ function ShelfRow(x) {
     h('span', { class: 'ln-row-swatch', 'aria-hidden': 'true' }),
     h('div', { class: 'ln-row-main' },
       h('a', { class: 'ln-row-title', href: `#play/${c.id}` }, c.title),
-      h('small', {}, [c.series, kindLabel(c.kind), c.pacing === 'self' ? (c.kind === 'self' ? '' : 'self-paced') : `starts ${shortDate(c.run.start)}`, `about ${c.hoursPerWeek} h a week`].filter(Boolean).join(' · ')),
+      h('small', {}, [c.series, kindLabel(c.kind), c.pacing === 'self' ? (c.kind === 'self' ? '' : 'self-paced') : t('learn.tpl.starts', { date: shortDate(c.run.start) }), t('learn.tpl.hoursAWeek', { n: c.hoursPerWeek })].filter(Boolean).join(' · ')),
       Badges(x)),
     h('div', { class: 'ln-row-prog' },
       h('span', { class: `ln-status s-${x.status}` }, STATUS_LABEL[x.status]),
       h('span', { class: 'ln-bar', role: 'img', 'aria-label': t('learn.main.done', { pct: x.pct }) }, h('i', { style: `width:${x.pct}%` })),
-      h('small', {}, e ? `${x.p.done} of ${x.p.of} required${x.last ? ` · last ${shortDate(x.last.slice(0, 10))}` : ''}` : t('learn.main.notStartedYet'))),
+      h('small', {}, e ? `${t('learn.tpl.ofRequired', { done: x.p.done, of: x.p.of })}${x.last ? ` · ${t('learn.tpl.last', { date: shortDate(x.last.slice(0, 10)) })}` : ''}` : t('learn.main.notStartedYet'))),
     h('div', { class: 'ln-row-act' }, go,
       h('button', { type: 'button', class: `btn btn-sm btn-icon${x.pinned ? ' on' : ''}`, 'aria-pressed': String(x.pinned), title: x.pinned ? t('learn.main.unpin') : t('learn.main.pinToTheTopOf'), 'aria-label': x.pinned ? t('learn.main.unpin2', { title: c.title }) : t('learn.main.pin', { title: c.title }), disabled: !canSave, onclick: () => arrange(x, { pinned: !x.pinned }, x.pinned ? t('learn.main.unpinned') : t('learn.main.pinnedToTheTop')) }, icon('pin', 14)),
       h('button', { type: 'button', class: 'btn btn-sm btn-icon', title: x.hidden ? t('learn.main.showItAgain') : t('learn.main.hideItFromMyLearning'), 'aria-label': x.hidden ? t('learn.main.show2', { title: c.title }) : t('learn.main.hide2', { title: c.title }), disabled: !canSave, onclick: () => arrange(x, { hidden: !x.hidden, pinned: false }, x.hidden ? t('learn.main.backOnYourList') : t('learn.main.hiddenFindItUnderHidden')) }, icon(x.hidden ? 'eye' : 'eyeOff', 14)),
@@ -324,7 +324,7 @@ function Player(c, blockId, preview) {
       const op = preview ? { open: true } : isOpen(c, e, x, today);
       return h('li', {}, h('a', { href: `#${base}/${c.id}/${x.id}`, class: `${x.id === b.id ? 'on' : ''}${op.open ? '' : ' locked'}`, 'aria-current': x.id === b.id ? 'step' : null },
         h('span', { class: `ln-state${done ? ' done' : op.open ? '' : ' locked'}`, 'aria-label': done ? t('learn.linkPicker.done') : op.open ? t('learn.main.notDoneYet') : t('learn.main.opensLater') }, done ? icon('check', 12) : null),
-        h('span', { class: 'ln-path-title' }, x.title), h('small', {}, `${blockType(x.type).label}${x.required ? '' : ' · optional'}${op.open ? '' : ` · ${op.why}`}`)));
+        h('span', { class: 'ln-path-title' }, x.title), h('small', {}, `${blockType(x.type).label}${x.required ? '' : ` · ${t('learn.tpl.optional')}`}${op.open ? '' : ` · ${op.why}`}`)));
     })),
   ]));
   const i = all.indexOf(b);
@@ -348,7 +348,7 @@ function Player(c, blockId, preview) {
       !preview && ring,
       h('button', { type: 'button', class: `btn btn-sm${focus ? ' on' : ''}`, 'aria-pressed': String(focus), title: t('learn.main.hideTheMenusAndThe'), onclick: () => toggleFocus() },
         icon(focus ? 'eyeOff' : 'eye', 14), focus ? t('learn.main.leaveFocus') : t('learn.main.focus'))),
-    h('div', { class: 'ln-player' }, path, BlockView(c, e, b, { preview, start, prev, next, base, pos: `${i + 1} of ${all.length}` })));
+    h('div', { class: 'ln-player' }, path, BlockView(c, e, b, { preview, start, prev, next, base, pos: t('learn.tpl.nOf', { n: i + 1, of: all.length }) })));
 }
 
 /* A progress ring: the share of required blocks done. */
@@ -400,7 +400,7 @@ function BlockView(c, e, b, { preview, start, prev, next, base, pos }) {
   const opens = dateOf(start, b.start);
   const closes = dateOf(start, b.start + b.length - 1);
   const live = ['live', 'office', 'whiteboard', 'meetup'].includes(b.type);
-  const when = live ? `${shortDate(opens)}${b.at ? ` at ${b.at} (${c.run.tz.replace('America/', '').replace('_', ' ')} time)` : ''}` : b.length > 1 ? t('learn.main.openTo', { date: shortDate(opens), date2: shortDate(closes) }) : shortDate(opens);
+  const when = live ? `${shortDate(opens)}${b.at ? ` ${t('learn.tpl.atTime', { at: b.at, tz: c.run.tz.replace('America/', '').replace('_', ' ') })}` : ''}` : b.length > 1 ? t('learn.main.openTo', { date: shortDate(opens), date2: shortDate(closes) }) : shortDate(opens);
   const content = op.open ? Content(c, e, b, { preview, mark }) : h('p', { class: 'ln-locked' }, icon('lock', 14), ` ${t('learn.main.itllBeHereWhenIts', { why: op.why })}`);
   return h('article', { class: 'ln-block', style: `--tone:${tone}` },
     h('header', { class: 'ln-block-head' },
@@ -408,7 +408,7 @@ function BlockView(c, e, b, { preview, start, prev, next, base, pos }) {
         h('span', { class: 'ln-kind' }, icon(tt.icon, 13), tt.label, b.required ? '' : t('learn.main.optional')),
         pos && h('span', { class: 'ln-pos' }, pos)),
       h('h2', {}, b.title),
-      h('p', { class: 'ln-when' }, `${when}${b.minutes ? ` · about ${b.minutes} minutes` : ''}`)),
+      h('p', { class: 'ln-when' }, `${when}${b.minutes ? ` · ${t('learn.tpl.aboutMinutes', { n: b.minutes })}` : ''}`)),
     h('div', { class: 'ln-content' }, content,
       // Things the teacher linked to this block (Teach's manifest): documents, other shows, maps, plans.
       op.open && b.assets?.length ? h('aside', { class: 'ln-also' }, h('h4', {}, icon('link', 13), t('learn.main.alsoInThisBlock')),
@@ -552,9 +552,9 @@ function Quiz(c, e, b, { preview, mark }) {
   form.addEventListener('submit', (ev) => {
     ev.preventDefault();
     const right = qs.filter((q, i) => picks[i] === q.answer).length;
-    if (preview) { toast(`${right} of ${qs.length} right (preview: not saved)`); return; }
+    if (preview) { toast(t('learn.tpl.rightPreview', { right, of: qs.length })); return; }
     doc = saveAnswer(doc, meId, c.id, b.id, { picks, right });
-    save(markDone(doc, meId, c.id, b.id, true), `${right} of ${qs.length} right`);
+    save(markDone(doc, meId, c.id, b.id, true), t('learn.tpl.right', { right, of: qs.length }));
     render();
   });
   return form;
@@ -596,7 +596,7 @@ let badgeErr = '';
 const earnedCourses = () => myCourses().filter((c) => earnedOf(c, enrolment(c.id)));
 function badgesSub() {
   const k = earnedCourses().length;
-  return k ? `${k} earned` : t('learn.main.finishACourseToEarn');
+  return k ? t('learn.tpl.earned', { what: k }) : t('learn.main.finishACourseToEarn');
 }
 async function badgeApi(method, path, body) {
   const res = await fetch(path, { method, headers: { 'content-type': 'application/json', 'x-toolbox': '1' }, body: body && JSON.stringify(body) });
@@ -618,7 +618,7 @@ function BadgeCard(c, got) {
   const slug = badgeName(c).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'badge';
   const claim = async (btn) => {
     btn.disabled = true;
-    try { const b = await badgeApi('POST', '/api/badges/claim', { cartridgeId: c.id }); badgeList = [b, ...(badgeList ?? []).filter((x) => x.id !== b.id)]; toast(`${b.name}: signed and yours`); }
+    try { const b = await badgeApi('POST', '/api/badges/claim', { cartridgeId: c.id }); badgeList = [b, ...(badgeList ?? []).filter((x) => x.id !== b.id)]; toast(t('learn.tpl.signedAndYours', { name: b.name })); }
     catch (e) { toast(e.message); }
     render();
   };

@@ -54,7 +54,7 @@ export function Timeline({ cartridge: c, issues = [], ppd = 20, today = new Date
   const ruler = h('div', { class: 'tl-ruler', style: `width:${width}px` },
     [{ id: 'room', label: t('learn.timeline.roomBefore'), from, to: ph[0].from }, ...ph, { id: 'room', label: t('learn.timeline.roomAfter'), from: ph.at(-1).to, to }].map((p) => h('div', { class: `tl-phase-label p-${p.id}`, style: `left:${x(p.from)}px;width:${(p.to - p.from) * ppd}px` }, p.label)),
     ticks.map((d) => h('div', { class: 'tl-tick', style: `left:${x(d)}px` },
-      h('b', {}, d < 0 ? `−${Math.abs(d / 7)}w` : d >= c.span.length ? `+${(d - c.span.length) / 7 + 1}w` : `Wk ${d / 7 + 1}`),
+      h('b', {}, d < 0 ? t('learn.tpl.weeksBefore', { n: Math.abs(d / 7) }) : d >= c.span.length ? t('learn.tpl.weeksAfter', { n: (d - c.span.length) / 7 + 1 }) : t('learn.tpl.wk', { n: d / 7 + 1 })),
       h('span', {}, shortDate(dateOf(c.run.start, d))))),
     t0 >= from && t0 < to ? h('div', { class: 'tl-today-tag', style: `left:${x(t0) + ppd / 2}px` }, t('learn.timeline.today')) : null);
 
@@ -166,7 +166,7 @@ export function Timeline({ cartridge: c, issues = [], ppd = 20, today = new Date
       style: `left:${x(b.start) + 1}px;width:${Math.max(ppd - 2, b.length * ppd - 2)}px;top:${PAD + row * ROW}px;--tone:${tt.tone};--ink:${ink}${b.streamId ? `;--stream:${c.streams?.[b.streamId]?.tone ?? '#16181d'}` : ''}`,
       ...(b.streamId ? { 'data-stream': b.streamId } : {}),
       tabindex: '0', role: 'button',
-      'aria-label': `${isAiBlock(b) ? `${t('learn.timeline.usesAi2')} ` : ''}${type.label}: ${b.title}, ${shortDate(dateOf(c.run.start, b.start))}${b.length > 1 ? ` to ${shortDate(dateOf(c.run.start, b.start + b.length - 1))}` : ''}${mine.length ? `, ${mine.length} to look at` : ''}`,
+      'aria-label': `${isAiBlock(b) ? `${t('learn.timeline.usesAi2')} ` : ''}${type.label}: ${b.title}, ${shortDate(dateOf(c.run.start, b.start))}${b.length > 1 ? ` ${t('learn.tpl.toDate', { date: shortDate(dateOf(c.run.start, b.start + b.length - 1)) })}` : ''}${mine.length ? `, ${t('learn.tpl.toLookAt', { n: mine.length })}` : ''}`,
       title: [isAiBlock(b) && t('learn.timeline.usesAi'), t('learn.timeline.typeTitle', { type: type.label, title: b.title }), [b.length > 1 ? t('learn.timeline.dateRange', { from: shortDate(dateOf(c.run.start, b.start)), to: shortDate(dateOf(c.run.start, b.start + b.length - 1)) }) : shortDate(dateOf(c.run.start, b.start)), b.at && t('learn.timeline.atTime', { time: b.at }), t('learn.timeline.minutes', { n: b.minutes })].filter(Boolean).join(' · '), worst?.title].filter(Boolean).join('\n'),
     }, isAiBlock(b) ? AiMark({ size: 12 }) : icon(type.icon, 13), h('span', { class: 'tl-clip-title' }, b.title),
     worst && h('i', { class: `tl-dot l-${worst.level}`, 'aria-hidden': 'true' }),
@@ -264,7 +264,7 @@ export function Timeline({ cartridge: c, issues = [], ppd = 20, today = new Date
     h('div', { class: 'tl-sticky-top tl-top' }, ruler),
     h('div', { class: 'tl-head tl-head-meta' }, icon('gauge', 14), h('span', { class: 'tl-head-text' }, h('b', {}, t('learn.timeline.load')), h('small', {}, t('learn.timeline.hAWeekPromised', { hoursPerWeek: c.hoursPerWeek })))),
     meter,
-    h('div', { class: 'tl-head tl-head-meta' }, icon('flag', 14), h('span', { class: 'tl-head-text' }, h('b', {}, t('learn.timeline.paceNotes')), h('small', {}, canEdit ? t('learn.timeline.doubleClickTheLaneTo') : `${(c.pace ?? []).length} notes`))),
+    h('div', { class: 'tl-head tl-head-meta' }, icon('flag', 14), h('span', { class: 'tl-head-text' }, h('b', {}, t('learn.timeline.paceNotes')), h('small', {}, canEdit ? t('learn.timeline.doubleClickTheLaneTo') : t('learn.tpl.notes', { n: (c.pace ?? []).length })))),
     pace,
     streams.length > 0 && h('div', { class: 'tl-head tl-head-meta' }, icon('link', 14), h('span', { class: 'tl-head-text' }, h('b', {}, t('learn.timeline.packs')), h('small', {}, t('learn.timeline.dragToMoveTogether', { n: streams.length })))),
     streams.length > 0 && streamLane,

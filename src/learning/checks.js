@@ -11,7 +11,7 @@
 import { BLOCK_TYPES, blockType, pathByWeek, weekLoad, weekOf, dateOf, weekLabel } from './cartridge.js';
 import { INK } from '../ui/wheel.js';
 import { weaveIssues } from '../ai/weaveGate.js';
-import { t } from '../i18n/index.js';
+import { fmt, t } from '../i18n/index.js';
 
 export const LEVELS = [
   { id: 'block', label: t('learn.checks.needsFixingBeforePublishing') },
@@ -30,7 +30,7 @@ export const RULES = [
   { id: 'presence', label: t('learn.checks.presence'), why: t('learn.checks.aCommunityOfInquiryHas') },
   { id: 'feedback', label: t('learn.checks.feedbackLoop'), why: t('learn.checks.learningHappensInTheLoop') },
   { id: 'dates', label: t('learn.checks.kindDates'), why: t('learn.checks.nothingShouldBeDueIn') },
-  { id: 'ai', label: t('learn.checks.claudeInTheCourse'), why: 'A Weave block sends learners’ words to Claude, outside your course. It runs only with a weave your AI lead signed off, and once the author has said they understand that; open courses need the AI lead to sign it off again.' },
+  { id: 'ai', label: t('learn.checks.claudeInTheCourse'), why: t('learn.tpl.aiWhy') },
   { id: 'ref', label: t('learn.checks.missingContent'), why: t('learn.checks.aContentBlockWithNothing') },
 ];
 export const ruleLabel = (id) => RULES.find((r) => r.id === id)?.label ?? id;
@@ -76,7 +76,7 @@ export const bestInk = (bg) => (contrast(INK, bg) >= contrast('#ffffff', bg) ? I
 
 /* ---------------------------------------------------------------- checks */
 
-const PRESENCE = { teaching: 'teaching (a lesson, show or live session)', social: 'social (a discussion, meet-up or live session)', reflective: 'reflective (a reflection, check-in or self-check quiz)' };
+const PRESENCE = { teaching: t('learn.tpl.presence.teaching'), social: t('learn.tpl.presence.social'), reflective: t('learn.tpl.presence.reflective') };
 
 export function runChecks(c) {
   const out = [];
@@ -89,43 +89,43 @@ export function runChecks(c) {
     const tt = blockType(b.type);
     // Pictures need alt text (or to be marked decorative).
     for (const img of b.settings?.images ?? []) {
-      if (img?.src && !img.decorative && !String(img.alt ?? '').trim()) add('alt', 'block', `“${b.title}” has a picture with no alt text`, { blockId: b.id, fix: 'alt' });
+      if (img?.src && !img.decorative && !String(img.alt ?? '').trim()) add('alt', 'block', t('learn.tpl.ck.alt', { title: b.title }), { blockId: b.id, fix: 'alt' });
     }
     // Audio and video need a transcript or captions.
-    if (tt.media && !(b.alts ?? []).some((a) => a === 'transcript' || a === 'captions')) add('transcript', 'block', `“${b.title}” needs a transcript or captions`, { blockId: b.id, fix: 'transcript' });
+    if (tt.media && !(b.alts ?? []).some((a) => a === 'transcript' || a === 'captions')) add('transcript', 'block', t('learn.tpl.ck.transcript', { title: b.title }), { blockId: b.id, fix: 'transcript' });
     // Content blocks with nothing in them.
-    if (['slideshow', 'podcast', 'video', 'resource'].includes(b.type) && !b.ref && !b.settings?.url) add('ref', 'warn', `“${b.title}” has no ${tt.label.toLowerCase()} chosen yet`, { blockId: b.id, fix: 'ref' });
-    if (['lesson', 'reading', 'discussion', 'reflection'].includes(b.type) && !String(b.body ?? '').trim()) add('ref', 'hint', `“${b.title}” has no words yet`, { blockId: b.id });
+    if (['slideshow', 'podcast', 'video', 'resource'].includes(b.type) && !b.ref && !b.settings?.url) add('ref', 'warn', t('learn.tpl.ck.ref', { title: b.title, what: tt.label.toLowerCase() }), { blockId: b.id, fix: 'ref' });
+    if (['lesson', 'reading', 'discussion', 'reflection'].includes(b.type) && !String(b.body ?? '').trim()) add('ref', 'hint', t('learn.tpl.ck.noWords', { title: b.title }), { blockId: b.id });
     // A Weave block: Claude is open to the wild, so it has to be signed off and understood before it goes out.
-    if (b.type === 'weave') for (const p of weaveIssues(b, c)) add('ai', p.id === 'cap' ? 'warn' : 'block', `“${b.title}”: ${p.text}`, { blockId: b.id });
+    if (b.type === 'weave') for (const p of weaveIssues(b, c)) add('ai', p.id === 'cap' ? 'warn' : 'block', t('learn.tpl.ck.weave', { title: b.title, text: p.text }), { blockId: b.id });
     // Reading level.
     const g = readingGrade(b.body);
-    if (g != null && g > 10) add('reading', 'hint', `“${b.title}” reads at about grade ${g > 16 ? '16 or above' : Math.round(g)}`, { blockId: b.id });
+    if (g != null && g > 10) add('reading', 'hint', t('learn.tpl.ck.grade', { title: b.title, grade: g > 16 ? t('learn.tpl.ck.sixteenUp') : Math.round(g) }), { blockId: b.id });
     // Timed quizzes and exams allow extensions.
-    if (['quiz', 'exam'].includes(b.type) && Number(b.settings?.timeLimit) > 0 && !b.settings?.extensions) add('timing', 'warn', `“${b.title}” has a ${b.settings.timeLimit}-minute limit with no extensions`, { blockId: b.id, fix: 'extensions' });
+    if (['quiz', 'exam'].includes(b.type) && Number(b.settings?.timeLimit) > 0 && !b.settings?.extensions) add('timing', 'warn', t('learn.tpl.ck.timing', { title: b.title, n: b.settings.timeLimit }), { blockId: b.id, fix: 'extensions' });
     // Kind dates.
-    if (tt.assessed && b.start + b.length <= 2 && b.start >= 0) add('dates', 'hint', `“${b.title}” is due in the first 48 hours`, { blockId: b.id });
+    if (tt.assessed && b.start + b.length <= 2 && b.start >= 0) add('dates', 'hint', t('learn.tpl.ck.first48', { title: b.title }), { blockId: b.id });
     const due = dateOf(c.run.start, b.start + b.length - 1);
-    if (tt.assessed && HOLIDAYS[due]) add('dates', 'hint', `“${b.title}” is due on ${HOLIDAYS[due]}`, { blockId: b.id });
-    if (['live', 'office', 'whiteboard', 'meetup'].includes(b.type) && HOLIDAYS[dateOf(c.run.start, b.start)]) add('dates', 'hint', `“${b.title}” falls on ${HOLIDAYS[dateOf(c.run.start, b.start)]}`, { blockId: b.id });
+    if (tt.assessed && HOLIDAYS[due]) add('dates', 'hint', t('learn.tpl.ck.dueOn', { title: b.title, day: HOLIDAYS[due] }), { blockId: b.id });
+    if (['live', 'office', 'whiteboard', 'meetup'].includes(b.type) && HOLIDAYS[dateOf(c.run.start, b.start)]) add('dates', 'hint', t('learn.tpl.ck.fallsOn', { title: b.title, day: HOLIDAYS[dateOf(c.run.start, b.start)] }), { blockId: b.id });
     // Feedback after assessed work.
     if (tt.assessed && b.type !== 'milestone') {
       const end = b.start + b.length;
       const fb = live.some((x) => blockType(x.type).feedback && x.start >= end - 1 && x.start <= end + 14);
-      if (!fb) add('feedback', 'hint', `No feedback block in the two weeks after “${b.title}”`, { blockId: b.id, fix: 'feedback' });
+      if (!fb) add('feedback', 'hint', t('learn.tpl.ck.feedback', { title: b.title }), { blockId: b.id, fix: 'feedback' });
     }
   }
 
   // Colour contrast of each track's blocks.
   for (const tt of c.tracks) {
     const ink = bestInk(tt.tone);
-    if (contrast(ink, tt.tone) < 4.5) add('contrast', 'warn', `Text on “${tt.name}” blocks has a contrast of ${contrast(ink, tt.tone)} to 1`, {});
+    if (contrast(ink, tt.tone) < 4.5) add('contrast', 'warn', t('learn.tpl.ck.contrast', { name: tt.name, ratio: contrast(ink, tt.tone) }), {});
   }
 
   // Weekly load against the promise.
   const promise = (Number(c.hoursPerWeek) || 3) * 60;
   for (const w of weekLoad(c)) {
-    if (w.minutes > promise * 1.15) add('load', w.minutes > promise * 1.5 ? 'warn' : 'hint', `${weekLabel(w.week)} asks about ${Math.round(w.minutes / 6) / 10} hours, over the ${c.hoursPerWeek} promised`, { week: w.week });
+    if (w.minutes > promise * 1.15) add('load', w.minutes > promise * 1.5 ? 'warn' : 'hint', t('learn.tpl.ck.load', { week: weekLabel(w.week), n: Math.round(w.minutes / 6) / 10, promised: c.hoursPerWeek }), { week: w.week });
   }
 
   // Per week in session: many ways in, and presence.
@@ -136,11 +136,11 @@ export function runChecks(c) {
     // Alternatives count too: a transcript is a way to read, an audio version a way to listen.
     const ALT_MODE = { transcript: 'text', captions: 'text', reading: 'text', audio: 'audio' };
     const modes = new Set([...content.flatMap((tt) => tt.modes), ...w.blocks.filter((b) => blockType(b.type).group === 'Content').flatMap((b) => (b.alts ?? []).map((a) => ALT_MODE[a]))].filter((m) => ['text', 'audio', 'visual'].includes(m)));
-    if (content.length && modes.size === 1) add('udl', 'hint', `${w.label} offers content one way only (${[...modes][0]})`, { week: w.week });
-    else if (content.length && !modes.size) add('udl', 'hint', `${w.label} has nothing to read, listen to or watch`, { week: w.week });
+    if (content.length && modes.size === 1) add('udl', 'hint', t('learn.tpl.ck.oneWay', { week: w.label, mode: t(`learn.tpl.mode.${[...modes][0]}`) }), { week: w.week });
+    else if (content.length && !modes.size) add('udl', 'hint', t('learn.tpl.ck.nothingWays', { week: w.label }), { week: w.week });
     const have = new Set(types.flatMap((tt) => tt.presence));
     const missing = Object.keys(PRESENCE).filter((p) => !have.has(p));
-    if (missing.length && w.blocks.length) add('presence', 'hint', `${w.label} has no ${missing.map((m) => PRESENCE[m]).join(' or ')} block`, { week: w.week });
+    if (missing.length && w.blocks.length) add('presence', 'hint', t('learn.tpl.ck.presence', { week: w.label, list: fmt.list(missing.map((m) => PRESENCE[m]), 'disjunction') }), { week: w.week });
   }
   const order = { block: 0, warn: 1, hint: 2 };
   return out.sort((a, b) => order[a.level] - order[b.level]);

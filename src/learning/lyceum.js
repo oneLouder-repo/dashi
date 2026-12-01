@@ -66,7 +66,7 @@ export const levelLabel = (id) => LEVELS.find((l) => l.id === id)?.label ?? t('l
 const KEEP_SETTINGS = ['questions', 'cards', 'choices', 'options', 'timeLimit', 'handIn', 'showResults', 'repeat'];
 /** Pictures travel only when they're already on the open web. */
 const openSrc = (src) => typeof src === 'string' && /^https:\/\//.test(src);
-const PLUGIN_WORDS = { podcasts: 'an episode from Listen', assets: 'an asset', library: 'a document from the Library', pages: 'a page from Web', rhizome: 'a Rhizome Lab experiment', maps: 'an Ecosystem map', collab: 'a Collab board' };
+const PLUGIN_WORDS = { podcasts: t('learn.tpl.needs.podcasts'), assets: t('learn.tpl.needs.assets'), library: t('learn.tpl.needs.library'), pages: t('learn.tpl.needs.pages'), rhizome: t('learn.tpl.needs.rhizome'), maps: t('learn.tpl.needs.maps'), collab: t('learn.tpl.needs.collab') };
 
 /** What a block keeps when it travels; null for teacher-only blocks. */
 function travel(b, needs) {
@@ -79,11 +79,11 @@ function travel(b, needs) {
       .filter((s) => s.kind !== 'image' || s.src || s.alt);
   }
   if (b.settings?.images?.length) settings.images = b.settings.images.filter((im) => openSrc(im.src)).map((im) => ({ src: im.src, alt: im.alt ?? '' }));
-  if (b.ref) needs.push({ plugin: b.ref.plugin, label: `${b.title}: ${PLUGIN_WORDS[b.ref.plugin] ?? 'something from your own Dashi'}` });
+  if (b.ref) needs.push({ plugin: b.ref.plugin, label: `${b.title}: ${PLUGIN_WORDS[b.ref.plugin] ?? t('learn.tpl.needs.other')}` });
   // A Weave block travels with its weave only when an AI lead signed it off for open use; the author's tick never travels.
   if (b.type === 'weave') {
     Object.assign(settings, weaveForLyceum(b.settings));
-    if (!settings.weave) needs.push({ plugin: 'ai', label: `${b.title}: a weave your AI lead signs off` });
+    if (!settings.weave) needs.push({ plugin: 'ai', label: t('learn.tpl.weaveSignOff', { title: b.title }) });
   }
   return {
     id: b.id, trackId: b.trackId, type: b.type, title: b.title, start: b.start, length: b.length,
@@ -184,7 +184,7 @@ export function outline(snapshot) {
 
 /** Plain facts for a card: "4 weeks · about 12 hours · Course". */
 export function factsOf(cart) {
-  return [`${cart.weeks} week${cart.weeks === 1 ? '' : 's'}`, cart.hours ? `about ${cart.hours} hours` : null, kindLabel(cart.kind)].filter(Boolean).join(' · ');
+  return [`${cart.weeks} week${cart.weeks === 1 ? '' : 's'}`, cart.hours ? t('learn.tpl.aboutHours', { n: cart.hours }) : null, kindLabel(cart.kind)].filter(Boolean).join(' · ');
 }
 export const blockLabel = (b) => blockType(b.type).label;
 
