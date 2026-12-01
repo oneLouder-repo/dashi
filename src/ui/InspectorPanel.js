@@ -115,6 +115,8 @@ export function InspectorPanel(el, ctx) {
       field('Group name', input(g.label, (v) => store.apply(ops.updateGroup(g.id, { label: v })), { 'data-focus': 'name' })),
       field('Description', area(g.description, (v) => store.apply(ops.updateGroup(g.id, { description: v })), { placeholder: 'Who they are and why they belong together' })),
       h('p', { class: 'ip-hint' }, `${g.memberIds.length} members: ${g.memberIds.map((id) => store.map.actors[id]?.label || 'Untitled').join(', ')}`),
+      h('div', { class: 'ip-actions' },
+        h('button', { type: 'button', class: 'btn btn-sm', title: 'Move the group, its actors and their connectors onto a new layer', onclick: () => ctx.actions.groupToLayer(g.id) }, 'Move to its own layer')),
       more(),
     ];
   }

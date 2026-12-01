@@ -181,20 +181,35 @@ const ctx = {
       }
       return list;
     },
-    /** Move a group, its actors and their connectors onto a new layer named after it. */
+    /**
+     * Move a group, its actors and their connectors onto a new layer named after it.
+     * The new layer becomes the active one and pulses, so the move can be seen.
+     * A group already alone on a layer of its own isn't given another one.
+     */
     groupToLayer(groupId) {
       const map = store.map;
       const g = map.groups[groupId];
       if (!g) return;
+      const own = map.layers.find((l) => l.id === g.layerId);
+      const alone = own && own.id !== map.layers[0]?.id && Object.values(map.actors).every((a) => (a.layerId === own.id) === g.memberIds.includes(a.id));
+      if (alone) {
+        mapView.signalLayer(own.id);
+        toast(`${g.label || 'This group'} already has its own layer, “${own.name}”.`);
+        return;
+      }
       const layerId = uid('layer');
+      const name = g.label || 'Group';
       const list = [
-        ops.addLayer({ id: layerId, name: g.label || 'Group' }),
+        ops.addLayer({ id: layerId, name }),
         ...ctx.actions.actorsToLayerOps(g.memberIds, layerId),
         ops.updateGroup(g.id, { layerId }),
       ];
-      store.apply(ops.batch(list));
       ctx.ui.activeLayerId = layerId;
+      store.apply(ops.batch(list));
+      document.querySelector('dialog.item-details[open]')?.close();
       mapView.select([]);
+      mapView.signalLayer(layerId);
+      toast(`Moved ${name} to its own layer. Hide or lock it under Layers.`);
     },
     deleteSelection() {
       const items = mapView.selectedItems();
