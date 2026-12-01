@@ -11,7 +11,7 @@ import * as F from '../show/format.js';
 import { Face, Fitted } from '../show/face.js';
 import { Movie } from './Movie.js';
 import { PluginHeader } from '../../ui/PluginHeader.js';
-import { Transport, Recorder, loadBuffer, cachedBuffer, keepBuffer, sourceKey, mono, silencesOf, mixdown, playOnce, audioContext } from './audio.js';
+import { Transport, Recorder, loadBuffer, cachedBuffer, keepBuffer, sourceKey, monoOf, wavePeaks, silencesOf, mixdown, playOnce, audioContext, loading, loadNews } from './audio.js';
 
 /**
  * The Podcast Studio: record, import, arrange and edit an episode in the
@@ -149,6 +149,24 @@ export function StudioEditor(ctx, projectId) {
   const status = h('p', { class: 'st-status muted small', role: 'status' });
   const say = (...msg) => { status.replaceChildren(...msg.filter(Boolean)); };
 
+  // "Loading audio…" over the timeline while long files come down and are decoded (d, 2026-12-01).
+  const loadingEl = h('div', { class: 'st-loading', role: 'status', 'aria-live': 'polite', hidden: true });
+  const mb = (n) => `${(n / 1048576).toFixed(n < 10485760 ? 1 : 0)} MB`;
+  const nameOfKey = (key) => [...Object.values(project.clips), ...project.pads].find((c) => sourceKey(c.source) === key)?.name ?? 'audio';
+  const drawLoading = () => {
+    const rows = [...loading].map(([key, st]) => {
+      const pct = st.total ? Math.min(100, Math.round((st.got / st.total) * 100)) : null;
+      const what = st.phase === 'decode' ? 'Getting it ready to edit…' : pct != null ? `${pct}% · ${mb(st.got)} of ${mb(st.total)}` : mb(st.got);
+      return h('div', { class: 'st-loading-row' },
+        h('span', { class: 'loading loading-spinner loading-xs', 'aria-hidden': 'true' }),
+        h('span', { class: 'st-loading-text' }, h('strong', {}, `Loading ${nameOfKey(key)}`), h('small', {}, what)),
+        h('span', { class: 'st-loading-bar', 'aria-hidden': 'true' }, h('span', { style: `width:${st.phase === 'decode' ? 100 : pct ?? 8}%` })));
+    });
+    loadingEl.hidden = !rows.length;
+    loadingEl.replaceChildren(...rows, rows.length ? h('small', { class: 'st-loading-note' }, 'Long episodes take a little while. You can look around meanwhile; editing works once it’s in.') : null);
+  };
+  loadNews.addEventListener('change', drawLoading);
+
   const tool = (label, ic, onclick, { key, title, cls = '' } = {}) => h('button', { type: 'button', class: `st-tool ${cls}`, title: `${title ?? label}${key ? ` (${key})` : ''}`, onclick }, icon(ic, 15), h('span', {}, label));
   const toolbar = h('div', { class: 'st-toolbar', role: 'toolbar', 'aria-label': 'Editing tools' });
   const drawToolbar = () => toolbar.replaceChildren(
@@ -211,7 +229,7 @@ export function StudioEditor(ctx, projectId) {
     h('div', { class: 'st-transport' },
       h('button', { type: 'button', class: 'st-tbtn', title: 'Back to the start (Home)', 'aria-label': 'Back to the start', onclick: () => seek(0) }, icon('skipBack', 16)),
       playBtn, recBtn, timeEl, meter, toolbar, miniScreen),
-    h('div', { class: 'st-body' }, heads, scroller),
+    h('div', { class: 'st-body' }, heads, scroller, loadingEl),
     dockEl, status);
 
   /* ---------- drawing */
@@ -366,9 +384,8 @@ export function StudioEditor(ctx, projectId) {
     if (!w) {
       try {
         const buf = await loadBuffer(c.source, getEpisode);
-        const s = mono(buf);
         const per = 100;   // peak pairs per second
-        w = { per, data: P.peaks(s, Math.max(1, Math.ceil(buf.duration * per))) };
+        w = { per, data: await wavePeaks(buf, per) };
         waveCache.set(sourceKey(c.source), w);
       } catch (err) { el.classList.add('missing'); el.title = err.message; return; }
     }
@@ -638,7 +655,7 @@ export function StudioEditor(ctx, projectId) {
   }
   async function normalise(c) {
     const b = await loadBuffer(c.source, getEpisode);
-    const s = mono(b).subarray(Math.floor(c.offset * b.sampleRate), Math.floor((c.offset + c.length) * b.sampleRate));
+    const s = monoOf(b).subarray(Math.floor(c.offset * b.sampleRate), Math.floor((c.offset + c.length) * b.sampleRate));
     const g = P.normaliseGain(s, -1);
     commit(P.updateClip(project, c.id, { gain: Math.round(g * 1000) / 1000 }));
     say(`Normalised “${c.name}”: ${g >= 1 ? '+' : ''}${Math.round(P.gainToDb(g) * 10) / 10} dB.`);
@@ -839,7 +856,8 @@ export function StudioEditor(ctx, projectId) {
   // Warm the cache, then draw (waveforms appear as each sound loads).
   queueMicrotask(() => { draw(); root.focus({ preventScroll: true }); });
   for (const c of Object.values(project.clips)) if (!cachedBuffer(c.source)) loadBuffer(c.source, getEpisode).catch(() => {});
-  root.stop = () => { transport.stop(); recorder?.cancel(); };
+  drawLoading();
+  root.stop = () => { transport.stop(); recorder?.cancel(); loadNews.removeEventListener('change', drawLoading); };
   return root;
 }
 
