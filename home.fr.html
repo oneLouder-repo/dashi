@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="fr" data-type="software" data-radius="soft" data-ground="sand" data-buttons="pill" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dashi : logiciel de planification et d’impact pour les organismes sans but lucratif</title>
+<meta name="description" content="Un seul endroit pour le plan stratégique, la carte d’écosystème, les tableaux de bord d’impact, les documents, le balado et le site public d’un organisme, hébergé au Canada.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Dashi : logiciel de planification et d’impact pour les organismes sans but lucratif">
+<meta property="og:description" content="Planifiez, cartographiez, mesurez et publiez votre travail au même endroit. Gratuit pour les équipes de cinq personnes ou moins.">
+<meta property="og:image" content="/media/brand/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/media/brand/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbfaf8">
+<!-- <link rel="canonical" href="https://dashi.ca/"> once the live domain is confirmed -->
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="stylesheet" href="kit/fonts/fonts.css">
+<link rel="stylesheet" href="kit/system.css">
+<link rel="stylesheet" href="kit/ui/cards.css">
+<link rel="stylesheet" href="kit/motion/motion.css">
+<link rel="stylesheet" href="kit/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="kit/layout/layout.css">
+<link rel="stylesheet" href="kit/icons/icon.css">
+<link rel="stylesheet" href="/ai-sales.css">
+<style>
+:root {
+  --p-bg: #fbfaf8; --p-surface: #efeeed; --p-ink: #1f2430; --p-muted: #4a4d56;
+  --p-accent: #d0621b; --p-accent-ink: #111111; --p-action: #d0621b; --p-action-ink: #111111;
+  --p-inv-bg: #1f2430; --p-inv-surface: #2c313c; --p-inv-ink: #fbfaf8; --p-inv-muted: #9fa1a6;
+  --p-inv-accent: #d0621b; --p-inv-accent-ink: #111111; --p-inv-action: #d0621b; --p-inv-action-ink: #111111;
+  --font-display: "Mona Sans", system-ui, sans-serif;
+  --font-text: "Mona Sans", system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.03em;
+  --display-tracking-xl: -0.04em;
+  --display-stretch: 104%;
+  --ly-scale: 0.96;
+}
+  /* real Dashi screens (media/home), captured from the Kestrel Bay demo */
+  .dmap__shot { display: block; width: 100%; height: auto; }
+  .hero--centred .hero__window { min-height: clamp(380px, 60svh, 620px); }
+  @media (max-width: 639px) { .hero--centred .hero__window { min-height: 300px; } }
+  .shot { display: block; max-width: none; height: auto; border-radius: 10px; background: #fff;
+          box-shadow: 0 0 0 1px rgb(31 36 48 / .08), 0 22px 50px -26px rgb(31 36 48 / .45); }
+  .shot--corner { width: 780px; }
+  .at-corner.wide .shot--corner { width: var(--w, 680px); }
+  .shot-frame { margin: var(--s-7) 0 0; border-radius: var(--u-r, 14px); overflow: hidden; background: #fff;
+                box-shadow: 0 0 0 1px rgb(31 36 48 / .08), 0 30px 70px -34px rgb(31 36 48 / .45); }
+  .shot-frame .shot { width: 100%; border-radius: 0; box-shadow: none; }
+  @media (max-width: 639px) { .shot--corner { width: 460px; } }
+</style>
+<link rel="stylesheet" href="kit/ui/base.css">
+<link rel="stylesheet" href="kit/ui/window/fragment.css">
+<link rel="stylesheet" href="kit/ui/doc/fragment.css">
+<link rel="stylesheet" href="kit/ui/files/fragment.css">
+<link rel="stylesheet" href="kit/ui/stat/fragment.css">
+<link rel="stylesheet" href="kit/ui/notify/fragment.css">
+<link rel="stylesheet" href="kit/ui/toggles/fragment.css">
+<link rel="stylesheet" href="kit/ui/checklist/fragment.css">
+<script src="kit/backgrounds/backgrounds.js"></script>
+<script src="kit/head.js"></script>
+<link rel="modulepreload" href="kit/moments/moments.js">
+<link rel="modulepreload" href="kit/moments/lib.js">
+<link rel="modulepreload" href="kit/moments/liquid-type/moment.js">
+<!-- page CSS: inside visuals only, plus one --p-h per card group -->
+<style>
+  /* the logo: Dashi's own mark beside the name */
+  .nav__logo img, .dashi-mark { width: 24px; height: 24px; flex: none; }
+  h1 .dashi-mark { width: .8em; height: .8em; vertical-align: -.06em; margin-right: .12em; }
+
+  /* the nav's hover: soft, in Dashi's look (d, 2026-11-27). The words get a thin orange line, not a dark bar;
+     Product opens a floating white card under the word, not a full-width band with dark rules. */
+  .nav__link::before, .nav__link[aria-current="page"]::after { height: 2px; bottom: 2px; background: color-mix(in oklab, var(--p-accent) 70%, transparent); }
+  .nav__link:hover, .nav__item:hover > .nav__link { color: var(--p-ink); }
+  @media (min-width: 1024px) {
+    .nav__item:has(> .nav__menu) { position: relative; }
+    .nav__menu { left: -12px; right: auto; top: calc(100% - 6px); width: min(760px, 86vw); padding: 10px; border: 0; border-radius: 16px;
+      background: #fff; box-shadow: 0 0 0 1px rgb(31 36 48 / .06), 0 18px 44px -18px rgb(31 36 48 / .28); }
+    .nav__menu > .wrap.grid { display: grid; grid-template-columns: 1fr 1fr 230px; gap: 6px; padding: 0; width: auto; max-width: none; margin: 0; }
+    .nav__menu > .wrap.grid > * { grid-column: auto / span 1; }
+  }
+  .nav__menu .menu-col { gap: 0; padding: 8px 4px; }
+  .nav__menu .menu-col > .t-label { margin: 0 10px 6px; font-size: 12px; letter-spacing: .04em; }
+  .nav__menu .menu-col a { padding: 8px 10px; border-radius: 10px; gap: 2px; font-size: 15px; transition: background-color 150ms ease; }
+  .nav__menu .menu-col a span { font-size: 13px; }
+  .nav__menu .menu-col a:hover, .nav__menu .menu-col a:focus-visible { color: var(--p-ink); background: color-mix(in oklab, var(--p-accent) 8%, #fff); }
+  .nav__menu .menu-card { align-content: start; gap: 6px; padding: 8px; border-radius: 12px; background: #faf8f5; transition: background-color 150ms ease; }
+  .nav__menu .menu-card:hover { background: color-mix(in oklab, var(--p-accent) 7%, #faf8f5); }
+  .nav__menu .menu-card .panel { border-radius: 10px; box-shadow: none; }
+  .nav__menu .menu-card .t-card { font-size: 15px; }
+
+  /* the hero window: Dashi's ecosystem mapper as live HTML (its own screen, light) */
+  .dmap { background: #fff; color: #1f2430; border-radius: 14px; overflow: hidden; text-align: left;
+          font: 400 13px/1.4 var(--font-text); box-shadow: 0 0 0 1px rgb(31 36 48 / .08), 0 24px 60px -28px rgb(31 36 48 / .45); }
+  .dmap__bar { display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 14px; border-bottom: 1px solid rgb(31 36 48 / .08); color: #5c616b; }
+  .dmap__bar b { color: #1f2430; font-weight: 500; }
+  .dmap__dots { display: flex; gap: 6px; } .dmap__dots i { width: 10px; height: 10px; border-radius: 50%; background: #e2e1de; }
+  .dmap__sp { flex: 1; }
+  .dmap__lens { padding: 3px 10px; border: 1px solid rgb(31 36 48 / .12); border-radius: 99px; font-size: 12px; }
+  .dmap__body { display: grid; grid-template-columns: minmax(0, 1fr) 240px; }
+  .dmap__map { position: relative; background: #f4f2ee; }
+  .dmap__map svg { display: block; width: 100%; height: 300px; }
+  .dmap__map .ln { stroke: #8a8d95; stroke-width: 1.6; fill: none; }
+  .dmap__map .ln--loop { stroke: #d0621b; stroke-width: 2; stroke-dasharray: 5 4; }
+  .dmap__map .nd { fill: #fff; stroke: #1f2430; stroke-width: 2.4; }
+  .dmap__map .nd--org { fill: #d0621b; stroke: #d0621b; }
+  .dmap__map .tx { font: 400 13px var(--font-text); fill: #1f2430; }
+  .dmap__map .tx--org { font-weight: 500; }
+  .dmap__side { border-left: 1px solid rgb(31 36 48 / .08); padding: 14px 16px; display: grid; align-content: start; gap: 10px; }
+  .dmap__kind { font-size: 12px; color: #5c616b; }
+  .dmap__name { font-size: 15px; font-weight: 500; }
+  .dmap__rows { display: grid; gap: 8px; }
+  .dmap__row { padding: 6px 0; border-bottom: 1px solid rgb(31 36 48 / .1); white-space: nowrap; overflow: hidden; }
+  .dmap__row small { font-size: 12px; color: #4a4d56; margin-right: 4px; }
+  .dmap__row--loop small { color: #a8480f; }
+  @media (max-width: 1023px) { .dmap__body { grid-template-columns: minmax(0, 1fr); } .dmap__side { display: none; } }
+  @media (max-width: 639px) { .dmap__lens, .dmap__dots { display: none; } .dmap__map svg { height: 240px; } }
+
+  /* the app frame (sections-library app-frame) */
+  .app.ui { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); margin-top: var(--s-7); background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--u-r); box-shadow: var(--u-shadow); }
+  .app > .app__pane { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+  .app > .app__pane + .app__pane { border-left: 1px solid var(--u-line); }
+  .app > .app__pane > .ui-panel, .app > .app__pane > .ui { width: 100%; border: 0; border-radius: 0; box-shadow: none; }
+  .app > .app__pane::after { content: ""; position: absolute; inset: auto 0 0 0; height: 64px; background: linear-gradient(transparent, var(--u-bg)); pointer-events: none; }
+  @media (min-width: 1024px) and (max-width: 1279px) { .app.ui { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); } }
+  @media (max-width: 1023px) {
+    .app.ui { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+    .app > .app__pane--list { max-height: 252px; }
+    .app > .app__pane--list::after { display: none; }
+    .app .ui-win__side { display: none; }
+    .app .ui-win__body { grid-template-columns: minmax(0, 1fr); }
+    .app > .app__pane + .app__pane { border-left: 0; border-top: 1px solid var(--u-line); }
+  }
+  @media (max-width: 639px) {
+    .app.ui { grid-template-rows: minmax(0, 1fr); }
+    .app > .app__pane--list { display: none; }
+    .app > .app__pane + .app__pane { border-top: 0; }
+  }
+
+  .plan-ics { display: flex; flex-wrap: wrap; gap: 8px; color: var(--ink); }
+  .plan-ic { flex: none; }
+  .card--plan > .plan-flag { align-self: flex-start; }
+  @media (max-width: 639px) { #pricing .checks li:nth-child(3) { display: none; } }
+  #publish .panel { --p-h: 340px; }
+  @media (min-width: 1024px) and (max-width: 1279px) { #publish .panel { --p-h: 300px; } }
+  @media (min-width: 640px) and (max-width: 1023px) { #publish { --h: 1; } #publish > .wrap { display: flex; flex-direction: column; row-gap: var(--s-6); } #publish .panel { --p-h: 200px; } }
+  @media (max-width: 639px) { #publish .panel { --p-h: 180px; } }
+</style>
+</head>
+<body>
+<!-- type: software (planning and impact software for nonprofits)
+     deal: hero centred, nav nav-mega, close close-type, footer footer-statement, rhythm surface-pairs, buttons pill,
+           mark: Dashi's own logo (replaces the dealt ring), palette from Dashi's own colours (start.mjs brand: ink #1f2430,
+           accent #d0621b, ground #fbfaf8), type mona (Mona Sans + Geist Mono), effect painterly-landscape in the hero frame,
+           card ground grain-gradient (sand, sky, sage) on #publish
+     moments: liquid-type on the #privacy statement (counter-rolls was dealt first and dealt again: the brief has no proof figures)
+     screens: hero 1, plan 1, library 1, privacy 1, publish 1, pricing 1, closing 1 -->
+
+<header class="nav">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Aller au contenu</a>
+    <a class="nav__logo" href="#top"><img src="/media/brand/dashi-mark.svg" alt="" width="24" height="24">Dashi</a>
+    <nav class="nav__links" aria-label="Principal">
+      <div class="nav__item">
+        <a class="nav__link" href="#plan">Produit <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <div class="nav__menu">
+          <div class="wrap grid">
+            <div class="menu-col span-3">
+              <p class="t-label">Planifier le travail</p>
+              <a href="#plan">Stratégie<span>De la mission aux tâches</span></a>
+              <a href="#plan">Studio de planification<span>Tableau SOAR et cadre</span></a>
+              <a href="#top">Carte d’écosystème<span>Partenaires, bailleurs de fonds, boucles</span></a>
+            </div>
+            <div class="menu-col span-3">
+              <p class="t-label">Montrer le travail</p>
+              <a href="#publish">Tableaux de bord<span>Graphiques tirés des données de programme</span></a>
+              <a href="#publish">Balados<span>Émissions avec fil RSS</span></a>
+              <a href="#publish">Sites publics<span>Des pages à vos couleurs</span></a>
+              <a href="#library">Bibliothèque<span>Documents et références</span></a>
+              <a href="/safe-ai.html">Outils d’IA<span>temperAI et weaveAI</span></a>
+            </div>
+            <a class="menu-card span-3 start-10" href="#privacy">
+              <div class="panel"><div class="stage stage--fade-br"><div class="at-corner" style="--ax:24px;--ay:24px">
+                <div class="ui ui-notify" data-ui="notify" data-ui-still>
+                  <ul class="ui-notify__list" data-notify-list>
+                    <li class="ui-note"><span class="ui-avatar ui-note__av" data-tone="2">GC</span><span class="ui-note__text"><span class="ui-note__title">Grace Chen s’est jointe comme administratrice<time>maintenant</time></span><span class="ui-note__body">Peut lire le plan et le portail du CA</span></span></li>
+                    <li class="ui-note"><span class="ui-avatar ui-note__av" data-tone="4">OT</span><span class="ui-note__text"><span class="ui-note__title">Owen Tremblay s’est joint comme invité<time>3m</time></span><span class="ui-note__body">Lecture seule, aucune modification</span></span></li>
+                  </ul>
+                </div>
+              </div></div></div>
+              <span class="t-card">Rôles CA et invité</span>
+              <span class="t-small muted">Des places en lecture seule pour votre CA</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="nav__item"><a class="nav__link" href="/safe-ai.html">IA</a></div>
+      <div class="nav__item"><a class="nav__link" href="/commons.html">Commun</a></div>
+      <div class="nav__item"><a class="nav__link" href="/pricing.html">Tarifs</a></div>
+      <div class="nav__item"><a class="nav__link" href="/about.html">À propos</a></div>
+      <div class="nav__item"><a class="nav__link" href="/contact.html">Nous joindre</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="nav__link nav__lang" href="?lang=en" hreflang="en" lang="en" aria-label="English">EN</a>
+      <a class="nav__link" href="/login.html?next=/">Se connecter</a>
+      <a class="btn btn--primary" href="/signup.html">Commencer gratuitement</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero hero--centred" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text">
+      <div class="hero__c">
+        <a class="pill" href="/pricing.html"><span>Gratuit jusqu’à 3 personnes</span></a>
+        <h1 id="hero-h">Logiciel de planification pour les organismes sans but lucratif</h1>
+        <p class="hero__lead">Dashi garde votre plan stratégique, votre carte d’écosystème, vos tableaux de bord d’impact, vos documents, votre balado et votre site public au même endroit, sur des serveurs à Toronto.</p>
+        <div class="btn-row"><a class="btn btn--primary" href="/signup.html">Commencer gratuitement</a><a class="btn btn--secondary" href="/pricing.html">Comparer les forfaits</a></div>
+      </div>
+      <div class="hero__window" data-fx="painterly-landscape" data-fx-seed="7" data-fx-palette='{"bg":"#a3b0b6","accent":"#c49a6c"}' data-fx-params='{"blur":1,"brush":0.35,"slope":0,"hillY":0.3,"horizon":0.62}' role="img" aria-label="La carte d’écosystème de Dashi pour une fondation communautaire : ses partenaires, ses bailleurs de fonds et les personnes qu’elle sert, en anneaux du micro au macro">
+        <div class="ly-piece ui dmap" aria-hidden="true">
+          <div class="dmap__bar"><span class="dmap__dots"><i></i><i></i><i></i></span><span>Écosystème / <b>Écosystème Kestrel</b></span><span class="dmap__sp"></span><span class="dmap__lens">Micro / Méso / Macro</span></div>
+          <img class="dmap__shot" src="/media/home/ui-ecosystem.webp" width="1600" height="956" alt="" fetchpriority="high" decoding="async">
+        </div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="section" id="plan" aria-labelledby="plan-h">
+    <div class="wrap">
+      <div class="grid">
+        <h2 class="span-5" id="plan-h">Votre plan, de la mission aux tâches</h2>
+        <div class="span-6 start-7 stack-4">
+          <p class="muted">Écrivez la mission, fixez des objectifs et des buts, puis découpez chaque but en plans de travail avec des responsables et des échéances. Chaque tâche montre le but qu’elle sert.</p>
+          <a class="link" href="/about.html">Voir comment fonctionne Dashi</a>
+        </div>
+      </div>
+      <figure class="shot-frame"><img class="shot" src="/media/home/ui-plan.webp" width="1600" height="956" alt="La vue d’ensemble du Plan de Dashi : le chemin parcouru, le travail fait et tout le cadre en rayons de soleil" loading="lazy" decoding="async"></figure>
+    </div>
+  </section>
+
+  <section class="section ground-surface" id="library" aria-labelledby="library-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-5 stack-6">
+          <h2 id="library-h">Une bibliothèque pour vos documents de planification</h2>
+          <p class="t-lead">Téléversez des rapports et des articles avec une vraie référence, ou rédigez un document Dashi et exportez-le en Word, PDF ou Markdown.</p>
+          <ul class="stack-3">
+            <li>Des bibliographies annotées, construites au fil de vos lectures</li>
+            <li>Une note hebdomadaire de ce que l’équipe a ajouté</li>
+          </ul>
+          <a class="link" href="/pricing.html">Voir quels forfaits incluent les notes</a>
+        </div>
+        <div class="frame frame--split span-6 start-7" data-visual>
+          <div class="stage stage--fade-br"><div class="at-corner wide" style="--w:680px;--ax:56px;--ay:56px"><img class="shot shot--corner" src="/media/home/ui-library.webp" width="1200" height="800" alt="La bibliothèque de Dashi : des documents avec auteurs, types, étiquettes et un nuage d’étiquettes" loading="lazy" decoding="async"></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section statement" id="privacy" data-moment="liquid-type" aria-labelledby="privacy-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 class="mo-lt__type" id="privacy-h">Chaque carte et chaque tableau de bord commence en privé</h2>
+        <p class="t-lead">Rien n’atteint votre site public tant que vous ne l’activez pas.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section g2" id="publish" aria-labelledby="publish-h">
+    <div class="wrap">
+      <div class="group">
+        <div class="section-head">
+          <h2 id="publish-h">Tableaux de bord d’impact, balados et sites publics. <span class="muted">Partagés quand vous êtes prêts.</span></h2>
+        </div>
+        <div class="grid">
+        <article class="card card--row card--open span-6 m-nolift">
+          <h3>Crée des graphiques d’impact à partir des données de programme</h3>
+          <p>Tenez les chiffres à jour et créez un tableau de bord directement à partir de vos buts.</p>
+          <div class="panel" data-fx="grain-gradient" data-fx-seed="21" data-fx-palette='{"bg":"#d9ccb7","surface":"#e9e0d2","ink":"#2a2622","accent":"#a8794a"}' data-fx-params='{"grainMotion":0,"speed":0}'>
+            <div class="stage stage--fade-b"><div class="at-corner" style="--ax:28px;--ay:32px"><img class="shot shot--corner" src="/media/home/ui-dashboard.webp" width="1000" height="626" alt="Un tableau de bord d’impact en direct sur un site public : des indicateurs comparés aux cibles, avec des graphiques" loading="lazy" decoding="async"></div></div>
+          </div>
+        </article>
+        <article class="card card--row card--open span-6 m-nolift">
+          <h3>Gère la station de balados de votre organisme</h3>
+          <p>Téléversez un épisode et chaque application de balados le reçoit par le fil de votre station.</p>
+          <div class="panel" data-fx="grain-gradient" data-fx-seed="22" data-fx-palette='{"bg":"#c6d3df","surface":"#d6e0e9","ink":"#25303a","accent":"#3f6a92"}' data-fx-params='{"grainMotion":0,"speed":0}'>
+            <div class="stage stage--fade-b"><div class="at-corner" style="--ax:28px;--ay:32px"><img class="shot shot--corner" src="/media/home/ui-listen.webp" width="1000" height="667" alt="Écoute de Dashi : le dernier épisode, les séries et ce qui vient de paraître" loading="lazy" decoding="async"></div></div>
+          </div>
+        </article>
+        </div>
+      </div>
+      <div class="grid">
+        <article class="card card--row card--open span-6 m-nolift">
+          <h3>Vous laisse choisir ce que les visiteurs voient</h3>
+          <p>Votre site public reprend chaque élément que vous activez, sans copier.</p>
+          <div class="panel" data-fx="grain-gradient" data-fx-seed="23" data-fx-palette='{"bg":"#cdd6c6","surface":"#dce3d6","ink":"#262d24","accent":"#6c8e63"}' data-fx-params='{"grainMotion":0,"speed":0}'>
+            <div class="stage stage--fade-b"><div class="at-corner" style="--ax:28px;--ay:32px"><img class="shot shot--corner" src="/media/home/ui-web.webp" width="1000" height="532" alt="La vue d’ensemble Web de Dashi : chaque site public et ce qu’il affiche" loading="lazy" decoding="async"></div></div>
+          </div>
+        </article>
+        <article class="card card--row card--open span-6 m-nolift">
+          <h3>Ouvre un portail du CA pour votre organisme</h3>
+          <p>Les administrateurs et les invités se connectent à un portail réservé aux membres et peuvent lire, jamais modifier.</p>
+          <div class="panel" data-fx="grain-gradient" data-fx-seed="24" data-fx-palette='{"bg":"#d9ccb7","surface":"#e9e0d2","ink":"#2a2622","accent":"#a8794a"}' data-fx-params='{"grainMotion":0,"speed":0}'>
+            <div class="stage stage--fade-b"><div class="at-corner" style="--ax:28px;--ay:32px"><img class="shot shot--corner" src="/media/home/ui-portal.webp" width="1000" height="451" alt="Un portail du CA réservé aux membres avec les derniers procès-verbaux et le sommaire financier" loading="lazy" decoding="async"></div></div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section ground-surface" id="ai" aria-labelledby="ai-h">
+    <div class="wrap">
+      <div class="grid">
+        <h2 class="span-5" id="ai-h">Une IA que vous pouvez comprendre, vérifier et désactiver</h2>
+        <div class="span-6 start-7 stack-4">
+          <p class="muted">Le module IA entoure Claude de garde-fous, d’une formation en langage clair et d’un atelier visuel. temperAI applique votre politique d’IA à chaque demande. weaveAI vous permet de bâtir et d’approuver les quelques assistants d’IA dont vous avez besoin, ancrés dans vos propres cartes et plans. Prix par organisme, pas par siège.</p>
+          <a class="link" href="/safe-ai.html">Voir les outils d’IA et ce qu’ils coûtent</a>
+        </div>
+      </div>
+      <figure class="ai-frame" aria-labelledby="home-pipe-cap">
+        <div class="ai-panel is-wide" data-m-loop style="--m-cycle: 4s; --m-still: .92">
+          <svg class="ai-fig pipe pipe--wide" viewBox="0 0 800 230" role="img" aria-labelledby="home-pipe-t">
+            <title id="home-pipe-t">A question goes through Dashi: a name is masked, two rule checks pass, Claude answers, and the answer comes back marked as made with AI, with a record of the ask.</title>
+            <path class="ln ln--soft" d="M190 75 H220 M330 75 H360 M470 75 H500 M610 75 H640"/>
+            <rect class="bx" x="20" y="40" width="170" height="70" rx="10"/>
+            <text class="tx--s" x="34" y="62">Your words</text>
+            <g class="raw"><text class="tx--m" x="34" y="86">Ask Jo Ellis about</text><text class="tx--m" x="34" y="101">the grant report</text></g>
+            <g class="masked"><text class="tx--m" x="34" y="86">Ask ‹name› about</text><text class="tx--m" x="34" y="101">the grant report</text></g>
+            <rect class="bx" x="220" y="40" width="110" height="70" rx="10"/>
+            <text class="tx" x="236" y="68">Mask</text><text class="tx--s" x="236" y="88">names, emails,</text><text class="tx--s" x="236" y="101">phone numbers</text>
+            <rect class="bx" x="360" y="40" width="110" height="70" rx="10"/>
+            <text class="tx" x="376" y="68">Your rules</text>
+            <path class="tick t1" d="M378 83 l4 4 l8 -9"/><text class="tx--s" x="396" y="88">policy</text>
+            <path class="tick t2" d="M378 97 l4 4 l8 -9"/><text class="tx--s" x="396" y="102">flag words</text>
+            <rect class="bx claude" x="500" y="40" width="110" height="70" rx="10"/>
+            <text class="tx" x="516" y="68">Claude</text><text class="tx--s" x="516" y="88">by Anthropic,</text><text class="tx--s" x="516" y="101">through Dashi</text>
+            <rect class="bx bx--soft" x="640" y="40" width="140" height="70" rx="10"/>
+            <g class="ans">
+              <text class="tx" x="656" y="68">Answer</text>
+              <rect class="bx--org" x="656" y="80" width="104" height="20" rx="4"/>
+              <text class="tx--s tx--w" x="664" y="94">Made with AI</text>
+            </g>
+            <circle class="dot" cx="196" cy="75" r="6"/>
+            <path class="ln ln--soft" d="M20 150 H780" stroke-dasharray="2 5"/>
+            <text class="tx--s" x="20" y="180">Every ask is recorded: who asked, what was masked, which checks ran, how much of your allowance it used.</text>
+            <text class="tx--m" x="20" y="204">30 Nov 14:02 · Grants team · 1 name masked · 2 checks passed · ask 41 of 200</text>
+          </svg>
+          <svg class="ai-fig pipe pipe--tall" viewBox="0 0 320 470" role="img" aria-labelledby="home-pipe-t2">
+            <title id="home-pipe-t2">A question goes through Dashi: a name is masked, two rule checks pass, Claude answers, and the answer comes back marked as made with AI.</title>
+            <path class="ln ln--soft" d="M40 66 V86 M40 146 V166 M40 226 V246 M40 306 V326"/>
+            <rect class="bx" x="0" y="0" width="320" height="66" rx="10"/><text class="tx--s" x="14" y="22">Your words</text>
+            <g class="masked"><text class="tx--m" x="14" y="46">Ask ‹name› about the grant report</text></g>
+            <rect class="bx" x="0" y="86" width="320" height="60" rx="10"/><text class="tx" x="14" y="112">Mask</text><text class="tx--s" x="14" y="131">names, emails, phone numbers</text>
+            <rect class="bx" x="0" y="166" width="320" height="60" rx="10"/><text class="tx" x="14" y="192">Your rules</text>
+            <path class="tick t1" d="M14 206 l4 4 l8 -9"/><text class="tx--s" x="32" y="212">policy</text><path class="tick t2" d="M90 206 l4 4 l8 -9"/><text class="tx--s" x="108" y="212">flag words</text>
+            <rect class="bx claude" x="0" y="246" width="320" height="60" rx="10"/><text class="tx" x="14" y="272">Claude</text><text class="tx--s" x="14" y="291">by Anthropic, through Dashi</text>
+            <rect class="bx bx--soft" x="0" y="326" width="320" height="60" rx="10"/><text class="tx" x="14" y="361">Answer</text>
+            <g class="ans"><rect class="bx--org" x="190" y="343" width="114" height="24" rx="4"/><text class="tx--s tx--w" x="202" y="359">Made with AI</text></g>
+            <text class="tx--s" x="0" y="420">Every ask is recorded: who asked, what was</text>
+            <text class="tx--s" x="0" y="438">masked, which checks ran, what it used.</text>
+            <text class="tx--m" x="0" y="462">1 name masked · 2 checks · ask 41 of 200</text>
+          </svg>
+        </div>
+        <figcaption id="home-pipe-cap" class="sr-only">Comment une question voyage dans les outils d’IA de Dashi.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="section" id="pricing" style="--hm: 2" aria-labelledby="pricing-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="pricing-h">Forfaits et prix</h2>
+        <p>Les prix sont en dollars canadiens, TVH incluse; payez à l’année et obtenez deux mois gratuits. Les groupes communautaires dont le budget est inférieur à 250 k$ obtiennent 30 % de rabais sur Communauté et Organisation. Besoin de plus? <a class="link" href="/contact.html?plan=custom">Se renseigner sur Sur mesure</a>.</p>
+      </div>
+      <div class="grid">
+        <article class="card card--plan span-3">
+          <h3>Semence</h3>
+          <p class="price"><span class="t-stat">$0</span><span class="t-small muted">gratuit pour de bon</span></p>
+          <p class="plan-ics"><svg class="plan-ic" role="img" aria-label="Ecosystem map" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><title>Ecosystem map</title><path d="M6 7 A2.5 2.5 0 1 0 6.01 7 Z M18 6 A2.5 2.5 0 1 0 18.01 6 Z M12 18 A2.5 2.5 0 1 0 12.01 18 Z M8 8.5 L11 16 M16.5 8 L13 16 M8.5 6.5 H15.5"/></svg><svg class="plan-ic" role="img" aria-label="Dashboards" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><title>Dashboards</title><path d="M3 10 H21 V13 H3 Z M5 13 V20 M19 13 V20 M5 17 H19 M7 10 V6 H11 V10 M14.5 10 L16 4.5 L18 5 L17 10"/></svg><svg class="plan-ic" role="img" aria-label="Podcasts" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><title>Podcasts</title><path d="M9 5 A3 3 0 0 1 15 5 V11 A3 3 0 0 1 9 11 Z M5.5 10.5 A6.5 6.5 0 0 0 18.5 10.5 M12 17 V21 M8 21 H16"/></svg><svg class="plan-ic" role="img" aria-label="Public sites" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><title>Public sites</title><path d="M12 3 A9 9 0 1 0 12.01 3 Z M3 12 H21 M12 3 C9 6 9 18 12 21 M12 3 C15 6 15 18 12 21"/></svg><svg class="plan-ic" role="img" aria-label="Library" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><title>Library</title><path d="M4 5 C7 4 10 4.5 12 6 C14 4.5 17 4 20 5 V19 C17 18 14 18.5 12 20 C10 18.5 7 18 4 19 Z M12 6 V20"/></svg></p>
+          <a class="btn btn--secondary" href="/signup.html?plan=free">Commencer gratuitement</a>
+          <ul class="checks"><li>3 personnes</li><li>1 plan, 1 carte et 1 tableau de bord</li><li>1 site public</li></ul>
+        </article>
+        <article class="card card--plan span-3">
+          <h3>Communauté</h3>
+          <p class="price"><span class="t-stat">$39</span><span class="t-small muted">par mois</span></p>
+          <p class="plan-ics"><svg class="plan-ic" role="img" aria-label="Ecosystem map" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><title>Ecosystem map</title><path d="M6 7 A2.5 2.5 0 1 0 6.01 7 Z M18 6 A2.5 2.5 0 1 0 18.01 6 Z M12 18 A2.5 2.5 0 1 0 12.01 18 Z M8 8.5 L11 16 M16.5 8 L13 16 M8.5 6.5 H15.5"/></svg><svg class="plan-ic" role="img" aria-label="Dashboards" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><title>Dashboards</title><path d="M3 10 H21 V13 H3 Z M5 13 V20 M19 13 V20 M5 17 H19 M7 10 V6 H11 V10 M14.5 10 L16 4.5 L18 5 L17 10"/></svg><svg class="plan-ic" role="img" aria-label="Podcasts" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><title>Podcasts</title><path d="M9 5 A3 3 0 0 1 15 5 V11 A3 3 0 0 1 9 11 Z M5.5 10.5 A6.5 6.5 0 0 0 18.5 10.5 M12 17 V21 M8 21 H16"/></svg><svg class="plan-ic" role="img" aria-label="Public sites" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><title>Public sites</title><path d="M12 3 A9 9 0 1 0 12.01 3 Z M3 12 H21 M12 3 C9 6 9 18 12 21 M12 3 C15 6 15 18 12 21"/></svg><svg class="plan-ic" role="img" aria-label="Library" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><title>Library</title><path d="M4 5 C7 4 10 4.5 12 6 C14 4.5 17 4 20 5 V19 C17 18 14 18.5 12 20 C10 18.5 7 18 4 19 Z M12 6 V20"/></svg><svg class="plan-ic" role="img" aria-label="Strategy" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><title>Strategy</title><path d="M12 3 V8 M6 8 H18 M6 8 V12 M18 8 V12 M3 12 H9 V16 H3 Z M15 12 H21 V16 H15 Z M9 3 H15 V6 H9 Z M18 16 V19 H14 V21 H22 V19"/></svg></p>
+          <a class="btn btn--secondary" href="/signup.html?plan=basic">Commencer avec Communauté</a>
+          <ul class="checks"><li>10 personnes</li><li>Balados, Lieu et la Bibliothèque</li><li>Votre propre domaine</li></ul>
+        </article>
+        <article class="card card--plan span-3 is-featured">
+          <span class="badge plan-flag">Le plus choisi</span>
+          <h3>Organisation</h3>
+          <p class="price"><span class="t-stat">$119</span><span class="t-small muted">par mois</span></p>
+          <p class="plan-ics"><svg class="plan-ic" role="img" aria-label="Ecosystem map" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><title>Ecosystem map</title><path d="M6 7 A2.5 2.5 0 1 0 6.01 7 Z M18 6 A2.5 2.5 0 1 0 18.01 6 Z M12 18 A2.5 2.5 0 1 0 12.01 18 Z M8 8.5 L11 16 M16.5 8 L13 16 M8.5 6.5 H15.5"/></svg><svg class="plan-ic" role="img" aria-label="Dashboards" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><title>Dashboards</title><path d="M3 10 H21 V13 H3 Z M5 13 V20 M19 13 V20 M5 17 H19 M7 10 V6 H11 V10 M14.5 10 L16 4.5 L18 5 L17 10"/></svg><svg class="plan-ic" role="img" aria-label="Podcasts" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><title>Podcasts</title><path d="M9 5 A3 3 0 0 1 15 5 V11 A3 3 0 0 1 9 11 Z M5.5 10.5 A6.5 6.5 0 0 0 18.5 10.5 M12 17 V21 M8 21 H16"/></svg><svg class="plan-ic" role="img" aria-label="Public sites" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><title>Public sites</title><path d="M12 3 A9 9 0 1 0 12.01 3 Z M3 12 H21 M12 3 C9 6 9 18 12 21 M12 3 C15 6 15 18 12 21"/></svg><svg class="plan-ic" role="img" aria-label="Library" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><title>Library</title><path d="M4 5 C7 4 10 4.5 12 6 C14 4.5 17 4 20 5 V19 C17 18 14 18.5 12 20 C10 18.5 7 18 4 19 Z M12 6 V20"/></svg><svg class="plan-ic" role="img" aria-label="Strategy" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><title>Strategy</title><path d="M12 3 V8 M6 8 H18 M6 8 V12 M18 8 V12 M3 12 H9 V16 H3 Z M15 12 H21 V16 H15 Z M9 3 H15 V6 H9 Z M18 16 V19 H14 V21 H22 V19"/></svg><svg class="plan-ic" role="img" aria-label="Planning studio" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><title>Planning studio</title><path d="M3 4 H21 V16 H3 Z M7 20 H17 M12 16 V20 M7 8 H10 V11 H7 Z M14 8 H17 V11 H14 Z M10 9.5 H14"/></svg></p>
+          <a class="btn btn--secondary" href="/signup.html?plan=standard">Commencer avec Organisation</a>
+          <ul class="checks"><li>30 personnes</li><li>IA, Enseigner et Apprendre, publication sociale en direct</li><li>Le studio de planification et le concepteur de plans</li></ul>
+        </article>
+        <article class="card card--plan span-3">
+          <h3>Réseau</h3>
+          <p class="price"><span class="t-stat">$349</span><span class="t-small muted">par mois</span></p>
+          <p class="plan-ics"><svg class="plan-ic" role="img" aria-label="Ecosystem map" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><title>Ecosystem map</title><path d="M6 7 A2.5 2.5 0 1 0 6.01 7 Z M18 6 A2.5 2.5 0 1 0 18.01 6 Z M12 18 A2.5 2.5 0 1 0 12.01 18 Z M8 8.5 L11 16 M16.5 8 L13 16 M8.5 6.5 H15.5"/></svg><svg class="plan-ic" role="img" aria-label="Dashboards" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><title>Dashboards</title><path d="M3 10 H21 V13 H3 Z M5 13 V20 M19 13 V20 M5 17 H19 M7 10 V6 H11 V10 M14.5 10 L16 4.5 L18 5 L17 10"/></svg><svg class="plan-ic" role="img" aria-label="Podcasts" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><title>Podcasts</title><path d="M9 5 A3 3 0 0 1 15 5 V11 A3 3 0 0 1 9 11 Z M5.5 10.5 A6.5 6.5 0 0 0 18.5 10.5 M12 17 V21 M8 21 H16"/></svg><svg class="plan-ic" role="img" aria-label="Public sites" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><title>Public sites</title><path d="M12 3 A9 9 0 1 0 12.01 3 Z M3 12 H21 M12 3 C9 6 9 18 12 21 M12 3 C15 6 15 18 12 21"/></svg><svg class="plan-ic" role="img" aria-label="Library" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><title>Library</title><path d="M4 5 C7 4 10 4.5 12 6 C14 4.5 17 4 20 5 V19 C17 18 14 18.5 12 20 C10 18.5 7 18 4 19 Z M12 6 V20"/></svg><svg class="plan-ic" role="img" aria-label="Strategy" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><title>Strategy</title><path d="M12 3 V8 M6 8 H18 M6 8 V12 M18 8 V12 M3 12 H9 V16 H3 Z M15 12 H21 V16 H15 Z M9 3 H15 V6 H9 Z M18 16 V19 H14 V21 H22 V19"/></svg><svg class="plan-ic" role="img" aria-label="Planning studio" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><title>Planning studio</title><path d="M3 4 H21 V16 H3 Z M7 20 H17 M12 16 V20 M7 8 H10 V11 H7 Z M14 8 H17 V11 H14 Z M10 9.5 H14"/></svg></p>
+          <a class="btn btn--secondary" href="/signup.html?plan=network">Commencer avec Réseau</a>
+          <ul class="checks"><li>Aucune limite de personnes</li><li>Organisations reliées</li><li>Pour les fondations et les coalitions</li></ul>
+        </article>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing footer--statement g2m" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--type">
+      <div class="section-head">
+        <h2 id="close-h">Mettez votre plan et votre carte au même endroit</h2>
+        <p class="t-small muted">Gratuit jusqu’à trois personnes. Aucune carte requise.</p>
+      </div>
+      <a class="btn btn--primary btn--xl btn--wide" href="/signup.html">Commencer gratuitement<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-4">
+          <a class="nav__logo" href="#top"><img src="/media/brand/dashi-mark.svg" alt="" width="24" height="24">Dashi</a>
+          <p class="footer__lede">Logiciel de planification et d’impact pour les organismes sans but lucratif, exploité comme une entreprise sociale et hébergé au Canada.</p>
+        </div>
+        <div class="span-2 footer__col"><h3>Produit</h3><ul><li><a href="#plan">Stratégie</a></li><li><a href="#library">Bibliothèque</a></li><li><a href="#publish">Tableaux de bord</a></li><li><a href="/safe-ai.html">Outils d’IA</a></li><li><a href="/commons.html">Le Commun</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Forfaits</h3><ul><li><a href="/pricing.html">Tarifs</a></li><li><a href="/signup.html">S’inscrire</a></li><li><a href="/login.html?next=/">Se connecter</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Entreprise</h3><ul><li><a href="/about.html">À propos</a></li><li><a href="/about.html#security">Sécurité</a></li><li><a href="/contact.html">Nous joindre</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Mentions légales</h3><ul><li><a href="/legal.html?doc=terms">Conditions</a></li><li><a href="/legal.html?doc=privacy">Confidentialité</a></li><li><a href="/legal.html?doc=accessibility">Accessibilité</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>© 2026 Dashi <a href="/legal.html?doc=privacy">Confidentialité</a> &nbsp; <a href="/legal.html?doc=terms">Conditions</a></span>
+        <div class="socials"></div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="kit/system.js"></script>
+<script type="module" src="kit/motion/motion.js"></script>
+<script type="module" src="kit/layout/layout.js"></script>
+</body>
+</html>

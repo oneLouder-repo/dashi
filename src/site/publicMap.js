@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.js';
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { WHEEL } from '../ui/wheel.js';
@@ -58,12 +59,12 @@ export function PublicMap(pub, id, { link, focus = null }) {
   if (!pub || !layers.length) return null;
   const off = new Set();
   const members = membersOf(pub, layers);
-  const mapEl = h('div', { class: 'pub-map-canvas', role: 'region', 'aria-label': 'Map of member communities. The same communities are listed under the map.' });
+  const mapEl = h('div', { class: 'pub-map-canvas', role: 'region', 'aria-label': t('site.auto.publicMap.mapOfMemberCommunitiesThe') });
   const note = h('p', { class: 'pub-map-note', hidden: true });
   const shown = () => members.filter((m) => m.layers.some((x) => !off.has(x.layer.id)));
 
   // The key: each layer, with how many communities are in it. Click one to hide or show it.
-  const key = h('div', { class: 'pub-map-key', role: 'group', 'aria-label': 'Networks on the map' });
+  const key = h('div', { class: 'pub-map-key', role: 'group', 'aria-label': t('site.auto.publicMap.networksOnTheMap') });
   const drawKey = () => key.replaceChildren(...layers.map((l) => h('button', {
     type: 'button', class: `pub-map-chip${off.has(l.id) ? ' off' : ''}`, 'aria-pressed': String(!off.has(l.id)), style: `--c:${hex(l.colour)}`,
     title: l.note ?? '',
@@ -76,7 +77,7 @@ export function PublicMap(pub, id, { link, focus = null }) {
     const byProv = {};
     for (const m of shown()) (byProv[m.province || 'Elsewhere'] ??= []).push(m);
     list.replaceChildren(h('details', {},
-      h('summary', {}, icon('listBullets', 15), `Every community on the map (${shown().length})`),
+      h('summary', {}, icon('listBullets', 15), t('site.auto.publicMap.everyCommunityOnTheMap', { length: shown().length })),
       h('div', { class: 'pub-map-provs' }, Object.entries(byProv).sort(([a], [b]) => a.localeCompare(b)).map(([prov, ms]) => h('section', {},
         h('h4', {}, prov),
         h('ul', {}, ms.sort((a, b) => a.name.localeCompare(b.name)).map((m) => h('li', {},
@@ -96,7 +97,7 @@ export function PublicMap(pub, id, { link, focus = null }) {
     h('strong', {}, m.name), m.province && h('small', {}, m.province),
     h('ul', {}, m.layers.map((x) => h('li', {}, h('span', { class: 'pub-map-swatch', style: `--c:${hex(x.layer.colour)}` }), x.layer.name,
       x.props.basis && h('em', {}, x.props.basis)))),
-    m.placeId && h('a', { href: link({ place: m.placeId }) }, 'See this community →'));
+    m.placeId && h('a', { href: link({ place: m.placeId }) }, t('site.auto.publicMap.seeThisCommunity')));
   function drawMarkers() {
     if (!map) return;
     markers.forEach((mk) => mk.remove());
@@ -135,7 +136,7 @@ export function PublicMap(pub, id, { link, focus = null }) {
       new ResizeObserver(() => map.resize()).observe(mapEl);
     } catch {
       note.hidden = false;
-      note.textContent = 'The map couldn’t load in this browser. Every community is listed below.';
+      note.textContent = t('site.auto.publicMap.theMapCouldntLoadIn');
       mapEl.hidden = true;
     }
   };

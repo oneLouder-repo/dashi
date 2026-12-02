@@ -1111,7 +1111,7 @@ export function createApp(db, options = {}) {
       return id;
     };
     if (path === '/api/platform' && method === 'GET') {
-      return json(res, 200, { plans: allPlans(planOverrides()), site: siteContent(platformDoc('site')), signup: config.openSignup, baseDomain: config.baseDomain, tax: { label: billing().taxLabel, rate: billing().taxRate }, banner: banner() });
+      return json(res, 200, { plans: allPlans(planOverrides()), site: siteContent(platformDoc('site'), currentLang()), signup: config.openSignup, baseDomain: config.baseDomain, tax: { label: billing().taxLabel, rate: billing().taxRate }, banner: banner() });
     }
     if (path === '/api/signup' && method === 'POST') {
       if (!a.t.root) throw new HttpError(404, 'Sign up on the platform’s own site');
@@ -2149,12 +2149,13 @@ export function createApp(db, options = {}) {
     if (path === '/') {
       // The root site is the platform's own page; an org's address is its app (for members) or its public site.
       // Visitors get Dashi's home page (home.html, built with the taste kit in kit/); anyone signed in gets the platform page.
-      if (a.t.root) return sendFile(req, res, join(config.root, a.user ? 'platform.html' : 'home.html'));
+      if (a.t.root) return a.user ? sendFile(req, res, join(config.root, 'platform.html')) : salesPage(req, res, 'home.html');
       if (!a.org) return page(res, 404, 'Nothing here yet', `There is no organisation at ${a.t.host}.`, { href: urlFor(config.baseDomain, '/'), label: 'Go to the platform' });
       const site = new URL(req.url, 'http://x').searchParams.has('site');
       return a.member && !site ? sendFile(req, res, join(config.root, 'index.html')) : sitePage(req, res, a);
     }
     if (path === '/site.html' && a.org) return sitePage(req, res, a);
+    if (path === '/safe-ai.html' || path === '/home.html') return salesPage(req, res, path.slice(1));
     if (path === '/og/cover' && a.org) {
       // A preview's picture (server/sharePage.js): a public cover, as a file.
       const sp = new URL(req.url, 'http://x').searchParams;
@@ -2194,6 +2195,19 @@ export function createApp(db, options = {}) {
     return res.end(req.method === 'HEAD' ? undefined : html);
   }
 
+  /**
+   * Dashi's own static sales pages (home, safe AI) in the reader's language: the French copies are built
+   * by scripts/sales-fr.js. The EN|FR switch shows only while French is on for the platform.
+   */
+  function salesPage(req, res, name) {
+    const fr = currentLang() === 'fr';
+    let html;
+    try { html = readFileSync(join(config.root, fr ? name.replace(/\.html$/, '.fr.html') : name), 'utf8'); } catch { return send(res, 404, 'Not found'); }
+    if (!pickable(platformLanguages()).includes('fr')) html = html.replace(/\s*<a class="nav__link nav__lang"[^>]*>[A-Z]{2}<\/a>/, '');
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', vary: 'Cookie, Accept-Language' });
+    return res.end(req.method === 'HEAD' ? undefined : html);
+  }
+
   /** Every request runs with its reader's language, so errors and pages speak it (server/i18n.js). */
   function handle(req, res) {
     return withLang(langFor(req, { platform: platformLanguages() }), () => handleIn(req, res));
@@ -2220,6 +2234,13 @@ export function createApp(db, options = {}) {
       if (config.stagingCode && (await stagingGate(req, res, path))) return;
       const a = access(req);
       setLang(langFor(req, { user: a.user, orgLanguages: a.org ? orgLanguageJson(a.org.id).languages : null, platform: platformLanguages() }));
+      // ?lang=fr (the EN|FR switch on public pages): keep the visitor's pick on this device, then show the page without it.
+      const pick = url.searchParams.get('lang');
+      if (pick && req.method === 'GET' && !path.startsWith('/api/') && languageOf(pick)) {
+        url.searchParams.delete('lang');
+        res.writeHead(302, { location: `${path}${url.search}`, 'set-cookie': `dashi_lang=${pick}; Path=/; Max-Age=31536000; SameSite=Lax` });
+        return res.end();
+      }
       if (a.t.unknown) return page(res, 404, 'Unknown address', `This platform doesn’t serve ${a.t.host}.`);
       // An org that changed its address: the old one sends people on, for a while.
       if (a.t.movedTo) { res.writeHead(301, { location: urlFor(a.t.movedTo, `${path}${url.search}`) }); return res.end(); }

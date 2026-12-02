@@ -23,7 +23,9 @@ import en from './en/index.js';
 const inBrowser = typeof window !== 'undefined' && typeof document !== 'undefined';
 const STORE = 'dashi.lang';
 
-const readStored = () => { try { return localStorage.getItem(STORE); } catch { return null; } };
+const readCookie = () => { try { return /(?:^|;\s*)dashi_lang=([a-z]{2,3})/.exec(document.cookie)?.[1] ?? null; } catch { return null; } };
+/** The pick made on this device: the cookie first, since a page's EN|FR switch (?lang=) sets it on the server. */
+const readStored = () => { const c = readCookie(); if (c) return c; try { return localStorage.getItem(STORE); } catch { return null; } };
 const writeStored = (id) => { try { localStorage.setItem(STORE, id); } catch { /* private window */ } };
 /** The server reads the same pick (server/i18n.js), so its messages and emails match the page. */
 const writeCookie = (id) => { try { document.cookie = `dashi_lang=${id}; path=/; max-age=31536000; samesite=lax`; } catch { /* no cookies */ } };
