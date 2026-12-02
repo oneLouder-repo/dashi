@@ -22,7 +22,21 @@ import { ROLES, SELF_CHECK, ANSWERS, pathFor, withAiLiteracy, literacyOf, LITERA
 import { briefingOf, monthName } from './briefing.js';
 import { compileRules, contradictions, ruleText } from './rulecheck.js';
 import { SLIPS, SLIP_KINDS, scoreSlips, GYM, gymScore, whyOf } from './gym.js';
-import { locale, t } from '../i18n/index.js';
+import { locale, t, currentLanguage } from '../i18n/index.js';
+
+/** French for the sector profiles (src/i18n/fr/packs.js), loaded only for a French reader. */
+const PACK_FR = currentLanguage() === 'fr' ? (await import('../i18n/fr/packs.js')).default : null;
+/** Fields whose values the plugin reads as settings, not words: they stay as written. */
+const PACK_SETTINGS = new Set(['light', 'dataAllowed', 'dataOk', 'status', 'task', 'vendor', 'dataHome', 'url', 'tool', 'example']);
+/** A profile in the reader's language, so a French org installs French records (flag words gain French ones). */
+function localPack(pack) {
+  if (!PACK_FR) return pack;
+  const tr = (s) => (typeof s === 'string' ? PACK_FR[s] ?? s : s);
+  const value = (v) => Object.fromEntries(Object.entries(v).map(([k, x]) => [k,
+    PACK_SETTINGS.has(k) ? x : k === 'words' && Array.isArray(x) ? [...new Set([...x, ...x.map((w) => PACK_FR[w]).filter(Boolean)])] : tr(x)]));
+  return { ...pack, name: tr(pack.name), sector: tr(pack.sector), summary: tr(pack.summary), licence: tr(pack.licence), items: (pack.items ?? []).map((it) => ({ ...it, value: value(it.value) })) };
+}
+const LOCAL_PACKS = PACKS.map(localPack);
 
 /**
  * AI (alpha 0.4, experimental): one home for AI at an organisation, where
@@ -129,7 +143,7 @@ function render() {
 }
 
 function drawSide(view) {
-  const subs = { home: t('ai.main.aiAsACollaboratorPeople'), check: t('ai.main.lookItOverBeforeIt'), log: n(Object.keys(doc.log).length + (proxy.list?.length ?? 0), 'prompt'), review: waiting().length + proxyHeld().length ? t('ai.auto.main.waiting', { x: n(waiting().length + proxyHeld().length, 'prompt') }) : t('ai.main.nothingWaiting'), tools: n(tools().length, 'tool'), profiles: Object.keys(doc.profiles ?? {}).length ? t('ai.auto.main.installed', { x: PACKS.filter((p) => doc.profiles?.[p.id]).map((p) => p.name).join(', ') || t('ai.main.aPack') }) : t('ai.main.packsForYourSector'), rules: openFlags() ? t('ai.auto.main.toLookAt', { x: n(openFlags(), 'flag') }) : t('ai.main.whoLooksAfterEachRule'), practice: t('ai.main.yourLearningPathPromptGym'), pipes: t('ai.main.blocksAndPipesThatCarry'), muse: t('ai.main.constraintsPossibilitiesAndRolesFor'), weaves: Object.keys(doc.weaves ?? {}).length ? t('ai.auto.main.signedOff', { x: n(Object.values(doc.weaves).filter(isSigned).length, 'weave') }) : t('ai.main.savedPipesThatTravel'), ns: t('ai.main.theNeuroSymbolicToolsOn'), bench: t('ai.main.ontologiesSectorGuardsScopeChecks'), briefing: t('ai.main.onePageForTheBoard2'), keys: keyState ? keyState.label : t('ai.main.platformTurnkeyOrYourOwn'), proxy: t('ai.main.mockedUntilAKeyIs') };
+  const subs = { home: t('ai.main.aiAsACollaboratorPeople'), check: t('ai.main.lookItOverBeforeIt'), log: n(Object.keys(doc.log).length + (proxy.list?.length ?? 0), 'prompt'), review: waiting().length + proxyHeld().length ? t('ai.auto.main.waiting', { x: n(waiting().length + proxyHeld().length, 'prompt') }) : t('ai.main.nothingWaiting'), tools: n(tools().length, 'tool'), profiles: Object.keys(doc.profiles ?? {}).length ? t('ai.auto.main.installed', { x: LOCAL_PACKS.filter((p) => doc.profiles?.[p.id]).map((p) => p.name).join(', ') || t('ai.main.aPack') }) : t('ai.main.packsForYourSector'), rules: openFlags() ? t('ai.auto.main.toLookAt', { x: n(openFlags(), 'flag') }) : t('ai.main.whoLooksAfterEachRule'), practice: t('ai.main.yourLearningPathPromptGym'), pipes: t('ai.main.blocksAndPipesThatCarry'), muse: t('ai.main.constraintsPossibilitiesAndRolesFor'), weaves: Object.keys(doc.weaves ?? {}).length ? t('ai.auto.main.signedOff', { x: n(Object.values(doc.weaves).filter(isSigned).length, 'weave') }) : t('ai.main.savedPipesThatTravel'), ns: t('ai.main.theNeuroSymbolicToolsOn'), bench: t('ai.main.ontologiesSectorGuardsScopeChecks'), briefing: t('ai.main.onePageForTheBoard2'), keys: keyState ? keyState.label : t('ai.main.platformTurnkeyOrYourOwn'), proxy: t('ai.main.mockedUntilAKeyIs') };
   const item = (tt) => ({ label: tt.label, sub: subs[tt.id], icon: tt.icon, href: `#${tt.id}`, on: view === tt.id, badge: tt.id === 'review' && waiting().length + proxyHeld().length ? String(waiting().length + proxyHeld().length) : tt.id === 'rules' && openFlags() && leading() ? String(openFlags()) : null });
   side = swapSide(side, SideNav({ label: t('ai.main.ai'), sections: [
     { title: t('ai.main.aiExperimental'), items: [item(TABS[0])] },
@@ -591,7 +605,7 @@ function Profiles() {
       h('p', {}, t('ai.main.aProfileSetsUpAi')),
       h('p', { class: 'ai-soon' }, icon('info', 14), t('ai.main.profilesAreExamplePacksA'))),
     missing.length > 0 && h('p', { class: 'muted small ai-off' }, t('ai.main.notSwitchedOnForYou', { list: missing.join(', ') })),
-    h('div', { class: 'ai-packs' }, [...PACKS].sort((a, b) => Number(fits(b)) - Number(fits(a)) || Number(!!a.soon) - Number(!!b.soon)).map(card)));
+    h('div', { class: 'ai-packs' }, [...LOCAL_PACKS].sort((a, b) => Number(fits(b)) - Number(fits(a)) || Number(!!a.soon) - Number(!!b.soon)).map(card)));
 }
 
 /* ------------------------------------------------------------ practice */

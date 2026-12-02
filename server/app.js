@@ -314,9 +314,19 @@ export function createApp(db, options = {}) {
     if (q('SELECT 1 FROM orgs WHERE slug = ?').get(slug)) throw new HttpError(409, 'That address is taken.');
     q('INSERT INTO orgs (id, slug, name, plan, status, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(id, slug, name, plan, 'active', now());
     if (!docs) {
+      // A new org starts in the language it signed up in: its words, and its default language.
+      const lang = currentLang();
+      const tx = mailText(lang);
       const org = blankOrg({ id, name, adminName: admin?.name || 'Admin' });
       org.staff['s-admin'].email = admin?.email?.toLowerCase() ?? '';
-      docs = { org, strategy: blankStrategy(name) };
+      const strategy = blankStrategy(name);
+      if (lang !== 'en') {
+        org.staff['s-admin'].title = tx('org.starter.adminTitle');
+        if (org.sites['site-main']) org.sites['site-main'].name = tx('org.starter.publicSite');
+        for (const n of Object.values(strategy.nodes)) if (n.type === 'framework') n.title = tx('org.starter.framework', { name });
+        org.languages = { default: lang };
+      }
+      docs = { org, strategy };
     }
     for (const [docName, doc] of Object.entries(docs)) writeDoc(id, docName, doc);
     syncStaff(id, docs.org);
@@ -1716,6 +1726,25 @@ export function createApp(db, options = {}) {
         savePlatformDoc('security', doc);
         audit(a, 'Changed idle sign-out', null, { from: before, to: idleMinutes() }, req);
         return json(res, 200, { ok: true, minutes: idleMinutes() });
+      }
+      // Alpha 0.9: the translator view. A reviewer approves each translated string (kept with the text it
+      // approved, so a later change asks again) or leaves a note on what to fix.
+      if (path === '/api/admin/translations' && method === 'GET') return json(res, 200, platformDocOf('translations') ?? {});
+      if (path === '/api/admin/translations' && method === 'PUT') {
+        const body = await readJson(req, 50_000);
+        const lang = String(body?.lang ?? '');
+        if (!languageOf(lang) || lang === 'en') throw new HttpError(400, 'Pick a language to review');
+        const changes = Array.isArray(body?.changes) ? body.changes.slice(0, 500) : [];
+        const doc = platformDocOf('translations') ?? {};
+        const mine = (doc[lang] ??= { approved: {}, notes: {} });
+        for (const c of changes) {
+          const key = String(c?.key ?? '');
+          if (!/^[\w.-]{1,200}$/.test(key)) continue;
+          if ('approved' in c) { if (c.approved && typeof c.text === 'string') mine.approved[key] = c.text.slice(0, 5000); else delete mine.approved[key]; }
+          if ('note' in c) { const note = String(c.note ?? '').trim().slice(0, 2000); if (note) mine.notes[key] = note; else delete mine.notes[key]; }
+        }
+        savePlatformDoc('translations', doc);
+        return json(res, 200, doc);
       }
       // Alpha 0.9: which languages the platform offers, and its default (an org's own settings win).
       if (path === '/api/admin/languages' && method === 'GET') {
