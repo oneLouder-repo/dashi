@@ -14,6 +14,7 @@ import { coverArt } from '../ui/standIn.js';
 import { toClock } from '../platform/podcasts.js';
 import { uiAlert } from '../ui/dialog.js';
 import { locale } from '../i18n/index.js';
+import { t } from '../i18n/index.js';
 
 /**
  * The public podcast station: its pages (station home, a show, an
@@ -48,7 +49,7 @@ const episodeLabel = (e) => (e.type === 'full' ? `S${e.season} · E${e.number}` 
 const meta = (e, show) => [show?.title, episodeLabel(e), short(e.publishedAt), fmtDuration(e.audio?.duration)].filter(Boolean).join(' · ');
 
 function PlayButton(ctx, episodes, label, size = 'md') {
-  return h('button', { class: `btn btn-primary btn-circle btn-${size} play-btn`, 'aria-label': `Play ${label}`, onclick: () => ctx.player.play(episodes) }, icon('play', size === 'lg' ? 22 : 16));
+  return h('button', { class: `btn btn-primary btn-circle btn-${size} play-btn`, 'aria-label': t('site.auto.station.play', { label }), onclick: () => ctx.player.play(episodes) }, icon('play', size === 'lg' ? 22 : 16));
 }
 
 /** One episode, as a row in a list or an embed in an article. */
@@ -85,15 +86,15 @@ export function ShowCard(ctx, show, { latest, count } = {}) {
     h('a', { href: ctx.link({ show: show.id }), class: 'show-card-art', 'aria-label': show.title }, Cover(show, 112)),
     h('div', { class: 'show-card-body' },
       h('a', { class: 'show-card-title', href: ctx.link({ show: show.id }) }, show.title),
-      h('span', { class: 'muted' }, `${count} episode${count === 1 ? '' : 's'} · ${show.category}`),
+      h('span', { class: 'muted' }, t('site.auto.station.episode', { n: count, category: show.category })),
       h('p', {}, show.description),
       latest && h('div', { class: 'show-card-latest' },
         PlayButton(ctx, [latest], latest.title, 'sm'),
-        h('span', {}, h('small', { class: 'muted' }, 'Latest'), h('a', { href: ctx.link({ episode: latest.id }) }, latest.title))),
+        h('span', {}, h('small', { class: 'muted' }, t('site.auto.station.latest')), h('a', { href: ctx.link({ episode: latest.id }) }, latest.title))),
       show.featured && count > 0 && DownloadShow(ctx, show, 'btn-xs btn-ghost')));
 }
 
-const mb = (n) => (n >= 1073741824 ? `${(n / 1073741824).toFixed(1)} GB` : `${Math.max(1, Math.round(n / 1048576))} MB`);
+const mb = (n) => (n >= 1073741824 ? t('site.auto.station.gb', { toFixed: (n / 1073741824).toFixed(1) }) : t('site.auto.station.mb', { max: Math.max(1, Math.round(n / 1048576)) }));
 
 /**
  * Download a featured show as a .zip to listen to offline: the episodes,
@@ -102,15 +103,15 @@ const mb = (n) => (n >= 1073741824 ? `${(n / 1073741824).toFixed(1)} GB` : `${Ma
  */
 export function DownloadShow(ctx, show, cls = 'btn-sm') {
   const bytes = archiveBytes(ctx.doc, show.id, ctx.today);
-  const label = ['Download for offline', bytes ? `(.zip, ${mb(bytes)})` : '(.zip)'].join(' ');
-  const title = 'Every episode, with a page and a player that work with no internet. Unzip it and open index.html.';
+  const label = [t('site.auto.station.downloadForOffline'), bytes ? t('site.auto.station.zip', { mb: mb(bytes) }) : '(.zip)'].join(' ');
+  const title = t('site.station.offlineTitle');
   if (isHosted()) return h('a', { class: `btn ${cls}`, href: `/podcasts/${encodeURIComponent(show.id)}.zip`, download: '', title }, icon('download', 14), label);
   const btn = h('button', { class: `btn ${cls}`, title, onclick: async () => {
     btn.disabled = true;
     try {
       await buildInBrowser(ctx, show, (t) => { btn.lastChild.textContent = t; });
     } catch (err) {
-      uiAlert(`The download didn’t work: ${err.message}`);
+      uiAlert(t('site.auto.station.theDownloadDidntWork', { message: err.message }));
     }
     btn.lastChild.textContent = label;
     btn.disabled = false;
@@ -119,7 +120,7 @@ export function DownloadShow(ctx, show, cls = 'btn-sm') {
 }
 
 async function buildInBrowser(ctx, show, say) {
-  say('Gathering episodes…');
+  say(t('site.auto.station.gatheringEpisodes'));
   const blobs = new Map();
   for (const e of Object.values(ctx.doc.episodes).filter((x) => x.podcastId === show.id && published(x, ctx.today))) {
     const url = await audioSrc(e.audio);
@@ -132,7 +133,7 @@ async function buildInBrowser(ctx, show, say) {
     ...plan.binaries.map((b) => ({ name: b.name, size: b.bytes.length, data: b.bytes })),
   ];
   for (const x of plan.audio.filter((y) => y.size >= 0)) entries.push({ name: x.name, size: x.size, data: new Uint8Array(await blobs.get(x.episode.id).arrayBuffer()) });
-  say('Making the zip…');
+  say(t('site.auto.station.makingTheZip'));
   const parts = [];
   for await (const p of zipStream(entries)) parts.push(p);
   const a = h('a', { href: URL.createObjectURL(new Blob(parts, { type: 'application/zip' })), download: plan.filename });
@@ -164,7 +165,7 @@ const monthName = (iso) => new Date(`${iso.slice(0, 7)}-15T12:00:00Z`).toLocaleD
  */
 function Archive(ctx, v, layout) {
   const pick = { show: v.archive[0]?.show.id ?? null };
-  const search = h('input', { class: 'input input-sm archive-search', type: 'search', placeholder: 'Search every episode', 'aria-label': 'Search every episode' });
+  const search = h('input', { class: 'input input-sm archive-search', type: 'search', placeholder: t('site.auto.station.searchEveryEpisode'), 'aria-label': t('site.auto.station.searchEveryEpisode') });
   const body = h('div', { class: `archive archive-${layout}` });
   const hit = (q) => (e) => !q || `${e.title} ${e.description} ${(e.tags ?? []).join(' ')}`.toLowerCase().includes(q);
   const showOf = (e) => ctx.doc.podcasts[e.podcastId];
@@ -172,9 +173,9 @@ function Archive(ctx, v, layout) {
 
   const bySeasons = () => {
     const entry = v.archive.find((a) => a.show.id === pick.show) ?? v.archive[0];
-    if (!entry) return [empty('No episodes yet.')];
+    if (!entry) return [empty(t('site.auto.station.noEpisodesYet'))];
     return [
-      v.archive.length > 1 && h('div', { class: 'arc-shows', role: 'tablist', 'aria-label': 'Show' }, v.archive.map(({ show, seasons: ss }) =>
+      v.archive.length > 1 && h('div', { class: 'arc-shows', role: 'tablist', 'aria-label': t('site.auto.station.show') }, v.archive.map(({ show, seasons: ss }) =>
         h('button', { class: `arc-show${show.id === entry.show.id ? ' on' : ''}`, role: 'tab', 'aria-selected': String(show.id === entry.show.id), onclick: () => { pick.show = show.id; setParam('season', null); draw(); } },
           Cover(show, 40), h('span', {}, h('strong', {}, show.title), h('small', {}, `${plural(ss.reduce((k, s) => k + s.episodes.length, 0), 'episode')} · ${plural(ss.length, 'season')}`))))),
       h('div', { class: 'arc-panel sx-arc-panel' },
@@ -186,7 +187,7 @@ function Archive(ctx, v, layout) {
     const months = new Map();
     for (const e of eps) { const k = e.publishedAt.slice(0, 7); if (!months.has(k)) months.set(k, []); months.get(k).push(e); }
     return [...months].map(([k, list]) => h('section', { class: 'arc-month' },
-      h('h3', {}, h('span', {}, monthName(k)), h('small', { class: 'muted' }, `${list.length} episode${list.length === 1 ? '' : 's'}`)),
+      h('h3', {}, h('span', {}, monthName(k)), h('small', { class: 'muted' }, t('site.auto.station.episode2', { n: list.length }))),
       h('div', { class: 'episode-list' }, list.map((e) => EpisodeCard(ctx, e)))));
   };
   const asGrid = (eps) => [h('div', { class: 'arc-grid' }, eps.map((e) => {
@@ -194,7 +195,7 @@ function Archive(ctx, v, layout) {
     return h('article', { class: 'arc-tile' },
       h('div', { class: 'arc-tile-media' },
         h('a', { class: 'arc-tile-art', href: ctx.link({ episode: e.id }), 'aria-label': e.title }, EpisodeArt(e, show, 360, 'arc-art')),
-        h('button', { class: 'btn btn-primary btn-circle btn-sm arc-tile-play', 'aria-label': `Play ${e.title}`, onclick: () => ctx.player.play([e]) }, icon('play', 14))),
+        h('button', { class: 'btn btn-primary btn-circle btn-sm arc-tile-play', 'aria-label': t('site.auto.station.play2', { title: e.title }), onclick: () => ctx.player.play([e]) }, icon('play', 14))),
       h('a', { class: 'arc-tile-title', href: ctx.link({ episode: e.id }) }, e.title),
       h('small', { class: 'muted' }, [show?.title, episodeLabel(e), fmtDuration(e.audio?.duration)].filter(Boolean).join(' · ')));
   }))];
@@ -203,8 +204,8 @@ function Archive(ctx, v, layout) {
     const q = search.value.trim().toLowerCase();
     const found = v.episodes.filter(hit(q));
     let kids;
-    if (q) kids = found.length ? [h('p', { class: 'arc-found muted' }, `${found.length} episode${found.length === 1 ? '' : 's'} match “${search.value.trim()}”`), ...(layout === 'grid' ? asGrid(found) : [h('div', { class: 'episode-list arc-results' }, found.map((e) => EpisodeCard(ctx, e)))])] : [empty('No episodes match.')];
-    else if (!v.episodes.length) kids = [empty('No episodes yet.')];
+    if (q) kids = found.length ? [h('p', { class: 'arc-found muted' }, t('site.auto.station.episodeMatch', { n: found.length, trim: search.value.trim() })), ...(layout === 'grid' ? asGrid(found) : [h('div', { class: 'episode-list arc-results' }, found.map((e) => EpisodeCard(ctx, e)))])] : [empty(t('site.auto.station.noEpisodesMatch'))];
+    else if (!v.episodes.length) kids = [empty(t('site.auto.station.noEpisodesYet'))];
     else if (layout === 'timeline') kids = byMonth(v.episodes);
     else if (layout === 'grid') kids = asGrid(v.episodes);
     else kids = bySeasons();
@@ -213,7 +214,7 @@ function Archive(ctx, v, layout) {
   search.addEventListener('input', draw);
   draw();
   return h('section', { class: 'arc' },
-    h('div', { class: 'section-head' }, h('h2', {}, 'Every show and past episode'), search),
+    h('div', { class: 'section-head' }, h('h2', {}, t('site.auto.station.everyShowAndPastEpisode')), search),
     body);
 }
 
@@ -226,7 +227,7 @@ export function StationHome(ctx) {
   const currentShow = current && ctx.doc.podcasts[current.podcastId];
   const banner = look.hero === 'banner' ? null : Masthead(stationMasthead(st, ctx.site), { cls: 'station-mh' });
   const words = h('div', { class: 'station-hero-text' },
-    h('p', { class: 'eyebrow' }, 'Podcast station'),
+    h('p', { class: 'eyebrow' }, t('site.auto.station.podcastStation')),
     h('h1', {}, st.name),
     st.tagline && h('p', { class: 'station-tagline' }, st.tagline),
     st.description && h('p', { class: 'station-desc' }, st.description));
@@ -234,11 +235,11 @@ export function StationHome(ctx) {
     ? h('div', { class: 'now-card' },
         h('a', { href: ctx.link({ episode: current.id }), tabindex: -1, 'aria-hidden': 'true' }, EpisodeArt(current, currentShow, 112)),
         h('div', { class: 'now-card-text' },
-          h('span', { class: 'now-kicker' }, h('i', { class: 'now-dot', 'aria-hidden': 'true' }), 'Latest episode'),
+          h('span', { class: 'now-kicker' }, h('i', { class: 'now-dot', 'aria-hidden': 'true' }), t('site.auto.station.latestEpisode')),
           h('a', { class: 'now-title', href: ctx.link({ episode: current.id }) }, current.title),
           h('span', { class: 'muted' }, meta(current, currentShow)),
-          h('button', { class: 'btn btn-primary btn-sm', onclick: () => ctx.player.play([current]) }, icon('play', 14), 'Play')))
-    : h('p', { class: 'empty' }, 'No episodes yet.');
+          h('button', { class: 'btn btn-primary btn-sm', onclick: () => ctx.player.play([current]) }, icon('play', 14), t('site.auto.station.play3'))))
+    : h('p', { class: 'empty' }, t('site.auto.station.noEpisodesYet'));
 
   let hero;
   if (look.hero === 'masthead') {
@@ -254,10 +255,10 @@ export function StationHome(ctx) {
   return h('div', { class: `station station-home st-hero-${look.hero} st-archive-${look.archive}` },
     hero,
     v.featuredEpisodes.length > 0 && h('section', { class: 'featured-episodes' },
-      h('div', { class: 'section-head' }, h('h2', {}, 'Featured episodes')),
+      h('div', { class: 'section-head' }, h('h2', {}, t('site.auto.station.featuredEpisodes'))),
       h('div', { class: 'feat-ep-grid' }, v.featuredEpisodes.map((f) => FeaturedEpisodeCard(ctx, f.episode, f.blurb)))),
     v.featured.length > 0 && h('section', {},
-      h('div', { class: 'section-head' }, h('h2', {}, 'Featured shows')),
+      h('div', { class: 'section-head' }, h('h2', {}, t('site.auto.station.featuredShows'))),
       h('div', { class: 'show-grid' }, v.featured.map((f) => ShowCard(ctx, f.show, f)))),
     Archive(ctx, v, look.archive));
 }
@@ -271,11 +272,11 @@ export function StationHome(ctx) {
    An episode's page is a hero, its notes beside who is in it, the
    episodes either side, then more from its season. */
 
-const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const MONTHS_LONG = [t('site.auto.station.january'), t('site.auto.station.february'), t('site.auto.station.march'), t('site.auto.station.april'), t('site.auto.station.may'), t('site.auto.station.june'), t('site.auto.station.july'), t('site.auto.station.august'), t('site.auto.station.september'), t('site.auto.station.october'), t('site.auto.station.november'), t('site.auto.station.december')];
 /** "7 November 2026". */
 export const longDate = (iso) => (iso ? `${+iso.slice(8, 10)} ${MONTHS_LONG[+iso.slice(5, 7) - 1]} ${iso.slice(0, 4)}` : '');
 /** "42 min" or "1 hr 5 min": how long, in words, for a page (the player keeps the clock). */
-const minutes = (s) => (s == null ? '' : s >= 3600 ? `${Math.floor(s / 3600)} hr ${Math.round((s % 3600) / 60)} min` : `${Math.max(1, Math.round(s / 60))} min`);
+const minutes = (s) => (s == null ? '' : s >= 3600 ? t('site.auto.station.hrMin', { floor: Math.floor(s / 3600), round: Math.round((s % 3600) / 60) }) : t('site.auto.station.min', { max: Math.max(1, Math.round(s / 60)) }));
 /** A description worth showing: not one that only says the show, the season and the title again. */
 const says = (e) => {
   const d = (e.description ?? '').trim();
@@ -310,7 +311,7 @@ const Chip = (text) => h('span', { class: 'sx-chip' }, text);
 /** One episode as a row in a season: its number, title, what it is about, date and length, and play. */
 export function EpisodeRow(ctx, e, { withSeason = false } = {}) {
   const href = ctx.link({ episode: e.id });
-  const no = e.type === 'full' ? String(e.number).padStart(2, '0') : e.type === 'trailer' ? 'Trailer' : 'Bonus';
+  const no = e.type === 'full' ? String(e.number).padStart(2, '0') : e.type === 'trailer' ? t('site.auto.station.trailer') : t('site.auto.station.bonus');
   const about = says(e);
   return h('article', { class: 'sx-row' },
     h('span', { class: `sx-no${e.type === 'full' ? '' : ' word'}`, 'aria-hidden': 'true' }, no),
@@ -319,7 +320,7 @@ export function EpisodeRow(ctx, e, { withSeason = false } = {}) {
       h('p', { class: 'sx-row-meta' }, [withSeason && episodeLabel(e), longDate(e.publishedAt), minutes(e.audio?.duration)].filter(Boolean).join(' · ')),
       about && h('p', { class: 'sx-row-about' }, about),
       e.tags?.length > 0 && h('div', { class: 'sx-chips' }, e.tags.slice(0, 3).map(Chip))),
-    h('button', { class: 'sx-play', 'aria-label': `Play ${e.title}`, onclick: () => ctx.player.play([e]) }, icon('play', 16)));
+    h('button', { class: 'sx-play', 'aria-label': t('site.auto.station.play2', { title: e.title }), onclick: () => ctx.player.play([e]) }, icon('play', 16)));
 }
 
 /**
@@ -328,7 +329,7 @@ export function EpisodeRow(ctx, e, { withSeason = false } = {}) {
  * colour bar on its right edge. → { el, set(number) }
  */
 function SeasonIndex(entries, pick, onPick) {
-  const el = h('nav', { class: 'sx-seasons', 'aria-label': 'Seasons' });
+  const el = h('nav', { class: 'sx-seasons', 'aria-label': t('site.auto.station.seasons') });
   const draw = (current) => el.replaceChildren(h('ol', {}, [...entries].reverse().map(({ season, episodes }) => {
     const w = seasonWords(season, episodes);
     const on = season.number === current;
@@ -352,7 +353,7 @@ function SeasonArchive(ctx, show, { search = null, linkTitle = false } = {}) {
   for (const n of new Set(eps.map((e) => e.season))) if (!entries.some((x) => x.season.number === n)) entries.push({ season: { number: n, title: '' }, episodes: eps.filter((e) => e.season === n).sort(inOrder) });
   entries.sort((a, b) => a.season.number - b.season.number);
   const root = h('div', { class: `sx-archive${entries.length > 1 ? '' : ' one'}` });
-  if (!entries.length) { root.append(h('p', { class: 'empty' }, 'No episodes yet.')); return root; }
+  if (!entries.length) { root.append(h('p', { class: 'empty' }, t('site.auto.station.noEpisodesYet'))); return root; }
 
   const asked = +param('season');
   let current = entries.some((x) => x.season.number === asked) ? asked : entries.at(-1).season.number;
@@ -367,8 +368,8 @@ function SeasonArchive(ctx, show, { search = null, linkTitle = false } = {}) {
     if (q) {
       const found = eps.filter((e) => `${e.title} ${e.description} ${(e.tags ?? []).join(' ')}`.toLowerCase().includes(q)).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
       main.replaceChildren(
-        h('header', { class: 'sx-season-head' }, h('div', {}, h('h2', {}, found.length ? plural(found.length, 'episode') : 'Nothing found'), h('p', { class: 'sx-season-sub' }, `Every season, for “${search.value.trim()}”`))),
-        found.length ? h('div', { class: 'sx-rows' }, found.map((e) => EpisodeRow(ctx, e, { withSeason: true }))) : h('p', { class: 'empty' }, 'Try another word, or clear the search to browse by season.'));
+        h('header', { class: 'sx-season-head' }, h('div', {}, h('h2', {}, found.length ? plural(found.length, 'episode') : t('site.auto.station.nothingFound')), h('p', { class: 'sx-season-sub' }, t('site.auto.station.everySeasonFor', { trim: search.value.trim() })))),
+        found.length ? h('div', { class: 'sx-rows' }, found.map((e) => EpisodeRow(ctx, e, { withSeason: true }))) : h('p', { class: 'empty' }, t('site.auto.station.tryAnotherWordOrClear')));
       return;
     }
     const entry = entries.find((x) => x.season.number === current);
@@ -378,12 +379,12 @@ function SeasonArchive(ctx, show, { search = null, linkTitle = false } = {}) {
     main.replaceChildren(
       h('header', { class: 'sx-season-head' },
         h('div', {},
-          h('h2', {}, linkTitle ? h('a', { href: ctx.link({ show: show.id, season: entry.season.number }) }, `${show.title}: ${w.name}`) : w.name, isNow && h('span', { class: 'sx-now' }, 'Current')),
+          h('h2', {}, linkTitle ? h('a', { href: ctx.link({ show: show.id, season: entry.season.number }) }, `${show.title}: ${w.name}`) : w.name, isNow && h('span', { class: 'sx-now' }, t('site.auto.station.current'))),
           h('p', { class: 'sx-season-sub' }, [w.sub, plural(entry.episodes.length, 'episode')].filter(Boolean).join(' · ')),
           entry.season.description && h('p', { class: 'sx-season-note' }, entry.season.description)),
         h('div', { class: 'sx-season-tools' },
-          h('button', { class: 'btn btn-sm btn-ghost', onclick: () => ctx.player.play(entry.episodes) }, icon('play', 14), `Play ${w.name.toLowerCase()}`),
-          entry.episodes.length > 1 && h('div', { class: 'sx-sort', role: 'group', 'aria-label': 'Order' }, sortBtn('Newest', true), sortBtn('Oldest', false)))),
+          h('button', { class: 'btn btn-sm btn-ghost', onclick: () => ctx.player.play(entry.episodes) }, icon('play', 14), t('site.auto.station.play4', { toLowerCase: w.name.toLowerCase() })),
+          entry.episodes.length > 1 && h('div', { class: 'sx-sort', role: 'group', 'aria-label': t('site.auto.station.order') }, sortBtn(t('site.auto.resources.newest'), true), sortBtn(t('site.auto.station.oldest'), false)))),
       h('div', { class: 'sx-rows' }, list.map((e) => EpisodeRow(ctx, e))));
   }
   search?.addEventListener('input', draw);
@@ -392,18 +393,18 @@ function SeasonArchive(ctx, show, { search = null, linkTitle = false } = {}) {
   return root;
 }
 
-function ShareButton(label = 'Share') {
+function ShareButton(label = t('site.auto.share.share')) {
   const b = h('button', { class: 'sx-link', onclick: async () => {
-    try { await navigator.clipboard.writeText(location.href); b.lastChild.textContent = 'Link copied'; setTimeout(() => { b.lastChild.textContent = label; }, 1600); } catch { /* no clipboard */ }
+    try { await navigator.clipboard.writeText(location.href); b.lastChild.textContent = t('site.auto.share.linkCopied'); setTimeout(() => { b.lastChild.textContent = label; }, 1600); } catch { /* no clipboard */ }
   } }, icon('link', 15), h('span', {}, label));
   return b;
 }
-const LISTEN = [['apple', 'Apple Podcasts'], ['spotify', 'Spotify'], ['youtube', 'YouTube'], ['website', 'Website']];
+const LISTEN = [['apple', t('site.auto.station.applePodcasts')], ['spotify', t('site.auto.station.spotify')], ['youtube', 'YouTube'], ['website', t('site.station.website')]];
 const listenOn = (show) => LISTEN.filter(([k]) => /^https?:\/\//.test(show.links?.[k] ?? ''));
-function Hosts(ctx, ids, guests = [], label = 'Hosted by') {
+function Hosts(ctx, ids, guests = [], label = t('site.auto.station.hostedBy')) {
   const people = [...ids.map((id) => ctx.org.staff[id]).filter(Boolean).map((p) => ({ p, guest: false })), ...guests.map((g) => ({ p: { name: g }, guest: true }))];
   return people.length ? h('div', { class: 'sx-people' }, h('h2', { class: 'sx-label' }, label),
-    h('ul', {}, people.map(({ p, guest }) => h('li', {}, Avatar(p, 30), h('span', {}, p.name, guest && h('small', {}, 'Guest')))))) : null;
+    h('ul', {}, people.map(({ p, guest }) => h('li', {}, Avatar(p, 30), h('span', {}, p.name, guest && h('small', {}, t('site.auto.station.guest'))))))) : null;
 }
 
 /** A show's page: cover and words, two actions, the facts between rules, then its seasons. */
@@ -412,36 +413,36 @@ export function ShowPage(ctx, show) {
   const latest = [...all].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))[0];
   const seasonCount = new Set(all.map((e) => e.season)).size;
   const rss = () => URL.createObjectURL(new Blob([podcastRss(ctx.doc, show.id, { baseUrl: ctx.org.contact.website || location.origin, today: ctx.today })], { type: 'application/rss+xml' }));
-  const search = all.length > 8 ? h('input', { class: 'input sx-search', type: 'search', placeholder: 'Search this show', 'aria-label': `Search ${show.title}` }) : null;
+  const search = all.length > 8 ? h('input', { class: 'input sx-search', type: 'search', placeholder: t('site.auto.station.searchThisShow'), 'aria-label': t('site.auto.resources.search', { title: show.title }) }) : null;
   const serial = show.type === 'serial';
   const first = all[0];
   const facts = [
     [String(all.length), all.length === 1 ? 'episode' : 'episodes'],
     seasonCount > 1 && [String(seasonCount), 'seasons'],
-    first && [first.publishedAt.slice(0, 4), 'first episode'],
-    latest && [`${MONTHS_LONG[+latest.publishedAt.slice(5, 7) - 1].slice(0, 3)} ${latest.publishedAt.slice(0, 4)}`, 'latest episode'],
+    first && [first.publishedAt.slice(0, 4), t('site.auto.station.firstEpisode')],
+    latest && [`${MONTHS_LONG[+latest.publishedAt.slice(5, 7) - 1].slice(0, 3)} ${latest.publishedAt.slice(0, 4)}`, t('site.auto.station.latestEpisode2')],
   ].filter(Boolean);
   const links = listenOn(show);
   return h('div', { class: 'station sx-page sx-show' },
-    h('nav', { class: 'crumbs sx-crumbs', 'aria-label': 'Breadcrumb' }, h('a', { href: ctx.link({ view: 'station' }) }, ctx.doc.station.name), h('span', { 'aria-hidden': 'true' }, '/'), h('span', { 'aria-current': 'page' }, show.title)),
+    h('nav', { class: 'crumbs sx-crumbs', 'aria-label': t('site.auto.station.breadcrumb') }, h('a', { href: ctx.link({ view: 'station' }) }, ctx.doc.station.name), h('span', { 'aria-hidden': 'true' }, '/'), h('span', { 'aria-current': 'page' }, show.title)),
     h('section', { class: 'sx-hero' },
       h('div', { class: 'sx-hero-art' }, Cover(show, 280)),
       h('div', { class: 'sx-hero-words' },
-        h('p', { class: 'sx-eyebrow' }, [show.category, serial ? 'Listen in order' : null].filter(Boolean).join(' · ')),
+        h('p', { class: 'sx-eyebrow' }, [show.category, serial ? t('site.auto.station.listenInOrder') : null].filter(Boolean).join(' · ')),
         h('h1', {}, show.title),
         show.description && h('p', { class: 'sx-lede' }, show.description),
         h('div', { class: 'sx-actions' },
-          latest && !serial && h('button', { class: 'btn btn-primary', onclick: () => ctx.player.play([latest]) }, icon('play', 16), 'Play the latest'),
-          first && h('button', { class: `btn ${serial ? 'btn-primary' : 'btn-ghost'}`, onclick: () => ctx.player.play(all) }, icon(serial ? 'play' : 'chevronRight', 16), 'Play from the start')),
+          latest && !serial && h('button', { class: 'btn btn-primary', onclick: () => ctx.player.play([latest]) }, icon('play', 16), t('site.auto.station.playTheLatest')),
+          first && h('button', { class: `btn ${serial ? 'btn-primary' : 'btn-ghost'}`, onclick: () => ctx.player.play(all) }, icon(serial ? 'play' : 'chevronRight', 16), t('site.auto.station.playFromTheStart'))),
         h('div', { class: 'sx-links' },
-          h('a', { class: 'sx-link', href: '#', onclick: (e) => { e.currentTarget.href = rss(); }, download: `${show.handle}.xml` }, icon('rss', 15), h('span', {}, 'RSS feed')),
+          h('a', { class: 'sx-link', href: '#', onclick: (e) => { e.currentTarget.href = rss(); }, download: `${show.handle}.xml` }, icon('rss', 15), h('span', {}, t('site.auto.station.rssFeed'))),
           show.featured && all.length > 0 && DownloadShow(ctx, show, 'sx-link-btn'),
           ShareButton(),
           links.map(([k, label]) => h('a', { class: 'sx-link', href: show.links[k], target: '_blank', rel: 'noopener' }, icon('globe', 15), h('span', {}, label)))),
         Hosts(ctx, show.hostIds ?? []))),
     facts.length > 1 && h('dl', { class: 'sx-facts' }, facts.map(([n, label]) => h('div', {}, h('dt', {}, label), h('dd', {}, n)))),
-    h('section', { class: 'sx-archive-wrap', 'aria-label': 'Episodes' },
-      h('div', { class: 'sx-archive-head' }, h('h2', { class: 'sx-label' }, 'Episodes'), search),
+    h('section', { class: 'sx-archive-wrap', 'aria-label': t('site.auto.station.episodes') },
+      h('div', { class: 'sx-archive-head' }, h('h2', { class: 'sx-label' }, t('site.auto.station.episodes')), search),
       SeasonArchive(ctx, show, { search })));
 }
 
@@ -456,16 +457,16 @@ export function EpisodePage(ctx, e) {
   // The nearest episodes in its season, newest first.
   const more = sameSeason.sort((a, b) => Math.abs(a.number - e.number) - Math.abs(b.number - e.number)).slice(0, 4).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
   const about = says(e);
-  const label = e.type === 'full' ? `Season ${e.season} · Episode ${e.number}` : `Season ${e.season} · ${e.type === 'trailer' ? 'Trailer' : 'Bonus'}`;
+  const label = e.type === 'full' ? t('site.auto.station.seasonEpisode', { season: e.season, number: e.number }) : t('site.auto.station.season', { season: e.season, x: e.type === 'trailer' ? t('site.auto.station.trailer') : t('site.auto.station.bonus') });
   const links = listenOn(show);
   const seasonLink = ctx.link({ show: show.id, season: e.season });
   const Neighbour = (x, dir) => x && h('a', { class: `sx-pager-${dir}`, href: ctx.link({ episode: x.id }) },
-    h('small', {}, dir === 'prev' ? 'Earlier' : 'Next'), h('strong', {}, x.title), h('span', {}, episodeLabel(x)));
+    h('small', {}, dir === 'prev' ? t('site.auto.station.earlier') : t('site.auto.feedbackForm.next')), h('strong', {}, x.title), h('span', {}, episodeLabel(x)));
   return h('div', { class: 'station sx-page sx-episode episode-page' },
-    h('nav', { class: 'crumbs sx-crumbs', 'aria-label': 'Breadcrumb' },
+    h('nav', { class: 'crumbs sx-crumbs', 'aria-label': t('site.auto.station.breadcrumb') },
       h('a', { href: ctx.link({ view: 'station' }) }, ctx.doc.station.name), h('span', { 'aria-hidden': 'true' }, '/'),
       h('a', { href: ctx.link({ show: show.id }) }, show.title), h('span', { 'aria-hidden': 'true' }, '/'),
-      h('a', { href: seasonLink }, `Season ${e.season}`)),
+      h('a', { href: seasonLink }, t('site.auto.station.season2', { season: e.season }))),
     h('section', { class: 'sx-hero' },
       h('div', { class: 'sx-hero-art' }, EpisodeArt(e, show, 280)),
       h('div', { class: 'sx-hero-words' },
@@ -474,27 +475,27 @@ export function EpisodePage(ctx, e) {
         h('p', { class: 'sx-meta' }, h('a', { href: ctx.link({ show: show.id }) }, show.title), [longDate(e.publishedAt), minutes(e.audio?.duration)].filter(Boolean).map((t) => h('span', {}, t))),
         about && h('p', { class: 'sx-lede' }, about),
         h('div', { class: 'sx-actions' },
-          h('button', { class: 'btn btn-primary', onclick: () => ctx.player.play([e]) }, icon('play', 16), 'Play episode'),
-          later && h('button', { class: 'btn btn-ghost', onclick: () => ctx.player.play(order.slice(at)) }, icon('chevronRight', 16), 'Play on from here')),
-        h('div', { class: 'sx-links' }, ShareButton('Share this episode'),
+          h('button', { class: 'btn btn-primary', onclick: () => ctx.player.play([e]) }, icon('play', 16), t('site.auto.station.playEpisode')),
+          later && h('button', { class: 'btn btn-ghost', onclick: () => ctx.player.play(order.slice(at)) }, icon('chevronRight', 16), t('site.auto.station.playOnFromHere'))),
+        h('div', { class: 'sx-links' }, ShareButton(t('site.auto.station.shareThisEpisode')),
           links.map(([k, l]) => h('a', { class: 'sx-link', href: show.links[k], target: '_blank', rel: 'noopener' }, icon('globe', 15), h('span', {}, l)))))),
     h('div', { class: 'sx-body' },
       h('div', { class: 'sx-notes' },
-        e.chapters?.length > 0 && h('section', { class: 'sx-chapters' }, h('h2', { class: 'sx-label' }, 'Chapters'),
+        e.chapters?.length > 0 && h('section', { class: 'sx-chapters' }, h('h2', { class: 'sx-label' }, t('site.auto.station.chapters')),
           h('ol', {}, [...e.chapters].sort((a, b) => a.at - b.at).map((c) => h('li', {},
             h('button', { class: 'chapter', onclick: () => ctx.player.play([e], { at: c.at }) }, h('span', { class: 'chapter-at' }, toClock(c.at)), h('span', {}, c.title)))))),
-        e.notes && h('section', { class: 'sx-shownotes' }, h('h2', { class: 'sx-label' }, 'Show notes'), Markdown(e.notes)),
-        e.transcript && h('details', { class: 'sx-transcript' }, h('summary', {}, 'Read the transcript'), h('div', { class: 'transcript-body' }, e.transcript.split(/\n{2,}/).map((p) => h('p', {}, p)))),
-        !e.notes && !e.chapters?.length && !e.transcript && h('p', { class: 'sx-quiet' }, 'No show notes for this episode yet.')),
+        e.notes && h('section', { class: 'sx-shownotes' }, h('h2', { class: 'sx-label' }, t('site.auto.station.showNotes')), Markdown(e.notes)),
+        e.transcript && h('details', { class: 'sx-transcript' }, h('summary', {}, t('site.auto.station.readTheTranscript')), h('div', { class: 'transcript-body' }, e.transcript.split(/\n{2,}/).map((p) => h('p', {}, p)))),
+        !e.notes && !e.chapters?.length && !e.transcript && h('p', { class: 'sx-quiet' }, t('site.auto.station.noShowNotesForThis'))),
       h('aside', { class: 'sx-aside' },
-        Hosts(ctx, e.personIds ?? [], e.guests ?? [], 'In this episode'),
-        e.tags?.length > 0 && h('div', { class: 'sx-topics' }, h('h2', { class: 'sx-label' }, 'Topics'), h('div', { class: 'sx-chips' }, e.tags.map(Chip))),
+        Hosts(ctx, e.personIds ?? [], e.guests ?? [], t('site.auto.station.inThisEpisode')),
+        e.tags?.length > 0 && h('div', { class: 'sx-topics' }, h('h2', { class: 'sx-label' }, t('site.auto.resources.topics')), h('div', { class: 'sx-chips' }, e.tags.map(Chip))),
         h('a', { class: 'sx-series', href: ctx.link({ show: show.id }) },
           Cover(show, 64),
-          h('span', {}, h('small', {}, 'From the series'), h('strong', {}, show.title), h('span', {}, plural(order.length, 'episode')))))),
-    (earlier || later) && h('nav', { class: 'sx-pager', 'aria-label': 'More episodes' }, Neighbour(earlier, 'prev') || h('span'), Neighbour(later, 'next') || h('span')),
+          h('span', {}, h('small', {}, t('site.auto.station.fromTheSeries')), h('strong', {}, show.title), h('span', {}, plural(order.length, 'episode')))))),
+    (earlier || later) && h('nav', { class: 'sx-pager', 'aria-label': t('site.auto.station.moreEpisodes') }, Neighbour(earlier, 'prev') || h('span'), Neighbour(later, 'next') || h('span')),
     more.length > 0 && h('section', { class: 'sx-more' },
-      h('div', { class: 'sx-archive-head' }, h('h2', { class: 'sx-label' }, `More from season ${e.season}`), h('a', { class: 'sx-all', href: seasonLink }, `All ${plural(sameSeason.length + 1, 'episode')}`)),
+      h('div', { class: 'sx-archive-head' }, h('h2', { class: 'sx-label' }, t('site.auto.station.moreFromSeason', { season: e.season })), h('a', { class: 'sx-all', href: seasonLink }, t('site.auto.station.all', { plural: plural(sameSeason.length + 1, 'episode') }))),
       h('div', { class: 'sx-rows' }, more.map((x) => EpisodeRow(ctx, x)))));
 }
 
@@ -508,11 +509,11 @@ export function Player(getDoc) {
   const art = h('div', { class: 'player-art' });
   const title = h('a', { class: 'player-title' }, '');
   const sub = h('span', { class: 'player-sub' }, '');
-  const btn = h('button', { class: 'btn btn-primary btn-circle btn-sm', 'aria-label': 'Play' }, icon('play', 16));
-  const seek = h('input', { type: 'range', class: 'range range-xs range-primary player-seek', min: 0, max: 100, value: 0, step: 0.1, 'aria-label': 'Position' });
+  const btn = h('button', { class: 'btn btn-primary btn-circle btn-sm', 'aria-label': t('site.auto.station.play3') }, icon('play', 16));
+  const seek = h('input', { type: 'range', class: 'range range-xs range-primary player-seek', min: 0, max: 100, value: 0, step: 0.1, 'aria-label': t('site.auto.station.position') });
   const time = h('span', { class: 'player-time' }, '0:00');
-  const close = h('button', { class: 'icon-button player-close', 'aria-label': 'Close player' }, '×');
-  const el = h('div', { class: 'station-player', hidden: true, role: 'region', 'aria-label': 'Podcast player' },
+  const close = h('button', { class: 'icon-button player-close', 'aria-label': t('site.auto.station.closePlayer') }, '×');
+  const el = h('div', { class: 'station-player', hidden: true, role: 'region', 'aria-label': t('site.auto.station.podcastPlayer') },
     art, h('div', { class: 'player-text' }, title, sub), btn, h('div', { class: 'player-progress' }, seek, time), close, audio);
   let queue = [];
   let link = () => '#';
@@ -540,7 +541,7 @@ export function Player(getDoc) {
     sub.textContent = show?.title ?? '';
     el.hidden = false;
     const src = await audioSrc(e.audio);
-    if (!src) { sub.textContent = 'This audio file is missing.'; return; }
+    if (!src) { sub.textContent = t('site.auto.station.thisAudioFileIsMissing'); return; }
     if (audio.dataset.ep === e.id && startAt) { audio.currentTime = startAt; startAt = 0; audio.play().catch(() => setIcon()); return; }
     audio.dataset.ep = e.id;
     audio.src = src;

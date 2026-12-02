@@ -97,7 +97,7 @@ export function ToolboxDesigner({ tb, doc, org, siteUrl, touch: save }) {
         seg(t('web.resourcesLook.spacing'), 'tracking', ['tracking'], L.tracking)),
       box(t('web.resourcesLook.masthead'), t('web.resourcesLook.theTopOfTheToolbox'),
         seg(t('web.resourcesLook.shows'), 'masthead', ['masthead', 'kind'], L.masthead.kind),
-        L.masthead.kind === 'cover' && picture('cover picture', ['masthead', 'image'], ['masthead', 'alt'], L.masthead.image),
+        L.masthead.kind === 'cover' && picture(t('web.auto.resourcesLook.coverPicture'), ['masthead', 'image'], ['masthead', 'alt'], L.masthead.image),
         L.masthead.kind === 'cover' && L.masthead.image && text(t('web.resources.wordsForThePicture'), ['masthead', 'alt'], L.masthead.alt, { max: 200 }),
         L.masthead.kind === 'cover' && !L.masthead.image && h('p', { class: 'muted small' }, cur().cover ? t('web.resourcesLook.untilYouAddOneIt') : t('web.resourcesLook.addAPictureOrIt')),
         text(t('web.resourcesLook.openingWordsInPlaceOf'), ['masthead', 'words'], L.masthead.words, { rows: 2, max: 240, placeholder: t('web.resourcesLook.eGEverythingWeWish') })),
@@ -116,10 +116,10 @@ export function ToolboxDesigner({ tb, doc, org, siteUrl, touch: save }) {
         picture('artwork', ['culture', 'artwork'], ['culture', 'artworkAlt'], L.culture.artwork),
         L.culture.artwork && text(t('web.resourcesLook.wordsForTheArtwork'), ['culture', 'artworkAlt'], L.culture.artworkAlt, { max: 200 }),
         L.culture.artwork && text(t('web.resourcesLook.whoseArtworkItIsThe'), ['culture', 'artworkCredit'], L.culture.artworkCredit, { max: 200, placeholder: t('web.resourcesLook.eGPatternByA') }),
-        toggle('Thin lines between sections, in the accent', ['culture', 'dividers'], L.culture.dividers)),
+        toggle(t('web.look.thinLines'), ['culture', 'dividers'], L.culture.dividers)),
       box(t('web.resourcesLook.print'), t('web.resourcesLook.theOnePagersSheet'),
         seg(t('web.resourcesLook.paper'), 'paper', ['print', 'paper'], L.print.paper),
-        h('div', { class: 'lk-row' }, toggle('A QR code to the toolbox', ['print', 'qr'], L.print.qr), toggle('The cover picture', ['print', 'cover'], L.print.cover)),
+        h('div', { class: 'lk-row' }, toggle(t('web.look.qrToToolbox'), ['print', 'qr'], L.print.qr), toggle(t('web.look.coverPicture'), ['print', 'cover'], L.print.cover)),
         site && h('a', { class: 'btn btn-sm justify-self-start', href: siteUrl(site.id, { view: 'resources', toolbox: tb.slug, sheet: '1' }), target: '_blank', rel: 'noopener' }, icon('filePdf', 14), t('web.resourcesLook.openTheOnePager'))),
       h('button', { type: 'button', class: 'btn btn-sm btn-ghost justify-self-start', onclick: async () => {
         if (!(await uiConfirm(t('web.resourcesLook.goBackToTheSites')))) return;

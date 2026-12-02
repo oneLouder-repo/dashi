@@ -45,8 +45,58 @@ export const DEFAULT_SITE = {
   contact: { email: 'hello@dashi.ca', note: 'We usually answer within two working days.' },
 };
 
-/** The admin's saved words over the defaults, section by section. */
-export function siteContent(saved = {}) {
+/** The same words in Canadian French (alpha 0.9 stage 9): a draft for review. */
+export const DEFAULT_SITE_FR = {
+  hero: {
+    eyebrow: 'Pour les organismes sans but lucratif et les réseaux qui les entourent',
+    title: 'Planifiez, cartographiez, mesurez et racontez votre histoire, au même endroit',
+    text: 'Dashi réunit la stratégie, la carte d’écosystème, les données d’impact, les documents, le balado et le site Web public d’un petit organisme, pour que le travail et le récit du travail avancent ensemble.',
+    cta: 'Commencer gratuitement',
+  },
+  points: [
+    { title: 'Voyez votre écosystème', text: 'Cartographiez les partenaires, les bailleurs de fonds, les communautés et les relations autour de votre travail, et ce qui y manque.', plugin: 'mapper' },
+    { title: 'Planifiez ensemble', text: 'Bâtissez un plan stratégique avec votre équipe et votre CA : un tableau SOAR partagé, des objectifs, des buts et des plans de travail.', plugin: 'studio' },
+    { title: 'Faites avancer le travail', text: 'Des plans de travail, des tâches et des échéanciers reliés aux buts qu’ils servent.', plugin: 'strategy' },
+    { title: 'Montrez votre impact', text: 'Des tableaux de bord, des récits de données et des calculateurs d’impact tirés de vos propres données de programme, privés ou publics.', plugin: 'palette' },
+    { title: 'Gardez ce que vous savez', text: 'Une bibliothèque de documents avec de vraies références, des bibliographies annotées et des notes hebdomadaires.', plugin: 'library' },
+    { title: 'Trouvez votre voix', text: 'Une station de balados pour votre communauté, avec un fil pour chaque application de balados.', plugin: 'podcasts' },
+    { title: 'Publiez le tout', text: 'Un site Web public à vos couleurs qui se met à jour au rythme du travail.', plugin: 'pages' },
+  ],
+  trust: [
+    { title: 'Hébergé au Canada', text: 'Vos données sont sur des serveurs à Toronto.' },
+    { title: 'Privé par défaut', text: 'Rien n’est public tant que vous ne le publiez pas. Les mots de passe et les jetons de connexion ne sont jamais conservés en clair.' },
+    { title: 'Conçu pour les petites équipes', text: 'Pas besoin de consultants. Si vous savez utiliser un tableur, vous savez utiliser Dashi.' },
+  ],
+  about: {
+    title: 'À propos de Dashi',
+    intro: 'Dashi est une plateforme pour les petits organismes sans but lucratif, les entreprises sociales et les réseaux dont ils font partie. Elle est née d’une frustration simple : la stratégie vit dans un document, les données dans un tableur, les partenaires dans la tête de quelqu’un, et le site Web n’est jamais à jour.',
+    sections: [
+      { title: 'Comment ça fonctionne', text: 'Chaque organisme obtient son propre espace à sa propre adresse, comme riverbend.dashi.ca, ou, à partir du forfait Communauté, son propre domaine. Le personnel se connecte pour planifier et travailler; les visiteurs ne voient que ce que l’organisme publie : son site, ses tableaux de bord et son balado.' },
+      { title: 'Modules', text: 'Dashi est fait de modules : la carte d’écosystème, la stratégie et le travail, le studio de planification, l’atelier de données, la bibliothèque de documents, les balados et les sites publics. Chaque forfait en comprend un ensemble, et un organisme peut désactiver ce qu’il n’utilise pas.' },
+      { title: 'Sécurité et confidentialité', text: 'Les mots de passe sont conservés sous forme de hachages salés, les jetons de connexion sous forme de hachages à sens unique, et chaque page est protégée contre les attaques Web courantes. La plateforme fait sa propre vérification de sécurité et une sauvegarde chaque jour. Les données sont hébergées au Canada et ne sont jamais vendues ni partagées.' },
+      { title: 'Qui l’exploite', text: 'Dashi est exploité comme une entreprise sociale. Les revenus des forfaits payants gardent le forfait gratuit gratuit pour les plus petits groupes.' },
+    ],
+    faq: [
+      { q: 'Le forfait Semence est-il vraiment gratuit?', a: 'Oui. Il a des limites (trois personnes, un plan, une carte, un tableau de bord, un site public), mais aucune limite de temps et aucune carte requise.' },
+      { q: 'Pouvons-nous changer de forfait?', a: 'En tout temps. Rien n’est supprimé si vous descendez; vous ne pouvez simplement pas ajouter plus que ce que permet le plus petit forfait.' },
+      { q: 'Pouvons-nous utiliser notre propre domaine?', a: 'À partir du forfait Communauté. Vous continuez de gérer votre propre DNS; Dashi vous dit exactement quels deux enregistrements ajouter et les vérifie pour vous.' },
+      { q: 'Pouvons-nous récupérer nos données?', a: 'Oui. Les données de programme s’exportent en CSV, les documents en Word, PDF ou Markdown, et les balados en fils standards et en archives zip.' },
+    ],
+  },
+  pricingNote: 'Commencez gratuitement et montez de forfait quand vous avez besoin de plus. Les prix sont en dollars canadiens.',
+  contact: { email: 'hello@dashi.ca', note: 'Nous répondons habituellement en deux jours ouvrables.' },
+};
+
+/**
+ * The admin's saved words over the defaults, section by section. The admin writes in English for now:
+ * a French reader gets the French defaults, with only the contact address carried over.
+ */
+export function siteContent(saved = {}, lang = 'en') {
+  if (lang === 'fr') {
+    const out = structuredClone(DEFAULT_SITE_FR);
+    if (saved?.contact?.email) out.contact.email = saved.contact.email;
+    return out;
+  }
   const out = structuredClone(DEFAULT_SITE);
   for (const [k, v] of Object.entries(saved ?? {})) if (k in out && v != null) out[k] = typeof v === 'object' && !Array.isArray(v) ? { ...out[k], ...v } : v;
   return out;
