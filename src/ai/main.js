@@ -1016,13 +1016,42 @@ function Keys() {
         (st.key.why || !st.key.ok) && h('p', { class: 'muted small' }, st.key.why),
         st.hasKey && h('p', { class: 'muted small' }, t('ai.main.aKeyEndingIsIn', { hint: st.hint }))),
       Usage(st.usage),
-      st.mayAddOwn ? EngineForm(st, prov, call) : h('p', { class: 'muted small' }, st.eligible ? t('ai.engine.askDashiToAllowOwn') : t('ai.engine.organizationAndUp')),
+      st.mayAddOwn ? EngineForm(st, prov, call) : st.mayAskOwn ? KeyRequest(st, providers, () => askApi('GET', '/api/ai/settings').then(draw)) : h('p', { class: 'muted small' }, st.eligible ? t('ai.engine.askDashiToAllowOwn') : t('ai.engine.organizationAndUp')),
       st.mayAddOwn && st.mode === 'own' && CapForm(st, call),
       h('p', { class: 'muted small' }, t('ai.engine.questions')));
   };
   if (keyState) draw(keyState);
   askApi('GET', '/api/ai/settings').then(draw, (e) => box.replaceChildren(h('p', { class: 'ai-err' }, e.message)));
   return box;
+}
+
+/**
+ * Ask Dashi to turn on your own keys (d, 2026-12-02): an org admin's first step towards their own
+ * key or another engine is a support ticket of its own kind. The platform admin turns it on from
+ * the ticket, and the answer comes back in Help › Support.
+ */
+function KeyRequest(st, providers, reload) {
+  if (st.keyRequest) {
+    return h('section', { class: 'panel ai-keyreq' }, h('h3', {}, t('ai.keyReq.waitingTitle')),
+      h('p', { class: 'muted small' }, t('ai.keyReq.waiting', { n: String(st.keyRequest.n) })),
+      h('a', { class: 'btn btn-sm btn-ghost', href: `/help.html#support/${encodeURIComponent(st.keyRequest.id)}` }, icon('ticket', 14), t('ai.keyReq.open')));
+  }
+  const engine = h('select', { class: 'select select-sm', name: 'ai-keyreq-engine', 'aria-label': t('ai.keyReq.which') },
+    providers.map((p) => h('option', { value: p.id }, p.name)), h('option', { value: 'any' }, t('ai.keyReq.notSure')));
+  const why = h('textarea', { class: 'textarea textarea-sm', rows: 3, name: 'ai-keyreq-why', placeholder: t('ai.keyReq.whyPlaceholder') });
+  const send = async () => {
+    const name = providers.find((p) => p.id === engine.value)?.name ?? t('ai.keyReq.notSure');
+    try {
+      await askApi('POST', '/api/tickets', { kind: 'ai-keys', title: t('ai.keyReq.ticketTitle', { name }), body: [t('ai.keyReq.ticketBody', { name }), why.value.trim()].filter(Boolean).join('\n\n'), context: { aiEngine: engine.value } });
+      toast(t('ai.keyReq.sent'));
+      reload();
+    } catch (e) { toast(e.message); }
+  };
+  return h('section', { class: 'panel ai-keyreq' }, h('h3', {}, t('ai.keyReq.title')),
+    h('p', { class: 'muted small' }, t('ai.keyReq.intro')),
+    h('label', { class: 'ai-field' }, h('span', {}, t('ai.keyReq.which')), engine),
+    h('label', { class: 'ai-field' }, h('span', {}, t('ai.keyReq.why')), why),
+    h('div', { class: 'ai-actions' }, h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: send }, icon('ticket', 14), t('ai.keyReq.send'))));
 }
 
 /** Pick the engine, its model, and the keys for each provider. */

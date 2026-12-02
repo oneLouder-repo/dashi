@@ -706,3 +706,7 @@ body.mapper-page { grid-template: 'shell' auto 'top' 52px 'board' 1fr / minmax(0
 .cb-code { display: block; margin-top: 8px; padding: 7px 10px; border-radius: 8px; background: var(--color-base-200); font: 12.5px/1.4 ui-monospace, monospace; white-space: pre-wrap; }
 .cb-error { color: var(--color-error); }
 .cb-input.is-cmd { font-family: ui-monospace, monospace; font-size: 15.5px; }
+
+/* Platform admin → Support: an "own AI keys" request's one-press action (alpha 0.10). */
+.ticket-action { margin: 12px 0; padding: 12px 14px; border: 1px solid var(--ink, #111); border-right: 4px solid #10a37f; border-radius: 4px; background: var(--panel, #fff); }
+.ticket-action p { margin: 0 0 8px; }

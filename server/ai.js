@@ -310,7 +310,18 @@ export function aiRoutes({ q, now, newId, readDoc, mayAsk, mayReview, bump, audi
       const prompt = String(body?.prompt ?? '').trim();
       if (!prompt) throw new HttpError(400, 'Write the prompt first');
       if (prompt.length > MAX_PROMPT) throw new HttpError(400, `Keep a prompt under ${MAX_PROMPT.toLocaleString('en')} characters`);
-      const keyNow = orgAi(a.org).key;
+      // Pipes can ask a named engine (alpha 0.10: a ChatGPT or Gemini block beside Claude). It goes
+      // through the same lane rules as Compare: Gemini and ChatGPT only ever on the org's own key.
+      let keyNow = orgAi(a.org).key;
+      let choice = engineChoice(a.org);
+      if (isProvider(body?.provider) && body.provider !== choice.provider) {
+        if (course) throw new HttpError(400, 'A weave in a course answers on your organisation’s own engine.');
+        const lane = compareLanes(a.org, prompt).lanes.find((l) => l.provider === body.provider);
+        if (!lane?.ready) throw new HttpError(403, lane?.why || 'That engine isn’t set up for your organisation.');
+        if (lane.provider !== DEFAULT_PROVIDER && body?.acceptTerms !== true) throw new HttpError(400, `Tick that your organisation accepts ${providerOf(lane.provider).company}’s terms first.`);
+        keyNow = { ...keyNow, ok: true, source: /** @type {'platform' | 'own' | 'turnkey'} */ (lane.source) };
+        choice = { provider: lane.provider, model: lane.model };
+      }
       if (!keyNow.ok) throw new HttpError(403, keyNow.why);
       const before = usageNow(a.org, keyNow.source);
       if (before.level === 'stop') throw new HttpError(429, before.why);
@@ -319,7 +330,6 @@ export function aiRoutes({ q, now, newId, readDoc, mayAsk, mayReview, bump, audi
       const scan = scanPrompt(prompt, { staffNames: staffNames(orgId), held: heldOf(readDoc(orgId, 'mobilize')), policy: policyRules(readDoc(orgId, 'plugin/ai-policy')), purpose: String(body?.purpose ?? '').slice(0, 200) });
       const step = decide(scan, settings.review);
       const id = newId('air');
-      const choice = engineChoice(a.org);
       q(`INSERT INTO ai_requests (id, org_id, user_id, by_name, at, plugin, task, purpose, text, level, findings, status, key_source, provider, model)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
         id, orgId, a.user?.id ?? null, a.user ? (a.user.name || a.user.email) : null, now(), course ? 'teach' : word(body?.plugin, 30) || 'ai', course ? course.task : word(body?.task, 30) || 'ask',
@@ -372,7 +382,9 @@ export function aiRoutes({ q, now, newId, readDoc, mayAsk, mayReview, bump, audi
     }
     if (path === '/api/ai/settings' && method === 'GET') {
       const s = orgAi(a.org);
-      return json(res, 200, { ...s, mayAddOwn: a.canAdmin && s.eligible && s.allowOwn, review: settingsOf(orgId), usage: usageNow(a.org, s.key.source),
+      // An open "turn on our own keys" request (alpha 0.10), so the Keys tab can say it is waiting.
+      const asked = q("SELECT id, n, status FROM tickets WHERE org_id = ? AND kind = 'ai-keys' AND status NOT IN ('resolved', 'closed') ORDER BY created_at DESC LIMIT 1").get(orgId) ?? null;
+      return json(res, 200, { ...s, mayAddOwn: a.canAdmin && s.eligible && s.allowOwn, mayAskOwn: a.canAdmin && s.eligible && !s.allowOwn, keyRequest: asked, review: settingsOf(orgId), usage: usageNow(a.org, s.key.source),
         providers: Object.values(PROVIDERS).map((p) => ({ id: p.id, name: p.name, label: p.label, keyHint: p.keyHint, defaultModel: p.defaultModel, models: p.models.map(({ id, label }) => ({ id, label })), console: p.console, pricing: p.pricing, terms: p.terms })) });
     }
     if (path === '/api/ai/key' && (method === 'PUT' || method === 'DELETE')) {

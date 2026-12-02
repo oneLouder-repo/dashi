@@ -432,3 +432,52 @@ test('Compare checks a prompt once, then asks every engine with a key (alpha 0.1
   assert.equal(held.json.requests.length, 1, 'a held prompt goes to no engine');
   assert.equal(held.json.requests[0].status, 'held');
 });
+
+test('a Pipes engine block asks its own engine through the proxy (alpha 0.10)', async () => {
+  const admin = await signIn('admin@localhost', 'localhost');
+  const r = await call('localhost', 'POST', '/api/admin/orgs', { cookie: admin, body: { name: 'AI Pipe', slug: 'aipipe', plan: 'standard', adminEmail: 'lead@aipipe.example' } });
+  const orgId = r.json.id ?? r.json.org?.id;
+  const H = 'aipipe.localhost';
+  const lead = await signIn('lead@aipipe.example', H);
+  const org = (await call(H, 'GET', '/api/docs/org', { cookie: lead })).json ?? {};
+  await call(H, 'PUT', '/api/docs/org', { cookie: lead, body: { ...org, plugins: { ...org.plugins, ai: true } } });
+  const prompt = 'List three things to bring to the spring gathering, one line each.';
+  const noKey = await call(H, 'POST', '/api/ai/ask', { cookie: lead, body: { prompt, provider: 'openai', acceptTerms: true, plugin: 'sandbox', task: 'sandbox' } });
+  assert.equal(noKey.status, 403, 'no ChatGPT key, no ChatGPT block');
+  await call('localhost', 'PUT', `/api/admin/orgs/${orgId}/ai`, { cookie: admin, body: { allowOwn: true } });
+  await call(H, 'PUT', '/api/ai/key', { cookie: lead, body: { provider: 'openai', key: 'sk-proj-test0000000000000000000000oa22' } });
+  assert.equal((await call(H, 'POST', '/api/ai/ask', { cookie: lead, body: { prompt, provider: 'openai', plugin: 'sandbox', task: 'sandbox' } })).status, 400, 'needs the terms tick');
+  const gpt = await call(H, 'POST', '/api/ai/ask', { cookie: lead, body: { prompt, provider: 'openai', acceptTerms: true, plugin: 'sandbox', task: 'sandbox' } });
+  assert.equal(gpt.status, 200, gpt.json?.error);
+  assert.equal(gpt.json.request.provider, 'openai');
+  assert.equal(gpt.json.request.engine, 'ChatGPT (mocked)');
+  const cl = await call(H, 'POST', '/api/ai/ask', { cookie: lead, body: { prompt, provider: 'anthropic', plugin: 'sandbox', task: 'sandbox' } });
+  assert.equal(cl.json.request.provider, 'anthropic', 'the Claude block still asks Claude, on Dashi’s key');
+});
+
+test('an org admin asks for its own AI keys by ticket; the platform admin turns it on (alpha 0.10)', async () => {
+  const admin = await signIn('admin@localhost', 'localhost');
+  const r = await call('localhost', 'POST', '/api/admin/orgs', { cookie: admin, body: { name: 'AI Ask', slug: 'aiask', plan: 'standard', adminEmail: 'lead@aiask.example' } });
+  const orgId = r.json.id ?? r.json.org?.id;
+  const H = 'aiask.localhost';
+  const lead = await signIn('lead@aiask.example', H);
+  const org = (await call(H, 'GET', '/api/docs/org', { cookie: lead })).json ?? {};
+  await call(H, 'PUT', '/api/docs/org', { cookie: lead, body: { ...org, plugins: { ...org.plugins, ai: true } } });
+  const s0 = (await call(H, 'GET', '/api/ai/settings', { cookie: lead })).json;
+  assert.equal(s0.mayAskOwn, true);
+  assert.equal(s0.mayAddOwn, false);
+  assert.equal(s0.keyRequest, null);
+  const tk = await call(H, 'POST', '/api/tickets', { cookie: lead, body: { kind: 'ai-keys', title: 'Turn on our own AI keys (Gemini)', body: 'We’d like Gemini.', context: { aiEngine: 'google' } } });
+  assert.equal(tk.status, 201, tk.json?.error);
+  assert.equal(tk.json.kind, 'ai-keys');
+  assert.equal((await call(H, 'POST', '/api/tickets', { cookie: lead, body: { kind: 'ai-keys', title: 'Again', body: 'Again' } })).status, 409, 'one open request at a time');
+  const s1 = (await call(H, 'GET', '/api/ai/settings', { cookie: lead })).json;
+  assert.equal(s1.keyRequest.id, tk.json.id);
+  // The platform admin presses "Let them add their own keys": the client record flag, a reply, resolved.
+  await call('localhost', 'PUT', `/api/admin/orgs/${orgId}/ai`, { cookie: admin, body: { allowOwn: true } });
+  await call('localhost', 'PATCH', `/api/tickets/${tk.json.id}`, { cookie: admin, body: { status: 'resolved' } });
+  const s2 = (await call(H, 'GET', '/api/ai/settings', { cookie: lead })).json;
+  assert.equal(s2.mayAddOwn, true);
+  assert.equal(s2.mayAskOwn, false);
+  assert.equal(s2.keyRequest, null);
+});

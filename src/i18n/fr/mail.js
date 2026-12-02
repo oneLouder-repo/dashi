@@ -38,6 +38,7 @@ export default {
   'mail.support.kind.question': 'question',
   'mail.support.kind.idea': 'idée',
   'mail.support.kind.other': 'note',
+  'mail.support.kind.ai-keys': 'demande pour vos propres clés d’IA',
   'mail.support.heading': 'Une réponse du soutien Dashi',
   'mail.support.reply': 'Il y a une réponse à votre {kind} « {title} » :',
   'mail.support.button': 'Voir la conversation et répondre',

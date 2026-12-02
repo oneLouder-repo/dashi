@@ -33,10 +33,15 @@ The last alpha. Claude stays the default, on Dashi's key and inside the plan's A
 
 - **AI → Compare** (weaveAI): one prompt, checked once, then sent to every engine the organisation has a key for, side by side. A held or stopped prompt goes to no engine. Each engine gets the model of the same tier; each answer shows tokens and cost, an agreement score, and the lines only one engine said. Claude on Dashi's key is capped at 30 Compare runs a month (a plan can change it with `limits.aiCompareRuns`).
 
+### Stage 7 (Compare in Pipes, asking Dashi for your own keys)
+
+- **Pipes engine blocks**: ChatGPT and Gemini blocks beside Claude, in each maker's colours. They answer only when the organisation has that engine's key (greyed in the Blocks panel and saying why on the block otherwise) and need the provider's terms ticked. They ask through the same proxy, with the same checks.
+- **Compare answers block**: many engines in, one set out. The Answer block shows every engine's answer side by side, the agreement score and the lines only one engine said; the steadiest answer goes on to answer checks. A **Compare engines** scenario wires it up: prompt and frame, out to three engines, back into Compare, then Answer.
+- **Ask Dashi to turn on your own keys**: an org admin on an eligible plan sends a request from AI → Keys and engine. It is a support ticket of its own kind ("AI keys request"), one open at a time. In Platform admin → Support, one press ticks the client record, replies and resolves it. The org follows it in Help → Support.
+- Rhizome's mocked tools now say "AI engine (mocked)" rather than Claude.
+
 ### Known gaps
 
-- No Pipes "compare" block yet; Compare is its own tab.
-- Rhizome's mock engine label still says Claude.
 - The platform admin's AI pages are English only, as before.
 - Spend comes from list prices, so it is close to the provider's bill, not exact.
 - The desktop app idea is parked for beta.

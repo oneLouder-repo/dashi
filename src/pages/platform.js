@@ -598,6 +598,7 @@ async function SupportTicket(box, id) {
       h('label', { class: 'small' }, 'Status ', h('select', { class: 'select select-xs', onchange: (e) => set({ status: e.target.value }) }, options(['new', 'open', 'waiting', 'resolved', 'closed'].map((x) => ({ id: x, label: x })), t.status))),
       h('label', { class: 'small' }, 'Priority ', h('select', { class: 'select select-xs', onchange: (e) => set({ priority: e.target.value }) }, options(['low', 'normal', 'high', 'urgent'].map((x) => ({ id: x, label: x })), t.priority))),
       t.context?.page && h('span', { class: 'muted small' }, `on ${t.context.page} · ${t.context.version ?? ''}`)),
+    t.kind === 'ai-keys' && t.org && !['resolved', 'closed'].includes(t.status) && AiKeysAction(t, again),
     TicketThread(t, messages, { admin: true }),
     h('form', { class: 'ticket-reply', onsubmit: async (e) => {
       e.preventDefault();
@@ -608,6 +609,27 @@ async function SupportTicket(box, id) {
         h('span', { class: 'spacer' }),
         h('button', { class: 'btn btn-sm btn-primary', type: 'submit' }, 'Send'),
         h('button', { class: 'btn btn-sm', type: 'button', onclick: () => set({ status: 'resolved' }) }, 'Mark resolved'))));
+}
+
+/**
+ * An "own AI keys" request (alpha 0.10): one press ticks "Let their admin add their own keys and
+ * switch engine" on the client record, tells them so on the ticket, and resolves it.
+ */
+function AiKeysAction(t, again) {
+  const engine = { anthropic: 'Claude', openai: 'ChatGPT', google: 'Gemini' }[t.context?.aiEngine] ?? 'not sure yet';
+  const turnOn = async () => {
+    try {
+      await call('PUT', `/api/admin/orgs/${encodeURIComponent(t.org.id)}/ai`, { allowOwn: true });
+      await call('POST', `/api/tickets/${t.id}/messages`, { body: 'Done: your organisation can now add its own AI keys and switch engine. Go to AI › Keys and engine to add a key.' });
+      await call('PATCH', `/api/tickets/${t.id}`, { status: 'resolved' });
+      await again();
+    } catch (err) { uiAlert(err.message); }
+  };
+  return h('div', { class: 'ticket-action' },
+    h('p', {}, h('b', {}, `${t.org.name} asks to use its own AI keys.`), ` Engine they want: ${engine}. Own keys are for Organization plans and up; Gemini and ChatGPT are billed to them by Google or OpenAI.`),
+    h('div', { class: 'row-actions' },
+      h('button', { class: 'btn btn-sm btn-primary', type: 'button', onclick: turnOn }, `Let ${t.org.name} add their own keys`),
+      h('a', { class: 'btn btn-sm btn-ghost', href: `#client/${encodeURIComponent(t.org.id)}` }, 'Open their client record')));
 }
 
 async function reload() {

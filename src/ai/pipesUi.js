@@ -1,10 +1,11 @@
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { DockPanels } from '../ui/DockPanels.js';
-import { ask } from './ask.js';
+import { ask, lanes as fetchLanes } from './ask.js';
 import { SECTOR_PROFILES } from './ontology.js';
 import { CARDS, THEMES, ROLES, LADDER, parseDims, coverage, nextCell } from './muse.js';
-import { BLOCKS, GROUPS, PIPE_PACKS, SCENARIOS, X0, CELL_X, reach, flowOrder, addBlock, removeBlock, pipe, unpipe, cantPipe, runPipes, markExplored, loadScenario, tidy, blankPipes, readsOf, carries, wireInfo, insertBetween, boundsOf } from './pipes.js';
+import { ASKS, ENGINE_OF, BLOCKS, GROUPS, PIPE_PACKS, SCENARIOS, X0, CELL_X, reach, flowOrder, addBlock, removeBlock, pipe, unpipe, cantPipe, runPipes, markExplored, loadScenario, tidy, blankPipes, readsOf, carries, wireInfo, insertBetween, boundsOf } from './pipes.js';
+import { PROVIDERS } from './providers.js';
 import { t } from '../i18n/index.js';
 
 /**
@@ -58,6 +59,8 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
     asking: new Set(),
   };
   let result = { out: {}, summary: {} };
+  /** Which engines this org can ask (alpha 0.10): ChatGPT and Gemini blocks only answer with the org's own key. */
+  let lanes = null;
   const save = () => write(STORE(orgId, canvasSet), { patch: st.patch, answers: st.answers, zoom: st.zoom });
 
   /* ---------------------------------------------------------- undo and redo */
@@ -110,11 +113,21 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
       h('h4', {}, g),
       h('div', { class: 'np-chips' }, Object.entries(BLOCKS).filter(([, d]) => d.group === g).map(([type, d]) => {
         const kind = readsOf(type);
-        const chip = h('button', { type: 'button', class: `np-chip t-${type}`, title: `${d.blurb}${kind === 'answer' ? `\n\n${t('ai.pipesUi.readsClaudesAnswer')}` : ''}\n\n${t('ai.tpl.dragOrClick')}` }, d.label, kind === 'answer' && h('span', { class: 'np-chip-kind', 'aria-hidden': 'true' }, t('ai.tpl.answerTag')));
+        const chip = h('button', { type: 'button', class: `np-chip t-${type}`, 'data-type': type, title: `${d.blurb}${kind === 'answer' ? `\n\n${t('ai.pipesUi.readsClaudesAnswer')}` : ''}\n\n${t('ai.tpl.dragOrClick')}` }, d.label, kind === 'answer' && h('span', { class: 'np-chip-kind', 'aria-hidden': 'true' }, t('ai.tpl.answerTag')));
         chip.addEventListener('pointerdown', (e) => dragNew(e, type, chip));
         chip.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); add(type); } });
         return chip;
       })))));
+
+  // Grey out the engines this org has no key for, and let the run say so on their blocks.
+  fetchLanes().then((plan) => {
+    lanes = plan?.lanes ?? null;
+    for (const chip of trayBody.querySelectorAll('.np-chip')) {
+      const lane = lanes?.find((l) => l.provider === ENGINE_OF[chip.dataset.type]);
+      if (lane && !lane.ready) { chip.classList.add('off'); chip.title = `${lane.why}\n\n${chip.title}`; }
+    }
+    refresh();
+  }, () => { /* no plan: every block stays as it was */ });
 
   /** Drag a new block out of the panel; a click without moving adds it at the next free spot in view. */
   function dragNew(e, type, chip) {
@@ -244,6 +257,14 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
       case 'claude': return h('div', { class: 'np-col' },
         h('button', { type: 'button', class: 'btn btn-xs btn-primary np-ask', onclick: () => askClaude(b.id) }, icon('sparkle', 12), t('ai.bench.askClaude')),
         h('small', { class: 'np-hint' }, t('ai.pipesUi.throughDashisProxyCheckedAnd')));
+      case 'chatgpt': case 'gemini': {
+        const pr = PROVIDERS[ENGINE_OF[b.type]];
+        return h('div', { class: 'np-col' },
+          h('button', { type: 'button', class: 'btn btn-xs btn-primary np-ask', onclick: () => askClaude(b.id) }, icon('sparkle', 12), t('ai.pipesUi.askEngine', { name: pr.name })),
+          h('label', { class: 'np-inline np-terms' }, h('input', { type: 'checkbox', class: 'checkbox checkbox-xs', checked: !!p.terms, onchange: (e) => set({ terms: e.target.checked }) }), t('ai.pipesUi.acceptsTerms', { company: pr.company })),
+          h('small', { class: 'np-hint' }, t('ai.pipesUi.onYourOwnKey', { company: pr.company })));
+      }
+      case 'compare': return h('small', { class: 'np-hint' }, t('ai.pipesUi.compareHint'));
       case 'deck': {
         const wrap = h('div', { class: 'np-col' });
         const draw = () => {
@@ -577,8 +598,8 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
       sec(t('ai.pipesUi.fromYourFacts'), p.context.length ? h('ol', {}, p.context.slice(0, 12).map((l) => h('li', {}, l))) : null),
       sec(t('ai.pipesUi.instructionsForClaude'), p.frames.length ? h('div', { class: 'np-col' }, p.frames.map((l) => h('pre', { class: 'np-pre' }, l))) : null),
       sec(t('ai.pipesUi.notes'), p.notes.length ? h('ul', { class: 'np-notes' }, p.notes.map((n) => h('li', { class: n.level }, h('b', {}, `${n.block} · ${LEVEL_WORD[n.level] ?? n.level}`), ' ', n.msg))) : null),
-      (b?.type === 'claude' || b?.type === 'agree') && sec(t('ai.bench.thePromptClaudeGets'), h('pre', { class: 'np-pre' }, p.prompt || t('ai.pipesUi.empty'))),
-      sec(t('ai.main.answer'), p.answer != null ? AnswerText(p) : null),
+      ASKS.has(b?.type) && sec(t('ai.bench.thePromptClaudeGets'), h('pre', { class: 'np-pre' }, p.prompt || t('ai.pipesUi.empty'))),
+      sec(t('ai.main.answer'), p.answerSet?.length > 1 ? AnswerSet(p) : p.answer != null ? AnswerText(p) : null),
       p.grade != null && sec(t('ai.pipesUi.readingGrade'), h('p', {}, String(p.grade))));
   }
 
@@ -595,22 +616,38 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
       })));
   }
 
+  /** A Compare block's set of answers (alpha 0.10): one column per engine, the agreement, and the lines only one engine said. */
+  function AnswerSet(p) {
+    const a = p.agreement;
+    return h('div', { class: 'np-set' },
+      a && h('p', { class: `np-set-agree ${a.low ? 'low' : ''}` }, h('b', {}, `${Math.round(a.score * 100)}%`), ' ', a.low ? t('ai.compare.agreeLow') : t('ai.compare.agreeOk')),
+      p.answerSet.map((x) => h('section', { class: `np-set-one e-${x.provider}` },
+        h('h5', {}, x.name),
+        h('div', { class: 'np-set-text' }, x.text),
+        x.only.length > 0 && h('div', { class: 'np-set-only' }, h('small', {}, t('ai.compare.onlyThisOne', { name: x.name })), h('ul', {}, x.only.slice(0, 4).map((l) => h('li', {}, l)))))));
+  }
+
   /* ---------------------------------------------------------- Claude */
   async function askClaude(id) {
     if (st.asking.has(id)) return;
     const p = result.out[id];
     if (!p || p.stopped) { flash(t('ai.pipesUi.aBlockStoppedThisPipe')); return; }
     if (!p.prompt.trim()) { flash(t('ai.pipesUi.nothingReachesClaudeYetPipe')); return; }
-    st.asking.add(id); paint();
     const blk = st.patch.blocks.find((x) => x.id === id);
+    const provider = ENGINE_OF[blk?.type] ?? 'anthropic';
+    const name = PROVIDERS[provider].name;
+    const lane = lanes?.find((l) => l.provider === provider);
+    if (lane && !lane.ready) { flash(lane.why); return; }
+    if (provider !== 'anthropic' && !blk.params?.terms) { flash(t('ai.pipesUi.tickTermsFirst', { company: PROVIDERS[provider].company })); return; }
+    st.asking.add(id); paint();
     if (blk?.type === 'agree') return askAgree(id, p, Math.min(5, Math.max(2, Number(blk.params?.n) || 3)));
-    flash(t('ai.pipesUi.askingClaudeThroughDashisServer'));
+    flash(provider === 'anthropic' ? t('ai.pipesUi.askingClaudeThroughDashisServer') : t('ai.pipesUi.askingEngine', { name }));
     try {
-      const { request: r } = await ask({ prompt: p.prompt, purpose: t('ai.pipesUi.nsAiLabPipes', { slice: p.text.slice(0, 80) }), plugin: 'sandbox', task: 'sandbox' });
+      const { request: r } = await ask({ prompt: p.prompt, purpose: t('ai.pipesUi.nsAiLabPipes', { slice: p.text.slice(0, 80) }), plugin: 'sandbox', task: 'sandbox', provider, acceptTerms: provider !== 'anthropic' && !!blk.params?.terms });
       const note = r.status === 'held' ? t('ai.pipesUi.waitingForReviewInAi') : r.status === 'blocked' ? (r.findings?.find((f) => f.level === 'block')?.note ?? t('ai.pipesUi.theProxysChecksStoppedThis')) : r.status === 'failed' ? (r.note ?? t('ai.pipesUi.claudeCouldntAnswerTryAgain')) : '';
       st.answers[id] = { prompt: p.prompt, text: r.reply ?? '', status: r.status, note, mocked: String(r.engine ?? '').includes('mocked'), at: new Date().toISOString() };
       if (r.status === 'answered') explored(id);
-      flash(r.status === 'answered' ? `${t('ai.tpl.claudeAnswered')}${st.answers[id].mocked ? ` ${t('ai.pipesUi.mockedNoKeyHere')}` : ''}.` : note);
+      flash(r.status === 'answered' ? `${provider === 'anthropic' ? t('ai.tpl.claudeAnswered') : t('ai.pipesUi.engineAnswered', { name })}${st.answers[id].mocked ? ` ${t('ai.pipesUi.mockedNoKeyHere')}` : ''}.` : note);
     } catch (e) {
       st.answers[id] = { prompt: p.prompt, text: '', status: 'failed', note: e.message };
       flash(e.message);
@@ -629,7 +666,7 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
     try {
       for (let i = 0; i < n; i++) {
         flash(t('ai.pipesUi.askingClaudeOf', { num: String(i + 1), n }));
-        const { request: r } = await ask({ prompt: p.prompt, purpose: t('ai.pipesUi.nsAiLabPipesAgreement', { num: String(i + 1), n, slice: p.text.slice(0, 70) }), plugin: 'sandbox', task: 'sandbox' });
+        const { request: r } = await ask({ prompt: p.prompt, purpose: t('ai.pipesUi.nsAiLabPipesAgreement', { num: String(i + 1), n, slice: p.text.slice(0, 70) }), plugin: 'sandbox', task: 'sandbox', provider: 'anthropic' });
         last = r;
         if (r.status !== 'answered') break;
         texts.push(r.reply ?? '');
@@ -649,7 +686,7 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
   }
   /** Ask Claude blocks in flow order, each after the one before has answered, so a second Claude sees the first's answer. */
   async function askAll(only = null) {
-    const order = flowOrder(st.patch).map((id) => st.patch.blocks.find((b) => b.id === id)).filter((b) => (b?.type === 'claude' || b?.type === 'agree') && (!only || only.has(b.id)));
+    const order = flowOrder(st.patch).map((id) => st.patch.blocks.find((b) => b.id === id)).filter((b) => ASKS.has(b?.type) && (!only || only.has(b.id)));
     if (!order.length) { flash(only ? t('ai.pipesUi.thisPromptDoesntReachA') : t('ai.pipesUi.theresNoClaudeBlockOn')); return; }
     for (const b of order) { await refresh(); if (!result.out[b.id]?.stopped && result.out[b.id]?.prompt.trim()) await askClaude(b.id); }
   }
@@ -665,7 +702,7 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
   function reset() { st.answers = {}; save(); refresh(); flash(t('ai.pipesUi.resetAnswersClearedReadyTo')); }
   /** Clear one Answer block's screen: forget the answers of the Claude blocks that feed it. */
   function clearScreen(id) {
-    const above = [...reach(st.patch, id, { up: true })].filter((x) => ['claude', 'agree'].includes(st.patch.blocks.find((b) => b.id === x)?.type));
+    const above = [...reach(st.patch, id, { up: true })].filter((x) => ASKS.has(st.patch.blocks.find((b) => b.id === x)?.type));
     if (!above.some((x) => st.answers[x])) { flash(t('ai.pipesUi.nothingToClearHere')); return; }
     for (const x of above) delete st.answers[x];
     save(); refresh(); flash(t('ai.pipesUi.screenCleared'));
@@ -675,7 +712,7 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
   let pending = 0;
   async function refresh() {
     const n = ++pending;
-    const r = await runPipes(st.patch, { ...env, answers: st.answers });
+    const r = await runPipes(st.patch, { ...env, answers: st.answers, lanes });
     if (n !== pending) return;
     result = r;
     paint();
@@ -694,7 +731,7 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
       el.classList.toggle('stopped', s?.level === 'stop');
       if (b.type === 'answer') {
         const p = result.out[b.id];
-        el.querySelector('.np-answer')?.replaceChildren(p?.answer != null ? AnswerText(p) : h('p', { class: 'nsx-note' }, p?.stopped ? t('ai.pipesUi.stoppedBeforeClaude') : t('ai.pipesUi.theAnswerShowsHereOnce')));
+        el.querySelector('.np-answer')?.replaceChildren(p?.answerSet?.length > 1 ? AnswerSet(p) : p?.answer != null ? AnswerText(p) : h('p', { class: 'nsx-note' }, p?.stopped ? t('ai.pipesUi.stoppedBeforeClaude') : t('ai.pipesUi.theAnswerShowsHereOnce')));
       }
       if (b.type === 'monitor') {
         const scope = el.querySelector('.np-scope');
@@ -711,11 +748,13 @@ export function PipesCanvas({ orgId, set: canvasSet = 'pipes', env = {}, questio
         const hintEl = el.querySelector('.np-hint');
         if (hintEl) hintEl.textContent = t('ai.pipesUi.asksTimesAboutTheTokens', { n, n2: n });
       }
-      if (b.type === 'claude') {
+      if (b.type === 'claude' || b.type === 'chatgpt' || b.type === 'gemini') {
+        const lane = lanes?.find((l) => l.provider === ENGINE_OF[b.type]);
+        el.classList.toggle('np-off', !!lane && !lane.ready);
         const btn = el.querySelector('.np-ask');
         if (btn) btn.disabled = asking || !!result.out[b.id]?.stopped;
         const hintEl = el.querySelector('.np-hint');
-        if (hintEl) hintEl.textContent = st.answers[b.id]?.mocked ? t('ai.pipesUi.answeredByTheMockNo') : t('ai.pipesUi.throughDashisProxyCheckedAnd');
+        if (hintEl) hintEl.textContent = lane && !lane.ready ? lane.why : st.answers[b.id]?.mocked ? t('ai.pipesUi.answeredByTheMockNo') : b.type === 'claude' ? t('ai.pipesUi.throughDashisProxyCheckedAnd') : t('ai.pipesUi.onYourOwnKey', { company: PROVIDERS[ENGINE_OF[b.type]].company });
       }
     }
   }

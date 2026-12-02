@@ -310,3 +310,7 @@
 .ai-cmp-text { white-space: pre-wrap; font-size: 14px; line-height: 1.5; }
 .ai-cmp-only { padding: 8px 10px; border-radius: 8px; background: color-mix(in oklab, var(--color-warning, #c7902a) 12%, transparent); }
 .ai-cmp-only ul { margin: 4px 0 0; padding-left: 18px; }
+
+/* Ask Dashi to turn on your own keys (alpha 0.10) */
+.ai-keyreq { display: grid; gap: 10px; max-width: 560px; }
+.ai-keyreq h3 { margin: 0; font-size: 15px; }

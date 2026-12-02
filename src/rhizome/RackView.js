@@ -527,7 +527,7 @@ export function Rack(env, patchId) {
   function openPrompt(m, def) {
     const tr = traces[m.id] ?? {};
     const u = tr.usage ?? (tr.prompt ? usageOf(tr.prompt, tr.reply ?? '') : null);
-    Drawer({ title: t('rhizome.auto.rackView.thePrompt', { label: def.label }), sub: `What it would send to ${MOCK_MODEL.replace(' (mocked)', '')}. The module itself runs here; you can send the prompt through Dashi’s proxy below.`, wide: true,
+    Drawer({ title: t('rhizome.auto.rackView.thePrompt', { label: def.label }), sub: `What it would send to your organisation’s AI engine. The module itself runs here; you can send the prompt through Dashi’s proxy below.`, wide: true,
       body: h('div', { class: 'rk-prompt' },
         h('h4', {}, t('rhizome.rackView.prompt')), h('pre', {}, tr.prompt ?? '—'),
         tr.reply ? [h('h4', {}, t('rhizome.rackView.replyMocked')), h('pre', {}, tr.reply)] : null,

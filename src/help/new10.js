@@ -1,6 +1,6 @@
 /**
  * Help for alpha 0.10 (2026-12-02): Claude, Gemini or ChatGPT; the Usage tab; the daily rates
- * check; Compare. Help stays English until the help refresh; the library puts this section at
+ * check; Compare (and its Pipes blocks); asking Dashi for your own keys. Help stays English until the help refresh; the library puts this section at
  * the top (HELP_ADDED 'new-in-0-10').
  */
 export const NEW_10_HELP = {
@@ -26,7 +26,10 @@ Every prompt still goes through Dashi's checks first: the literacy check, your A
 2. Paste that provider's key and press **Save the key**. Keys are sealed on Dashi's server. Only their last four characters ever show.
 3. For Gemini or ChatGPT, tick that your organisation accepts that provider's terms, then press **Switch to …**.
 
-Removing the key of the engine in use puts Claude back, on Dashi's key. Your platform admin first ticks **Let their admin add their own keys and switch engine** on your client record. Turnkey keys stay Claude only, on Network and Custom plans.
+Removing the key of the engine in use puts Claude back, on Dashi's key. Turnkey keys stay Claude only, on Network and Custom plans.
+
+# The first time: ask Dashi
+Own keys are turned on for each organisation once. Until then, **AI → Keys and engine** shows **Ask Dashi to turn on your own keys**: pick the engine you want, say what it's for, and send. It arrives as a support ticket of its own kind. The platform admin turns it on from the ticket with one press, and the reply comes back in **Help → Support**, where you can follow it, or ask anything else, at any time.
 
 # Your own spend cap
 On your own key you can set a **monthly spend cap** in US dollars. Dashi warns at 80% and stops prompts at 100%, on top of any limit you set at the provider. Spend is worked out from list prices, so it is close to your bill, not exact.`,
@@ -64,7 +67,12 @@ On your own key you can set a **monthly spend cap** in US dollars. Dashi warns a
 - **Claude** uses your own Claude key, or Dashi's key. On Dashi's key, Compare runs count against your plan's allowance, and there is a monthly number of runs. **Gemini** and **ChatGPT** only ever use your own keys.
 - Each engine gets the model of the same tier: top, middle or small.
 - Every answer shows its tokens and cost. The **agreement** score says how far the answers agree. Under each answer, **Only … said** lists lines no other engine backs up: check those first.
-- Each answer is recorded as its own prompt, so Usage and your caps count it.`,
+- Each answer is recorded as its own prompt, so Usage and your caps count it.
+
+# Compare in Pipes
+Pipes has **ChatGPT** and **Gemini** blocks beside **Claude**, each in its maker's colours, and a **Compare answers** block. Build it as one prompt (with any filters and frames, the same for every engine), piped out to an engine block for each AI, then back into one Compare block, and on to an Answer block. The Answer block shows the whole set side by side, with the agreement score and the lines only one engine said; the steadiest answer goes on to any answer checks.
+
+A ChatGPT or Gemini block only answers when your organisation has that engine's key, and needs its terms box ticked. Without a key it says so on the block. Try the **Compare engines** scenario.`,
     },
   ],
 };
