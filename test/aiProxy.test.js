@@ -362,6 +362,19 @@ test('an Organization org switches to Gemini on its own key, and back (alpha 0.1
   const log = (await call('localhost', 'GET', `/api/admin/billing-log?org=${orgId}&kind=ai`, { cookie: admin })).json.rows;
   assert.match(log[0].to_value, /^Gemini/);
 
+  // The Usage tab: counts and money, never prompts.
+  const use = await call(H, 'GET', '/api/ai/usage', { cookie: lead });
+  assert.equal(use.status, 200, use.json?.error);
+  assert.equal(use.json.engine.provider, 'google');
+  assert.equal(use.json.engine.payer, 'org');
+  assert.equal(use.json.status.answered, 1);
+  assert.equal(use.json.byPlugin[0].plugin, 'ai');
+  assert.equal(use.json.byPerson.length, 1, 'admins see spend by person');
+  assert.deepEqual(use.json.elsewhere.map((e) => e.provider), ['anthropic', 'openai', 'google']);
+  assert.ok(use.json.elsewhere.find((e) => e.current).model === 'gemini-3.5-flash-lite');
+  assert.ok(!JSON.stringify(use.json).includes('spring gathering'), 'no prompt text');
+  assert.equal((await call(H, 'GET', '/api/ai/usage', { cookie: admin })).status, 403, 'the platform admin is not a reader here');
+
   // The org's own spend cap is enforced on its own key.
   assert.equal((await call(H, 'PUT', '/api/ai/cap', { cookie: lead, body: { capUsd: -1 } })).status, 400);
   const capped = await call(H, 'PUT', '/api/ai/cap', { cookie: lead, body: { capUsd: 0 } });

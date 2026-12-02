@@ -22,7 +22,7 @@ import { ROLES, SELF_CHECK, ANSWERS, pathFor, withAiLiteracy, literacyOf, LITERA
 import { briefingOf, monthName } from './briefing.js';
 import { compileRules, contradictions, ruleText } from './rulecheck.js';
 import { SLIPS, SLIP_KINDS, scoreSlips, GYM, gymScore, whyOf } from './gym.js';
-import { locale, t, currentLanguage } from '../i18n/index.js';
+import { locale, t, currentLanguage, fmt } from '../i18n/index.js';
 
 /** French for the sector profiles (src/i18n/fr/packs.js), loaded only for a French reader. */
 const PACK_FR = currentLanguage() === 'fr' ? (await import('../i18n/fr/packs.js')).default : null;
@@ -104,6 +104,7 @@ const TABS = [
   { id: 'profiles', label: t('ai.main.profiles'), icon: 'package', group: 'temper' },
   { id: 'rules', label: t('ai.main.ruleCards'), icon: 'scales', group: 'temper' },
   { id: 'briefing', label: t('ai.main.boardBriefing'), icon: 'doc', group: 'temper' },
+  { id: 'usage', label: t('ai.usage.tab'), icon: 'chart', group: 'temper' },
   { id: 'tools', label: t('ai.main.aiTools'), icon: 'plug', group: 'temper', more: true },
   { id: 'keys', label: t('ai.main.keys'), icon: 'key', group: 'temper', more: true },
   { id: 'proxy', label: t('ai.main.claudeProxy'), icon: 'flow', group: 'temper', more: true },
@@ -131,7 +132,7 @@ function render() {
   drawSide(view);
   setCrumbs([]);
   if (proxy.list === null && !proxy.loading) loadProxy();
-  const pages = { home: Home, check: Check, log: Log, review: Review, tools: Tools, profiles: Profiles, rules: Rules, practice: Practice, briefing: Briefing, keys: Keys, proxy: Proxy, pipes: Lab, muse: Lab, weaves: Weaves, ns: Lab, bench: Lab };
+  const pages = { home: Home, check: Check, log: Log, review: Review, tools: Tools, profiles: Profiles, rules: Rules, practice: Practice, briefing: Briefing, usage: UsageTab, keys: Keys, proxy: Proxy, pipes: Lab, muse: Lab, weaves: Weaves, ns: Lab, bench: Lab };
   const group = TABS.find((tt) => tt.id === view)?.group;
   const g = GROUPS.find((x) => x.id === group);
   // The header's tabs: the open sub-tool's own, or (on Home) the two sub-tools.
@@ -143,7 +144,7 @@ function render() {
 }
 
 function drawSide(view) {
-  const subs = { home: t('ai.main.aiAsACollaboratorPeople'), check: t('ai.main.lookItOverBeforeIt'), log: n(Object.keys(doc.log).length + (proxy.list?.length ?? 0), 'prompt'), review: waiting().length + proxyHeld().length ? t('ai.auto.main.waiting', { x: n(waiting().length + proxyHeld().length, 'prompt') }) : t('ai.main.nothingWaiting'), tools: n(tools().length, 'tool'), profiles: Object.keys(doc.profiles ?? {}).length ? t('ai.auto.main.installed', { x: LOCAL_PACKS.filter((p) => doc.profiles?.[p.id]).map((p) => p.name).join(', ') || t('ai.main.aPack') }) : t('ai.main.packsForYourSector'), rules: openFlags() ? t('ai.auto.main.toLookAt', { x: n(openFlags(), 'flag') }) : t('ai.main.whoLooksAfterEachRule'), practice: t('ai.main.yourLearningPathPromptGym'), pipes: t('ai.main.blocksAndPipesThatCarry'), muse: t('ai.main.constraintsPossibilitiesAndRolesFor'), weaves: Object.keys(doc.weaves ?? {}).length ? t('ai.auto.main.signedOff', { x: n(Object.values(doc.weaves).filter(isSigned).length, 'weave') }) : t('ai.main.savedPipesThatTravel'), ns: t('ai.main.theNeuroSymbolicToolsOn'), bench: t('ai.main.ontologiesSectorGuardsScopeChecks'), briefing: t('ai.main.onePageForTheBoard2'), keys: keyState ? keyState.label : t('ai.main.platformTurnkeyOrYourOwn'), proxy: t('ai.main.mockedUntilAKeyIs') };
+  const subs = { home: t('ai.main.aiAsACollaboratorPeople'), check: t('ai.main.lookItOverBeforeIt'), log: n(Object.keys(doc.log).length + (proxy.list?.length ?? 0), 'prompt'), review: waiting().length + proxyHeld().length ? t('ai.auto.main.waiting', { x: n(waiting().length + proxyHeld().length, 'prompt') }) : t('ai.main.nothingWaiting'), tools: n(tools().length, 'tool'), profiles: Object.keys(doc.profiles ?? {}).length ? t('ai.auto.main.installed', { x: LOCAL_PACKS.filter((p) => doc.profiles?.[p.id]).map((p) => p.name).join(', ') || t('ai.main.aPack') }) : t('ai.main.packsForYourSector'), rules: openFlags() ? t('ai.auto.main.toLookAt', { x: n(openFlags(), 'flag') }) : t('ai.main.whoLooksAfterEachRule'), practice: t('ai.main.yourLearningPathPromptGym'), pipes: t('ai.main.blocksAndPipesThatCarry'), muse: t('ai.main.constraintsPossibilitiesAndRolesFor'), weaves: Object.keys(doc.weaves ?? {}).length ? t('ai.auto.main.signedOff', { x: n(Object.values(doc.weaves).filter(isSigned).length, 'weave') }) : t('ai.main.savedPipesThatTravel'), ns: t('ai.main.theNeuroSymbolicToolsOn'), bench: t('ai.main.ontologiesSectorGuardsScopeChecks'), briefing: t('ai.main.onePageForTheBoard2'), usage: t('ai.usage.sub'), keys: keyState ? keyState.label : t('ai.main.platformTurnkeyOrYourOwn'), proxy: t('ai.main.mockedUntilAKeyIs') };
   const item = (tt) => ({ label: tt.label, sub: subs[tt.id], icon: tt.icon, href: `#${tt.id}`, on: view === tt.id, badge: tt.id === 'review' && waiting().length + proxyHeld().length ? String(waiting().length + proxyHeld().length) : tt.id === 'rules' && openFlags() && leading() ? String(openFlags()) : null });
   side = swapSide(side, SideNav({ label: t('ai.main.ai'), sections: [
     { title: t('ai.main.aiExperimental'), items: [item(TABS[0])] },
@@ -1069,6 +1070,118 @@ function CapForm(st, call) {
     h('p', { class: 'muted small' }, t('ai.engine.capAbout')),
     h('div', { class: 'ai-actions' }, h('span', { class: 'ai-cap-unit' }, t('ai.engine.usd')), cap, h('button', { type: 'submit', class: 'btn btn-sm' }, t('ai.engine.saveCap'))));
 }
+/* ----------------------------------------------------------------- usage */
+/**
+ * Usage (alpha 0.10): this month's AI spend for the people who look after AI here. Read like a
+ * meter: what's been spent, where the month lands at this pace, and against what limit. Then
+ * where it goes, what it would cost on the other engines, and today's rate. Counts and money
+ * only; never what anyone wrote.
+ */
+const usd = (v, digits = 2) => fmt.money(v ?? 0, 'USD', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+const usdSmall = (v) => usd(v, (v ?? 0) > 0 && v < 0.1 ? 4 : 2);
+function UsageTab() {
+  const box = h('div', { class: 'ai-plan ai-use' }, h('p', { class: 'muted' }, t('ai.main.loading')));
+  Promise.all([askApi('GET', '/api/ai/usage'), askApi('GET', '/api/ai/rates').catch(() => null)])
+    .then(([u, r]) => box.replaceChildren(...UsageView(u, r)), (e) => box.replaceChildren(h('div', { class: 'ai-intro' }, h('h2', {}, t('ai.usage.title'))), h('p', { class: 'ai-err' }, e.message)));
+  return box;
+}
+function UsageView(d, rates) {
+  const u = d.usage;
+  const limit = u.spendCapped ? { kind: 'cap', usd: u.capUsd, pct: u.capPct, level: u.capLevel } : u.capped && u.allowance ? { kind: 'allowance', pct: u.pct, level: u.level } : null;
+  const lv = (l) => (l === 'stop' ? 'stop' : l === 'warn' ? 'care' : 'ok');
+  const payer = { dashi: t('ai.usage.payerDashi'), 'dashi-billed': t('ai.usage.payerTurnkey'), org: t('ai.usage.payerOrg', { company: d.engine.company }) }[d.engine.payer] ?? t('ai.main.noAiNow');
+  const plugName = (id) => TABS.find((x) => x.id === id && x.group === 'weave')?.label ?? PLUGINS.find((p) => p.id === id)?.name ?? id;
+  const plugTone = (id) => PLUGINS.find((p) => p.id === id)?.tone ?? PLUGINS.find((p) => p.id === 'ai')?.tone ?? 'var(--color-primary)';
+  const maxPlugin = Math.max(...d.byPlugin.map((p) => p.cost || 0), 1e-9);
+  const csv = () => {
+    const rows = [['day', 'prompts', 'tokens', 'cost_usd'], ...d.daily.map((x) => [x.day, x.n, x.tok, (x.cost ?? 0).toFixed(6)])];
+    const a = h('a', { href: URL.createObjectURL(new Blob([rows.map((r) => r.join(',')).join('\n')], { type: 'text/csv' })), download: `dashi-ai-usage-${d.month}.csv` });
+    document.body.append(a); a.click(); a.remove();
+  };
+  const rate = rates?.rates?.[d.engine.model];
+  return [
+    h('div', { class: 'ai-intro' }, h('h2', {}, t('ai.usage.title')), h('p', {}, t('ai.usage.intro'))),
+    // The meter: the one number this page is for.
+    h('section', { class: 'ai-use-meter' },
+      h('div', { class: 'ai-use-hero' },
+        h('span', { class: 'ai-use-label' }, t('ai.usage.spentThisMonth', { month: monthName(d.month) })),
+        h('strong', { class: 'ai-use-figure' }, usd(u.cost)),
+        h('span', { class: 'ai-use-pace' }, d.dayNo < d.days ? t('ai.usage.onPace', { amount: usd(d.projected), day: String(d.days) }) : t('ai.usage.monthEnds'))),
+      h('div', { class: 'ai-use-engine' },
+        h('b', {}, d.engine.label), h('span', {}, d.engine.modeLabel), h('span', { class: 'muted' }, payer)),
+      limit && h('div', { class: 'ai-use-limit' },
+        h('div', { class: `ai-meter lv-${lv(limit.level)}`, role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(limit.pct), 'aria-label': limit.kind === 'cap' ? t('ai.engine.capUsed') : t('ai.main.aiAllowanceUsed') }, h('span', { style: `width:${limit.pct}%` })),
+        h('span', { class: 'small' }, limit.kind === 'cap' ? t('ai.usage.ofCap', { pct: String(limit.pct), cap: usd(limit.usd) }) : t('ai.usage.ofAllowance', { pct: String(limit.pct), tok: (u.allowance ?? 0).toLocaleString(locale()) }))),
+      u.why && h('p', { class: u.level === 'stop' ? 'ai-err' : 'ai-warn small' }, u.why),
+      MonthStrip(d)),
+    // The ledger line: tokens and prompts, quieter than the money.
+    h('dl', { class: 'ai-use-ledger' },
+      h('div', {}, h('dt', {}, t('ai.usage.tokensIn')), h('dd', {}, u.inTok.toLocaleString(locale()))),
+      h('div', {}, h('dt', {}, t('ai.usage.tokensOut')), h('dd', {}, u.outTok.toLocaleString(locale()))),
+      h('div', {}, h('dt', {}, t('ai.usage.answered')), h('dd', {}, String(d.status.answered ?? 0))),
+      h('div', {}, h('dt', {}, t('ai.usage.heldOrBlocked')), h('dd', {}, String((d.status.held ?? 0) + (d.status.blocked ?? 0) + (d.status.declined ?? 0)))),
+      h('div', {}, h('dt', {}, t('ai.usage.failed')), h('dd', {}, String(d.status.failed ?? 0)))),
+    h('div', { class: 'ai-use-cols' },
+      h('section', { class: 'panel' }, h('h3', {}, t('ai.usage.whereItGoes')),
+        d.byPlugin.length ? h('ul', { class: 'ai-use-bars' }, d.byPlugin.map((p) => h('li', {},
+          h('span', { class: 'ai-use-bar-name' }, plugName(p.plugin)),
+          h('span', { class: 'ai-use-bar' }, h('span', { style: `width:${Math.max(2, Math.round(((p.cost || 0) / maxPlugin) * 100))}%;--tone:${plugTone(p.plugin)}` })),
+          h('span', { class: 'ai-use-num' }, usdSmall(p.cost)), h('span', { class: 'ai-use-num muted' }, n(p.n, 'prompt'))))) : h('p', { class: 'muted small' }, t('ai.usage.nothingYet')),
+        d.byTask.length > 0 && h('details', { class: 'ai-use-tasks' }, h('summary', {}, t('ai.usage.byTask')),
+          h('ul', {}, d.byTask.map((x) => h('li', {}, h('span', {}, `${plugName(x.plugin)} · ${x.task}`), h('span', { class: 'ai-use-num' }, usdSmall(x.cost))))))),
+      h('section', { class: 'panel' }, h('h3', {}, t('ai.usage.onOtherEngines')),
+        h('p', { class: 'muted small' }, t('ai.usage.onOtherEnginesAbout')),
+        h('table', { class: 'table table-sm ai-use-table' },
+          h('tbody', {}, d.elsewhere.map((e) => h('tr', { class: e.current ? 'is-current' : '' },
+            h('td', {}, h('b', {}, e.name), h('div', { class: 'muted small' }, e.label)),
+            h('td', { class: 'ai-use-num' }, usdSmall(e.cost)),
+            h('td', { class: 'small muted' }, e.current ? t('ai.usage.yours') : ''))))))),
+    h('div', { class: 'ai-use-cols' },
+    d.byPerson && d.byPerson.length > 0 && h('section', { class: 'panel' }, h('h3', {}, t('ai.usage.byPerson')),
+      h('p', { class: 'muted small' }, t('ai.usage.byPersonAbout')),
+      h('ul', { class: 'ai-use-people' }, d.byPerson.map((x) => h('li', {}, h('span', {}, x.name || t('ai.usage.someone')), h('span', { class: 'ai-use-num muted' }, n(x.n, 'prompt')), h('span', { class: 'ai-use-num' }, usdSmall(x.cost)))))),
+    h('section', { class: 'panel ai-use-rate' }, h('h3', {}, t('ai.usage.todaysRate')),
+      rate ? h('p', {}, t('ai.usage.rateLine', { model: rate.label, in: usdSmall(rate.in), out: usdSmall(rate.out) })) : h('p', { class: 'muted small' }, t('ai.usage.noRate')),
+      rates && h('p', { class: 'muted small' },
+        rate?.source === 'hand' ? t('ai.usage.rateHand', { day: rate.day ?? '' }) : rate?.source === 'checked' ? t('ai.usage.rateChecked', { day: rate.day ?? '' }) : t('ai.usage.rateSeed'), ' ',
+        h('a', { href: rates.source.url, target: '_blank', rel: 'noopener' }, rates.source.name), ' · ',
+        h('a', { href: rates.providers.find((p) => p.id === d.engine.provider)?.pricing ?? '#', target: '_blank', rel: 'noopener' }, t('ai.usage.officialPrices', { name: d.engine.name }))),
+      rates?.usdCad && h('p', { class: 'muted small' }, t('ai.usage.inCad', { amount: fmt.money(u.cost * rates.usdCad, 'CAD'), rate: rates.usdCad.toFixed(4) })),
+      rates?.changes?.length > 0 && h('ul', { class: 'small' }, rates.changes.slice(0, 5).map((c) => h('li', {}, t('ai.usage.rateChanged', { day: c.day, model: c.label, from: usdSmall(c.from.out), to: usdSmall(c.to.out) })))))),
+    h('div', { class: 'ai-actions' }, h('button', { type: 'button', class: 'btn btn-sm', onclick: csv }, icon('download', 14), t('ai.usage.downloadCsv')),
+      h('a', { class: 'btn btn-sm btn-ghost', href: '#keys' }, icon('key', 14), t('ai.main.keys'))),
+    h('p', { class: 'muted small' }, t('ai.usage.footnote')),
+  ];
+}
+/** The month as a strip of days: a bar per day for its spend, today ringed, days ahead left faint. */
+function MonthStrip(d) {
+  const byDay = Object.fromEntries(d.daily.map((x) => [Number(x.day.slice(8, 10)), x]));
+  const max = Math.max(...d.daily.map((x) => x.cost || 0), 1e-9);
+  const width = 640, G = 4, H = 44, W = (width - G * (d.days - 1)) / d.days;
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${width} ${H + 14}`);
+  svg.setAttribute('class', 'ai-use-strip');
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', t('ai.usage.stripLabel', { n: String(d.daily.length) }));
+  for (let day = 1; day <= d.days; day++) {
+    const x = (day - 1) * (W + G), row = byDay[day];
+    const hgt = row ? Math.max(3, Math.round(((row.cost || 0) / max) * H)) : 1.5;
+    const r = document.createElementNS(ns, 'rect');
+    r.setAttribute('x', String(x)); r.setAttribute('y', String(H - hgt)); r.setAttribute('width', String(W)); r.setAttribute('height', String(hgt)); r.setAttribute('rx', '1.5');
+    r.setAttribute('class', day > d.dayNo ? 'is-ahead' : row ? 'is-spent' : 'is-quiet');
+    if (row) { const tt = document.createElementNS(ns, 'title'); tt.textContent = `${row.day}: ${usdSmall(row.cost)} · ${n(row.n, 'prompt')}`; r.append(tt); }
+    svg.append(r);
+    if (day === d.dayNo) {
+      const m = document.createElementNS(ns, 'rect');
+      m.setAttribute('x', String(x - 1.5)); m.setAttribute('y', String(H + 4)); m.setAttribute('width', String(W + 3)); m.setAttribute('height', '3'); m.setAttribute('rx', '1.5'); m.setAttribute('class', 'is-today');
+      svg.append(m);
+    }
+  }
+  return h('figure', { class: 'ai-use-strip-wrap' }, svg,
+    h('figcaption', { class: 'muted small' }, h('span', {}, '1'), h('span', {}, String(d.days))));
+}
+
 /** This month's AI use, against the plan's allowance where one applies. */
 function Usage(u) {
   if (!u) return null;

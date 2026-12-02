@@ -36,6 +36,9 @@ import { scanPrompt, policyRules, decide, heldOf, engineFor, resolveKey, keyLook
  *   PUT  /api/ai/key  { key, provider? } an org admin adds their own key, where the platform admin allows it
  *                                        (provider 'anthropic' by default, or 'openai', 'google'; alpha 0.10)
  *   DELETE /api/ai/key[?provider=]
+ *   GET  /api/ai/usage                   this month's AI use, for the Usage tab (alpha 0.10): org admins and the
+ *                                        people who look after AI. Counts and money only, never what anyone wrote;
+ *                                        spend by person for org admins only.
  *   PUT  /api/ai/cap { capUsd }          an org admin's monthly spend cap on its own key (US$, null = none), enforced
  *   PUT  /api/ai/engine { provider, model?, acceptTerms? }
  *                                        the org's engine (alpha 0.10). Claude is the default and the only one on
@@ -192,6 +195,47 @@ export function aiRoutes({ q, now, newId, readDoc, mayAsk, mayReview, bump, audi
     }
   }
 
+  /**
+   * This calendar month (UTC) for the Usage tab: spend, tokens and prompts, day by day, by plugin and
+   * task, by person (admins), where the month lands at this pace, and what the same tokens would cost
+   * on the other engines' comparable models at today's list prices.
+   * @param {any} org @param {{ people?: boolean }} [opts]
+   */
+  function usageReport(org, { people = false } = {}) {
+    const s = orgAi(org);
+    const today = now().slice(0, 10), month = today.slice(0, 7), from = `${month}-01`;
+    const usage = usageNow(org, s.key.source);
+    const prices = pricesNow() ?? undefined;
+    const costExpr = 'COALESCE(cost_usd, 0)';
+    const status = Object.fromEntries(q('SELECT status, COUNT(*) AS n FROM ai_requests WHERE org_id = ? AND at >= ? GROUP BY status').all(org.id, from).map((r) => [r.status, r.n]));
+    const daily = q(`SELECT substr(answered_at, 1, 10) AS day, COUNT(*) AS n, SUM(in_tok + out_tok) AS tok, SUM(${costExpr}) AS cost
+      FROM ai_requests WHERE org_id = ? AND status = 'answered' AND answered_at >= ? GROUP BY day ORDER BY day`).all(org.id, from);
+    const byPlugin = q(`SELECT plugin, COUNT(*) AS n, SUM(in_tok + out_tok) AS tok, SUM(${costExpr}) AS cost
+      FROM ai_requests WHERE org_id = ? AND status = 'answered' AND answered_at >= ? GROUP BY plugin ORDER BY cost DESC, n DESC`).all(org.id, from);
+    const byTask = q(`SELECT plugin, task, COUNT(*) AS n, SUM(${costExpr}) AS cost
+      FROM ai_requests WHERE org_id = ? AND status = 'answered' AND answered_at >= ? GROUP BY plugin, task ORDER BY cost DESC, n DESC LIMIT 8`).all(org.id, from);
+    const byEngine = q(`SELECT COALESCE(provider, 'anthropic') AS provider, COALESCE(model, '') AS model, COUNT(*) AS n, SUM(${costExpr}) AS cost
+      FROM ai_requests WHERE org_id = ? AND status = 'answered' AND answered_at >= ? GROUP BY 1, 2 ORDER BY cost DESC`).all(org.id, from);
+    const byPerson = people ? q(`SELECT COALESCE(by_name, '') AS name, COUNT(*) AS n, SUM(${costExpr}) AS cost
+      FROM ai_requests WHERE org_id = ? AND status = 'answered' AND answered_at >= ? GROUP BY user_id ORDER BY cost DESC, n DESC LIMIT 12`).all(org.id, from) : null;
+    const days = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate();
+    const dayNo = Number(today.slice(8, 10));
+    // The same model tier on each engine: first, second or third in its list.
+    const tier = Math.max(0, providerOf(s.provider).models.findIndex((m) => m.id === s.model));
+    const elsewhere = PROVIDER_IDS.map((id) => {
+      const m = providerOf(id).models[Math.min(tier, providerOf(id).models.length - 1)];
+      return { provider: id, name: providerOf(id).name, model: m.id, label: m.label, cost: costOf(usage.inTok, usage.outTok, m.id, prices), current: id === s.provider };
+    });
+    return {
+      month, today, days, dayNo,
+      engine: { provider: s.provider, name: s.providerName, company: providerOf(s.provider).company, model: s.model, label: providerOf(s.provider).models.find((m) => m.id === s.model)?.label ?? s.model, mode: s.mode, modeLabel: s.label, payer: s.mode === 'platform' ? 'dashi' : s.mode === 'turnkey' ? 'dashi-billed' : s.mode === 'own' ? 'org' : null },
+      usage, status, daily, byPlugin, byTask, byEngine, byPerson,
+      projected: dayNo > 0 ? (usage.cost / dayNo) * days : 0,
+      elsewhere,
+      rate: prices?.[s.model] ?? null,
+    };
+  }
+
   function prune(orgId, keepDays) {
     q('DELETE FROM ai_requests WHERE org_id = ? AND at < ?').run(orgId, new Date(Date.now() - keepDays * 864e5).toISOString());
   }
@@ -323,6 +367,10 @@ export function aiRoutes({ q, now, newId, readDoc, mayAsk, mayReview, bump, audi
       // A Gemini or ChatGPT key alone changes nothing: the org switches engine in /api/ai/engine.
       audit(a, 'ai key added', `${orgId} ${provider}`);
       return json(res, 200, orgAi(a.org));
+    }
+    if (path === '/api/ai/usage' && method === 'GET') {
+      if (!(a.canAdmin || reviewer(a)) || outsider(a)) throw new HttpError(403, 'Usage is for your organisation’s admins and the people who look after AI here.');
+      return json(res, 200, usageReport(a.org, { people: !!a.canAdmin }));
     }
     if (path === '/api/ai/cap' && method === 'PUT') {
       if (!a.canAdmin) throw new HttpError(403, 'Only an organisation admin can set the spend cap.');

@@ -17,14 +17,14 @@ export const DEFAULT_PROVIDER = 'anthropic';
 
 /**
  * @typedef {{ id: string, label: string, in: number, out: number }} Model
- * @typedef {{ id: string, name: string, label: string, keyPattern: RegExp, keyHint: string,
+ * @typedef {{ id: string, name: string, company: string, label: string, keyPattern: RegExp, keyHint: string,
  *   defaultModel: string, models: Model[], console: string, pricing: string, terms: string }} Provider
  */
 
 /** @type {Record<string, Provider>} */
 export const PROVIDERS = {
   anthropic: {
-    id: 'anthropic', name: 'Claude', label: t('ai.providers.claude'),
+    id: 'anthropic', name: 'Claude', company: 'Anthropic', label: t('ai.providers.claude'),
     keyPattern: /^sk-ant-[\w-]{20,300}$/, keyHint: 'sk-ant-',
     defaultModel: 'claude-opus-5-5',
     models: [
@@ -37,7 +37,7 @@ export const PROVIDERS = {
     terms: 'https://www.anthropic.com/legal/commercial-terms',
   },
   openai: {
-    id: 'openai', name: 'ChatGPT', label: t('ai.providers.chatgpt'),
+    id: 'openai', name: 'ChatGPT', company: 'OpenAI', label: t('ai.providers.chatgpt'),
     keyPattern: /^sk-(?!ant-)[\w-]{20,300}$/, keyHint: 'sk-',
     defaultModel: 'gpt-6.2-sol',
     models: [
@@ -50,7 +50,7 @@ export const PROVIDERS = {
     terms: 'https://openai.com/policies/services-agreement/',
   },
   google: {
-    id: 'google', name: 'Gemini', label: t('ai.providers.gemini'),
+    id: 'google', name: 'Gemini', company: 'Google', label: t('ai.providers.gemini'),
     keyPattern: /^AIza[\w-]{30,60}$/, keyHint: 'AIza',
     defaultModel: 'gemini-3.8-flash',
     models: [
