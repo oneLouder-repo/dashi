@@ -3957,3 +3957,12 @@ body.site-page.tpl-field { background: color-mix(in oklab, var(--color-primary) 
 .cc-lang-row { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; font-size: 13px; }
 /* On a phone the switch shows only the other language, one tap away. */
 @media (max-width: 640px) { .shell-lang-btn.on { display: none; } .shell-lang-btn + .shell-lang-btn { border-inline-start: 0; } }
+/* Platform admin → Translations (alpha 0.9) */
+.tr-tools { flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.tr-table td { vertical-align: top; font-size: 13px; }
+.tr-table td:nth-child(2), .tr-table td:nth-child(3) { min-width: 220px; }
+.tr-table tr.tr-approved td:nth-child(3) { color: var(--muted); }
+.tr-table tr.tr-note td { background: color-mix(in srgb, var(--warning, #f4a93b) 10%, transparent); }
+.tr-areas tr.on th, .tr-areas tr.on td { background: color-mix(in srgb, var(--accent, #2c4fa3) 8%, transparent); }
+.tr-areas .link { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; font: inherit; }
+.tr-table td:nth-child(4) { min-width: 200px; }
