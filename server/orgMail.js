@@ -2,6 +2,7 @@ import { promises as dnsp } from 'node:dns';
 import { HttpError, json, readJson } from './http.js';
 import { config } from './config.js';
 import { cleanMail, recordMatches, postmarkRecords, senderFor } from '../src/platform/orgMail.js';
+import { mailText, currentLang } from './i18n.js';
 
 /**
  * Email for custom clients (alpha 0.6): each org's sender name, reply-to and
@@ -113,8 +114,11 @@ export function orgMailRoutes({ q, now, orgById, sendMail, letter, resolver = dn
     }
     if (step === 'test' && method === 'POST') {
       const sender = senderOf(org);
-      const r = await sendMail({ to: a.user.email, from: sender.from, replyTo: sender.replyTo, subject: `A test email from ${org.name} on Dashi`,
-        ...letter({ greeting: 'Hello,', lines: [`This is how email from ${org.name} looks: invitations and notices to its people.`, `From: ${sender.from}`, `Reply-to: ${sender.replyTo ?? 'not set'}`] }) });
+      const lang = a.user.lang ?? currentLang();
+      const tx = mailText(lang);
+      const r = await sendMail({ to: a.user.email, from: sender.from, replyTo: sender.replyTo, subject: tx('mail.orgTest.subject', { org: org.name }),
+        ...letter({ heading: tx('mail.orgTest.heading'), org: org.name, lang, greeting: tx('mail.hello'), pasteLink: tx('mail.pasteLink'), signoff: tx('mail.signoff'), footer: tx('mail.sentFor', { org: org.name }),
+          lines: [tx('mail.orgTest.line', { org: org.name }), tx('mail.orgTest.from', { from: sender.from }), tx('mail.orgTest.replyTo', { replyTo: sender.replyTo ?? tx('mail.orgTest.notSet') })] }) });
       if (!r.ok) throw new HttpError(502, `The email service said: ${r.error}`);
       return json(res, 200, { ok: true, to: a.user.email, logged: !!r.logged, sender });
     }

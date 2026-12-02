@@ -3,6 +3,7 @@ import { createReadStream, statSync } from 'node:fs';
 import { extname } from 'node:path';
 import { config } from './config.js';
 import { TILE_ORIGINS } from '../src/place/basemaps.js';
+import { says, currentLang } from './i18n.js';
 
 export const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -32,15 +33,26 @@ export function send(res, status, body = '', headers = {}) {
   res.end(body);
 }
 
+/** A message the person reads (an error), in the request's language (server/i18n.js). */
+const said = (value) => {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+  const lang = currentLang();
+  if (lang === 'en' || (typeof value.error !== 'string' && typeof value.problem !== 'string')) return value;
+  return { ...value, ...(typeof value.error === 'string' && { error: says(lang, value.error) }), ...(typeof value.problem === 'string' && { problem: says(lang, value.problem) }) };
+};
+
 export const json = (res, status, value, headers = {}) =>
-  send(res, status, JSON.stringify(value), { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers });
+  send(res, status, JSON.stringify(status >= 400 || value?.ok === false ? said(value) : value), { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers });
 
 export const redirect = (res, location, headers = {}) => send(res, 302, '', { location, ...headers });
 
 /** A simple HTML page for messages (sign-in problems and the like). */
 export function page(res, status, title, message, link = { href: '/', label: 'Back' }) {
+  const lang = currentLang();
+  [title, message] = [says(lang, title), says(lang, message)];
+  link = { ...link, label: says(lang, link.label) };
   const esc = (s) => String(s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]);
-  send(res, status, `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title>
+  send(res, status, `<!doctype html><html lang="${lang}"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title>
 <style>body{font:16px/1.5 system-ui,sans-serif;max-width:520px;margin:12vh auto;padding:0 20px;color:#1d2230}a{color:#2a5bd7}</style>
 <h1>${esc(title)}</h1><p>${esc(message)}</p><p><a href="${esc(link.href)}">${esc(link.label)}</a></p>`, { 'content-type': 'text/html; charset=utf-8' });
 }

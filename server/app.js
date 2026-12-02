@@ -58,6 +58,7 @@ import { networksOf } from '../src/platform/orgGroups.js';
 import { liveRoutes } from './live.js';
 import { textFor as socialText } from '../src/platform/social.js';
 import { sendMail, letter } from './mail.js';
+import { langFor, langOfPerson, mailText, withLang, setLang, currentLang } from './i18n.js';
 import { zipStream, zipSize } from '../src/core/zip.js';
 import { showArchive } from '../src/platform/showArchive.js';
 import { blankOrg, migrateOrg } from '../src/platform/org.js';
@@ -573,10 +574,14 @@ export function createApp(db, options = {}) {
   /** Email someone an invitation to an org: who added them, and a link to set their password. */
   function invite(user, org, by) {
     const link = passwordLink(user, 'invite', hostOf(org));
-    return sendTemplate('invite', user.email, { name: user.name, org: org.name, by: by?.name || 'Your organisation’s admin' }, {
-      link, org, footer: `You can also sign in at ${urlFor(hostOf(org), '/login.html')}${config.providers.google ? ' with Google, if your Google account uses this email' : ''}.`,
+    const lang = langOfUser(user, org);
+    const tx = mailText(lang);
+    return sendTemplate('invite', user.email, { name: user.name, org: org.name, by: by?.name || tx('mail.invite.by') }, {
+      link, org, lang, footer: tx(config.providers.google ? 'mail.invite.footerGoogle' : 'mail.invite.footer', { url: urlFor(hostOf(org), '/login.html') }),
     });
   }
+  /** The language an email to this person goes out in: their own pick, else their org's or the platform's default. */
+  const langOfUser = (user, org = null) => langOfPerson({ user, orgLanguages: org ? orgLanguageJson(org.id).languages : null, platform: platformLanguages() });
 
   /**
    * Emails the platform sends, each with words the platform admin can change
@@ -585,28 +590,43 @@ export function createApp(db, options = {}) {
   const MAIL_TEMPLATES = {
     invite: { label: 'Invitation to an organisation', subject: 'You’re invited to {org} on Dashi', lines: '{by} added you to {org} on Dashi, where the team keeps its plans, maps, data and documents.\nSet a password to sign in. The link works for a week.', button: 'Set your password' },
     reset: { label: 'Forgotten password', subject: 'Set a new Dashi password', lines: 'Someone (we hope you) asked to set a new password for Dashi. The link works for an hour, once.\nIf it wasn’t you, ignore this email; your password stays as it is.', button: 'Set a new password' },
-    verify: { label: 'Check your email address', subject: 'Check your email for Dashi', lines: 'Welcome to Dashi. Please confirm this is your email address, so we can reach you about your account.\nThe link works for two days.', button: 'Confirm my email' },
+    verify: { label: 'Activate an account', subject: 'Activate your Dashi account', lines: 'Welcome to Dashi. Please confirm this is your email address, and your account is ready to use.\nThe link works for two days. If you didn’t ask for a Dashi account, ignore this email and nothing happens.', button: 'Activate my account' },
     aiDigest: { label: 'Monthly AI rules digest', subject: 'AI at {org}: {month} in brief', lines: '{digest}\nOpen the rule cards to answer flags and review rules.', button: 'Open the rule cards' },
     paymentFailed: { label: 'A payment didn’t go through', subject: 'Your Dashi payment didn’t go through', lines: 'We couldn’t take the payment of ${amount} for {org}’s Dashi plan.\nPlease update the card on file. We’ll try again over the next few days; your plan carries on meanwhile.', button: 'Update payment' },
   };
   const templateOf = (kind) => ({ ...MAIL_TEMPLATES[kind], ...(platformDocOf('mail')?.templates?.[kind] ?? {}) });
-  function sendTemplate(kind, to, vars = {}, { link = null, footer, org = null } = {}) {
-    const t = templateOf(kind);
-    const fill = (s) => String(s ?? '').replace(/\{(\w+)\}/g, (m, k) => vars[k] ?? m);
+  /**
+   * Alpha 0.9 (stage 7): each email goes out in its reader's language. English uses the words the
+   * platform admin set (Platform admin → Email); other languages use src/i18n/<lang>/mail.js.
+   */
+  function sendTemplate(kind, to, vars = {}, { link = null, footer, org = null, lang = 'en' } = {}) {
+    const key = kind === 'verify' ? 'activate' : kind;
+    const tx = mailText(lang);
+    const own = platformDocOf('mail')?.templates?.[kind];
+    // An account made for someone in an organisation says so (unless the platform admin wrote their own words).
+    const inOrg = key === 'activate' && org && !(lang === 'en' && own);
+    const t = lang === 'en' && !inOrg ? templateOf(kind) : {
+      subject: tx(inOrg ? 'mail.activate.subjectOrg' : `mail.${key}.subject`), lines: tx(inOrg ? 'mail.activate.linesOrg' : `mail.${key}.lines`), button: tx(`mail.${key}.button`),
+    };
+    const fill = (s) => String(s ?? '').replace(/\{(\w+)\}/g, (m, k) => vars[k] ?? (k === 'org' && org ? org.name : m));
     // Mail about one organisation goes out under its name (and its own domain, once verified).
     const sender = org ? orgMail.senderOf(org) : {};
     return sendMail({ to, subject: fill(t.subject), from: sender.from, replyTo: sender.replyTo, ...letter({
-      greeting: `Hi ${vars.name || ''},`.replace(' ,', ','),
+      heading: fill(tx(`mail.${key}.heading`)),
+      greeting: vars.name ? tx('mail.greeting', { name: vars.name }) : tx('mail.greetingNoName'),
       lines: fill(t.lines).split('\n').map((l) => l.trim()).filter(Boolean),
-      link, linkLabel: fill(t.button), footer,
+      link, linkLabel: fill(t.button), org: org?.name ?? null, lang,
+      pasteLink: tx('mail.pasteLink'), signoff: tx('mail.signoff'),
+      footer: footer ?? (org ? tx('mail.sentFor', { org: org.name }) : tx('mail.sentByDashi')),
     }) });
   }
   /** A link to confirm an email address (two days). */
-  function verifyLink(user) {
+  function verifyLink(user, host = null) {
     const t = token();
     q("DELETE FROM password_tokens WHERE user_id = ? AND purpose = 'verify'").run(user.id);
     q('INSERT INTO password_tokens (token, user_id, purpose, expires_at, created_at) VALUES (?, ?, ?, ?, ?)').run(digest(t), user.id, 'verify', Date.now() + 2 * 864e5, now());
-    return urlFor(config.baseDomain, `/auth/verify?${new URLSearchParams({ token: t })}`);
+    // The link opens on the org's own address when there is one, so activating signs them in right there.
+    return urlFor(host ?? config.baseDomain, `/auth/verify?${new URLSearchParams({ token: t })}`);
   }
 
   /** Stripe's webhook: check the signature, handle each event once, set the org's plan. */
@@ -646,7 +666,7 @@ export function createApp(db, options = {}) {
     if (change.notify?.kind === 'payment_failed') {
       q('INSERT INTO requests (id, kind, org_id, data, created_at) VALUES (?, ?, ?, ?, ?)').run(newId('req'), 'payment_failed', org.id, JSON.stringify({ amount: change.notify.amount }), now());
       const admins = q("SELECT u.* FROM users u JOIN memberships m ON m.user_id = u.id WHERE m.org_id = ? AND m.role = 'admin'").all(org.id);
-      for (const u of admins) await sendTemplate('paymentFailed', u.email, { name: u.name, org: org.name, amount: change.notify.amount.toFixed(2) }, { link: change.notify.url ?? urlFor(hostOf(org), '/org.html#plan') });
+      for (const u of admins) await sendTemplate('paymentFailed', u.email, { name: u.name, org: org.name, amount: change.notify.amount.toFixed(2) }, { link: change.notify.url ?? urlFor(hostOf(org), '/org.html#plan'), lang: langOfUser(u, org) });
     }
   }
   const domains = domainRoutes({ q, planOf: orgPlan, announce: (...x) => announce(...x), resolver: options.resolver, log: (entry) => billingLog(entry), ...(options.fetcher ? { fetcher: options.fetcher } : {}), ...(options.certs ? { certs: options.certs } : {}) });
@@ -670,11 +690,11 @@ export function createApp(db, options = {}) {
       const d = digestOf({ policy, ai: aiDoc, requests, month, today });
       const orgDoc = readDoc(org.id, 'org');
       const leads = new Set(aiDoc?.settings?.leads ?? []);
-      let people = q('SELECT u.email, u.name, m.staff_id, m.role FROM users u JOIN memberships m ON m.user_id = u.id WHERE m.org_id = ?').all(org.id)
+      let people = q('SELECT u.email, u.name, u.lang, m.staff_id, m.role FROM users u JOIN memberships m ON m.user_id = u.id WHERE m.org_id = ?').all(org.id)
         .filter((u) => u.email && leads.has(u.staff_id));
-      if (!people.length) people = q("SELECT u.email, u.name FROM users u JOIN memberships m ON m.user_id = u.id WHERE m.org_id = ? AND m.role = 'admin'").all(org.id).filter((u) => u.email);
+      if (!people.length) people = q("SELECT u.email, u.name, u.lang FROM users u JOIN memberships m ON m.user_id = u.id WHERE m.org_id = ? AND m.role = 'admin'").all(org.id).filter((u) => u.email);
       for (const u of people) {
-        try { await sendTemplate('aiDigest', u.email, { name: u.name || orgDoc?.staff?.[u.staff_id]?.name || '', org: org.name, month, digest: digestLines(d, { org: org.name }).join('\n') }, { link: urlFor(hostOf(org), '/ai.html#rules'), org }); } catch (err) { console.error('AI digest:', err.message); }
+        try { await sendTemplate('aiDigest', u.email, { name: u.name || orgDoc?.staff?.[u.staff_id]?.name || '', org: org.name, month, digest: digestLines(d, { org: org.name }).join('\n') }, { link: urlFor(hostOf(org), '/ai.html#rules'), org, lang: langOfUser(u, org) }); } catch (err) { console.error('AI digest:', err.message); }
       }
       q('INSERT OR IGNORE INTO ai_digests (org_id, month, sent_at, sent_to) VALUES (?, ?, ?, ?)').run(org.id, month, now(), people.length);
       sent += people.length;
@@ -784,7 +804,7 @@ export function createApp(db, options = {}) {
       const user = userByEmail(String(email ?? '').trim());
       if (user) {
         const link = passwordLink(user, 'reset', a.t.host && knownHost(a.t.host) ? a.t.host : config.baseDomain);
-        await sendTemplate('reset', user.email, { name: user.name }, { link });
+        await sendTemplate('reset', user.email, { name: user.name }, { link, lang: user.lang ?? currentLang() });
       }
       return json(res, 200, { ok: true, mail: !!config.mail.apiKey });
     }
@@ -1116,7 +1136,7 @@ export function createApp(db, options = {}) {
       if (!a.user) {
         q('UPDATE users SET password_hash = ?, name = ?, email_verified_at = NULL WHERE id = ?').run(await hashPassword(String(body.password)), name || user.name, user.id);
         startSession(res, user.id, { req });
-        await sendTemplate('verify', user.email, { name: name || user.name }, { link: verifyLink(user) });
+        await sendTemplate('verify', user.email, { name: name || user.name }, { link: verifyLink(user, a.t.host && knownHost(a.t.host) ? a.t.host : null), lang: currentLang() });
       }
       // A record of which terms and privacy policy they accepted.
       const legal = legalDoc();
@@ -1184,11 +1204,46 @@ export function createApp(db, options = {}) {
       throttle(req, email);
       const user = email && userByEmail(email);
       if (!user || !(await checkPassword(String(password ?? ''), user.password_hash))) throw new HttpError(401, 'That email and password don’t match.');
+      // Every account is activated from its email before it signs in with a password (platform admins excepted,
+      // so a server set up from SUPER_ADMIN_* secrets can't lock its own admin out).
+      if (!user.email_verified_at && !user.is_super) {
+        const fresh = !q("SELECT 1 FROM password_tokens WHERE user_id = ? AND purpose = 'verify' AND created_at > ?").get(user.id, now().replace(/T.*/, ''));
+        if (fresh) await sendTemplate('verify', user.email, { name: user.name }, { link: verifyLink(user, a.org ? hostOf(a.org) : null), org: a.org, lang: user.lang ?? currentLang() });
+        return json(res, 403, { error: fresh ? 'Activate your account first. We’ve sent the link again to your email.' : 'Activate your account first. The link is in your email.', needsActivation: true, mail: mailEnabled() });
+      }
       startSession(res, user.id, { req });
       // Two-step sign-in: the session waits for a code from their app (POST /api/auth/code).
       if (user.totp_on) return json(res, 200, { ok: true, needCode: true });
       if (user.is_super) audit({ user }, 'Platform admin signed in', null, {}, req);
       return json(res, 200, { ok: true });
+    }
+    /*
+     * First sign-in for an account someone made for you (an admin put your email on the staff list):
+     * give your name and choose a password, then activate from the email. The answer is the same whether
+     * or not there is such an account, so no one can test which emails have one.
+     */
+    if (path === '/api/auth/activate' && method === 'POST') {
+      const body = await readJson(req, 10_000);
+      const email = String(body?.email ?? '').trim().toLowerCase();
+      throttle(req, email);
+      const name = String(body?.name ?? '').trim().slice(0, 120);
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new HttpError(400, 'That email doesn’t look right');
+      if (!name) throw new HttpError(400, 'Give your name');
+      if (String(body?.password ?? '').length < 10) throw new HttpError(400, 'Choose a password of at least 10 characters');
+      const user = userByEmail(email);
+      // Only an account that is still waiting (no password yet) takes this path; here, in this org when there is one.
+      const waiting = user && !user.password_hash && !user.is_super && (!a.org || membership(user.id, a.org.id));
+      if (waiting) {
+        q('UPDATE users SET password_hash = ?, name = ?, email_verified_at = NULL, lang = COALESCE(lang, ?) WHERE id = ?').run(await hashPassword(String(body.password)), name, currentLang() === 'en' ? null : currentLang(), user.id);
+        // Their name on the staff list too, if the admin left it blank or wrote it differently.
+        if (a.org) {
+          const doc = readDoc(a.org.id, 'org');
+          const sid = membership(user.id, a.org.id)?.staff_id;
+          if (doc?.staff?.[sid] && !doc.staff[sid].name) { doc.staff[sid].name = name; writeDoc(a.org.id, 'org', doc); }
+        }
+        await sendTemplate('verify', user.email, { name }, { link: verifyLink(user, a.org ? hostOf(a.org) : null), org: a.org, lang: currentLang() });
+      }
+      return json(res, 200, { ok: true, mail: mailEnabled() });
     }
     // The second step: a six-digit code from an authenticator app.
     if (path === '/api/auth/code' && method === 'POST') {
@@ -1238,7 +1293,7 @@ export function createApp(db, options = {}) {
     if (path === '/api/auth/verify' && method === 'POST') {
       if (!a.user) throw new HttpError(401, 'Sign in first');
       bump(`verify:${a.user.id}`, 5);
-      if (!a.user.email_verified_at) await sendTemplate('verify', a.user.email, { name: a.user.name }, { link: verifyLink(a.user) });
+      if (!a.user.email_verified_at) await sendTemplate('verify', a.user.email, { name: a.user.name }, { link: verifyLink(a.user, a.org ? hostOf(a.org) : null), org: a.org, lang: a.user.lang ?? currentLang() });
       return json(res, 200, { ok: true, mail: mailEnabled() });
     }
     // Every signed-in person: where they're signed in, and signing out everywhere else.
@@ -1965,6 +2020,13 @@ export function createApp(db, options = {}) {
       if (!row || row.expires_at < Date.now()) return page(res, 400, 'That link has expired', 'Sign in and ask for a new one from your profile.', { href: '/login.html', label: 'Sign in' });
       q('DELETE FROM password_tokens WHERE token = ?').run(row.token);
       q('UPDATE users SET email_verified_at = ? WHERE id = ?').run(now(), row.user_id);
+      // Activating an account signs them in here, unless someone else is signed in on this browser.
+      if (!a.user || a.user.id === row.user_id) {
+        const u = userById(row.user_id);
+        if (!a.user) startSession(res, row.user_id, { req });
+        if (u?.totp_on) return redirect(res, '/login.html?code=1');
+        return redirect(res, '/?welcome=1');
+      }
       return page(res, 200, 'Email confirmed', 'Thanks. Your email address is confirmed.', { href: '/', label: 'Go to Dashi' });
     }
     if (path === '/auth/switch') {
@@ -2132,7 +2194,12 @@ export function createApp(db, options = {}) {
     return res.end(req.method === 'HEAD' ? undefined : html);
   }
 
-  async function handle(req, res) {
+  /** Every request runs with its reader's language, so errors and pages speak it (server/i18n.js). */
+  function handle(req, res) {
+    return withLang(langFor(req, { platform: platformLanguages() }), () => handleIn(req, res));
+  }
+
+  async function handleIn(req, res) {
     securityHeaders(res);
     const url = new URL(req.url, 'http://x');
     let path;
@@ -2152,6 +2219,7 @@ export function createApp(db, options = {}) {
       }
       if (config.stagingCode && (await stagingGate(req, res, path))) return;
       const a = access(req);
+      setLang(langFor(req, { user: a.user, orgLanguages: a.org ? orgLanguageJson(a.org.id).languages : null, platform: platformLanguages() }));
       if (a.t.unknown) return page(res, 404, 'Unknown address', `This platform doesn’t serve ${a.t.host}.`);
       // An org that changed its address: the old one sends people on, for a while.
       if (a.t.movedTo) { res.writeHead(301, { location: urlFor(a.t.movedTo, `${path}${url.search}`) }); return res.end(); }

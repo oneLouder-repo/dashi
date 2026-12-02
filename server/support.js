@@ -21,6 +21,7 @@
 import { config, urlFor } from './config.js';
 import { HttpError, json, readJson } from './http.js';
 import { sendMail, letter } from './mail.js';
+import { mailText } from './i18n.js';
 
 export const KINDS = ['problem', 'question', 'idea', 'other'];
 export const STATUSES = ['new', 'open', 'waiting', 'resolved', 'closed'];
@@ -151,9 +152,14 @@ export function supportRoutes({ q, newId, now, bump }) {
       const status = internal ? t.status : fromAdmin ? (t.status === 'new' || t.status === 'open' ? 'waiting' : t.status) : (['waiting', 'resolved'].includes(t.status) ? 'open' : t.status);
       q('UPDATE tickets SET status = ?, updated_at = ? WHERE id = ?').run(status, now(), t.id);
       if (!internal && fromAdmin && t.email) {
+        // The answer goes out in the reporter's own language (alpha 0.9, stage 7).
+        const lang = q('SELECT lang FROM users WHERE id = ?').get(t.user_id)?.lang ?? 'en';
+        const tx = mailText(lang);
         sendMail({ to: t.email, subject: `Re: [Dashi #${t.n}] ${t.title}`, ...letter({
-          greeting: `Hi ${t.name || ''},`.replace(' ,', ','), lines: [`There’s a reply to your ${KIND_LABEL[t.kind].toLowerCase()} “${t.title}”:`, text],
-          link: ticketUrl(t, false), linkLabel: 'See the conversation and reply',
+          heading: tx('mail.support.heading'), lang, pasteLink: tx('mail.pasteLink'), signoff: tx('mail.signoff'),
+          greeting: t.name ? tx('mail.greeting', { name: t.name }) : tx('mail.greetingNoName'),
+          lines: [tx('mail.support.reply', { kind: tx(`mail.support.kind.${t.kind}`), title: t.title }), text],
+          link: ticketUrl(t, false), linkLabel: tx('mail.support.button'),
         }) });
       } else if (!internal && !fromAdmin) {
         sendMail({ to: config.supportEmail, subject: `Re: [Dashi #${t.n}] ${t.title}`, ...letter({

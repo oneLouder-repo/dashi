@@ -15,6 +15,7 @@ import { orgIndex, helpIndex } from '../ui/SearchBox.js';
 import { aiOn } from '../ai/askUi.js';
 import { loadDoc } from '../platform/storage.js';
 import { locale, t } from '../i18n/index.js';
+import { toast } from '../ui/toast.js';
 
 /**
  * The organisation's home: what needs you, what's moving, where the
@@ -263,3 +264,9 @@ app.replaceChildren(
         })),
       h('p', { class: 'note' }, t('home.dashboard.dashiIsInAlphaSomething')))),
 );
+
+// Just activated from the email (server: /auth/verify): say so, once.
+if (new URLSearchParams(location.search).has('welcome')) {
+  toast(t('auth.welcome'));
+  history.replaceState(null, '', location.pathname + location.hash);
+}

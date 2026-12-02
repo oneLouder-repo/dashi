@@ -206,6 +206,14 @@ test('passwords are hashed and checked', async () => {
   const row = srv.db.prepare('SELECT password_hash FROM users WHERE id = ?').get(user.id);
   assert.match(row.password_hash, /^scrypt\$/);
   assert.equal((await call(EX, 'POST', '/api/auth/password', { body: { email: 'ben@example.org', password: 'wrong' } })).status, 401);
+  // A password set for someone still needs the account activated from its email before it signs in.
+  const { outbox } = await import('../server/mail.js');
+  const first = await call(EX, 'POST', '/api/auth/password', { body: { email: 'BEN@example.org', password: 'correct horse battery' } });
+  assert.equal(first.status, 403);
+  assert.equal(first.json.needsActivation, true);
+  const link = outbox.at(-1).text.match(/\/auth\/verify\?token=(\S+)/);
+  assert.equal(outbox.at(-1).to, 'ben@example.org');
+  assert.equal((await call(EX, 'GET', `/auth/verify?token=${link[1]}`)).status, 302);
   assert.equal((await call(EX, 'POST', '/api/auth/password', { body: { email: 'BEN@example.org', password: 'correct horse battery' } })).status, 200);
 });
 
