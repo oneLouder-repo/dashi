@@ -198,3 +198,6 @@ body.sales-page .sales-main a:not(.btn) { color: var(--accent); }
 .sales-hero-bar { display: flex; gap: 6px; padding: 10px 12px; border-bottom: 1px solid rgb(31 36 48 / .08); }
 .sales-hero-bar i { width: 9px; height: 9px; border-radius: 50%; background: #e2e1de; }
 .sales-hero-shot img { display: block; width: 100%; height: auto; }
+.sales-signin { white-space: nowrap; }
+@media (max-width: 479px) { .sales-bar { gap: 10px; } body.sales-page .sales-bar .sales-btn { padding-inline: 16px; font-size: 15px; } }
+body.sales-page .plan-card .btn { height: auto; white-space: normal; line-height: 1.2; padding-block: 10px; text-align: center; }

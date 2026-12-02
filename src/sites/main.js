@@ -279,7 +279,7 @@ function propertiesOf(site) {
   const articles = pages.filter((x) => x.kind === 'article');
   if (articles.length) add('News', 'news', t('web.count.articles', { n: articles.filter((a) => isLive(a, now)).length }), articles.some((a) => isLive(a, now)), `#${articles[0].id}`);
   for (const f of Object.values(docs.dashboards.forms ?? {}).filter((x) => x.siteId === site.id)) add('Feedback', 'chats', f.title, !isPublic || f.visibility === 'public', linkTo('palette', '#feedback'));
-  if (site.visibility === 'public' && criticalOn(org) && docs.critical.settings?.corner !== false && onSiteFor(docs.critical.settings ?? {}, site.id)) add('Media smart', 'news', t('web.main.lessonsAndTips'), true, 'plugin.html?id=critical-media');
+  if (site.visibility === 'public' && criticalOn(org) && docs.critical.settings?.corner !== false && onSiteFor(docs.critical.settings ?? {}, site.id)) add(t('web.main.mediaSmart'), 'news', t('web.main.lessonsAndTips'), true, 'plugin.html?id=critical-media');
   if (!isPublic) {
     const board = Object.values(docs.library.items ?? {}).filter((it) => (it.tags ?? []).includes('board'));
     for (const [tag, label, icon] of [['governance', t('web.main.governance'), 'scales'], ['minutes', t('web.main.minutes'), 'notePencil'], ['finance', t('web.main.finance'), 'chart']]) {
@@ -658,7 +658,7 @@ async function addProperty() {
   let pick = KINDS[1];
   let siteId = sites.find((s) => s.visibility === 'public')?.id ?? sites[0]?.id ?? null;
   const choice = await uiPanel({
-    title: t('web.main.addToYourPortal'), message: 'Choose what to add. Pages and news are written here; the rest open in the tool that makes them.', ok: t('web.main.add'), cancel: t('web.main.cancel'),
+    title: t('web.main.addToYourPortal'), message: t('web.main.chooseWhatToAdd'), ok: t('web.main.add'), cancel: t('web.main.cancel'),
     build: (set) => {
       set({ kind: pick, siteId });
       const siteRow = h('label', { class: 'dui-field ap-site' }, h('span', { class: 'dui-label' }, t('web.main.onWhichSite')),
@@ -751,20 +751,20 @@ function Editor(p) {
     const url = await uiPrompt(t('web.main.linkToHttpsMailtoOr'));
     if (!url) return;
     const [a, b] = [body.selectionStart, body.selectionEnd];
-    body.setRangeText(`[${body.value.slice(a, b) || 'link text'}](${url.trim()})`, a, b, 'end');
+    body.setRangeText(`[${body.value.slice(a, b) || t('web.auto.main.linkText')}](${url.trim()})`, a, b, 'end');
     save({ body: body.value });
     drawPreview();
   };
   const embedMenu = h('select', { class: 'select select-sm', 'aria-label': t('web.main.insertLiveContent'), onchange: (e) => { if (e.target.value) insert(e.target.value); e.target.value = ''; } },
     h('option', { value: '' }, t('web.main.insert')),
-    h('optgroup', { label: t('web.main.dashboards') }, Object.values(docs.dashboards.dashboards).map((d) => h('option', { value: `[[dashboard:${d.id}]]` }, `${d.title}${d.visibility === 'public' ? '' : ' (private)'}`))),
-    h('optgroup', { label: t('web.main.impactCalculators') }, Object.values(docs.dashboards.calculators).map((c) => h('option', { value: `[[calculator:${c.id}]]` }, `${c.title}${c.visibility === 'public' ? '' : ' (private)'}`))),
-    h('optgroup', { label: t('web.main.dataStories') }, Object.values(docs.dashboards.stories).map((s) => h('option', { value: `[[story:${s.id}]]` }, `${s.title}${s.visibility === 'public' ? '' : ' (private)'}`))),
+    h('optgroup', { label: t('web.main.dashboards') }, Object.values(docs.dashboards.dashboards).map((d) => h('option', { value: `[[dashboard:${d.id}]]` }, `${d.title}${d.visibility === 'public' ? '' : ` ${t('web.auto.main.private')}`}`))),
+    h('optgroup', { label: t('web.main.impactCalculators') }, Object.values(docs.dashboards.calculators).map((c) => h('option', { value: `[[calculator:${c.id}]]` }, `${c.title}${c.visibility === 'public' ? '' : ` ${t('web.auto.main.private')}`}`))),
+    h('optgroup', { label: t('web.main.dataStories') }, Object.values(docs.dashboards.stories).map((s) => h('option', { value: `[[story:${s.id}]]` }, `${s.title}${s.visibility === 'public' ? '' : ` ${t('web.auto.main.private')}`}`))),
     pluginOn(org, 'podcasts') && h('optgroup', { label: t('web.main.podcastEpisodes') }, liveEpisodes().map((e) => h('option', { value: `[[episode:${e.id}]]` }, `${docs.podcasts.podcasts[e.podcastId]?.title}: ${e.title}`))),
     pluginOn(org, 'podcasts') && h('optgroup', { label: t('web.main.podcastShows') }, Object.values(docs.podcasts.podcasts).map((s) => h('option', { value: `[[show:${s.id}]]` }, s.title))),
     pluginOn(org, 'place') && h('optgroup', { label: t('web.main.mapPlace') }, h('option', { value: '[[map:place]]' }, t('web.main.theSharedMapEveryPublic')),
       Object.values(placeDoc().data ?? {}).filter((l) => l.public).map((l) => h('option', { value: `[[map:${l.id}]]` }, t('web.main.map', { name: l.name })))),
-    Object.keys(docs.dashboards.forms ?? {}).length > 0 && h('optgroup', { label: t('web.main.forms') }, Object.values(docs.dashboards.forms).map((f) => h('option', { value: `[[form:${f.id}]]` }, `${f.title}${f.visibility === 'public' ? '' : ' (private)'}`))));
+    Object.keys(docs.dashboards.forms ?? {}).length > 0 && h('optgroup', { label: t('web.main.forms') }, Object.values(docs.dashboards.forms).map((f) => h('option', { value: `[[form:${f.id}]]` }, `${f.title}${f.visibility === 'public' ? '' : ` ${t('web.auto.main.private')}`}`))));
 
   const statusSel = h('select', { class: 'select select-sm', name: 'page-status', 'aria-label': t('web.main.status'), onchange: (e) => { save({ status: e.target.value }); render(); } },
     options([{ id: 'draft', label: t('web.main.draft') }, { id: 'published', label: t('web.main.published') }], p.status));
@@ -776,7 +776,7 @@ function Editor(p) {
       h('select', { class: 'select select-sm', name: 'page-kind', onchange: (e) => { save({ kind: e.target.value, inNav: e.target.value === 'page' }); render(); } }, options(PAGE_KINDS, p.kind))),
     h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, t('web.main.site')),
       h('select', { class: 'select select-sm', name: 'page-site', onchange: (e) => { save({ siteId: e.target.value, slug: uniqueSlug(doc(), cur().title, e.target.value, p.id) }); render(); } },
-        options(Object.values(org.sites).map((s) => ({ id: s.id, label: `${s.name}${s.visibility === 'private' ? ' (private)' : ''}` })), p.siteId))),
+        options(Object.values(org.sites).map((s) => ({ id: s.id, label: `${s.name}${s.visibility === 'private' ? ` ${t('web.auto.main.private')}` : ''}` })), p.siteId))),
     h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, t('web.main.status')), statusSel),
     h('label', { class: 'fieldset' }, h('span', { class: 'fieldset-legend' }, p.kind === 'article' ? t('web.main.date') : t('web.main.publishFrom')),
       h('input', { class: 'input input-sm', type: 'date', name: 'page-date', value: p.publishedAt, onchange: (e) => { save({ publishedAt: e.target.value || now }); render(); } })),
@@ -813,8 +813,8 @@ function Editor(p) {
             h('input', { type: 'file', accept: 'image/*', class: 'sr-only', onchange: async (e) => { try { save({ cover: await readImage(e.target.files[0], 1200) }); render(); } catch (err) { uiAlert(err.message); } } })),
           p.cover && h('button', { class: 'btn btn-sm btn-ghost', onclick: () => { save({ cover: null }); render(); } }, t('web.main.removeCover'))),
         h('div', { class: 'md-toolbar', role: 'toolbar', 'aria-label': t('web.main.formatting') },
-          h('button', { class: 'btn btn-xs', title: t('web.main.bold'), onclick: () => wrap('**', 'bold text') }, h('strong', {}, 'B')),
-          h('button', { class: 'btn btn-xs', title: t('web.main.italic'), onclick: () => wrap('_', 'italic text') }, h('em', {}, 'I')),
+          h('button', { class: 'btn btn-xs', title: t('web.main.bold'), onclick: () => wrap('**', t('web.auto.main.boldText')) }, h('strong', {}, 'B')),
+          h('button', { class: 'btn btn-xs', title: t('web.main.italic'), onclick: () => wrap('_', t('web.auto.main.italicText')) }, h('em', {}, 'I')),
           h('button', { class: 'btn btn-xs', title: t('web.main.heading'), onclick: () => insert('## Heading') }, 'H'),
           h('button', { class: 'btn btn-xs', title: t('web.main.list2'), onclick: () => insert('- First\n- Second') }, t('web.main.list')),
           h('button', { class: 'btn btn-xs', title: t('web.main.quote2'), onclick: () => insert('> A quote') }, t('web.main.quote')),

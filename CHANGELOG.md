@@ -4,6 +4,15 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 
 
+## Unreleased: translation, stage 9 (public sites and Dashi's own pages in French)
+
+- **Org public sites speak the org's language throughout**: the frame around what the org wrote is now French for a French org: share menus and QR codes, feedback forms, the members map, toolboxes and their one-pagers, and the podcast station (play buttons, seasons, search, downloads, show notes, dates and durations). The pages the org wrote stay in the language they were written in.
+- **Dashi's own pages in French**: the home page and the AI page have French copies (`home.fr.html`, `safe-ai.fr.html`) built from the English pages by `node scripts/sales-fr.js` with the phrase list in `src/i18n/fr/salesPages.json`. Edit the English page, add any new phrase to the list, and run the script; a test fails if a copy is out of date or a phrase has no French. Pricing, about, contact, sign-up and the legal page frame use the catalogues (`src/i18n/*/sales.js`), with plan names, limits and prices in French formats (Semence, Communauté, Organisation, Réseau, Sur mesure; 39 $ CA; TVH).
+- **An EN | FR switch** in the bar of every Dashi page, shown only while French is on for the platform. `?lang=fr` (or `en`) on any page keeps the visitor's pick on that device and reloads the page without it.
+- The words the platform admin sets in Platform admin → Sales site stay English; a French visitor sees the French defaults, with the admin's contact address.
+- Fixed: a toolbox resource page on a public site used a local name that hid the translation function, which would have broken its "opens in a new tab" note.
+- Known gaps: the legal texts themselves are English; browser-tab titles on some pages and the names of seeded demo sites stay English until stage 10.
+
 ## Unreleased: translation, stage 7 (server text and email in French, account activation)
 
 - **The server answers in the reader’s language**: all 284 messages the server sends back (errors, refusals, sign-in pages such as “That link has expired”) come in French for a French reader. The language is the person’s own pick, else the language the page is showing (the page now tells the server through a small `dashi_lang` cookie), else the org’s default, the platform’s, then the browser’s. The messages stay English in the code and the logs; `src/i18n/server/fr.js` holds the French, with `{}` for parts that change.

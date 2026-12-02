@@ -413,7 +413,7 @@ export function resourcesAdmin({ org, docs, pagesDoc, placeDoc, today, siteUrl, 
         cur.ref.kind === 'pack'
           ? h('div', { class: 'flex gap-2 items-center flex-wrap' }, h('p', { class: 'muted small' }, t('web.resources.aSocialPackItsPosts')), h('button', { type: 'button', class: 'btn btn-sm', onclick: () => packDrawer(cur.id, tb) }, icon('pencil', 13), t('web.resources.editThePosts')))
           : h('p', { class: 'muted small' }, t('web.resources.pointsTo', { what: `${SOURCE_KINDS[cur.ref.kind]?.label ?? t('web.resources.aLink')}${cur.ref.url ? ` (${cur.ref.url})` : ''}` })),
-        field(t('web.main.title'), h('input', { class: 'input input-sm w-full', name: 'res-title', value: cur.title, onchange: (e) => set({ title: e.target.value.trim() || 'Untitled' }) })),
+        field(t('web.main.title'), h('input', { class: 'input input-sm w-full', name: 'res-title', value: cur.title, onchange: (e) => set({ title: e.target.value.trim() || t('web.main.untitled') }) })),
         field(t('web.resources.summaryTwoOrThreeLines'), h('textarea', { class: 'textarea textarea-sm w-full', name: 'res-summary', rows: 3, maxlength: 280, onchange: (e) => set({ summary: e.target.value.trim() }) }, cur.summary)),
         h('div', { class: 'grid grid-cols-2 gap-3' },
           field(t('web.main.type'), h('select', { class: 'select select-sm w-full', name: 'res-type', onchange: (e) => set({ type: e.target.value }) }, options(RESOURCE_TYPES.map((tt) => ({ id: tt.id, label: tt.label })), cur.type))),

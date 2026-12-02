@@ -618,4 +618,13 @@ export default {
   'web.resources.facebook': 'Facebook',
   'web.resources.instagram': 'Instagram',
   'web.resources.email': 'Courriel',
+  'web.auto.resourcesLook.coverPicture': 'image de couverture',
+  'web.auto.main.linkText': 'texte du lien',
+  'web.auto.main.private': '(privé)',
+  'web.auto.main.boldText': 'texte en gras',
+  'web.auto.main.italicText': 'texte en italique',
+  'web.look.thinLines': 'De fines lignes entre les sections, dans la couleur d’accent',
+  'web.look.qrToToolbox': 'Un code QR vers la boîte à outils',
+  'web.look.coverPicture': 'L’image de couverture',
+  'web.main.chooseWhatToAdd': 'Choisissez quoi ajouter. Les pages et les nouvelles s’écrivent ici; le reste s’ouvre dans l’outil qui le crée.',
 };

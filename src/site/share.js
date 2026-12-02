@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.js';
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { uiPanel, uiPrompt } from '../ui/dialog.js';
@@ -17,20 +18,20 @@ const remembered = () => { try { return localStorage.getItem(MASTODON_KEY) ?? ''
 const remember = (v) => { try { localStorage.setItem(MASTODON_KEY, v); } catch { /* private window */ } };
 
 /** Copy text, saying so in `status`. */
-export async function copyText(text, status, done = 'Copied') {
+export async function copyText(text, status, done = t('site.auto.share.copied')) {
   try {
     await navigator.clipboard.writeText(text);
     if (status) status.textContent = done;
   } catch {
-    if (status) status.textContent = 'Select the words and copy them';
+    if (status) status.textContent = t('site.auto.share.selectTheWordsAndCopy');
   }
 }
 
 /** Ask for the visitor's Mastodon server once (it's remembered on this device), then open a new post there. */
 export async function shareToMastodon(text) {
-  const server = await uiPrompt('Your Mastodon server', remembered(), {
-    title: 'Share on Mastodon', ok: 'Open Mastodon', placeholder: 'mastodon.social',
-    help: 'Each Mastodon account lives on a server, like mastodon.social or mstdn.ca. It stays on this device only.',
+  const server = await uiPrompt(t('site.auto.share.yourMastodonServer'), remembered(), {
+    title: t('site.auto.share.shareOnMastodon'), ok: t('site.auto.share.openMastodon'), placeholder: 'mastodon.social',
+    help: t('site.auto.share.eachMastodonAccountLivesOn'),
   });
   if (server == null) return;
   const s = mastodonServer(server);
@@ -69,15 +70,15 @@ const fileName = (title) => String(title).toLowerCase().replace(/[^\w]+/g, '-').
 
 function showQr(url, title) {
   return uiPanel({
-    title: 'QR code', message: 'For posters, slides and handouts. It opens this page.',
+    title: t('site.auto.share.qrCode'), message: t('site.auto.share.forPostersSlidesAndHandouts'),
     build: () => {
       const box = h('div', { class: 'share-qr' });
-      const dl = h('button', { type: 'button', class: 'btn btn-sm', disabled: true }, icon('download', 14), 'Save as SVG');
-      qrSvg(url, `QR code that opens ${title}`).then((svg) => {
+      const dl = h('button', { type: 'button', class: 'btn btn-sm', disabled: true }, icon('download', 14), t('site.auto.share.saveAsSvg'));
+      qrSvg(url, t('site.auto.share.qrCodeThatOpens', { title })).then((svg) => {
         box.prepend(svg);
         dl.disabled = false;
         dl.onclick = () => save(new Blob([svg.outerHTML], { type: 'image/svg+xml' }), `${fileName(title)}-qr.svg`);
-      }).catch(() => { box.textContent = 'The QR code couldn’t be drawn here.'; });
+      }).catch(() => { box.textContent = t('site.auto.share.theQrCodeCouldntBe'); });
       return h('div', { class: 'share-qr-wrap' }, box, h('small', { class: 'muted share-url' }, url.replace(/^https?:\/\//, '')), dl);
     },
   });
@@ -86,12 +87,12 @@ function showQr(url, title) {
 function showEmbed(src, title, height) {
   const code = embedSnippet(src, title, { height });
   return uiPanel({
-    title: 'Show it on another site', message: 'Paste this where the other site takes HTML. It shows the card, kept up to date from here.',
+    title: t('site.auto.share.showItOnAnotherSite'), message: t('site.auto.share.pasteThisWhereTheOther'),
     build: () => {
       const status = h('span', { class: 'muted', role: 'status' });
-      const area = h('textarea', { class: 'textarea share-code', readonly: true, rows: 4, 'aria-label': 'Embed code', onfocus: (e) => e.target.select() }, code);
+      const area = h('textarea', { class: 'textarea share-code', readonly: true, rows: 4, 'aria-label': t('site.auto.share.embedCode'), onfocus: (e) => e.target.select() }, code);
       return h('div', { class: 'share-embed' }, area,
-        h('div', { class: 'share-embed-row' }, h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: () => copyText(code, status, 'Code copied') }, icon('copy', 14), 'Copy the code'), status));
+        h('div', { class: 'share-embed-row' }, h('button', { type: 'button', class: 'btn btn-sm btn-primary', onclick: () => copyText(code, status, t('site.auto.share.codeCopied')) }, icon('copy', 14), t('site.auto.share.copyTheCode')), status));
     },
   });
 }
@@ -101,18 +102,18 @@ export function ShareBar({ url, title, text = '', embed = null, height = 480 }) 
   const status = h('span', { class: 'share-status muted', role: 'status' });
   const words = text || title;
   const links = Object.fromEntries(shareLinks(url, words).map((l) => [l.id, l]));
-  const out = (id, glyph, label) => h('a', { class: 'share-btn', href: links[id].href, target: '_blank', rel: 'noopener', title: `Share on ${label}` },
-    icon(glyph, 15), h('span', {}, label), h('span', { class: 'sr-only' }, ' (opens in a new tab)'));
+  const out = (id, glyph, label) => h('a', { class: 'share-btn', href: links[id].href, target: '_blank', rel: 'noopener', title: t('site.auto.share.shareOn', { label }) },
+    icon(glyph, 15), h('span', {}, label), h('span', { class: 'sr-only' }, ` ${t('site.auto.share.opensInANewTab')}`));
   const btn = (glyph, label, onclick, tip = label) => h('button', { type: 'button', class: 'share-btn', onclick, title: tip }, icon(glyph, 15), h('span', {}, label));
-  return h('div', { class: 'share-bar', role: 'group', 'aria-label': 'Share' },
-    h('span', { class: 'share-label' }, icon('share', 14), 'Share'),
-    btn('link', 'Copy link', () => copyText(url, status, 'Link copied')),
+  return h('div', { class: 'share-bar', role: 'group', 'aria-label': t('site.auto.share.share') },
+    h('span', { class: 'share-label' }, icon('share', 14), t('site.auto.share.share')),
+    btn('link', t('site.auto.share.copyLink'), () => copyText(url, status, t('site.auto.share.linkCopied'))),
     out('bluesky', 'chats', 'Bluesky'),
-    btn('chats', 'Mastodon', () => shareToMastodon(`${words} ${url}`), 'Share on Mastodon'),
+    btn('chats', 'Mastodon', () => shareToMastodon(`${words} ${url}`), t('site.auto.share.shareOnMastodon')),
     out('linkedin', 'people', 'LinkedIn'),
     out('facebook', 'users', 'Facebook'),
-    h('a', { class: 'share-btn', href: links.email.href, title: 'Send by email' }, icon('mail', 15), h('span', {}, 'Email')),
-    btn('tiles', 'QR code', () => showQr(url, title)),
-    embed && btn('code', 'Embed', () => showEmbed(embed, title, height), 'Show it on another site'),
+    h('a', { class: 'share-btn', href: links.email.href, title: t('site.auto.share.sendByEmail') }, icon('mail', 15), h('span', {}, t('site.auto.share.email'))),
+    btn('tiles', t('site.auto.share.qrCode'), () => showQr(url, title)),
+    embed && btn('code', t('site.auto.share.embed'), () => showEmbed(embed, title, height), t('site.auto.share.showItOnAnotherSite')),
     status);
 }

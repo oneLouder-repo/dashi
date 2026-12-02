@@ -618,4 +618,13 @@ export default {
   'web.resources.facebook': 'Facebook',
   'web.resources.instagram': 'Instagram',
   'web.resources.email': 'Email',
+  'web.auto.resourcesLook.coverPicture': 'cover picture',
+  'web.auto.main.linkText': 'link text',
+  'web.auto.main.private': '(private)',
+  'web.auto.main.boldText': 'bold text',
+  'web.auto.main.italicText': 'italic text',
+  'web.look.thinLines': 'Thin lines between sections, in the accent',
+  'web.look.qrToToolbox': 'A QR code to the toolbox',
+  'web.look.coverPicture': 'The cover picture',
+  'web.main.chooseWhatToAdd': 'Choose what to add. Pages and news are written here; the rest open in the tool that makes them.',
 };
