@@ -1,6 +1,6 @@
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { uiAlert, uiConfirm } from '../ui/dialog.js';
+import { uiAlert, uiConfirm, uiForm } from '../ui/dialog.js';
 import { KEY_MODES, mayHaveOwnKey, mayHaveTurnkey } from '../ai/proxy.js';
 
 /**
@@ -10,6 +10,7 @@ import { KEY_MODES, mayHaveOwnKey, mayHaveTurnkey } from '../ai/proxy.js';
  *
  *   ClientAi({ orgId, call, plan, onChange })   the AI tab of a client record
  *   PlatformAi({ call, openClient })            Platform admin › AI
+ *   AiRates({ call })                           the daily rates check and hand-set rates (alpha 0.10)
  */
 
 const ENGINE_BAR = { anthropic: '#c96f4a', openai: '#2f7d6b', google: '#3d6bc4' };
@@ -101,6 +102,61 @@ export function PlatformAi({ call, openClient = () => {} }) {
           h('td', { class: 'num' }, String(o.month.n)),
           h('td', { class: 'num' }, k(o.month.tok)),
           h('td', { class: 'num' }, !o.usage.capped ? '—' : o.usage.allowance ? chip(`${o.usage.pct}%`, o.usage.level === 'stop' ? '#b5483b' : o.usage.level === 'warn' ? '#c7902a' : '#2f7d4f') : 'none'))))),
+      AiRates({ call }),
+    ];
+  }
+  show();
+  return holder;
+}
+
+const money = (v) => (v == null ? '—' : `$${v < 1 ? v.toFixed(2) : v.toFixed(2).replace(/\.00$/, '')}`);
+const SOURCE_BAR = { checked: '#2f7d4f', hand: '#5a54c4', seed: '#c7902a' };
+const SOURCE_LABEL = { checked: 'Checked', hand: 'Set by hand', seed: 'Seed (no check yet)' };
+
+/** The daily rates check: today's price per model, where it came from, and a hand-set rate that wins. */
+/** @param {{ call: Function }} p */
+export function AiRates({ call }) {
+  const holder = h('section', { class: 'card cr-section ai-rates' }, h('h3', {}, 'AI rates'), h('p', { class: 'muted small' }, 'Loading…'));
+  const show = async (fn) => { try { holder.replaceChildren(...View(fn ? await fn() : await call('GET', '/api/admin/ai/rates'))); } catch (err) { uiAlert(err.message); } };
+  const edit = async (model, r) => {
+    const v = await uiForm({ title: `Set ${r.label} by hand`, message: 'A hand-set rate wins over the daily check until you clear it. US dollars per million tokens.', fields: [
+      { name: 'in', label: 'Input', type: 'number', value: r.in, required: true, half: true },
+      { name: 'out', label: 'Output', type: 'number', value: r.out, required: true, half: true },
+      { name: 'sourceUrl', label: 'Where it is published (https link)', value: r.source === 'hand' ? r.sourceUrl ?? '' : '', required: true, placeholder: 'https://…' },
+      { name: 'note', label: 'Note (optional)', value: r.note ?? '' },
+    ] });
+    if (v) show(() => call('PUT', '/api/admin/ai/rates', { model, ...v }));
+  };
+  function View(d) {
+    const run = d.lastRun;
+    const look = run?.needsLook ?? [];
+    const byProvider = d.providers.map((p) => ({ ...p, rows: Object.entries(d.rates).filter(([, r]) => r.provider === p.id) }));
+    return [
+      h('div', { class: 'cr-form-actions' }, h('h3', { style: 'margin-right:auto' }, 'AI rates'),
+        h('button', { type: 'button', class: 'btn btn-sm', onclick: () => show(() => call('POST', '/api/admin/ai/rates/check')) }, icon('history', 13), 'Check now')),
+      h('p', { class: 'muted small' }, 'Once a day Dashi reads the ', h('a', { href: d.source.url, target: '_blank', rel: 'noopener' }, d.source.name),
+        ' (community-kept, updated often) and keeps a dated price for every model orgs can pick. A price that moves more than 5x in a day, or vanishes, is held back for you to look at. Each answer’s cost is worked out with the rate of its day.'),
+      h('div', { class: 'cr-chips' },
+        run ? chip(run.ok ? `Last check ${run.day}: ${run.note}` : `Last check ${run.day} failed`, run.ok ? '#2f7d4f' : '#b5483b') : chip('Not checked yet', '#c7902a'),
+        look.length ? chip(`${look.length} need a look`, '#b5483b') : null,
+        d.usdCad ? chip(`US$1 = C$${d.usdCad.toFixed(4)} (Bank of Canada)`, '#3d6b8f') : null),
+      run && !run.ok && h('p', { class: 'small ai-err' }, run.note),
+      look.length > 0 && h('ul', { class: 'small' }, look.map((x) => h('li', {}, `${x.model}: ${x.why}${x.to ? ` (${money(x.from.in)}/${money(x.from.out)} to ${money(x.to.in)}/${money(x.to.out)})` : ''}`))),
+      h('table', { class: 'table table-sm cc-table' },
+        h('thead', {}, h('tr', {}, h('th', {}, 'Model'), h('th', { class: 'num' }, 'Input $/M'), h('th', { class: 'num' }, 'Output $/M'), h('th', {}, 'Source'), h('th', {}, ''))),
+        h('tbody', {}, byProvider.flatMap((p) => [
+          h('tr', { class: 'cc-group' }, h('th', { colspan: '5' }, p.name, ' · ', h('a', { href: p.pricing, target: '_blank', rel: 'noopener', class: 'small' }, 'official prices'))),
+          ...p.rows.map(([model, r]) => h('tr', {},
+            h('td', {}, r.label, h('div', { class: 'muted small' }, model)),
+            h('td', { class: 'num' }, money(r.in)),
+            h('td', { class: 'num' }, money(r.out)),
+            h('td', {}, chip(SOURCE_LABEL[r.source], SOURCE_BAR[r.source]), ' ', h('span', { class: 'muted small' }, r.day ?? ''), r.source === 'hand' && r.sourceUrl ? h('div', {}, h('a', { href: r.sourceUrl, target: '_blank', rel: 'noopener', class: 'small' }, 'source')) : null),
+            h('td', { class: 'num' },
+              h('button', { type: 'button', class: 'btn btn-xs btn-ghost', onclick: () => edit(model, r) }, 'Set by hand'),
+              r.source === 'hand' && h('button', { type: 'button', class: 'btn btn-xs btn-ghost', onclick: () => show(() => call('PUT', '/api/admin/ai/rates', { model, clear: true })) }, 'Clear')))),
+        ]))),
+      d.changes.length > 0 && h('div', {}, h('h4', {}, 'Changed in the last 14 days'),
+        h('ul', { class: 'small' }, d.changes.map((c) => h('li', {}, `${c.day}: ${c.label} ${money(c.from.in)}/${money(c.from.out)} to ${money(c.to.in)}/${money(c.to.out)}`)))),
     ];
   }
   show();

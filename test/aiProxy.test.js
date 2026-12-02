@@ -340,13 +340,23 @@ test('an Organization org switches to Gemini on its own key, and back (alpha 0.1
   assert.equal(sw.json.model, 'gemini-3.5-flash-lite');
   assert.ok(sw.json.termsAt);
 
+  // A hand-set rate (Platform › AI › AI rates) prices the answer.
+  assert.equal((await call('localhost', 'PUT', '/api/admin/ai/rates', { cookie: admin, body: { model: 'gemini-3.5-flash-lite', in: 1, out: 1 } })).status, 400, 'needs a source link');
+  const hand = await call('localhost', 'PUT', '/api/admin/ai/rates', { cookie: admin, body: { model: 'gemini-3.5-flash-lite', in: 1, out: 3, sourceUrl: 'https://ai.google.dev/gemini-api/docs/pricing' } });
+  assert.equal(hand.status, 200, hand.json?.error);
+  assert.equal(hand.json.rates['gemini-3.5-flash-lite'].source, 'hand');
+  const seen = await call(H, 'GET', '/api/ai/rates', { cookie: lead });
+  assert.equal(seen.status, 200);
+  assert.equal(seen.json.rates['gemini-3.5-flash-lite'].out, 3);
+  assert.equal((await call(H, 'GET', '/api/admin/ai/rates', { cookie: lead })).status, 403, 'members see rates, not the admin side');
+
   const asked = await call(H, 'POST', '/api/ai/ask', { cookie: lead, body: { prompt: 'Draft three bullet points for our members about the spring gathering and what to bring.' } });
   assert.equal(asked.status, 200, asked.json?.error);
   assert.equal(asked.json.request.engine, 'Gemini (mocked)');
   assert.equal(asked.json.request.provider, 'google');
   assert.equal(asked.json.request.keySource, 'own');
   const t = asked.json.request.usage;
-  assert.ok(Math.abs(asked.json.request.cost - (t.inTok * 0.3 + t.outTok * 2.5) / 1e6) < 1e-12, 'priced at Gemini Flash-Lite');
+  assert.ok(Math.abs(asked.json.request.cost - (t.inTok * 1 + t.outTok * 3) / 1e6) < 1e-12, 'priced at the hand-set rate of the day');
   assert.equal(asked.json.usage.capped, false, 'Dashi’s allowance doesn’t cap an own key');
 
   const log = (await call('localhost', 'GET', `/api/admin/billing-log?org=${orgId}&kind=ai`, { cookie: admin })).json.rows;

@@ -26,6 +26,7 @@ import { CONVENE_SCHEMA } from './convene.js';
 import { LYCEUM_SCHEMA, LYCEUM_OPEN_SCHEMA } from './lyceum.js';
 import { COMMONS_SCHEMA } from './commons.js';
 import { AI_SCHEMA, AI_ENGINES_SCHEMA } from './ai.js';
+import { RATES_SCHEMA } from './rates.js';
 import { CLIENTS_SCHEMA } from './clients.js';
 import { ORG_MAIL_SCHEMA } from './orgMail.js';
 import { DatabaseSync } from 'node:sqlite';
@@ -172,6 +173,8 @@ const SCHEMA = [
   // Alpha 0.10: Claude, Gemini or ChatGPT per org (server/ai.js, src/ai/providers.js). Each request keeps the
   // provider, the model that answered and its cost in US dollars, worked out when it was answered.
   ...AI_ENGINES_SCHEMA,
+  // Alpha 0.10: the daily AI rates check (server/rates.js): a row per model per day, hand-set rates, each run.
+  ...RATES_SCHEMA,
 ];
 
 export function openDb(dataDir) {

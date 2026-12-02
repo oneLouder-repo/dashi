@@ -7,6 +7,8 @@ import { geminiEngine, geminiUrl } from '../server/engines/gemini.js';
 import { postJson } from '../server/engines/http.js';
 import { realEngine } from '../server/engines/index.js';
 import { whyFailed } from '../server/claude.js';
+import { pickRates, guardRates, usdCadOf, rateRoutes, RATES_SCHEMA } from '../server/rates.js';
+import { DatabaseSync } from 'node:sqlite';
 
 /** A fake fetch that records each call and answers from a list. */
 function fakeFetch(...answers) {
@@ -122,4 +124,71 @@ test('the own-key spend cap warns at 80% and stops at 100%', () => {
   const s = spendCapOf({ cost: 10.5, capUsd: 10, source: 'own' });
   assert.deepEqual([s.capLevel, s.capPct], ['stop', 100]);
   assert.match(s.capWhy, /US\$10\.00/);
+});
+
+/* ---------------------------------------------------------------- rates */
+
+const LIST = {
+  'claude-opus-5-5': { input_cost_per_token: 4e-6, output_cost_per_token: 2e-5, cache_read_input_token_cost: 4e-7, litellm_provider: 'anthropic' },
+  'gpt-6.2-sol': { input_cost_per_token: 2e-6, output_cost_per_token: 1e-5, litellm_provider: 'openai' },
+  'gemini/gemini-3.8-flash': { input_cost_per_token: 7.5e-7, output_cost_per_token: 3.75e-6, litellm_provider: 'gemini' },
+  'gemini-3.1-pro-preview': { input_cost_per_token: 2e-6, output_cost_per_token: 1.2e-5, litellm_provider: 'vertex_ai-language-models' },
+};
+
+test('the rates check keeps Dashi’s models, per million tokens', () => {
+  const r = pickRates(LIST);
+  assert.deepEqual(r['claude-opus-5-5'], { provider: 'anthropic', in: 4, out: 20, cached: 0.4 });
+  assert.deepEqual(r['gemini-3.8-flash'], { provider: 'google', in: 0.75, out: 3.75, cached: null });
+  assert.equal(r['gemini-3.1-pro-preview'].out, 12, 'a bare id is the fallback');
+  assert.equal(r['gpt-6-luna'], undefined, 'missing models are left out');
+});
+
+test('a 5x jump or a vanished model is held back for a person', () => {
+  const prev = { a: { in: 1, out: 2 }, b: { in: 1, out: 2 }, c: { in: 1, out: 2 } };
+  const g = guardRates(prev, { a: { in: 1.2, out: 2 }, b: { in: 9, out: 2 }, d: { in: 1, out: 1 } });
+  assert.deepEqual(Object.keys(g.apply).sort(), ['a', 'd']);
+  assert.deepEqual(g.changes.map((c) => c.model), ['a']);
+  assert.deepEqual(g.needsLook.map((x) => x.model).sort(), ['b', 'c']);
+  assert.equal(usdCadOf({ observations: [{ d: '2026-12-01', FXUSDCAD: { v: '1.3912' } }] }), 1.3912);
+  assert.equal(usdCadOf({}), null);
+});
+
+test('the daily check runs once a day, hand-set rates win, failures keep the last good rates', async () => {
+  const db = new DatabaseSync(':memory:');
+  for (const s of RATES_SCHEMA) db.exec(s);
+  const q = (sql) => db.prepare(sql);
+  let day = '2026-12-02', list = LIST, calls = 0;
+  const fetchImpl = async (url) => {
+    calls++;
+    if (url.includes('bankofcanada')) return { ok: true, status: 200, text: async () => JSON.stringify({ observations: [{ FXUSDCAD: { v: '1.40' } }] }) };
+    if (!list) return { ok: false, status: 503, text: async () => '' };
+    return { ok: true, status: 200, text: async () => JSON.stringify(list) };
+  };
+  const r = rateRoutes({ q, now: () => `${day}T12:00:00.000Z`, fetchImpl });
+  assert.equal(r.ratesNow()['gpt-6.2-sol'].source, 'seed');
+  const run = await r.check();
+  assert.equal(run.ok, true);
+  assert.equal(run.usdCad, 1.4);
+  assert.equal(r.ratesNow()['gpt-6.2-sol'].source, 'checked');
+  assert.equal(r.ratesNow()['gpt-6-luna'].source, 'seed', 'a model not in the list keeps its seed');
+  const before = calls;
+  await r.check();
+  assert.equal(calls, before, 'once a day');
+
+  day = '2026-12-03';
+  list = { ...LIST, 'gpt-6.2-sol': { input_cost_per_token: 3e-6, output_cost_per_token: 1e-5 } };
+  const run2 = await r.check();
+  assert.deepEqual(run2.changes.map((c) => c.model), ['gpt-6.2-sol']);
+  assert.equal(r.pricesNow()['gpt-6.2-sol'].in, 3);
+
+  day = '2026-12-04';
+  list = null;
+  const run3 = await r.check();
+  assert.equal(run3.ok, false);
+  assert.match(run3.note, /Couldn’t read the price list/);
+  assert.equal(r.pricesNow()['gpt-6.2-sol'].in, 3, 'the last good rate stays');
+
+  q(`INSERT INTO ai_rate_overrides (model, provider, in_usd, out_usd, source_url, set_at) VALUES ('gpt-6.2-sol', 'openai', 2.5, 11, 'https://openai.com/api/pricing/', '2026-12-04T13:00:00Z')`).run();
+  const hand = r.ratesNow()['gpt-6.2-sol'];
+  assert.deepEqual([hand.source, hand.in, hand.out], ['hand', 2.5, 11]);
 });

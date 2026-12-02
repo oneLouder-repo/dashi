@@ -81,9 +81,9 @@ const word = (v, n) => String(v ?? '').replace(/[^\w-]/g, '').slice(0, n);
  * @param {{ q: any, now: () => string, newId: (p: string) => string, readDoc: (orgId: string, name: string) => any,
  *   mayAsk: (a: any) => boolean, mayReview: (a: any) => boolean, bump: (key: string, max: number) => void, audit?: Function,
  *   box: { seal: (v: any) => string, open: (s: string) => any }, envKey?: string, orgById: (id: string) => any,
- *   billingLog?: (entry: any) => void, orgPlan?: (org: any) => any, engineFetch?: typeof fetch }} deps
+ *   billingLog?: (entry: any) => void, orgPlan?: (org: any) => any, engineFetch?: typeof fetch, pricesNow?: () => any }} deps
  */
-export function aiRoutes({ q, now, newId, readDoc, mayAsk, mayReview, bump, audit = () => {}, box, envKey = '', orgById, billingLog = () => {}, orgPlan = () => ({ limits: {} }), engineFetch = undefined }) {
+export function aiRoutes({ q, now, newId, readDoc, mayAsk, mayReview, bump, audit = () => {}, box, envKey = '', orgById, billingLog = () => {}, orgPlan = () => ({ limits: {} }), engineFetch = undefined, pricesNow = () => undefined }) {
   /** Tokens this calendar month (UTC), answered requests only. */
   const monthOf = (orgId) => q(`SELECT COUNT(*) AS n, COALESCE(SUM(in_tok), 0) AS inTok, COALESCE(SUM(out_tok), 0) AS outTok,
       COALESCE(SUM(cost_usd), 0) AS cost, COALESCE(SUM(CASE WHEN cost_usd IS NULL THEN in_tok END), 0) AS oldIn, COALESCE(SUM(CASE WHEN cost_usd IS NULL THEN out_tok END), 0) AS oldOut
@@ -185,7 +185,7 @@ export function aiRoutes({ q, now, newId, readDoc, mayAsk, mayReview, bump, audi
       // Priced by the model the org picked: a provider's answer may name a dated version of it.
       const priced = modelFor(provider, row.model);
       q('UPDATE ai_requests SET status = ?, engine = ?, reply = ?, in_tok = ?, out_tok = ?, answered_at = ?, provider = ?, model = ?, cost_usd = ? WHERE id = ?').run(
-        'answered', engine.label, String(out.text).slice(0, 40_000), inTok, outTok, now(), provider, String(out.model ?? priced).slice(0, 80), costOf(inTok, outTok, priced), row.id);
+        'answered', engine.label, String(out.text).slice(0, 40_000), inTok, outTok, now(), provider, String(out.model ?? priced).slice(0, 80), costOf(inTok, outTok, priced, pricesNow() ?? undefined), row.id);
     } catch (err) {
       // Nothing is charged for a failed call; the request keeps the reason, never the key or the raw error.
       q('UPDATE ai_requests SET status = ?, engine = ?, note = ?, answered_at = ?, provider = ? WHERE id = ?').run('failed', engine.label, whyFailed(err, provider), now(), provider, row.id);
