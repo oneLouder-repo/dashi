@@ -226,3 +226,32 @@ test('pipes: the Agreement block asks a few times, sends the steadiest answer on
   assert.ok(two.out[z.id].flags.some((f) => /Low agreement/.test(f.why)));
   assert.ok(two.out[z.id].flags.some((f) => /Only one of 3/.test(f.why)));
 });
+
+test('pipes: engine blocks and Compare (alpha 0.10): many answers in, one set out', async () => {
+  const { loadScenario } = await import('../src/ai/pipes.js');
+  const p = loadScenario('compare-engines');
+  const id = (t) => p.blocks.find((b) => b.type === t).id;
+  const [c, g, m, x, a] = ['claude', 'chatgpt', 'gemini', 'compare', 'answer'].map(id);
+  const lanes = [{ provider: 'anthropic', ready: true }, { provider: 'openai', ready: true }, { provider: 'google', ready: false, why: 'Add your Gemini key to compare.' }];
+  const first = await runPipes(p, { lanes, answers: {} });
+  assert.equal(first.summary[m].level, 'stop', 'Gemini without a key says so');
+  assert.match(first.summary[m].text, /Gemini key/);
+  assert.equal(first.out[x].answer, null);
+  assert.equal(first.out[c].prompt, first.out[g].prompt, 'every engine gets the same checked prompt');
+  const prompt = first.out[c].prompt;
+  const answers = {
+    [c]: { prompt, status: 'answered', text: 'Our AI policy keeps private details out of prompts.\nA person checks every answer before it is used.' },
+    [g]: { prompt, status: 'answered', text: 'Our AI policy keeps private details out of prompts.\nThe board reviews the policy every spring season.' },
+  };
+  const { out, summary } = await runPipes(p, { lanes, answers });
+  assert.equal(out[x].answerSet.length, 2);
+  assert.deepEqual(out[x].answerSet.map((s) => s.name), ['Claude', 'ChatGPT']);
+  assert.ok(out[x].answerSet[1].only.some((l) => /board reviews/.test(l)), 'a line only one engine said is listed');
+  assert.match(summary[x].text, /2 answers/);
+  assert.match(summary[x].text, /still to come/, 'Gemini is still counted as waiting');
+  assert.equal(out[a].answerSet.length, 2, 'the Answer block gets the whole set');
+  assert.match(summary[a].text, /2 answers/);
+  const one = await runPipes(p, { lanes, answers: { [c]: answers[c] } });
+  assert.equal(one.out[x].answerSet.length, 1);
+  assert.equal(one.summary[x].level, 'note');
+});

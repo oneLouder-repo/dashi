@@ -22,8 +22,10 @@ async function call(method, url, body) {
   return out;
 }
 
-/** @param {{ prompt: string, purpose?: string, task?: string, plugin?: string, course?: string, block?: string }} q */
+/** @param {{ prompt: string, purpose?: string, task?: string, plugin?: string, course?: string, block?: string, provider?: string, acceptTerms?: boolean }} q */
 export const ask = (q) => call('POST', '/api/ai/ask', q);
+/** Which engines this org can ask, and why any can't (alpha 0.10). */
+export const lanes = () => call('GET', '/api/ai/compare');
 /** @param {string} [status] */
 export const requests = (status = '') => call('GET', `/api/ai/requests${status ? `?status=${encodeURIComponent(status)}` : ''}`);
 /** @param {string} id @param {'send' | 'decline'} decision @param {string} [note] */

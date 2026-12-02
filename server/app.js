@@ -50,6 +50,7 @@ import { xapiRoutes } from './xapi.js';
 import { ltiRoutes } from './lti.js';
 import { platformKey } from './platformKey.js';
 import { aiRoutes } from './ai.js';
+import { rateRoutes } from './rates.js';
 import { clientRoutes, logBilling } from './clients.js';
 import { limitsNote } from '../src/platform/clientRecord.js';
 import { orgMailRoutes } from './orgMail.js';
@@ -514,10 +515,13 @@ export function createApp(db, options = {}) {
     key: platformKey({ q, now, sealer: social.sealer, name: 'lti_signing_key', envKey: process.env.LTI_SIGNING_KEY || null, what: 'LTI signing' }),
     mayLink: (org) => !!org && !!orgPlan(org).features.learningInterop, mayManage: (a) => modeOf(a, 'teach') === 'write', audit,
     fetchImpl: options.ltiFetch ?? options.fetch ?? fetch, allowLocal: options.socialAllowLocal ?? process.env.SOCIAL_ALLOW_LOCAL === 'true' });
-  // The Claude proxy (server/ai.js): prompts checked, recorded and held for a person before any engine sees them.
+  // The daily AI rates check (server/rates.js, alpha 0.10): prices per model, hand-set rates win.
+  const rates = rateRoutes({ q, now, audit, fetchImpl: options.ratesFetch ?? options.fetch ?? fetch, log: (m) => console.log(m) });
+  if (!process.env.NODE_TEST_CONTEXT && process.env.NODE_ENV !== 'test' && options.ratesSchedule !== false) rates.schedule();
+  // The AI proxy (server/ai.js): prompts checked, recorded and held for a person before any engine sees them.
   const ai = aiRoutes({
     q, now, newId, readDoc, bump: (key, max) => bump(key, max), audit, orgById, box: social.sealer, envKey: config.ai.key,
-    billingLog: (entry) => billingLog(entry), orgPlan,
+    billingLog: (entry) => billingLog(entry), orgPlan, pricesNow: () => rates.pricesNow(), engineFetch: options.engineFetch,
     mayAsk: (a) => { const orgDoc = readDoc(a.org.id, 'org'); return canUse(accessPlugins(), orgDoc, 'ai', whoOf(a, orgDoc)); },
     mayReview: (a) => modeOf(a, 'ai') === 'write',
   });
@@ -805,6 +809,7 @@ export function createApp(db, options = {}) {
     if (path.startsWith('/api/badges') && (await badges.handle(req, res, a, path)) !== false) return;
     if ((path.startsWith('/api/xapi/') || path.startsWith('/api/cmi5/')) && (await xapi.handle(req, res, a, path, url)) !== false) return;
     if (path.startsWith('/api/lti/') && (await lti.api(req, res, a, path)) !== false) return;
+    if (path === '/api/ai/rates' && (await rates.handle(req, res, a, path)) !== false) return;
     if (path.startsWith('/api/ai/') && (await ai.handle(req, res, a, path, url)) !== false) return;
 
     // Forgot your password: email a link. The answer is the same whether or not the email has an account.
@@ -1409,6 +1414,7 @@ export function createApp(db, options = {}) {
       needSuper();
       // On a live server, platform admins switch on two-step sign-in before anything else.
       if (config.adminTwoStep && !a.user.totp_on && !['/api/admin/health'].includes(path)) throw new HttpError(403, 'Switch on two-step sign-in first: Platform admin → Security.');
+      if (path.startsWith('/api/admin/ai/rates') && (await rates.admin(req, res, a, path)) !== false) return;
       if ((path === '/api/admin/ai' || /^\/api\/admin\/orgs\/[\w-]+\/ai$/.test(path)) && (await ai.admin(req, res, a, path)) !== false) return;
       if (path.startsWith('/api/admin/commons') && (await commons.handle(req, res, a, path)) !== false) return;
       if (/^\/api\/admin\/orgs\/[\w-]+\/mail(\/|$)/.test(path) && (await orgMail.handle(req, res, a, path)) !== false) return;

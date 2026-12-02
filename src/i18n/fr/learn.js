@@ -522,7 +522,7 @@ export default {
   'learn.main.typeSomethingFirst': 'Tapez d’abord quelque chose',
   'learn.main.askingClaude': 'Question à Claude…',
   'learn.main.madeWithAiReadIt': ' Fait avec l’IA. Lisez avec soin : ça peut être faux.',
-  'learn.main.claudeCouldntAnswerThisTime': 'Claude n’a pas pu répondre cette fois.',
+  'learn.main.claudeCouldntAnswerThisTime': 'L’IA n’a pas pu répondre cette fois.',
   'learn.main.yourOwnWordsOnlyYou': 'Vos propres mots. Seuls vous et votre enseignant pouvez les voir.',
   'learn.main.watchOpensInANew': 'Regarder (s’ouvre dans un nouvel onglet)',
   'learn.main.loadingTheShow': 'Chargement de l’émission…',
