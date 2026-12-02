@@ -294,4 +294,5 @@ export default {
   'site.station.website': 'Website',
   'site.res.facebookFills': 'Facebook fills in the link; paste the words above it.',
   'site.station.offlineTitle': 'Every episode, with a page and a player that work with no internet. Unzip it and open index.html.',
+  'site.resourcesTitle': 'Resources',
 };
