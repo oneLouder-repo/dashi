@@ -1,8 +1,10 @@
 import { HttpError, json, readJson } from './http.js';
 import { allowanceOf, costOf } from '../src/ai/proxy.js';
 import { teachGate } from '../src/ai/weaveGate.js';
-import { claudeEngine, realEngineAllowed, whyFailed } from './claude.js';
-import { scanPrompt, policyRules, decide, heldOf, engineFor, resolveKey, keyLooksRight, hintOf, mayHaveOwnKey, keyModeLabel, KEY_MODES, REVIEW_DEFAULT, KEEP_DAYS_DEFAULT, MAX_PROMPT } from '../src/ai/proxy.js';
+import { realEngineAllowed, whyFailed } from './claude.js';
+import { realEngine } from './engines/index.js';
+import { PROVIDERS, PROVIDER_IDS, DEFAULT_PROVIDER, isProvider, providerOf, modelFor, keyScope, keyLooksRightFor, providerAllowed } from '../src/ai/providers.js';
+import { scanPrompt, policyRules, decide, heldOf, engineFor, resolveKey, keyLooksRight, hintOf, mayHaveOwnKey, mayHaveTurnkey, keyModeLabel, KEY_MODES, REVIEW_DEFAULT, KEEP_DAYS_DEFAULT, MAX_PROMPT } from '../src/ai/proxy.js';
 
 /**
  * The Claude proxy on the server (alpha 0.7): every prompt sent to an AI
@@ -31,8 +33,13 @@ import { scanPrompt, policyRules, decide, heldOf, engineFor, resolveKey, keyLook
  *
  * Keys (stage 2): sealed here, never in a document, never sent back.
  *   GET  /api/ai/settings                which key mode this org uses, and whether a key is in place
- *   PUT  /api/ai/key  { key }            an org admin adds their own key, where the platform admin allows it
- *   DELETE /api/ai/key
+ *   PUT  /api/ai/key  { key, provider? } an org admin adds their own key, where the platform admin allows it
+ *                                        (provider 'anthropic' by default, or 'openai', 'google'; alpha 0.10)
+ *   DELETE /api/ai/key[?provider=]
+ *   PUT  /api/ai/engine { provider, model?, acceptTerms? }
+ *                                        the org's engine (alpha 0.10). Claude is the default and the only one on
+ *                                        Dashi's key; Gemini and ChatGPT need the org's own key for them and a tick
+ *                                        that the org accepts that provider's terms. No fallback between providers.
  * The platform admin's side (server/app.js puts these under /api/admin/):
  *   GET/PUT /api/admin/ai                 the platform key, AI on or off across Dashi, every org's mode
  *   GET/PUT /api/admin/orgs/<id>/ai       one org's mode (platform, turnkey, own, off), its key, may they add their own
@@ -55,22 +62,36 @@ export const AI_SCHEMA = [
    CREATE TABLE ai_platform (id INTEGER PRIMARY KEY CHECK (id = 1), enabled INTEGER NOT NULL DEFAULT 1, updated_at TEXT, updated_by TEXT)`,
 ];
 
+/** Alpha 0.10: the engine per org, the cost per request, and the org's own monthly cap (US$, own key only). */
+export const AI_ENGINES_SCHEMA = [
+  `ALTER TABLE ai_orgs ADD COLUMN provider TEXT NOT NULL DEFAULT 'anthropic';
+   ALTER TABLE ai_orgs ADD COLUMN model TEXT;
+   ALTER TABLE ai_orgs ADD COLUMN cap_usd REAL;
+   ALTER TABLE ai_orgs ADD COLUMN terms_by TEXT;
+   ALTER TABLE ai_orgs ADD COLUMN terms_at TEXT;
+   ALTER TABLE ai_requests ADD COLUMN provider TEXT;
+   ALTER TABLE ai_requests ADD COLUMN model TEXT;
+   ALTER TABLE ai_requests ADD COLUMN cost_usd REAL;`,
+];
+
 const word = (v, n) => String(v ?? '').replace(/[^\w-]/g, '').slice(0, n);
 
 /**
  * @param {{ q: any, now: () => string, newId: (p: string) => string, readDoc: (orgId: string, name: string) => any,
  *   mayAsk: (a: any) => boolean, mayReview: (a: any) => boolean, bump: (key: string, max: number) => void, audit?: Function,
  *   box: { seal: (v: any) => string, open: (s: string) => any }, envKey?: string, orgById: (id: string) => any,
- *   billingLog?: (entry: any) => void, orgPlan?: (org: any) => any }} deps
+ *   billingLog?: (entry: any) => void, orgPlan?: (org: any) => any, engineFetch?: typeof fetch }} deps
  */
-export function aiRoutes({ q, now, newId, readDoc, mayAsk, mayReview, bump, audit = () => {}, box, envKey = '', orgById, billingLog = () => {}, orgPlan = () => ({ limits: {} }) }) {
+export function aiRoutes({ q, now, newId, readDoc, mayAsk, mayReview, bump, audit = () => {}, box, envKey = '', orgById, billingLog = () => {}, orgPlan = () => ({ limits: {} }), engineFetch = undefined }) {
   /** Tokens this calendar month (UTC), answered requests only. */
-  const monthOf = (orgId) => q('SELECT COUNT(*) AS n, COALESCE(SUM(in_tok), 0) AS inTok, COALESCE(SUM(out_tok), 0) AS outTok FROM ai_requests WHERE org_id = ? AND status = ? AND answered_at >= ?').get(orgId, 'answered', `${now().slice(0, 7)}-01`);
+  const monthOf = (orgId) => q(`SELECT COUNT(*) AS n, COALESCE(SUM(in_tok), 0) AS inTok, COALESCE(SUM(out_tok), 0) AS outTok,
+      COALESCE(SUM(cost_usd), 0) AS cost, COALESCE(SUM(CASE WHEN cost_usd IS NULL THEN in_tok END), 0) AS oldIn, COALESCE(SUM(CASE WHEN cost_usd IS NULL THEN out_tok END), 0) AS oldOut
+    FROM ai_requests WHERE org_id = ? AND status = ? AND answered_at >= ?`).get(orgId, 'answered', `${now().slice(0, 7)}-01`);
   /** One org's month against its allowance. */
   const usageNow = (org, source) => {
     const m = monthOf(org.id);
     const used = m.inTok + m.outTok;
-    return { prompts: m.n, inTok: m.inTok, outTok: m.outTok, cost: costOf(m.inTok, m.outTok), ...allowanceOf({ used, allowanceK: orgPlan(org).limits?.aiTokensK, source }) };
+    return { prompts: m.n, inTok: m.inTok, outTok: m.outTok, cost: m.cost + costOf(m.oldIn, m.oldOut), ...allowanceOf({ used, allowanceK: orgPlan(org).limits?.aiTokensK, source }) };
   };
   /* ---- keys ---- */
   const keyRow = (scope) => q('SELECT scope, hint, set_at, set_by FROM ai_keys WHERE scope = ?').get(scope);
@@ -85,18 +106,40 @@ export function aiRoutes({ q, now, newId, readDoc, mayAsk, mayReview, bump, audi
     const k = keyRow('platform');
     return { enabled: r ? !!r.enabled : true, hasKey: !!(k || envKey), hint: k?.hint ?? (envKey ? hintOf(envKey) : null), source: k ? 'saved' : envKey ? 'env' : null, setAt: k?.set_at ?? null };
   };
+  /**
+   * One org's engine and keys. The provider the org picked counts only on its own key:
+   * the platform and turnkey keys are Claude's, so those modes always answer with Claude.
+   */
   const orgAi = (org) => {
     const r = q('SELECT * FROM ai_orgs WHERE org_id = ?').get(org.id);
-    const k = keyRow(org.id);
     const mode = KEY_MODES.some((m) => m.id === r?.mode) ? r.mode : 'platform';
+    const picked = isProvider(r?.provider) ? r.provider : DEFAULT_PROVIDER;
+    const provider = providerAllowed(picked, mode) ? picked : DEFAULT_PROVIDER;
+    const keys = Object.fromEntries(PROVIDER_IDS.map((id) => { const k = keyRow(keyScope(org.id, id)); return [id, k ? { hint: k.hint, setAt: k.set_at } : null]; }));
+    const k = keyRow(keyScope(org.id, provider));
     const p = platform();
-    return { mode, label: keyModeLabel(mode), allowOwn: !!r?.allow_own, eligible: mayHaveOwnKey(org.plan), hasKey: !!k, hint: k?.hint ?? null, keySetAt: k?.set_at ?? null,
+    return { mode, label: keyModeLabel(mode), allowOwn: !!r?.allow_own, eligible: mayHaveOwnKey(org.plan), turnkeyEligible: mayHaveTurnkey(org.plan),
+      provider, providerName: providerOf(provider).name, model: modelFor(provider, r?.model), keys,
+      capUsd: r?.cap_usd ?? null, termsBy: r?.terms_by ?? null, termsAt: r?.terms_at ?? null,
+      hasKey: !!k, hint: k?.hint ?? null, keySetAt: k?.set_at ?? null,
       key: resolveKey({ platformOn: p.enabled, platformKey: p.hasKey, mode, orgKey: !!k }) };
   };
+  /** The provider and model a request goes to, as the org's settings stand now. */
+  const engineChoice = (org) => { const s = orgAi(org); return { provider: s.provider, model: s.model }; };
   const who = (a) => (a.user ? a.user.name || a.user.email : null);
   const saveOrgAi = (org, { mode, allowOwn }, a) => q(`INSERT INTO ai_orgs (org_id, mode, allow_own, updated_at, updated_by) VALUES (?, ?, ?, ?, ?)
      ON CONFLICT (org_id) DO UPDATE SET mode = excluded.mode, allow_own = excluded.allow_own, updated_at = excluded.updated_at, updated_by = excluded.updated_by`)
     .run(org.id, mode, allowOwn ? 1 : 0, now(), who(a));
+  /**
+   * The engine an org picked. A row is made first if there isn't one, keeping the mode as it is.
+   * @param {any} org @param {{ provider: string, model: string | null, terms?: boolean }} pick @param {any} a
+   */
+  const saveEngine = (org, { provider, model, terms = false }, a) => {
+    const s = orgAi(org);
+    saveOrgAi(org, { mode: s.mode, allowOwn: s.allowOwn }, a);
+    q('UPDATE ai_orgs SET provider = ?, model = ?, terms_by = COALESCE(?, terms_by), terms_at = COALESCE(?, terms_at), updated_at = ?, updated_by = ? WHERE org_id = ?')
+      .run(provider, model, terms ? who(a) : null, terms ? now() : null, now(), who(a), org.id);
+  };
 
   const settingsOf = (orgId) => {
     const s = readDoc(orgId, 'ai')?.settings ?? {};
@@ -107,6 +150,7 @@ export function aiRoutes({ q, now, newId, readDoc, mayAsk, mayReview, bump, audi
     mine: !!uid && r.user_id === uid,
     id: r.id, at: r.at, by: r.by_name, plugin: r.plugin, task: r.task, purpose: r.purpose, text: r.text, level: r.level,
     findings: JSON.parse(r.findings || '[]'), status: r.status, engine: r.engine, reply: r.reply,
+    provider: r.provider ?? null, model: r.model ?? null, cost: r.cost_usd ?? null,
     usage: { inTok: r.in_tok, outTok: r.out_tok }, keySource: r.key_source ?? null, reviewer: r.reviewer, reviewedAt: r.reviewed_at, note: r.note, answeredAt: r.answered_at,
   });
   /** A platform admin in an org they don't belong to, and aren't viewing as someone in. */
@@ -114,21 +158,32 @@ export function aiRoutes({ q, now, newId, readDoc, mayAsk, mayReview, bump, audi
   const reviewer = (a) => !outsider(a) && mayReview(a);
   const get = (orgId, id) => q('SELECT * FROM ai_requests WHERE id = ? AND org_id = ?').get(id, orgId);
 
-  /** The real engine for a request, when its key resolves and the server may call out; otherwise the mock. */
+  /**
+   * The real engine for a request, when its key resolves and the server may call out; otherwise
+   * the mock for the request's provider. Platform and turnkey keys are Claude's; an own key is the
+   * one saved for the request's provider. No fallback to another provider, ever.
+   */
   function engineOf(row) {
-    if (!realEngineAllowed()) return engineFor();
-    const key = row.key_source === 'platform' ? keyOf('platform') : row.key_source === 'turnkey' || row.key_source === 'own' ? keyOf(row.org_id) : null;
-    return engineFor(key ? claudeEngine(key) : null);
+    const provider = row.key_source === 'own' && isProvider(row.provider) ? row.provider : DEFAULT_PROVIDER;
+    if (!realEngineAllowed()) return engineFor(null, provider);
+    const key = row.key_source === 'platform' ? keyOf('platform')
+      : row.key_source === 'turnkey' ? keyOf(row.org_id)
+        : row.key_source === 'own' ? keyOf(keyScope(row.org_id, provider)) : null;
+    return engineFor(key ? realEngine({ provider, model: row.model, key, fetch: engineFetch }) : null, provider);
   }
   async function answer(row) {
     const engine = engineOf(row);
+    const provider = engine.provider ?? DEFAULT_PROVIDER;
     try {
       const out = await engine.reply(row.text, { task: row.task, purpose: row.purpose ?? '' });
-      q('UPDATE ai_requests SET status = ?, engine = ?, reply = ?, in_tok = ?, out_tok = ?, answered_at = ? WHERE id = ?').run(
-        'answered', engine.label, String(out.text).slice(0, 40_000), out.inTok | 0, out.outTok | 0, now(), row.id);
+      const inTok = out.inTok | 0, outTok = out.outTok | 0;
+      // Priced by the model the org picked: a provider's answer may name a dated version of it.
+      const priced = modelFor(provider, row.model);
+      q('UPDATE ai_requests SET status = ?, engine = ?, reply = ?, in_tok = ?, out_tok = ?, answered_at = ?, provider = ?, model = ?, cost_usd = ? WHERE id = ?').run(
+        'answered', engine.label, String(out.text).slice(0, 40_000), inTok, outTok, now(), provider, String(out.model ?? priced).slice(0, 80), costOf(inTok, outTok, priced), row.id);
     } catch (err) {
       // Nothing is charged for a failed call; the request keeps the reason, never the key or the raw error.
-      q('UPDATE ai_requests SET status = ?, engine = ?, note = ?, answered_at = ? WHERE id = ?').run('failed', engine.label, whyFailed(err), now(), row.id);
+      q('UPDATE ai_requests SET status = ?, engine = ?, note = ?, answered_at = ?, provider = ? WHERE id = ?').run('failed', engine.label, whyFailed(err, provider), now(), provider, row.id);
     }
   }
 
@@ -175,12 +230,13 @@ export function aiRoutes({ q, now, newId, readDoc, mayAsk, mayReview, bump, audi
       const scan = scanPrompt(prompt, { staffNames: staffNames(orgId), held: heldOf(readDoc(orgId, 'mobilize')), policy: policyRules(readDoc(orgId, 'plugin/ai-policy')), purpose: String(body?.purpose ?? '').slice(0, 200) });
       const step = decide(scan, settings.review);
       const id = newId('air');
-      q(`INSERT INTO ai_requests (id, org_id, user_id, by_name, at, plugin, task, purpose, text, level, findings, status, key_source)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+      const choice = engineChoice(a.org);
+      q(`INSERT INTO ai_requests (id, org_id, user_id, by_name, at, plugin, task, purpose, text, level, findings, status, key_source, provider, model)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
         id, orgId, a.user?.id ?? null, a.user ? (a.user.name || a.user.email) : null, now(), course ? 'teach' : word(body?.plugin, 30) || 'ai', course ? course.task : word(body?.task, 30) || 'ask',
         String(body?.purpose ?? '').trim().slice(0, 200) || null, scan.redacted, scan.level,
         JSON.stringify(scan.findings.map(({ id: fid, level, title, note }) => ({ id: fid, level, title, note }))),
-        step === 'send' ? 'sending' : step === 'hold' ? 'held' : 'blocked', keyNow.source);
+        step === 'send' ? 'sending' : step === 'hold' ? 'held' : 'blocked', keyNow.source, choice.provider, choice.model);
       if (step === 'send') await answer(get(orgId, id));
       return json(res, step === 'send' ? 200 : 202, { request: view(get(orgId, id), a.user?.id), review: settings.review, usage: usageNow(a.org, keyNow.source) });
     }
@@ -227,24 +283,65 @@ export function aiRoutes({ q, now, newId, readDoc, mayAsk, mayReview, bump, audi
     }
     if (path === '/api/ai/settings' && method === 'GET') {
       const s = orgAi(a.org);
-      return json(res, 200, { ...s, mayAddOwn: a.canAdmin && s.eligible && s.allowOwn, review: settingsOf(orgId), usage: usageNow(a.org, s.key.source) });
+      return json(res, 200, { ...s, mayAddOwn: a.canAdmin && s.eligible && s.allowOwn, review: settingsOf(orgId), usage: usageNow(a.org, s.key.source),
+        providers: Object.values(PROVIDERS).map((p) => ({ id: p.id, name: p.name, label: p.label, keyHint: p.keyHint, defaultModel: p.defaultModel, models: p.models.map(({ id, label }) => ({ id, label })), console: p.console, pricing: p.pricing, terms: p.terms })) });
     }
     if (path === '/api/ai/key' && (method === 'PUT' || method === 'DELETE')) {
       const s = orgAi(a.org);
       if (!a.canAdmin || !s.eligible || !s.allowOwn) throw new HttpError(403, 'Ask Dashi to let your organisation add its own key.');
       if (method === 'DELETE') {
-        dropKey(orgId);
-        saveOrgAi(a.org, { mode: 'platform', allowOwn: s.allowOwn }, a);
-        billingLog({ org: a.org, kind: 'ai', from: s.label, to: keyModeLabel('platform'), note: 'Their own key removed by the organisation', who: a.user });
+        const provider = isProvider(url?.searchParams.get('provider')) ? url.searchParams.get('provider') : DEFAULT_PROVIDER;
+        dropKey(keyScope(orgId, provider));
+        if (provider === DEFAULT_PROVIDER) {
+          // Claude's own key gone: back to Dashi's key, and to Claude.
+          saveOrgAi(a.org, { mode: 'platform', allowOwn: s.allowOwn }, a);
+          if (s.provider !== DEFAULT_PROVIDER) saveEngine(a.org, { provider: DEFAULT_PROVIDER, model: null }, a);
+          billingLog({ org: a.org, kind: 'ai', from: s.label, to: keyModeLabel('platform'), note: 'Their own key removed by the organisation', who: a.user });
+        } else if (s.provider === provider) {
+          // The engine in use lost its key: back to Claude on Dashi's key, never a silent switch while keyless.
+          saveEngine(a.org, { provider: DEFAULT_PROVIDER, model: null }, a);
+          saveOrgAi(a.org, { mode: s.keys.anthropic ? 'own' : 'platform', allowOwn: s.allowOwn }, a);
+          billingLog({ org: a.org, kind: 'ai', from: `${providerOf(provider).name} (${s.label})`, to: `Claude (${keyModeLabel(s.keys.anthropic ? 'own' : 'platform')})`, note: `Their ${providerOf(provider).name} key removed by the organisation`, who: a.user });
+        }
+        audit(a, 'ai key removed', `${orgId} ${provider}`);
         return json(res, 200, orgAi(a.org));
       }
-      const { key } = await readJson(req, 10_000);
-      if (!keyLooksRight(key)) throw new HttpError(400, 'That doesn’t look like a Claude API key. They start with sk-ant-.');
-      setKey(orgId, key, who(a));
-      saveOrgAi(a.org, { mode: 'own', allowOwn: true }, a);
-      billingLog({ org: a.org, kind: 'ai', from: s.label, to: keyModeLabel('own'), note: 'Their own key added by the organisation', who: a.user });
-      audit(a, 'ai key added', orgId);
+      const body = await readJson(req, 10_000);
+      const provider = body?.provider == null ? DEFAULT_PROVIDER : String(body.provider);
+      if (!isProvider(provider)) throw new HttpError(400, 'Choose Claude, Gemini or ChatGPT.');
+      if (!keyLooksRightFor(provider, body?.key)) throw new HttpError(400, `That doesn’t look like a ${providerOf(provider).name} API key. They start with ${providerOf(provider).keyHint}.`);
+      setKey(keyScope(orgId, provider), body.key, who(a));
+      if (provider === DEFAULT_PROVIDER) {
+        saveOrgAi(a.org, { mode: 'own', allowOwn: true }, a);
+        billingLog({ org: a.org, kind: 'ai', from: s.label, to: keyModeLabel('own'), note: 'Their own key added by the organisation', who: a.user });
+      }
+      // A Gemini or ChatGPT key alone changes nothing: the org switches engine in /api/ai/engine.
+      audit(a, 'ai key added', `${orgId} ${provider}`);
       return json(res, 200, orgAi(a.org));
+    }
+    if (path === '/api/ai/engine' && method === 'PUT') {
+      const s = orgAi(a.org);
+      if (!a.canAdmin) throw new HttpError(403, 'Only an organisation admin can change the AI engine.');
+      const body = await readJson(req, 10_000);
+      const provider = String(body?.provider ?? '');
+      if (!isProvider(provider)) throw new HttpError(400, 'Choose Claude, Gemini or ChatGPT.');
+      const model = modelFor(provider, body?.model);
+      if (provider !== DEFAULT_PROVIDER) {
+        if (!s.eligible || !s.allowOwn) throw new HttpError(403, 'Gemini and ChatGPT run on your own key. Ask Dashi to let your organisation add its own key.');
+        if (!s.keys[provider]) throw new HttpError(400, `Add your ${providerOf(provider).name} key first.`);
+        if (body?.acceptTerms !== true) throw new HttpError(400, `Confirm that your organisation accepts ${providerOf(provider).name}’s terms for the prompts it sends.`);
+      }
+      const before = `${s.providerName} (${s.label})`;
+      saveEngine(a.org, { provider, model, terms: provider !== DEFAULT_PROVIDER }, a);
+      // Gemini and ChatGPT are own key only; back on Claude, the org keeps its own Claude key if it has one.
+      const mode = provider !== DEFAULT_PROVIDER ? 'own' : s.mode === 'own' && !s.keys.anthropic ? 'platform' : s.mode;
+      saveOrgAi(a.org, { mode, allowOwn: s.allowOwn }, a);
+      const after = orgAi(a.org);
+      if (after.provider !== s.provider || after.model !== s.model || after.mode !== s.mode) {
+        billingLog({ org: a.org, kind: 'ai', from: before, to: `${after.providerName} (${after.label})`, note: `Engine set to ${providerOf(provider).models.find((m) => m.id === model)?.label ?? model} by the organisation`, who: a.user });
+        audit(a, 'ai engine changed', `${orgId} ${provider} ${model}`);
+      }
+      return json(res, 200, after);
     }
     return false;
   }
@@ -278,7 +375,8 @@ export function aiRoutes({ q, now, newId, readDoc, mayAsk, mayReview, bump, audi
       const before = orgAi(org);
       const body = await readJson(req, 10_000);
       const mode = KEY_MODES.some((x) => x.id === body?.mode) ? body.mode : before.mode;
-      if ((mode === 'turnkey' || mode === 'own') && !before.eligible) throw new HttpError(400, 'Turnkey and own keys are for Network and Custom plans.');
+      if (mode === 'turnkey' && !before.turnkeyEligible) throw new HttpError(400, 'Turnkey keys are for Network and Custom plans.');
+      if (mode === 'own' && !before.eligible) throw new HttpError(400, 'Own keys are for Organization, Network and Custom plans.');
       const allowOwn = typeof body?.allowOwn === 'boolean' ? body.allowOwn && before.eligible : before.allowOwn;
       const notes = [];
       if (body?.key != null && body.key !== '') {

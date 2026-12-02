@@ -305,3 +305,56 @@ test('a Weave block in a course opens its own gate: signed, ticked, switched on,
   assert.match((await ask({ course: 'c1', block: 'b1' })).json.error, /switched off/);
   assert.equal((await ask({ course: 'c1', block: 'nope' })).status, 403);
 });
+
+test('an Organization org switches to Gemini on its own key, and back (alpha 0.10)', async () => {
+  const admin = await signIn('admin@localhost', 'localhost');
+  const r = await call('localhost', 'POST', '/api/admin/orgs', { cookie: admin, body: { name: 'AI Gem', slug: 'aigem', plan: 'standard', adminEmail: 'lead@aigem.example' } });
+  assert.ok(r.status < 300, r.json?.error);
+  const orgId = r.json.id ?? r.json.org?.id;
+  const H = 'aigem.localhost';
+  const lead = await signIn('lead@aigem.example', H);
+  const org = (await call(H, 'GET', '/api/docs/org', { cookie: lead })).json ?? {};
+  await call(H, 'PUT', '/api/docs/org', { cookie: lead, body: { ...org, plugins: { ...org.plugins, ai: true } } });
+  const GKEY = 'AIzaSyTest000000000000000000000000gm42';
+
+  const s0 = (await call(H, 'GET', '/api/ai/settings', { cookie: lead })).json;
+  assert.equal(s0.provider, 'anthropic', 'Claude is the default');
+  assert.equal(s0.eligible, true, 'Organization may bring its own key');
+  assert.deepEqual(s0.providers.map((p) => p.id), ['anthropic', 'openai', 'google']);
+  assert.equal((await call(H, 'PUT', '/api/ai/engine', { cookie: lead, body: { provider: 'google', acceptTerms: true } })).status, 403, 'not allowed own keys yet');
+
+  assert.equal((await call('localhost', 'PUT', `/api/admin/orgs/${orgId}/ai`, { cookie: admin, body: { mode: 'turnkey' } })).status, 400, 'turnkey is still Network and Custom');
+  await call('localhost', 'PUT', `/api/admin/orgs/${orgId}/ai`, { cookie: admin, body: { allowOwn: true } });
+  assert.equal((await call(H, 'PUT', '/api/ai/engine', { cookie: lead, body: { provider: 'google', acceptTerms: true } })).status, 400, 'needs a Gemini key first');
+  assert.equal((await call(H, 'PUT', '/api/ai/key', { cookie: lead, body: { provider: 'google', key: 'sk-ant-api03-wrong-000000000000000000' } })).status, 400, 'a Claude key is not a Gemini key');
+  const k = await call(H, 'PUT', '/api/ai/key', { cookie: lead, body: { provider: 'google', key: GKEY } });
+  assert.equal(k.status, 200, k.json?.error);
+  assert.equal(k.json.provider, 'anthropic', 'a key alone switches nothing');
+  assert.equal(k.json.keys.google.hint, 'gm42');
+  assert.ok(!JSON.stringify(k.json).includes(GKEY), 'the key never comes back');
+  assert.equal((await call(H, 'PUT', '/api/ai/engine', { cookie: lead, body: { provider: 'google' } })).status, 400, 'needs the terms tick');
+  const sw = await call(H, 'PUT', '/api/ai/engine', { cookie: lead, body: { provider: 'google', model: 'gemini-3.5-flash-lite', acceptTerms: true } });
+  assert.equal(sw.status, 200, sw.json?.error);
+  assert.equal(sw.json.provider, 'google');
+  assert.equal(sw.json.mode, 'own');
+  assert.equal(sw.json.model, 'gemini-3.5-flash-lite');
+  assert.ok(sw.json.termsAt);
+
+  const asked = await call(H, 'POST', '/api/ai/ask', { cookie: lead, body: { prompt: 'Draft three bullet points for our members about the spring gathering and what to bring.' } });
+  assert.equal(asked.status, 200, asked.json?.error);
+  assert.equal(asked.json.request.engine, 'Gemini (mocked)');
+  assert.equal(asked.json.request.provider, 'google');
+  assert.equal(asked.json.request.keySource, 'own');
+  const t = asked.json.request.usage;
+  assert.ok(Math.abs(asked.json.request.cost - (t.inTok * 0.3 + t.outTok * 2.5) / 1e6) < 1e-12, 'priced at Gemini Flash-Lite');
+  assert.equal(asked.json.usage.capped, false, 'Dashi’s allowance doesn’t cap an own key');
+
+  const log = (await call('localhost', 'GET', `/api/admin/billing-log?org=${orgId}&kind=ai`, { cookie: admin })).json.rows;
+  assert.match(log[0].to_value, /^Gemini/);
+
+  const gone = await call(H, 'DELETE', '/api/ai/key?provider=google', { cookie: lead });
+  assert.equal(gone.status, 200);
+  assert.equal(gone.json.provider, 'anthropic', 'back to Claude when the engine’s key goes');
+  assert.equal(gone.json.mode, 'platform');
+  assert.equal(gone.json.keys.google, null);
+});

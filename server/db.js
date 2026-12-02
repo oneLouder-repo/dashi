@@ -25,7 +25,7 @@ import { NETWORK_SCHEMA } from './network.js';
 import { CONVENE_SCHEMA } from './convene.js';
 import { LYCEUM_SCHEMA, LYCEUM_OPEN_SCHEMA } from './lyceum.js';
 import { COMMONS_SCHEMA } from './commons.js';
-import { AI_SCHEMA } from './ai.js';
+import { AI_SCHEMA, AI_ENGINES_SCHEMA } from './ai.js';
 import { CLIENTS_SCHEMA } from './clients.js';
 import { ORG_MAIL_SCHEMA } from './orgMail.js';
 import { DatabaseSync } from 'node:sqlite';
@@ -169,6 +169,9 @@ const SCHEMA = [
   // Alpha 0.9 (stage 7): every account is activated from its email before a password sign-in. Accounts that
   // already have a password were in use before this rule, so they count as activated.
   'UPDATE users SET email_verified_at = COALESCE(last_sign_in, created_at) WHERE email_verified_at IS NULL AND password_hash IS NOT NULL;',
+  // Alpha 0.10: Claude, Gemini or ChatGPT per org (server/ai.js, src/ai/providers.js). Each request keeps the
+  // provider, the model that answered and its cost in US dollars, worked out when it was answered.
+  ...AI_ENGINES_SCHEMA,
 ];
 
 export function openDb(dataDir) {

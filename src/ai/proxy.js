@@ -1,5 +1,6 @@
 import { checkPrompt } from './literacy.js';
 import { t } from '../i18n/index.js';
+import { SEED_PRICES, providerOf } from './providers.js';
 
 /**
  * The Claude proxy (alpha 0.7): the pure parts, shared by the server
@@ -103,18 +104,20 @@ export function decide(scan, review = REVIEW_DEFAULT) {
 }
 
 /**
- * Claude's prices in US dollars per million tokens (Anthropic's list prices,
- * checked 2026-11-29). The proxy will use CLAUDE_MODEL once it calls Claude.
+ * Prices in US dollars per million tokens. Claude's were checked by hand
+ * 2026-11-29; Gemini's and ChatGPT's come from the seed list in providers.js
+ * (alpha 0.10). The daily rates check replaces these once it has run.
  */
 export const CLAUDE_MODEL = 'claude-opus-5-5';
 export const PRICES = {
-  'claude-opus-5-5': { label: t('ai.proxy.claudeOpus55'), in: 4, out: 20 },
-  'claude-sonnet-5-5': { label: t('ai.proxy.claudeSonnet55'), in: 2, out: 10 },
-  'claude-haiku-5-5': { label: t('ai.proxy.claudeHaiku55'), in: 0.1, out: 0.5 },
+  ...SEED_PRICES,
+  'claude-opus-5-5': { label: t('ai.proxy.claudeOpus55'), in: 4, out: 20, provider: 'anthropic' },
+  'claude-sonnet-5-5': { label: t('ai.proxy.claudeSonnet55'), in: 2, out: 10, provider: 'anthropic' },
+  'claude-haiku-5-5': { label: t('ai.proxy.claudeHaiku55'), in: 0.1, out: 0.5, provider: 'anthropic' },
 };
 /** What tokens would cost on a model, in US dollars. */
-export function costOf(inTok, outTok, model = CLAUDE_MODEL) {
-  const p = PRICES[model] ?? PRICES[CLAUDE_MODEL];
+export function costOf(inTok, outTok, model = CLAUDE_MODEL, prices = PRICES) {
+  const p = prices[model] ?? PRICES[model] ?? PRICES[CLAUDE_MODEL];
   return ((inTok || 0) * p.in + (outTok || 0) * p.out) / 1e6;
 }
 
@@ -146,15 +149,13 @@ const SHAPES = [
   [/\boutline\b/i, 'an outline'],
 ];
 
-/**
- * The engines the proxy can use. Only the mock is here in stage 1; Claude
- * joins when a key is added (stage 2). Each takes the safer copy and gives
- * { text, model, inTok, outTok }.
- */
-export const ENGINES = {
-  mock: {
+/** A deterministic stand-in for a provider, always labelled as mocked. */
+export function mockEngine(provider = 'anthropic') {
+  const p = providerOf(provider);
+  return {
     id: 'mock',
-    label: t('ai.askUi.claudeMocked'),
+    provider: p.id,
+    label: p.id === 'anthropic' ? t('ai.askUi.claudeMocked') : t('ai.providers.mocked', { name: p.name }),
     mocked: true,
     /** @param {string} prompt @param {{ task?: string, purpose?: string }} [opts] */
     async reply(prompt, { task = 'ask', purpose = '' } = {}) {
@@ -167,14 +168,22 @@ export const ENGINES = {
       ].join('\n\n');
       return { text, model: 'mock', inTok: tokensOf(prompt), outTok: tokensOf(text) };
     },
-  },
-};
+  };
+}
+
+/**
+ * The engines the proxy can use without a key. Real engines come from the
+ * server (server/engines/), once a key resolves. Each takes the safer copy
+ * and gives { text, model, inTok, outTok }.
+ */
+export const ENGINES = { mock: mockEngine('anthropic') };
 
 /**
  * Which engine an org's prompts go to: the mock, unless the server hands a
- * real engine in (server/claude.js, once a key resolves).
+ * real engine in (server/engines/, once a key resolves). Without one, the
+ * org's own provider gets its mock, so Gemini orgs see a Gemini stand-in.
  */
-export const engineFor = (real = null) => real ?? ENGINES.mock;
+export const engineFor = (real = null, provider = 'anthropic') => real ?? (provider === 'anthropic' ? ENGINES.mock : mockEngine(provider));
 
 /* ------------------------------------------------------------------ keys */
 
@@ -189,13 +198,19 @@ export const engineFor = (real = null) => real ?? ENGINES.mock;
 export const KEY_MODES = [
   { id: 'platform', label: t('ai.proxy.platformKey'), about: t('ai.proxy.dashisSharedKeyInsideThe') },
   { id: 'turnkey', label: t('ai.proxy.turnkey'), about: t('ai.proxy.aClaudeWorkspaceAndKey') },
-  { id: 'own', label: t('ai.proxy.theirOwnKey'), about: t('ai.proxy.theClientsOwnClaudeKey') },
+  { id: 'own', label: t('ai.proxy.theirOwnKey'), about: t('ai.proxy.theClientsOwnKeyAnyProvider') },
   { id: 'off', label: t('ai.proxy.aiOff'), about: t('ai.proxy.noPromptsGoToAny') },
 ];
 export const keyModeLabel = (id) => KEY_MODES.find((m) => m.id === id)?.label ?? t('ai.proxy.platformKey');
-/** Plans whose clients can have a turnkey or their own key. */
-export const OWN_KEY_PLANS = ['network', 'custom'];
+/**
+ * Plans whose clients can bring their own key, and so switch engine to
+ * Gemini or ChatGPT (d, 2026-12-02: Organization and up).
+ */
+export const OWN_KEY_PLANS = ['standard', 'network', 'custom'];
 export const mayHaveOwnKey = (planId) => OWN_KEY_PLANS.includes(planId);
+/** Plans whose clients can have a turnkey Claude key Dashi runs and bills on. */
+export const TURNKEY_PLANS = ['network', 'custom'];
+export const mayHaveTurnkey = (planId) => TURNKEY_PLANS.includes(planId);
 
 /** Does this look like an Anthropic API key? (It is never shown again once saved.) */
 export const keyLooksRight = (k) => /^sk-ant-[\w-]{20,300}$/.test(String(k ?? '').trim());
@@ -219,5 +234,5 @@ export function resolveKey({ platformOn = true, platformKey = false, mode = 'pla
 
 /** How a request's status reads. */
 export const STATUS_LABELS = {
-  answered: t('ai.main.answered'), held: t('ai.askUi.waitingForReview'), declined: t('ai.main.declined'), blocked: t('ai.askUi.notSent'), failed: t('ai.askUi.claudeCouldntAnswer'),
+  answered: t('ai.main.answered'), held: t('ai.askUi.waitingForReview'), declined: t('ai.main.declined'), blocked: t('ai.askUi.notSent'), failed: t('ai.proxy.theAiCouldntAnswer'),
 };
