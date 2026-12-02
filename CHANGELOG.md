@@ -4,6 +4,43 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 
 
+## 0.10.0-alpha (2026-12-02): choose your AI engine
+
+The last alpha. Claude stays the default, on Dashi's key and inside the plan's AI allowance. On Organization plans and up, an organisation can switch to Gemini (Google) or ChatGPT (OpenAI) on its own key, and that provider bills it directly. Every prompt still goes through Dashi's checks first, and only the safer copy reaches any provider. There is no quiet fallback: if the chosen engine can't answer, Dashi says so. Help gets a "New in alpha 0.10" section.
+
+### Stage 1 (engine adapters)
+
+- **Providers** (`src/ai/providers.js`): Claude, ChatGPT and Gemini, each with three models (top, middle, small), key shapes, seed prices from LiteLLM's open price list, and links to the provider's console, pricing and terms.
+- **Adapters** (`server/engines/`): ChatGPT through OpenAI's Responses API (`store: false`) and Gemini through `generateContent`, with plain `fetch` and no new SDKs. Same shape as the Claude engine, retries on busy and server errors, and errors that never carry the key.
+
+### Stage 2 (keys and engine, spend cap)
+
+- **AI → Keys and engine**: an organisation admin picks the engine and model, saves that provider's key (sealed, last four characters only), ticks the provider's terms and switches. Removing the key of the engine in use puts Claude back on Dashi's key.
+- **Own-key spend cap** in US dollars: warns at 80%, stops prompts at 100%.
+- The platform admin's client record now separates **own keys and engine switching** (Organization plans and up) from **turnkey keys** (Network and Custom, Claude only).
+- Each answer saves its provider, model and cost, priced at the rate of its day.
+
+### Stage 3 (daily rates check)
+
+- Once a day the server reads the LiteLLM open price list and keeps a dated price for every model organisations can pick. A price that moves more than 5x or disappears is held back for a look.
+- **Platform admin → AI → AI rates**: today's rates by provider, where each came from, set a rate by hand with the provider's link (it wins until cleared), check now, and the last 14 days of changes. When reachable, the Bank of Canada's daily US dollar rate adds a Canadian-dollar estimate.
+
+### Stage 4 (Usage tab)
+
+- **AI → Usage** for organisation admins and AI reviewers: spend this month and where it lands at this pace, a meter against the cap or allowance, a strip of days, the ledger (tokens, answered, held, stopped, failed), spend by plugin and task, the same month priced on the other engines, by person (admins only), today's rate, and a CSV download. Counts and money only, never what anyone wrote.
+
+### Stage 5 (Compare, the final AI tool)
+
+- **AI → Compare** (weaveAI): one prompt, checked once, then sent to every engine the organisation has a key for, side by side. A held or stopped prompt goes to no engine. Each engine gets the model of the same tier; each answer shows tokens and cost, an agreement score, and the lines only one engine said. Claude on Dashi's key is capped at 30 Compare runs a month (a plan can change it with `limits.aiCompareRuns`).
+
+### Known gaps
+
+- No Pipes "compare" block yet; Compare is its own tab.
+- Rhizome's mock engine label still says Claude.
+- The platform admin's AI pages are English only, as before.
+- Spend comes from list prices, so it is close to the provider's bill, not exact.
+- The desktop app idea is parked for beta.
+
 ## 0.9.0-alpha (2026-12-02): Dashi in Canadian French
 
 Dashi works in Canadian French from end to end: every plugin, the server's messages, emails, public sites and Dashi's own pages, in ten stages (stage 8, seeds and examples, was skipped: organisations work in one language). The French is a first draft, not yet reviewed; the platform admin switches it on under Server settings → Languages, and reviews it in the new translator view. Help gets a "New in alpha 0.9" section; the rest of help stays English until the help refresh.
