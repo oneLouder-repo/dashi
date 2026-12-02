@@ -66,7 +66,8 @@ test('in Node, pages’ helpers are English with Canadian formats', () => {
 // --- Guards: catalogues stay whole as plugins move over ---------------------------------
 
 const dir = (lang) => new URL(`../src/i18n/${lang}/`, import.meta.url);
-const areasOf = (lang) => readdirSync(dir(lang)).filter((f) => f.endsWith('.js') && f !== 'index.js' && f !== 'data.js').sort();
+// data.js and packs.js hold French for data (lenses, AI profiles), keyed by English text, so English has none.
+const areasOf = (lang) => readdirSync(dir(lang)).filter((f) => f.endsWith('.js') && f !== 'index.js' && f !== 'data.js' && f !== 'packs.js').sort();
 
 test('every language has the same area files as English, each listed in its index', () => {
   const enAreas = areasOf('en');
@@ -170,4 +171,13 @@ test('a public site speaks its org’s language, not the visitor’s browser', (
   const org = { languages: { default: 'fr', allowed: ['en', 'fr'] } };
   assert.equal(resolveLanguage({ org, on }), 'fr');
   assert.equal(resolveLanguage({ org: { languages: { allowed: ['en', 'fr'] } }, on }), 'en');
+});
+
+test('the French for AI profiles matches text the profiles still have', async () => {
+  const { PACKS } = await import('../src/ai/profiles.js');
+  const fr = (await import('../src/i18n/fr/packs.js')).default;
+  const all = new Set();
+  const walk = (v) => { if (typeof v === 'string') all.add(v); else if (v && typeof v === 'object') Object.values(v).forEach(walk); };
+  walk(PACKS);
+  for (const k of Object.keys(fr)) assert.ok(all.has(k), `packs.js: "${k.slice(0, 50)}" is no longer in src/ai/profiles.js`);
 });

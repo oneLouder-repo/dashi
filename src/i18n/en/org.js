@@ -279,4 +279,7 @@ export default {
   'org.network.endLink': 'End link',
   'org.network.endConfirm': 'End the link with {org}? Neither org sees what the other shares from then on. Nothing is deleted.',
   'org.plugins.countOf': '{mine} of {all}',
+  'org.starter.adminTitle': 'Admin',
+  'org.starter.publicSite': 'Public site',
+  'org.starter.framework': '{name} framework',
 };

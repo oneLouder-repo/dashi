@@ -22,6 +22,7 @@ import { NEW_05_HELP } from './new05.js';
 import { NEW_07_HELP } from './new07.js';
 import { MAPPER_TOOLS_HELP } from './mapperTools.js';
 import { NEW_08_HELP } from './new08.js';
+import { NEW_09_HELP } from './new09.js';
 import { FINAL_AI_HELP } from './newAi.js';
 import { RESOURCES_HELP } from './newResources.js';
 
@@ -84,18 +85,19 @@ export const HELP_SHOTS = {
   'res-hidden': 'A toolbox the Dashi team hid from the Commons: its Settings say why.',
   'res-commons-admin': 'Platform admin → Commons: hide a toolbox with a reason, or show it again.',
 };
-// Place took 7, Teach and Learn 8, New in alpha 0.4 9, Mobilize 10, New in alpha 0.5 11, New in alpha 0.7 12, New in alpha 0.8 13, Systems tools in the mapper 14, the AI plugin (final AI stage) 15, Resources and the Commons 16.
-export const HELP_VERSION = 16;
+// Place took 7, Teach and Learn 8, New in alpha 0.4 9, Mobilize 10, New in alpha 0.5 11, New in alpha 0.7 12, New in alpha 0.8 13, Systems tools in the mapper 14, the AI plugin (final AI stage) 15, Resources and the Commons 16, New in alpha 0.9 (French) 17.
+export const HELP_VERSION = 17;
 
 /**
  * Sections added since a version: a saved (edited) library that is older
  * gets them too, at the top, so new guides reach every server.
  */
-export const HELP_ADDED = { alpha: 2, 'new-in-0-2': 3, 'new-in-0-2-planning': 4, 'asset-graph': 5, rhizome: 6, place: 7, learning: 8, 'new-in-0-4': 9, mobilize: 10, 'new-in-0-5': 11, 'new-in-0-7': 12, 'new-in-0-8': 13, 'mapper-tools': 14, 'final-ai': 15, 'web-resources': 16 };
+export const HELP_ADDED = { alpha: 2, 'new-in-0-2': 3, 'new-in-0-2-planning': 4, 'asset-graph': 5, rhizome: 6, place: 7, learning: 8, 'new-in-0-4': 9, mobilize: 10, 'new-in-0-5': 11, 'new-in-0-7': 12, 'new-in-0-8': 13, 'mapper-tools': 14, 'final-ai': 15, 'web-resources': 16, 'new-in-0-9': 17 };
 
 export const HELP_SEED = {
   version: HELP_VERSION,
   sections: [
+    NEW_09_HELP,
     RESOURCES_HELP,
     FINAL_AI_HELP,
     MAPPER_TOOLS_HELP,

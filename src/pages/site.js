@@ -181,7 +181,7 @@ function render() {
   const portal = site?.visibility === 'private';
   // An embed (&embed=1, Web Resources): the card or toolbox alone, for another site's frame. Its links open here, in a new tab.
   if (p.embed === '1' && p.view === RESOURCES_VIEW && site && !portal) {
-    document.title = `${org.name} · Resources`;
+    document.title = `${org.name} · ${t('site.resourcesTitle')}`;
     document.body.classList.add('site-embed');
     root.replaceChildren(h('main', { class: 'site-embed-main' }, ResourcesEmbed({ doc: docs.resources, docs, site, link, params: p, preview: false })));
     for (const a of /** @type {NodeListOf<HTMLAnchorElement>} */ (root.querySelectorAll('a[href]'))) if (!a.target) { a.target = '_blank'; a.rel = 'noopener'; }

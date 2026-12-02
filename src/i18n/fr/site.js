@@ -294,4 +294,5 @@ export default {
   'site.station.website': 'Site Web',
   'site.res.facebookFills': 'Facebook remplit le lien; collez le texte au-dessus.',
   'site.station.offlineTitle': 'Tous les épisodes, avec une page et un lecteur qui fonctionnent sans Internet. Décompressez le fichier et ouvrez index.html.',
+  'site.resourcesTitle': 'Ressources',
 };
