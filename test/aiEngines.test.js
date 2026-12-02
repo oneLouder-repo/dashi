@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PROVIDERS, keyLooksRightFor, modelFor, keyScope, providerAllowed, providerOfModel, SEED_PRICES } from '../src/ai/providers.js';
-import { costOf, engineFor, mockEngine, mayHaveOwnKey, mayHaveTurnkey } from '../src/ai/proxy.js';
+import { costOf, engineFor, mockEngine, mayHaveOwnKey, mayHaveTurnkey, spendCapOf } from '../src/ai/proxy.js';
 import { openaiEngine, OPENAI_URL } from '../server/engines/openai.js';
 import { geminiEngine, geminiUrl } from '../server/engines/gemini.js';
 import { postJson } from '../server/engines/http.js';
@@ -112,4 +112,14 @@ test('the right adapter is picked for each provider', () => {
   assert.equal(realEngine({ provider: 'openai', key: 'k' }).provider, 'openai');
   assert.equal(realEngine({ provider: 'google', key: 'k', model: 'gemini-3.5-flash-lite' }).label, 'Gemini 3.5 Flash-Lite');
   assert.equal(realEngine({ provider: 'anthropic', key: 'k' }).provider, 'anthropic');
+});
+
+test('the own-key spend cap warns at 80% and stops at 100%', () => {
+  assert.equal(spendCapOf({ cost: 5, capUsd: 10, source: 'platform' }).spendCapped, false, 'only an own key');
+  assert.equal(spendCapOf({ cost: 5, capUsd: null, source: 'own' }).spendCapped, false, 'no cap set');
+  assert.equal(spendCapOf({ cost: 5, capUsd: 10, source: 'own' }).capLevel, 'ok');
+  assert.equal(spendCapOf({ cost: 8, capUsd: 10, source: 'own' }).capLevel, 'warn');
+  const s = spendCapOf({ cost: 10.5, capUsd: 10, source: 'own' });
+  assert.deepEqual([s.capLevel, s.capPct], ['stop', 100]);
+  assert.match(s.capWhy, /US\$10\.00/);
 });

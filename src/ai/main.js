@@ -988,32 +988,86 @@ function Briefing() {
 
 /* ------------------------------------------------------------------ keys */
 let keyState = null;
+/**
+ * Keys and engine (alpha 0.10): which AI answers here, whose key it runs on, and the
+ * org's own monthly spend cap. Claude is the default; Gemini and ChatGPT run only on
+ * the org's own key, so their provider bills the org directly.
+ */
 function Keys() {
   const box = h('div', { class: 'ai-plan' }, h('p', { class: 'muted' }, t('ai.main.loading')));
   const draw = (st) => {
     keyState = st;
-    const key = h('input', { class: 'input input-sm', type: 'password', autocomplete: 'off', spellcheck: 'false', placeholder: t('ai.main.skAnt'), name: 'ai-own-key', 'aria-label': t('ai.main.yourClaudeKey') });
-    const put = async (method, body) => { try { draw(await askApi(method, '/api/ai/key', body)); toast(t('ai.main.saved')); } catch (e) { toast(e.message); } };
-    box.replaceChildren(
-      h('div', { class: 'ai-intro' }, h('h2', {}, t('ai.main.whoseClaudeKey')),
-        h('p', {}, t('ai.main.aKeyIsAPassword'))),
+    const call = async (method, url, body, note = t('ai.main.saved')) => { try { draw({ ...st, ...(await askApi(method, url, body)) }); toast(note); } catch (e) { toast(e.message); } };
+    const providers = st.providers ?? [];
+    const prov = (id) => providers.find((p) => p.id === id);
+    const cur = prov(st.provider);
+    const modelLabel = cur?.models.find((m) => m.id === st.model)?.label ?? st.model;
+    const status = !st.key.ok ? t('ai.main.noAiNow') : st.key.why ? t('ai.main.mockAnswersForNow') : t('ai.engine.answering');
+    return box.replaceChildren(
+      h('div', { class: 'ai-intro' }, h('h2', {}, t('ai.engine.whichAiAnswersHere')),
+        h('p', {}, t('ai.engine.intro'))),
       h('div', { class: 'ai-keys' },
         h('div', { class: 'ai-key' }, icon('sparkle', 20),
-          h('div', {}, h('b', {}, st.label), h('small', {}, KEY_MODES.find((m) => m.id === st.mode)?.about ?? '')),
-          h('span', { class: `badge ${st.key.ok ? 'badge-success' : 'badge-ghost'} badge-soft` }, !st.key.ok ? t('ai.main.noAiNow') : t('ai.main.mockAnswersForNow'))),
+          h('div', {}, h('b', {}, String(modelLabel).startsWith(cur?.name ?? 'Claude') ? modelLabel : `${cur?.label ?? 'Claude'} · ${modelLabel}`), h('small', {}, `${st.label}. ${KEY_MODES.find((m) => m.id === st.mode)?.about ?? ''}`)),
+          h('span', { class: `badge ${st.key.ok && !st.key.why ? 'badge-success' : 'badge-ghost'} badge-soft` }, status)),
         (st.key.why || !st.key.ok) && h('p', { class: 'muted small' }, st.key.why),
         st.hasKey && h('p', { class: 'muted small' }, t('ai.main.aKeyEndingIsIn', { hint: st.hint }))),
       Usage(st.usage),
-      st.mayAddOwn && h('form', { class: 'panel', onsubmit: (e) => { e.preventDefault(); if (key.value.trim()) put('PUT', { key: key.value.trim() }); } },
-        h('h3', {}, st.mode === 'own' ? t('ai.main.replaceYourOwnKey') : t('ai.main.useYourOwnClaudeKey')),
-        h('p', { class: 'muted small' }, t('ai.main.fromYourAnthropicConsoleSet')),
-        h('div', { class: 'ai-actions' }, key, h('button', { type: 'submit', class: 'btn btn-sm btn-primary' }, icon('key', 14), t('ai.main.saveTheKey')),
-          st.mode === 'own' && h('button', { type: 'button', class: 'btn btn-sm btn-ghost', onclick: () => put('DELETE') }, t('ai.main.goBackToDashisKey')))),
-      h('p', { class: 'muted small' }, t('ai.main.questionsAboutYourKeyOr')));
+      st.mayAddOwn ? EngineForm(st, prov, call) : h('p', { class: 'muted small' }, st.eligible ? t('ai.engine.askDashiToAllowOwn') : t('ai.engine.organizationAndUp')),
+      st.mayAddOwn && st.mode === 'own' && CapForm(st, call),
+      h('p', { class: 'muted small' }, t('ai.engine.questions')));
   };
   if (keyState) draw(keyState);
   askApi('GET', '/api/ai/settings').then(draw, (e) => box.replaceChildren(h('p', { class: 'ai-err' }, e.message)));
   return box;
+}
+
+/** Pick the engine, its model, and the keys for each provider. */
+function EngineForm(st, prov, call) {
+  let pick = st.provider;
+  const body = h('div', { class: 'ai-engine-body' });
+  const choices = h('div', { class: 'ai-engines', role: 'radiogroup', 'aria-label': t('ai.engine.engine') });
+  const choice = (p) => h('label', { class: `ai-engine${p.id === pick ? ' is-on' : ''}` },
+    h('input', { type: 'radio', name: 'ai-engine', value: p.id, checked: p.id === pick, onchange: () => { pick = p.id; paint(); } }),
+    h('span', { class: 'ai-engine-name' }, p.label),
+    h('small', {}, p.id === 'anthropic' ? t('ai.engine.claudeAbout') : st.keys?.[p.id] ? t('ai.engine.keyEnding', { hint: st.keys[p.id].hint }) : t('ai.engine.needsYourKey')));
+  function paint() {
+    choices.replaceChildren(...st.providers.map(choice));
+    const p = prov(pick);
+    const has = st.keys?.[pick];
+    const model = h('select', { class: 'select select-sm', 'aria-label': t('ai.engine.model') },
+      p.models.map((m) => h('option', { value: m.id, selected: m.id === (pick === st.provider ? st.model : p.defaultModel) }, m.label)));
+    const key = h('input', { class: 'input input-sm', type: 'password', autocomplete: 'off', spellcheck: 'false', placeholder: `${p.keyHint}…`, name: `ai-key-${p.id}`, 'aria-label': t('ai.engine.yourKeyFor', { name: p.name }) });
+    const terms = h('input', { type: 'checkbox', class: 'checkbox checkbox-sm', checked: pick === st.provider && !!st.termsAt });
+    const isClaude = pick === 'anthropic';
+    body.replaceChildren(
+      h('div', { class: 'ai-actions' }, h('label', { class: 'ai-field' }, h('span', {}, t('ai.engine.model')), model)),
+      h('div', { class: 'ai-field' },
+        h('span', {}, has ? t('ai.engine.replaceKey', { name: p.name, hint: has.hint }) : isClaude ? t('ai.engine.ownClaudeKeyOptional') : t('ai.engine.yourKeyFor', { name: p.name })),
+        h('div', { class: 'ai-actions' }, key,
+          h('button', { type: 'button', class: 'btn btn-sm', onclick: () => { if (key.value.trim()) call('PUT', '/api/ai/key', { provider: pick, key: key.value.trim() }); } }, icon('key', 14), t('ai.main.saveTheKey')),
+          has && h('button', { type: 'button', class: 'btn btn-sm btn-ghost', onclick: async () => {
+            if (await uiConfirm(t('ai.engine.removeKeyConfirm', { name: p.name }), { ok: t('ai.engine.remove') })) call('DELETE', `/api/ai/key?provider=${pick}`);
+          } }, t('ai.engine.removeKey'))),
+        h('small', { class: 'muted' }, isClaude ? t('ai.main.fromYourAnthropicConsoleSet') : t('ai.engine.keyWhere', { name: p.name }), ' ', h('a', { href: p.console, target: '_blank', rel: 'noopener' }, t('ai.engine.spendLimits')), ' · ', h('a', { href: p.pricing, target: '_blank', rel: 'noopener' }, t('ai.engine.prices')))),
+      !isClaude && h('label', { class: 'cr-check ai-terms' }, terms, h('span', {}, t('ai.engine.acceptTerms', { name: p.name }), ' ', h('a', { href: p.terms, target: '_blank', rel: 'noopener' }, t('ai.engine.theirTerms')))),
+      !isClaude && h('p', { class: 'muted small' }, t('ai.engine.noFallback', { name: p.name })),
+      h('div', { class: 'ai-actions' },
+        h('button', { type: 'button', class: 'btn btn-sm btn-primary', disabled: !isClaude && !has, onclick: () => call('PUT', '/api/ai/engine', { provider: pick, model: model.value, acceptTerms: isClaude || terms.checked }, t('ai.engine.engineSaved')) },
+          icon('check', 14), isClaude ? t('ai.engine.useClaude') : t('ai.engine.switchTo', { name: p.name })),
+        st.provider === 'anthropic' && st.mode === 'own' && isClaude && h('button', { type: 'button', class: 'btn btn-sm btn-ghost', onclick: () => call('DELETE', '/api/ai/key?provider=anthropic') }, t('ai.main.goBackToDashisKey'))));
+  }
+  paint();
+  return h('section', { class: 'panel ai-engine-form' }, h('h3', {}, t('ai.engine.engine')), choices, body);
+}
+
+/** The org's own monthly spend cap, in US dollars: Dashi stops at it and warns from 80%. */
+function CapForm(st, call) {
+  const cap = h('input', { class: 'input input-sm', type: 'number', min: '0', step: '1', inputmode: 'decimal', value: st.capUsd ?? '', placeholder: t('ai.engine.noCap'), 'aria-label': t('ai.engine.capLabel') });
+  return h('form', { class: 'panel', onsubmit: (e) => { e.preventDefault(); call('PUT', '/api/ai/cap', { capUsd: cap.value === '' ? null : Number(cap.value) }); } },
+    h('h3', {}, t('ai.engine.capTitle')),
+    h('p', { class: 'muted small' }, t('ai.engine.capAbout')),
+    h('div', { class: 'ai-actions' }, h('span', { class: 'ai-cap-unit' }, t('ai.engine.usd')), cap, h('button', { type: 'submit', class: 'btn btn-sm' }, t('ai.engine.saveCap'))));
 }
 /** This month's AI use, against the plan's allowance where one applies. */
 function Usage(u) {
@@ -1024,7 +1078,9 @@ function Usage(u) {
     h('p', {}, h('strong', {}, String(u.prompts)), t('ai.main.promptsAnswered'), h('strong', {}, tok.toLocaleString(locale())), t('ai.main.tokens'), u.capped && u.allowance ? ` ${t('ai.auto.main.of', { toLocaleString: u.allowance.toLocaleString(locale()) })}` : ''),
     u.capped && u.allowance > 0 && h('div', { class: `ai-meter lv-${u.level === 'stop' ? 'stop' : u.level === 'warn' ? 'care' : 'ok'}`, role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(u.pct), 'aria-label': t('ai.main.aiAllowanceUsed') }, h('span', { style: `width:${u.pct}%` })),
     u.why && h('p', { class: u.level === 'stop' ? 'ai-err' : 'ai-warn small' }, u.why),
-    !u.capped && h('p', { class: 'muted small' }, t('ai.main.yourOwnOrTurnkeyKey')));
+    u.spendCapped && h('div', { class: `ai-meter lv-${u.capLevel === 'stop' ? 'stop' : u.capLevel === 'warn' ? 'care' : 'ok'}`, role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(u.capPct), 'aria-label': t('ai.engine.capUsed') }, h('span', { style: `width:${u.capPct}%` })),
+    h('p', { class: 'muted small' }, t('ai.engine.spendSoFar', { cost: (u.cost ?? 0).toFixed(2) }), u.spendCapped ? ` ${t('ai.engine.ofCap', { cap: u.capUsd.toFixed(2) })}` : ''),
+    !u.capped && !u.spendCapped && h('p', { class: 'muted small' }, t('ai.engine.notCappedByDashi')));
 }
 async function askApi(method, url, body) {
   const res = await fetch(url, { method, headers: { 'content-type': 'application/json', 'x-toolbox': '1' }, body: body && JSON.stringify(body) });

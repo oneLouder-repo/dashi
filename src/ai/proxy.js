@@ -137,6 +137,19 @@ export function allowanceOf({ used = 0, allowanceK, source }) {
   return { capped: true, used, allowance, pct, level: pct >= 80 ? 'warn' : 'ok', why: pct >= 80 ? t('ai.proxy.ofThisMonthsAiAllowance', { pct }) : '' };
 }
 
+/**
+ * The org's own monthly spend cap on its own key (alpha 0.10; d: enforced, optional).
+ * Dashi stops prompts at the cap and warns from 80%, on top of any limit set at the provider.
+ *   level 'ok' | 'warn' | 'stop'; capUsd null = no cap.
+ * @param {{ cost: number, capUsd: number | null | undefined, source: string | null }} s
+ */
+export function spendCapOf({ cost = 0, capUsd, source }) {
+  if (source !== 'own' || capUsd == null || !(capUsd >= 0)) return { spendCapped: false, capUsd: null, capPct: null, capLevel: 'ok', capWhy: '' };
+  const capPct = capUsd > 0 ? Math.min(100, Math.round((cost / capUsd) * 100)) : 100;
+  if (cost >= capUsd) return { spendCapped: true, capUsd, capPct, capLevel: 'stop', capWhy: t('ai.proxy.yourMonthlyAiSpendCap', { cap: capUsd.toFixed(2) }) };
+  return { spendCapped: true, capUsd, capPct, capLevel: capPct >= 80 ? 'warn' : 'ok', capWhy: capPct >= 80 ? t('ai.proxy.ofYourMonthlyAiSpend', { pct: capPct, cap: capUsd.toFixed(2) }) : '' };
+}
+
 /** A rough count: four characters a token. */
 export const tokensOf = (s) => Math.ceil(String(s ?? '').length / 4);
 

@@ -1,7 +1,7 @@
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { uiAlert, uiConfirm } from '../ui/dialog.js';
-import { KEY_MODES, mayHaveOwnKey } from '../ai/proxy.js';
+import { KEY_MODES, mayHaveOwnKey, mayHaveTurnkey } from '../ai/proxy.js';
 
 /**
  * The platform admin's AI controls (alpha 0.7, stage 2): whose Claude key
@@ -12,6 +12,7 @@ import { KEY_MODES, mayHaveOwnKey } from '../ai/proxy.js';
  *   PlatformAi({ call, openClient })            Platform admin › AI
  */
 
+const ENGINE_BAR = { anthropic: '#c96f4a', openai: '#2f7d6b', google: '#3d6bc4' };
 const MODE_BAR = { platform: '#5a54c4', turnkey: '#2f7d4f', own: '#3d6b8f', off: '#8a8f98' };
 const chip = (text, bar = '#c9ced6') => h('span', { class: 'cr-chip', style: `--bar:${bar}` }, text);
 const keyInput = (label) => h('input', { class: 'input input-sm', type: 'password', autocomplete: 'off', spellcheck: 'false', placeholder: 'sk-ant-…', 'aria-label': label });
@@ -26,8 +27,9 @@ export function ClientAi({ orgId, call, plan, onChange = () => {} }) {
   const put = (body) => show(async () => { const r = await call('PUT', `/api/admin/orgs/${orgId}/ai`, body); onChange(); return r; });
   function View(s) {
     const eligible = mayHaveOwnKey(plan);
+    const turnkeyOk = mayHaveTurnkey(plan);
     const mode = h('select', { class: 'select select-sm', 'aria-label': 'Whose key' },
-      KEY_MODES.map((m) => h('option', { value: m.id, selected: m.id === s.mode, disabled: !eligible && (m.id === 'turnkey' || m.id === 'own') }, m.label)));
+      KEY_MODES.map((m) => h('option', { value: m.id, selected: m.id === s.mode, disabled: (m.id === 'turnkey' && !turnkeyOk) || (m.id === 'own' && !eligible) }, m.label)));
     const about = h('p', { class: 'muted small' });
     const sync = () => { about.textContent = KEY_MODES.find((m) => m.id === mode.value)?.about ?? ''; keyBox.hidden = !['turnkey', 'own'].includes(mode.value); };
     const key = keyInput('Their Claude key');
@@ -42,15 +44,15 @@ export function ClientAi({ orgId, call, plan, onChange = () => {} }) {
     return h('div', {},
       h('form', { class: 'cr-form', onsubmit: (e) => { e.preventDefault(); put({ mode: mode.value, key: key.value.trim() || undefined, allowOwn: allow.checked }); } },
         h('h3', {}, 'Whose Claude key they use'),
-        h('div', { class: 'cr-chips' }, chip(s.label, MODE_BAR[s.mode]), s.hasKey ? chip(`Key …${s.hint}`, '#2f7d4f') : null,
+        h('div', { class: 'cr-chips' }, chip(s.label, MODE_BAR[s.mode]), chip(`${s.providerName ?? 'Claude'} · ${s.model ?? ''}`, ENGINE_BAR[s.provider] ?? ENGINE_BAR.anthropic), s.hasKey ? chip(`Key …${s.hint}`, '#2f7d4f') : null,
           !s.key.ok ? chip('No AI now', '#b5483b') : chip('Mock answers for now', '#c7902a')),
         (s.key.why || !s.key.ok) && h('p', { class: 'small muted' }, s.key.why),
         h('div', { class: 'cr-form-grid' }, h('label', { class: 'cr-field' }, h('span', {}, 'Key mode'), mode)),
         about,
         keyBox,
-        h('label', { class: 'cr-check' }, allow, h('span', {}, eligible ? 'Let their admin add or remove their own key' : 'Turnkey and own keys are for Network and Custom plans')),
-        s.usage && h('p', { class: 'small' }, `This month: ${s.usage.prompts} prompts, ${k(s.usage.used)} tokens`, s.usage.capped ? (s.usage.allowance ? ` of ${k(s.usage.allowance)} (${s.usage.pct}%)` : ', and the plan has no AI allowance') : ', no Dashi cap', ` · about US$${s.usage.cost.toFixed(2)} at Claude prices.`),
-        h('p', { class: 'muted small' }, 'Their admin sees which key mode they use and their usage, never a key. Every change goes in the billing log. In alpha 0.7 a mock still answers every prompt; the key is used once the Claude engine is switched on.'),
+        h('label', { class: 'cr-check' }, allow, h('span', {}, eligible ? 'Let their admin add their own keys and switch engine (Claude, Gemini or ChatGPT)' : 'Own keys and other engines are for Organization, Network and Custom plans')),
+        s.usage && h('p', { class: 'small' }, `This month: ${s.usage.prompts} prompts, ${k(s.usage.used)} tokens`, s.usage.capped ? (s.usage.allowance ? ` of ${k(s.usage.allowance)} (${s.usage.pct}%)` : ', and the plan has no AI allowance') : ', no Dashi cap', ` · about US$${s.usage.cost.toFixed(2)} at list prices`, s.capUsd != null ? `, their own cap US$${s.capUsd.toFixed(2)}.` : '.'),
+        h('p', { class: 'muted small' }, 'Their admin sees which key mode they use and their usage, never a key. Every change goes in the billing log. Gemini and ChatGPT run only on the organisation’s own key, which they add themselves; turnkey stays Claude.'),
         h('div', { class: 'cr-form-actions' },
           s.hasKey && h('button', { type: 'button', class: 'btn btn-sm btn-ghost btn-error', onclick: async () => {
             if (await uiConfirm('Remove this organisation’s key? It goes back to the platform key.', { ok: 'Remove' })) put({ clearKey: true, mode: 'platform' });
@@ -88,13 +90,14 @@ export function PlatformAi({ call, openClient = () => {} }) {
             h('button', { type: 'submit', class: 'btn btn-sm btn-primary' }, icon('check', 14), 'Save'))),
         h('div', { class: 'card' }, h('h3', {}, 'This month'),
           h('p', { class: 'ai-big' }, h('strong', {}, String(totals.n)), ' prompts · ', h('strong', {}, k(totals.tok)), ' tokens'),
-          h('p', { class: 'muted small' }, `About US$${totals.cost.toFixed(2)} at Claude Opus 5.5 prices, all key modes. On the platform key, each plan’s AI allowance warns its admin at 80% and stops at 100%; turnkey and own keys rely on their Anthropic spend limits.`))),
+          h('p', { class: 'muted small' }, `About US$${totals.cost.toFixed(2)} at list prices, all key modes and engines. On the platform key, each plan’s AI allowance warns its admin at 80% and stops at 100%; turnkey and own keys rely on their Anthropic spend limits.`))),
       h('table', { class: 'table table-sm cc-table' },
-        h('thead', {}, h('tr', {}, h('th', {}, 'Organisation'), h('th', {}, 'Plan'), h('th', {}, 'Key'), h('th', { class: 'num' }, 'Prompts'), h('th', { class: 'num' }, 'Tokens'), h('th', { class: 'num' }, 'Allowance'))),
+        h('thead', {}, h('tr', {}, h('th', {}, 'Organisation'), h('th', {}, 'Plan'), h('th', {}, 'Key'), h('th', {}, 'Engine'), h('th', { class: 'num' }, 'Prompts'), h('th', { class: 'num' }, 'Tokens'), h('th', { class: 'num' }, 'Allowance'))),
         h('tbody', {}, orgs.map((o) => h('tr', {},
           h('td', {}, h('button', { type: 'button', class: 'link', onclick: () => openClient(o.id) }, o.name)),
           h('td', {}, o.plan),
           h('td', {}, chip(o.label, MODE_BAR[o.mode]), o.hasKey ? ` …${o.hint}` : ''),
+          h('td', {}, chip(o.providerName ?? 'Claude', ENGINE_BAR[o.provider] ?? ENGINE_BAR.anthropic)),
           h('td', { class: 'num' }, String(o.month.n)),
           h('td', { class: 'num' }, k(o.month.tok)),
           h('td', { class: 'num' }, !o.usage.capped ? '—' : o.usage.allowance ? chip(`${o.usage.pct}%`, o.usage.level === 'stop' ? '#b5483b' : o.usage.level === 'warn' ? '#c7902a' : '#2f7d4f') : 'none'))))),

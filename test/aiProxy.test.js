@@ -352,6 +352,19 @@ test('an Organization org switches to Gemini on its own key, and back (alpha 0.1
   const log = (await call('localhost', 'GET', `/api/admin/billing-log?org=${orgId}&kind=ai`, { cookie: admin })).json.rows;
   assert.match(log[0].to_value, /^Gemini/);
 
+  // The org's own spend cap is enforced on its own key.
+  assert.equal((await call(H, 'PUT', '/api/ai/cap', { cookie: lead, body: { capUsd: -1 } })).status, 400);
+  const capped = await call(H, 'PUT', '/api/ai/cap', { cookie: lead, body: { capUsd: 0 } });
+  assert.equal(capped.status, 200, capped.json?.error);
+  assert.equal(capped.json.capUsd, 0);
+  assert.equal(capped.json.usage.level, 'stop');
+  const stopped = await call(H, 'POST', '/api/ai/ask', { cookie: lead, body: { prompt: 'Draft three bullet points for our members about the spring gathering.' } });
+  assert.equal(stopped.status, 429);
+  assert.match(stopped.json.error, /spend cap/);
+  const lifted = await call(H, 'PUT', '/api/ai/cap', { cookie: lead, body: { capUsd: null } });
+  assert.equal(lifted.json.capUsd, null);
+  assert.equal(lifted.json.usage.level, 'ok');
+
   const gone = await call(H, 'DELETE', '/api/ai/key?provider=google', { cookie: lead });
   assert.equal(gone.status, 200);
   assert.equal(gone.json.provider, 'anthropic', 'back to Claude when the engine’s key goes');

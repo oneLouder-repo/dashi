@@ -234,3 +234,16 @@
 .ai-weave-uses { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; }
 .ai-weave-uses label { display: flex; align-items: center; gap: 6px; }
 .ai-weave-foot { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; }
+
+/* Keys and engine (alpha 0.10): Claude, Gemini or ChatGPT */
+.ai-engines { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin: 8px 0 12px; }
+.ai-engine { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px 10px 34px; border: 1px solid var(--line-soft); border-radius: 10px; background: var(--panel); cursor: pointer; }
+.ai-engine input { position: absolute; left: 12px; top: 13px; accent-color: var(--color-primary); }
+.ai-engine.is-on { border-color: var(--color-base-content); box-shadow: inset -4px 0 0 var(--color-primary); }
+.ai-engine-name { font-weight: 600; }
+.ai-engine small { color: var(--muted); font-size: 12.5px; }
+.ai-engine-body { display: grid; gap: 10px; }
+.ai-field { display: grid; gap: 4px; }
+.ai-field > span { font-size: 13px; font-weight: 600; }
+.ai-terms { align-items: flex-start; }
+.ai-cap-unit { align-self: center; font-size: 13px; color: var(--muted); }

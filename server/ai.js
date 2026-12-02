@@ -1,5 +1,5 @@
 import { HttpError, json, readJson } from './http.js';
-import { allowanceOf, costOf } from '../src/ai/proxy.js';
+import { allowanceOf, costOf, spendCapOf } from '../src/ai/proxy.js';
 import { teachGate } from '../src/ai/weaveGate.js';
 import { realEngineAllowed, whyFailed } from './claude.js';
 import { realEngine } from './engines/index.js';
@@ -36,6 +36,7 @@ import { scanPrompt, policyRules, decide, heldOf, engineFor, resolveKey, keyLook
  *   PUT  /api/ai/key  { key, provider? } an org admin adds their own key, where the platform admin allows it
  *                                        (provider 'anthropic' by default, or 'openai', 'google'; alpha 0.10)
  *   DELETE /api/ai/key[?provider=]
+ *   PUT  /api/ai/cap { capUsd }          an org admin's monthly spend cap on its own key (US$, null = none), enforced
  *   PUT  /api/ai/engine { provider, model?, acceptTerms? }
  *                                        the org's engine (alpha 0.10). Claude is the default and the only one on
  *                                        Dashi's key; Gemini and ChatGPT need the org's own key for them and a tick
@@ -91,7 +92,11 @@ export function aiRoutes({ q, now, newId, readDoc, mayAsk, mayReview, bump, audi
   const usageNow = (org, source) => {
     const m = monthOf(org.id);
     const used = m.inTok + m.outTok;
-    return { prompts: m.n, inTok: m.inTok, outTok: m.outTok, cost: m.cost + costOf(m.oldIn, m.oldOut), ...allowanceOf({ used, allowanceK: orgPlan(org).limits?.aiTokensK, source }) };
+    const cost = m.cost + costOf(m.oldIn, m.oldOut);
+    const u = { prompts: m.n, inTok: m.inTok, outTok: m.outTok, cost, ...allowanceOf({ used, allowanceK: orgPlan(org).limits?.aiTokensK, source }) };
+    // An own key: the org's own spend cap, when it set one, decides instead of Dashi's allowance.
+    const c = spendCapOf({ cost, capUsd: q('SELECT cap_usd FROM ai_orgs WHERE org_id = ?').get(org.id)?.cap_usd, source });
+    return c.spendCapped ? { ...u, ...c, level: c.capLevel, why: c.capWhy } : { ...u, ...c };
   };
   /* ---- keys ---- */
   const keyRow = (scope) => q('SELECT scope, hint, set_at, set_by FROM ai_keys WHERE scope = ?').get(scope);
@@ -319,6 +324,19 @@ export function aiRoutes({ q, now, newId, readDoc, mayAsk, mayReview, bump, audi
       audit(a, 'ai key added', `${orgId} ${provider}`);
       return json(res, 200, orgAi(a.org));
     }
+    if (path === '/api/ai/cap' && method === 'PUT') {
+      if (!a.canAdmin) throw new HttpError(403, 'Only an organisation admin can set the spend cap.');
+      const s = orgAi(a.org);
+      const body = await readJson(req, 10_000);
+      const raw = body?.capUsd;
+      const cap = raw == null || raw === '' ? null : Number(raw);
+      if (cap != null && !(Number.isFinite(cap) && cap >= 0 && cap <= 1_000_000)) throw new HttpError(400, 'Give the cap in US dollars, or leave it empty for no cap.');
+      saveOrgAi(a.org, { mode: s.mode, allowOwn: s.allowOwn }, a);
+      q('UPDATE ai_orgs SET cap_usd = ?, updated_at = ?, updated_by = ? WHERE org_id = ?').run(cap == null ? null : Math.round(cap * 100) / 100, now(), who(a), orgId);
+      const money = (v) => (v == null ? 'No cap' : `US$${v.toFixed(2)} a month`);
+      billingLog({ org: a.org, kind: 'ai', from: money(s.capUsd), to: money(cap), note: 'Own-key spend cap set by the organisation', who: a.user });
+      return json(res, 200, { ...orgAi(a.org), usage: usageNow(a.org, s.key.source) });
+    }
     if (path === '/api/ai/engine' && method === 'PUT') {
       const s = orgAi(a.org);
       if (!a.canAdmin) throw new HttpError(403, 'Only an organisation admin can change the AI engine.');
@@ -341,7 +359,7 @@ export function aiRoutes({ q, now, newId, readDoc, mayAsk, mayReview, bump, audi
         billingLog({ org: a.org, kind: 'ai', from: before, to: `${after.providerName} (${after.label})`, note: `Engine set to ${providerOf(provider).models.find((m) => m.id === model)?.label ?? model} by the organisation`, who: a.user });
         audit(a, 'ai engine changed', `${orgId} ${provider} ${model}`);
       }
-      return json(res, 200, after);
+      return json(res, 200, { ...after, usage: usageNow(a.org, after.key.source) });
     }
     return false;
   }
