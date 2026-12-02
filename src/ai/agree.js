@@ -50,3 +50,17 @@ export function agreement(texts, { low = 0.45 } = {}) {
   const score = Math.round(((means.reduce((a, b) => a + b, 0) / means.length) * 0.4 + lineScore * 0.6) * 100) / 100;
   return { score, low: score < low, pick, lines };
 }
+
+/**
+ * Compare (alpha 0.10): for answers from different engines, the lines in each that no other answer
+ * backs up. "Only one engine said this" is where to check first.
+ * @param {string[]} texts @returns {string[][]} one list per answer, in order
+ */
+export function linesOnlyIn(texts) {
+  const sets = texts.map(contentWords);
+  return texts.map((tx, i) => linesOf(tx).filter((line) => {
+    const w = contentWords(line);
+    if (w.size < 3) return false;
+    return !sets.some((s, j) => j !== i && String(texts[j] ?? '').trim() && [...w].filter((x) => s.has(x)).length / w.size >= 0.5);
+  }));
+}

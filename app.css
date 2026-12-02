@@ -3922,7 +3922,29 @@ body.site-page.tpl-field { background: color-mix(in oklab, var(--color-primary) 
 .t-deck .np-checks { display: grid; grid-template-columns: 1fr 1fr; column-gap: 6px; }
 .np-dim span { min-width: 58px; font-size: 11px; color: var(--muted, #6b6b6b); }
 .np-letter { width: 2.4em; text-align: center; }
-.t-claude, .t-agree { --np: #d0621b; }
+/* AI engines in their makers' colours (alpha 0.10): Claude's clay, OpenAI's green, Gemini's blue to violet. */
+.t-claude, .t-agree { --np: #d97757; }
+.t-chatgpt { --np: #10a37f; }
+.t-gemini { --np: #4e7cf2; }
+.np-block.t-gemini::after, .np-chip.t-gemini::after { background: linear-gradient(180deg, #4285f4, #9b72cb); }
+.t-compare { --np: #15171a; }
+.np-block.t-compare::after, .np-chip.t-compare::after { background: linear-gradient(180deg, #d97757 0 33%, #10a37f 33% 66%, #4e7cf2 66%); }
+.np-chip.off { opacity: .45; }
+.np-block.np-off { border-style: dashed; }
+.np-block.np-off .np-body { opacity: .6; }
+.np-terms { font-size: 11px; }
+.np-set { display: flex; flex-direction: column; gap: 6px; }
+.np-set-agree { margin: 0; font-size: 11.5px; }
+.np-set-agree.low { color: #a36a00; }
+.np-set-one { position: relative; padding: 4px 10px 4px 6px; border: 1px solid var(--line-soft); border-radius: 3px; background: var(--panel, #fff); }
+.np-set-one::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: 3px; border-radius: 0 3px 3px 0; background: var(--line-soft); }
+.np-set-one.e-anthropic::after { background: #d97757; }
+.np-set-one.e-openai::after { background: #10a37f; }
+.np-set-one.e-google::after { background: linear-gradient(180deg, #4285f4, #9b72cb); }
+.np-set-one h5 { margin: 0 0 2px; font-size: 11.5px; }
+.np-set-text { white-space: pre-wrap; font-size: 11.5px; max-height: 160px; overflow: auto; }
+.np-set-only { margin-top: 4px; font-size: 11px; color: #a36a00; }
+.np-set-only ul { margin: 2px 0 0; padding-left: 16px; }
 .t-scope, .t-verify, .t-answer, .t-cover, .t-cove, .t-plain { --np: #7a5cff; }
 .t-note { --np: #e3c35a; }
 }
@@ -3966,3 +3988,5 @@ body.site-page.tpl-field { background: color-mix(in oklab, var(--color-primary) 
 .tr-areas tr.on th, .tr-areas tr.on td { background: color-mix(in srgb, var(--accent, #2c4fa3) 8%, transparent); }
 .tr-areas .link { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; font: inherit; }
 .tr-table td:nth-child(4) { min-width: 200px; }
+.np-answer:has(.np-set) { max-height: 340px; }
+.np-answer .np-set-text { max-height: 84px; }

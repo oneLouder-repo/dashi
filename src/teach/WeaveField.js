@@ -11,7 +11,7 @@ import { icon } from '../ui/icons.js';
 import { isSigned, teachGate, isOpenCourse, courseAi, LEARNER_NOTICE, RUN_CAP_DEFAULT } from '../ai/weaveGate.js';
 import { t } from '../i18n/index.js';
 
-const asksOf = (w) => (w?.patch?.blocks ?? []).reduce((n, b) => n + (b.type === 'claude' ? 1 : b.type === 'agree' ? Math.min(5, Math.max(2, Number(b.params?.n) || 3)) : 0), 0);
+const asksOf = (w) => (w?.patch?.blocks ?? []).reduce((n, b) => n + (['claude', 'chatgpt', 'gemini'].includes(b.type) ? 1 : b.type === 'agree' ? Math.min(5, Math.max(2, Number(b.params?.n) || 3)) : 0), 0);
 
 /**
  * @param {any} c the cartridge  @param {any} b the block  @param {(patch: any, note?: string) => void} set

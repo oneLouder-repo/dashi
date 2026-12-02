@@ -8,6 +8,10 @@
  * force it; NODE_ENV=test and node --test always use it.
  */
 import { CLAUDE_MODEL, PRICES } from '../src/ai/proxy.js';
+import { SYSTEM, framed } from './engines/system.js';
+import { providerOf } from '../src/ai/providers.js';
+
+export { SYSTEM };
 
 // The SDK loads when the first real call is made, never at start-up: a server missing it still boots,
 // and each call fails with a plain reason instead.
@@ -19,14 +23,6 @@ async function anthropic() {
   return sdk;
 }
 
-/** What Claude is told about where it is. Short and stable, so it stays cacheable. */
-export const SYSTEM = [
-  'You answer prompts sent through Dashi, a platform for community organisations and non-profits.',
-  'The prompt has been checked first: personal details may have been replaced with placeholders like [email] or [name]. Leave placeholders as they are.',
-  'Be plain, short and specific. Never invent names, numbers, sources or ties between people and organisations; say so when the material can’t answer the question.',
-  'A person reads your answer and decides what to use.',
-].join('\n');
-
 /** May the real engine run here at all? */
 export const realEngineAllowed = () => process.env.NODE_ENV !== 'test' && !process.env.NODE_TEST_CONTEXT && process.env.AI_ENGINE !== 'mock';
 
@@ -34,7 +30,7 @@ export const realEngineAllowed = () => process.env.NODE_ENV !== 'test' && !proce
 export function claudeEngine(apiKey, model = CLAUDE_MODEL) {
   let client = null;
   return {
-    id: 'claude',
+    id: 'claude', provider: 'anthropic',
     label: PRICES[model]?.label ?? 'Claude',
     mocked: false,
     /** @param {string} prompt @param {{ task?: string, purpose?: string }} [opts] */
@@ -44,7 +40,7 @@ export function claudeEngine(apiKey, model = CLAUDE_MODEL) {
         model,
         max_tokens: 4000,
         system: SYSTEM,
-        messages: [{ role: 'user', content: purpose ? `${prompt}\n\n(What this is for: ${purpose}; task: ${task})` : String(prompt) }],
+        messages: [{ role: 'user', content: framed(prompt, { task, purpose }) }],
       });
       const text = r.content.filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
       return { text: text || (r.stop_reason === 'refusal' ? 'Claude declined to answer this one.' : ''), model: r.model, inTok: r.usage?.input_tokens ?? 0, outTok: r.usage?.output_tokens ?? 0 };
@@ -52,16 +48,25 @@ export function claudeEngine(apiKey, model = CLAUDE_MODEL) {
   };
 }
 
-/** A plain-words reason for a failed call, never the key or the raw error body. */
-export function whyFailed(err) {
+/**
+ * A plain-words reason for a failed call, never the key or the raw error body.
+ * @param {any} err @param {string} [provider] which provider failed (Claude unless named)
+ */
+export function whyFailed(err, provider = 'anthropic') {
+  const name = providerOf(provider).name;
+  const where = provider === 'anthropic' ? 'Platform admin › AI and keys' : 'AI › Settings';
+  const console = provider === 'anthropic' ? 'the Anthropic Console' : provider === 'openai' ? 'the OpenAI dashboard' : 'Google AI Studio';
   if (err?.name === 'SdkMissing') return 'Dashi’s server is missing the Claude library. Redeploy with its dependencies installed (npm ci).';
   const status = err?.status ?? 0;
-  if (status === 401) return 'Claude refused the key. Check it in Platform admin › AI and keys.';
+  const msg = String(err?.message ?? '');
+  if (status === 401 || (provider === 'google' && status === 400 && /api key/i.test(msg))) return `${name} refused the key. Check it in ${where}.`;
   if (status === 403) return 'The key isn’t allowed to use this model, or its workspace is restricted.';
-  if (status === 429) return 'Claude’s rate limit or the workspace’s spend limit was reached. Try again in a minute, or raise the limit in the Anthropic Console.';
-  if (status === 400 && /credit/i.test(String(err?.message))) return 'The Anthropic account is out of credit.';
-  if (status >= 500 || status === 529) return 'Claude is busy or unavailable right now. Try again shortly.';
-  if (err?.name === 'APIConnectionTimeoutError' || /timed? ?out/i.test(String(err?.message))) return 'Claude took too long to answer.';
-  if (err?.name === 'APIConnectionError') return 'Dashi couldn’t reach Claude (network).';
-  return 'Claude couldn’t answer this time.';
+  if (status === 404) return `${name} doesn’t offer that model to this key. Pick another model in AI › Settings.`;
+  if (status === 429 && /quota|billing|credit/i.test(msg) && provider !== 'anthropic') return `The ${name} account is out of credit or over its quota.`;
+  if (status === 429) return `${name}’s rate limit or the workspace’s spend limit was reached. Try again in a minute, or raise the limit in ${console}.`;
+  if (status === 400 && /credit/i.test(msg)) return `The ${provider === 'anthropic' ? 'Anthropic' : name} account is out of credit.`;
+  if (status >= 500 || status === 529) return `${name} is busy or unavailable right now. Try again shortly.`;
+  if (err?.name === 'APIConnectionTimeoutError' || /timed? ?out/i.test(msg)) return `${name} took too long to answer.`;
+  if (err?.name === 'APIConnectionError') return `Dashi couldn’t reach ${name} (network).`;
+  return `${name} couldn’t answer this time.`;
 }

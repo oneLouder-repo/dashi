@@ -41,11 +41,11 @@ export function AskClaude({ prompt, purpose = '', plugin, task = 'ask', label = 
   }
   function Card(r, usage) {
     if (r.status === 'held') return h('div', { class: 'ask-card st-held' }, h('b', {}, t('ai.askUi.waitingForReview')), h('p', {}, t('ai.askUi.theChecksFlaggedThisSo')));
-    if (r.status === 'failed') return h('div', { class: 'ask-card st-blocked' }, h('b', {}, t('ai.askUi.claudeCouldntAnswer')), h('p', {}, r.note ?? t('ai.askUi.tryAgainInAMinute')));
+    if (r.status === 'failed') return h('div', { class: 'ask-card st-blocked' }, h('b', {}, t('ai.proxy.theAiCouldntAnswer')), h('p', {}, r.note ?? t('ai.askUi.tryAgainInAMinute')));
     if (r.status === 'blocked') return h('div', { class: 'ask-card st-blocked' }, h('b', {}, t('ai.askUi.notSent')), h('p', {}, r.findings?.find((f) => f.level === 'block')?.note ?? t('ai.askUi.theChecksStoppedThis')));
     const mocked = String(r.engine ?? '').includes('mocked');
     return h('div', { class: 'ask-card st-answered' },
-      h('div', { class: 'ask-head' }, h('b', {}, mocked ? t('ai.askUi.claudeMocked') : t('ai.askUi.madeWithAi')), mocked && h('span', { class: 'ai-chip' }, t('ai.askUi.mocked')),
+      h('div', { class: 'ask-head' }, h('b', {}, mocked ? (r.engine || t('ai.askUi.claudeMocked')) : t('ai.askUi.madeWithAi')), mocked && h('span', { class: 'ai-chip' }, t('ai.askUi.mocked')),
         r.usage?.inTok > 0 && h('small', {}, t('ai.askUi.tokensUs', { num: String(r.usage.inTok + r.usage.outTok), toFixed: costOf(r.usage.inTok, r.usage.outTok).toFixed(4) }))),
       h('pre', { class: 'ask-reply' }, r.reply ?? ''),
       onAnswer && h('button', { type: 'button', class: 'btn btn-xs', onclick: () => onAnswer(r.reply ?? '') }, icon('check', 12), t('ai.askUi.useThis')),

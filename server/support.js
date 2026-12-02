@@ -23,10 +23,11 @@ import { HttpError, json, readJson } from './http.js';
 import { sendMail, letter } from './mail.js';
 import { mailText } from './i18n.js';
 
-export const KINDS = ['problem', 'question', 'idea', 'other'];
+/** 'ai-keys' (alpha 0.10): an org admin asks Dashi to let the organisation use its own AI keys and switch engine. */
+export const KINDS = ['problem', 'question', 'idea', 'other', 'ai-keys'];
 export const STATUSES = ['new', 'open', 'waiting', 'resolved', 'closed'];
 export const PRIORITIES = ['low', 'normal', 'high', 'urgent'];
-const KIND_LABEL = { problem: 'Problem', question: 'Question', idea: 'Idea', other: 'Note' };
+const KIND_LABEL = { problem: 'Problem', question: 'Question', idea: 'Idea', other: 'Note', 'ai-keys': 'AI keys request' };
 
 export const SUPPORT_SCHEMA = [
   `CREATE TABLE tickets (
@@ -49,7 +50,7 @@ const clip = (s, n) => String(s ?? '').replace(/\u0000/g, '').trim().slice(0, n)
 function cleanContext(c) {
   if (!c || typeof c !== 'object') return {};
   const out = {};
-  for (const k of ['page', 'version', 'browser', 'screen', 'plugin', 'viewAs']) if (c[k] != null) out[k] = clip(c[k], 400);
+  for (const k of ['page', 'version', 'browser', 'screen', 'plugin', 'viewAs', 'aiEngine']) if (c[k] != null) out[k] = clip(c[k], 400);
   if (Array.isArray(c.errors)) out.errors = c.errors.slice(-10).map((e) => clip(e, 500));
   return out;
 }
@@ -75,6 +76,10 @@ export function supportRoutes({ q, newId, now, bump }) {
       bump(`ticket:${a.user.id}`, 10);
       const body = await readJson(req, 200_000);
       const kind = KINDS.includes(body?.kind) ? body.kind : 'other';
+      if (kind === 'ai-keys') {
+        if (!a.org || !a.canAdmin) throw new HttpError(403, 'Only your organisation’s admin can ask for its own AI keys.');
+        if (q("SELECT 1 FROM tickets WHERE org_id = ? AND kind = 'ai-keys' AND status NOT IN ('resolved', 'closed')").get(a.org.id)) throw new HttpError(409, 'Your organisation already has a request open. Dashi will reply in Help › Support.');
+      }
       const title = clip(body?.title, 200);
       const text = clip(body?.body, 20_000);
       if (!title) throw new HttpError(400, 'Give it a short title');

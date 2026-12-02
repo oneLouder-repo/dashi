@@ -1,5 +1,6 @@
 import { checkText, LEVELS as RULE_LEVELS } from './rulecheck.js';
-import { agreement } from './agree.js';
+import { agreement, linesOnlyIn } from './agree.js';
+import { PROVIDERS } from './providers.js';
 import { deckAsks, checkDeck, parseDims, cellKey, cellAsk, coverage, roleAsk, checkRole, ROLES, LADDER, DECK_DEFAULTS } from './muse.js';
 import { graphSlice } from './graphSlice.js';
 import { tagAll, sectorGuard, scopeCheck, SECTOR_PROFILES } from './ontology.js';
@@ -55,8 +56,11 @@ export const BLOCKS = {
   deck: { label: t('ai.pipes.constraintDeck'), group: t('ai.main.muse'), ins: Infinity, outs: Infinity, params: { ...DECK_DEFAULTS }, blurb: t('ai.pipes.formalLimitsAfterTheOulipo') },
   box: { label: t('ai.pipes.possibilityBox'), group: t('ai.main.muse'), ins: Infinity, outs: Infinity, params: { dims: t('ai.pipes.audienceParentsTeensEldersNewcomers'), pick: {}, explored: [] }, blurb: t('ai.pipes.zwickysMorphologicalBoxAFew') },
   role: { label: t('ai.pipes.roleCard'), group: t('ai.main.muse'), ins: Infinity, outs: Infinity, params: { role: 'muse', level: 2 }, blurb: t('ai.pipes.claudePlaysANamedRole') },
-  agree: { label: t('ai.pipes.agreement'), group: t('ai.bench.claude'), ins: Infinity, outs: Infinity, params: { n: 3 }, blurb: t('ai.pipes.asksClaudeTheSameThing') },
-  claude: { label: t('ai.bench.claude'), group: t('ai.bench.claude'), ins: Infinity, outs: Infinity, params: {}, blurb: t('ai.pipes.thePromptThatReachesHere') },
+  agree: { label: t('ai.pipes.agreement'), group: t('ai.pipes.engines'), ins: Infinity, outs: Infinity, params: { n: 3 }, blurb: t('ai.pipes.asksClaudeTheSameThing') },
+  claude: { label: t('ai.bench.claude'), group: t('ai.pipes.engines'), ins: Infinity, outs: Infinity, params: {}, blurb: t('ai.pipes.thePromptThatReachesHere') },
+  chatgpt: { label: PROVIDERS.openai.name, group: t('ai.pipes.engines'), ins: Infinity, outs: Infinity, params: { terms: false }, blurb: t('ai.pipes.chatgptBlurb') },
+  gemini: { label: PROVIDERS.google.name, group: t('ai.pipes.engines'), ins: Infinity, outs: Infinity, params: { terms: false }, blurb: t('ai.pipes.geminiBlurb') },
+  compare: { label: t('ai.pipes.compare'), group: t('ai.pipes.engines'), ins: Infinity, outs: Infinity, params: {}, blurb: t('ai.pipes.compareBlurb') },
   scope: { label: t('ai.pipes.scopeCheck'), group: t('ai.main.answer'), ins: Infinity, outs: Infinity, params: { profile: 'law' }, blurb: t('ai.pipes.readsTheAnswerLineBy') },
   cover: { label: t('ai.pipes.mustCover'), group: t('ai.main.answer'), ins: Infinity, outs: Infinity, params: { terms: '', fromConcepts: true }, blurb: t('ai.pipes.anOntologyConstrainedCheckLike') },
   cove: { label: t('ai.pipes.selfCheck'), group: t('ai.main.answer'), ins: Infinity, outs: Infinity, params: { max: 6 }, blurb: t('ai.pipes.chainOfVerificationPicksThe') },
@@ -65,7 +69,7 @@ export const BLOCKS = {
   monitor: { label: t('ai.pipes.scope'), group: t('ai.pipes.watch'), ins: Infinity, outs: Infinity, params: { show: 'auto' }, blurb: t('ai.pipes.aPlainScopeLikeA') },
   answer: { label: t('ai.main.answer'), group: t('ai.main.answer'), ins: Infinity, outs: 0, params: {}, blurb: t('ai.pipes.whereAPersonReadsThe') },
 };
-export const GROUPS = [t('ai.pipes.start'), t('ai.pipes.meaning'), t('ai.pipes.filters'), t('ai.graphHealth.shape'), t('ai.main.muse'), t('ai.bench.claude'), t('ai.main.answer'), t('ai.pipes.watch')];
+export const GROUPS = [t('ai.pipes.start'), t('ai.pipes.meaning'), t('ai.pipes.filters'), t('ai.graphHealth.shape'), t('ai.main.muse'), t('ai.pipes.engines'), t('ai.main.answer'), t('ai.pipes.watch')];
 
 export const emptyPacket = () => ({ text: '', concepts: [], context: [], frames: [], notes: [], stopped: false, prompt: '', answer: null, flags: [], keep: [] });
 
@@ -164,8 +168,10 @@ export function flowOrder(patch) {
  * drawn as a warning, with a sentence saying why, so people can build in any
  * order.
  */
-const ASKS = new Set(['claude', 'agree']);
-const ANSWER_READERS = new Set(['scope', 'cover', 'cove', 'plain', 'verify', 'answer']);
+/** The blocks that ask an AI engine, and which engine each asks (alpha 0.10: ChatGPT and Gemini beside Claude). */
+export const ENGINE_OF = { claude: 'anthropic', agree: 'anthropic', chatgpt: 'openai', gemini: 'google' };
+export const ASKS = new Set(Object.keys(ENGINE_OF));
+const ANSWER_READERS = new Set(['scope', 'cover', 'cove', 'plain', 'verify', 'answer', 'compare']);
 /** What a block reads: 'answer' (Claude's answer), 'prompt' (Claude: what it is asked) or 'any'. */
 export const readsOf = (type) => (ANSWER_READERS.has(type) ? 'answer' : ASKS.has(type) ? 'prompt' : 'any');
 
@@ -190,6 +196,9 @@ const DOES = {
   frame: t('ai.pipes.anInstructionForClaudeIs'),
   ground: t('ai.pipes.claudeIsToldWhichConcepts'),
   claude: t('ai.pipes.allOfItBecomesOne'),
+  chatgpt: t('ai.pipes.allOfItBecomesOne'),
+  gemini: t('ai.pipes.allOfItBecomesOne'),
+  compare: t('ai.pipes.compareDoes'),
   deck: 'Each card adds a limit for Claude; once there is an answer, the cards are checked against it.',
   box: t('ai.pipes.theCellYouPickedBecomes'),
   role: 'Claude is given a role and a level on the autonomy ladder; the answer is checked for staying on it.',
@@ -396,6 +405,22 @@ export const SCENARIOS = [
     pipes: [['q', 'o'], ['o', 'gr'], ['gr', 'c1'], ['c1', 'a1'], ['c1', 'cv'], ['cv', 'c2'], ['c2', 'a2']],
   },
   {
+    id: 'compare-engines', sector: 'any', title: t('ai.pipes.compareEnginesTitle'),
+    who: t('ai.pipes.compareEnginesWho'), learn: t('ai.pipes.compareEnginesLearn'),
+    blocks: [
+      { k: 'n1', t: 'note', at: [0, 0], params: { text: t('ai.pipes.compareEnginesNote1') } },
+      { k: 'q', t: 'prompt', at: [1, 0], params: { text: t('ai.pipes.compareEnginesPrompt') } },
+      { k: 'f', t: 'frame', at: [2, 0] },
+      { k: 'c', t: 'claude', at: [3, 0] },
+      { k: 'g', t: 'chatgpt', at: [3, 1] },
+      { k: 'm', t: 'gemini', at: [3, 2] },
+      { k: 'n2', t: 'note', at: [0, 1], params: { text: t('ai.pipes.compareEnginesNote2') } },
+      { k: 'x', t: 'compare', at: [4, 1] },
+      { k: 'a', t: 'answer', at: [5, 1] },
+    ],
+    pipes: [['q', 'f'], ['f', 'c'], ['f', 'g'], ['f', 'm'], ['c', 'x'], ['g', 'x'], ['m', 'x'], ['x', 'a']],
+  },
+  {
     id: 'facts-loop', sector: 'any', title: t('ai.pipes.yourFactsInClaudeOut'),
     who: t('ai.pipes.anyOrganisationWithRhizomeOn'), learn: t('ai.pipes.symbolicToNeuralAndBack'),
     blocks: [
@@ -552,6 +577,8 @@ const merge = (packets) => {
   out.answer = packets.map((p) => p.answer).find((a) => a != null) ?? null;
   out.flags = packets.flatMap((p) => p.flags);
   out.keep = uniqBy(packets.flatMap((p) => p.keep ?? []), (k) => JSON.stringify(k));
+  out.answerSet = packets.map((p) => p.answerSet).find(Boolean) ?? null;
+  out.answerBy = packets.map((p) => p.answerBy).find(Boolean) ?? null;
   return structuredClone(out);
 };
 
@@ -582,6 +609,7 @@ const plural = (n, one, many = `${one}s`) => (COUNT_WORDS.has(one) ? t(`ai.count
  *   facts(text, p)   → [finding lines] from your facts, or null when there are none (async)
  *   verify(lines)    → [{ ok, problems }] against your facts, or null
  *   answers          { [claude block id]: { prompt, text, status, note } }, what Claude said last time
+ *   lanes            [{ provider, ready, why }] from GET /api/ai/compare: which engines this org can ask (alpha 0.10)
  * → { out: { id: packet }, summary: { id: { text, level } } }
  */
 export async function runPipes(patch, env = {}) {
@@ -724,14 +752,18 @@ export async function runPipes(patch, env = {}) {
           say(lines.length ? plural(lines.length, 'finding') : t('ai.pipes.nothingInYourFacts'), lines.length ? 'ok' : 'note');
           break;
         }
-        case 'claude': {
+        case 'claude': case 'chatgpt': case 'gemini': {
           p.prompt = composePrompt(p);
+          p.answerSet = null;
           const last = env.answers?.[id];
+          const lane = env.lanes?.find((l) => l.provider === ENGINE_OF[b.type]);
+          if (lane && !lane.ready) { p.answer = null; say(lane.why || t('ai.pipes.noKeyForThisEngine', { name: def.label }), 'stop'); break; }
           if (p.stopped) { p.answer = null; say(t('ai.pipes.wontSendABlockStopped'), 'stop'); break; }
           if (!p.text.trim()) { say(t('ai.pipes.nothingToSendYet'), 'note'); break; }
           if (!last) { say(t('ai.pipes.readyPressAsk'), 'note'); break; }
           if (last.status !== 'answered') { say(last.note ?? t('ai.pipes.notAnswered'), 'stop'); break; }
           p.answer = last.text;
+          p.answerBy = { provider: ENGINE_OF[b.type], name: def.label, block: id };
           p.flags = [];
           applyKeeps(p);
           say(last.prompt === p.prompt ? t('ai.main.answered') : t('ai.pipes.answeredButThePromptHas'), last.prompt === p.prompt ? 'ok' : 'note');
@@ -787,6 +819,8 @@ export async function runPipes(patch, env = {}) {
           if (last.status !== 'answered' || !last.texts?.length) { say(last.note ?? t('ai.pipes.notAnswered'), 'stop'); break; }
           const a = agreement(last.texts);
           p.answer = last.texts[a.pick];
+          p.answerSet = null;
+          p.answerBy = { provider: 'anthropic', name: PROVIDERS.anthropic.name, block: id };
           p.flags = [];
           p.agreement = a;
           applyKeeps(p);
@@ -795,6 +829,30 @@ export async function runPipes(patch, env = {}) {
           for (const l of a.lines) if (l.of && !l.backed) p.flags.push({ line: l.line, why: t('ai.pipes.onlyOneOfAnswersSays', { num: String(l.of + 1) }), by: t('ai.pipes.agreement') });
           const changed = last.prompt !== p.prompt;
           say(t('ai.auto.pipes.agree', { round: Math.round(a.score * 100), x: a.low ? t('ai.auto.pipes.aPersonShouldLook') : '', x2: changed ? t('ai.auto.pipes.butThePromptHasChanged') : '' }), a.low ? 'mask' : changed ? 'note' : 'ok');
+          break;
+        }
+        case 'compare': {
+          // Many engines in, one set of answers out (d, 2026-12-02). Each inlet is read on its own,
+          // not merged, so every engine's answer is kept beside the others.
+          const ins = patch.pipes.filter((x) => x.to === id && out[x.from]).map((x) => out[x.from]);
+          const got = ins.filter((x) => x.answer != null);
+          p.answerSet = null;
+          if (ins.length < 2) { p.answer = null; say(t('ai.pipes.pipeTwoEnginesIn'), 'note'); break; }
+          if (!got.length) { p.answer = null; say(ins.some((x) => x.stopped) ? t('ai.pipes.stoppedBeforeClaude') : t('ai.pipes.waitsForTheEngines', { n: ins.length }), ins.some((x) => x.stopped) ? 'stop' : 'note'); break; }
+          const set = got.map((x, i) => ({ provider: x.answerBy?.provider ?? '', name: x.answerBy?.name ?? t('ai.pipes.answerNumber', { n: i + 1 }), text: x.answer, flags: x.flags ?? [], only: [] }));
+          const only = linesOnlyIn(set.map((x) => x.text));
+          set.forEach((x, i) => { x.only = only[i] ?? []; });
+          const waiting = ins.length - got.length;
+          p.flags = [];
+          p.answerSet = set;
+          if (set.length < 2) { p.answer = set[0].text; say(t('ai.pipes.oneAnswerSoFar', { n: waiting }), 'note'); break; }
+          const a = agreement(set.map((x) => x.text));
+          p.agreement = a;
+          p.answer = set[a.pick].text;
+          if (a.low) p.flags.push({ line: '', why: t('ai.pipes.lowAgreementTheAnswersDiffer'), by: def.label });
+          for (const line of set[a.pick].only) p.flags.push({ line, why: t('ai.compare.onlyThisOne', { name: set[a.pick].name }).replace(/\s*:\s*$/, ''), by: def.label });
+          note('note', t('ai.pipes.compareNote', { n: set.length, score: Math.round(a.score * 100), name: set[a.pick].name }));
+          say(t('ai.pipes.compareSays', { n: set.length, score: Math.round(a.score * 100) }) + (waiting ? ` ${t('ai.pipes.stillWaiting', { n: waiting })}` : ''), a.low ? 'mask' : waiting ? 'note' : 'ok');
           break;
         }
         case 'scope': {
@@ -866,6 +924,7 @@ export async function runPipes(patch, env = {}) {
           break;
         }
         case 'answer':
+          if (p.answerSet?.length > 1) { say(`${t('ai.pipes.answersN', { n: p.answerSet.length })} · ${plural(p.flags.length, 'flag')}`, p.flags.length ? 'mask' : 'ok'); break; }
           say(p.answer == null ? (p.stopped ? t('ai.pipes.stoppedBeforeClaude') : t('ai.pipes.noAnswerYet')) : `${plural(p.answer.split(/\n+/).filter((l) => l.trim()).length, 'line')} · ${plural(p.flags.length, 'flag')}`, p.answer == null ? 'note' : p.flags.length ? 'mask' : 'ok');
           break;
         default: say(t('ai.pipes.unknownBlock'), 'note');

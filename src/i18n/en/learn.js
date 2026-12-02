@@ -522,7 +522,7 @@ export default {
   'learn.main.typeSomethingFirst': 'Type something first',
   'learn.main.askingClaude': 'Asking Claude…',
   'learn.main.madeWithAiReadIt': ' Made with AI. Read it with care: it can be wrong.',
-  'learn.main.claudeCouldntAnswerThisTime': 'Claude couldn’t answer this time.',
+  'learn.main.claudeCouldntAnswerThisTime': 'The AI couldn’t answer this time.',
   'learn.main.yourOwnWordsOnlyYou': 'Your own words. Only you and your teacher can see them.',
   'learn.main.watchOpensInANew': 'Watch (opens in a new tab)',
   'learn.main.loadingTheShow': 'Loading the show…',

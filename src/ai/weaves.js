@@ -24,7 +24,7 @@
  *
  * Pure, apart from runWeave, which asks through the `ask` it is given.
  */
-import { runPipes, flowOrder, BLOCKS } from './pipes.js';
+import { runPipes, flowOrder, BLOCKS, ASKS, ENGINE_OF } from './pipes.js';
 import { redact } from './literacy.js';
 import { weaveHash } from './weaveGate.js';
 import { t } from '../i18n/index.js';
@@ -32,7 +32,7 @@ import { t } from '../i18n/index.js';
 export { helperOf, matchHelper, usable, weaveIntents } from './weaveGate.js';
 export { weaveHash, isSigned, RUN_CAP_DEFAULT, LEARNER_NOTICE, isOpenCourse, courseAi, teachGate, weaveIssues, weaveForLyceum } from './weaveGate.js';
 
-const ASKERS = new Set(['claude', 'agree']);
+const ASKERS = ASKS;
 /** A pipe as a new weave (a copy: later changes to the canvas don't touch it). */
 export function makeWeave(patch, { id = `wv-${Date.now().toString(36)}`, name = t('ai.weaves.untitledWeave'), purpose = '', by = null, at = new Date().toISOString() } = {}) {
   const clean = { blocks: structuredClone(patch?.blocks ?? []), pipes: structuredClone(patch?.pipes ?? []) };
@@ -49,7 +49,7 @@ export const signOff = (w, who, at = new Date().toISOString()) => ({ ...w, signe
 /** What a weave does, in plain numbers: how many times it asks Claude for one run, and whether it has a prompt to start from. */
 export function weaveFacts(w) {
   const blocks = w?.patch?.blocks ?? [];
-  const asks = blocks.reduce((n, b) => n + (b.type === 'claude' ? 1 : b.type === 'agree' ? Math.min(5, Math.max(2, Number(b.params?.n) || 3)) : 0), 0);
+  const asks = blocks.reduce((n, b) => n + (ASKS.has(b.type) && b.type !== 'agree' ? 1 : b.type === 'agree' ? Math.min(5, Math.max(2, Number(b.params?.n) || 3)) : 0), 0);
   return { asks, prompts: blocks.filter((b) => b.type === 'prompt').length, blocks: blocks.filter((b) => b.type !== 'note').map((b) => BLOCKS[b.type]?.label ?? b.type) };
 }
 
@@ -86,7 +86,7 @@ export async function runWeave(w, text, { ask, env = {}, mask = true, purpose = 
     const n = b.type === 'agree' ? Math.min(5, Math.max(2, Number(b.params?.n) || 3)) : 1;
     const texts = [];
     for (let i = 0; i < n; i++) {
-      const { request } = await ask({ prompt: p.prompt, purpose: purpose || t('ai.weaves.weave', { name: w.name }), plugin, task });
+      const { request } = await ask({ prompt: p.prompt, purpose: purpose || t('ai.weaves.weave', { name: w.name }), plugin, task, ...(ENGINE_OF[b.type] !== 'anthropic' ? { provider: ENGINE_OF[b.type], acceptTerms: !!b.params?.terms } : {}) });
       asked++;
       if (request.status !== 'answered') return { status: request.status ?? 'failed', answer: null, flags: [], notes: p.notes, asked, note: request.status === 'held' ? t('ai.weaves.aPersonWillLookAt') : request.status === 'blocked' ? t('ai.weaves.dashisChecksStoppedThis') : (request.note ?? t('ai.pipesUi.claudeCouldntAnswerTryAgain')) };
       texts.push(request.reply ?? '');
