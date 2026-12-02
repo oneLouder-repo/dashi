@@ -4,7 +4,19 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 
 
-## Unreleased: translation, stage 9 (public sites and Dashi's own pages in French)
+## 0.9.0-alpha (2026-12-02): Dashi in Canadian French
+
+Dashi works in Canadian French from end to end: every plugin, the server's messages, emails, public sites and Dashi's own pages, in ten stages (stage 8, seeds and examples, was skipped: organisations work in one language). The French is a first draft, not yet reviewed; the platform admin switches it on under Server settings → Languages, and reviews it in the new translator view. Help gets a "New in alpha 0.9" section; the rest of help stays English until the help refresh.
+
+### Stage 10 (titles, starter content, overflow sweep, translator view)
+
+- **Browser-tab titles** in French on the pages that still had English ones (Hub, Library, Graph, Place, Mobilize, EoViz, Rhizome, the data workbench, search, help, plugin pages, toolbox pages).
+- **Starter content in the signing-up language**: an organisation that signs up in French gets French as its default language, a French framework name (“Cadre de …”), public site name and admin title. The AI plugin's Blank profile, which every organisation starts from, installs in French for a French organisation (its flag words gain French ones beside the English), and every profile's name and summary read in French. Plan document starters (strategic plan, annual report, funder brief…) are French too.
+- **Overflow sweep**: every app page in French at desktop and phone width, compared with English. One French-only spill fixed (the Library's quick-add choices on a phone); the rest are the same in English and wait for the beta polish.
+- **Translator view** (Platform admin → Translations): every string with its French, completeness by area, approve one string or a whole page, notes on what to fix downloaded as a CSV. An approval keeps the text it approved, so a later change asks again.
+- Known gaps: the sector AI profiles' rules and prompts are English; the Spanish draft from the plan is not started (French first, Spanish when you want it); help is English until the help refresh.
+
+### Stage 9 (public sites and Dashi's own pages in French)
 
 - **Org public sites speak the org's language throughout**: the frame around what the org wrote is now French for a French org: share menus and QR codes, feedback forms, the members map, toolboxes and their one-pagers, and the podcast station (play buttons, seasons, search, downloads, show notes, dates and durations). The pages the org wrote stay in the language they were written in.
 - **Dashi's own pages in French**: the home page and the AI page have French copies (`home.fr.html`, `safe-ai.fr.html`) built from the English pages by `node scripts/sales-fr.js` with the phrase list in `src/i18n/fr/salesPages.json`. Edit the English page, add any new phrase to the list, and run the script; a test fails if a copy is out of date or a phrase has no French. Pricing, about, contact, sign-up and the legal page frame use the catalogues (`src/i18n/*/sales.js`), with plan names, limits and prices in French formats (Semence, Communauté, Organisation, Réseau, Sur mesure; 39 $ CA; TVH).
@@ -13,7 +25,7 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 - Fixed: a toolbox resource page on a public site used a local name that hid the translation function, which would have broken its "opens in a new tab" note.
 - Known gaps: the legal texts themselves are English; browser-tab titles on some pages and the names of seeded demo sites stay English until stage 10.
 
-## Unreleased: translation, stage 7 (server text and email in French, account activation)
+### Stage 7 (server text and email in French, account activation)
 
 - **The server answers in the reader’s language**: all 284 messages the server sends back (errors, refusals, sign-in pages such as “That link has expired”) come in French for a French reader. The language is the person’s own pick, else the language the page is showing (the page now tells the server through a small `dashi_lang` cookie), else the org’s default, the platform’s, then the browser’s. The messages stay English in the code and the logs; `src/i18n/server/fr.js` holds the French, with `{}` for parts that change.
 - **Emails in the recipient’s language**: invitations, password resets, activation, the monthly AI digest, payment notices, support replies and the org’s test email go out in the person’s own language (or their org’s default). English keeps the words the platform admin set in Platform admin → Email; French uses `src/i18n/fr/mail.js`.
@@ -22,7 +34,7 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 - Stage 8 (seeds and examples) is skipped: organisations work in one language, so English demo content in a French interface is fine. Starter content a new organisation copies in (rule cards, starter prompts, form and plan templates) moves to stage 10.
 - Known gaps: the AI digest’s summary lines are still English; the platform admin’s own test email and support’s internal emails stay English (platform admin is English-only); email wording the platform admin customises applies to English emails only.
 
-## Unreleased: translation, stage 6c (Hub, dashboards, Library, Graph and the command box in French)
+### Stage 6c (Hub, dashboards, Library, Graph and the command box in French)
 
 - **Hub in French** (Carrefour): overview, offices, brand, plan framework, campaigns, billing and the about page. About 160 strings.
 - **The Data Workbench in French** (Atelier de données): dashboards and their widgets, program data, data postcards, the impact calculator, data stories, feedback forms, funder reports and the chart and palette tools. About 660 strings.
@@ -33,7 +45,7 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 - Fixes found along the way: the three steps on the Hub's "not yet in a federation" page showed as empty boxes in every language; the Library's quick-add row no longer squeezes its text on a phone; dashboard badges say Public or Private in the reader's language.
 - Known gaps: help guides are still English, so French help search finds little until the help refresh; seeded dashboards, grants, forms and measure names stay English until stage 8, so a French question about a measure named in English needs the English word; APA citations and reference month names stay English; library rule keywords and Lab console commands stay English because they are the language; page titles in the browser tab still come from the HTML and stay English for Hub, Library, Data Workbench, Graph, Commons and plugin pages until the stage 10 sweep.
 
-## Unreleased: translation, stage 6b (Rhizome, EoViz, Place and Mobilize in French)
+### Stage 6b (Rhizome, EoViz, Place and Mobilize in French)
 
 - **Rhizome in French**: home and setup, the canned analyses and every rule, findings (*constats*), the graph, facts, the report, tips, measures, the rack (modules, conduits, montages, the critical AI visualiser) and the Lab (console, patch packs, communities, brokers, ties worth making, shape checks, hive plot, sound). About 1,280 strings.
 - **EoViz in French**: overview, sketchbook, formats, the finder, files, windows, the ocean studio and the sea views. About 510 strings.
@@ -42,7 +54,7 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 - Counts and summaries are real sentences with plural forms (1 lecture, 3 lectures; 1 règle, 23 règles) instead of words glued together.
 - Known gaps: ocean and harvest seed text, source citations in tips, setup seeds and the neuro-claims word lists stay English until stage 8; Lab console commands (all, where, weigh, say) stay English because they are the language itself; text sent to Claude stays English; a place or drawing layer keeps the name it was given when it was created.
 
-## Unreleased: translation, stage 6a (the AI plugin and Critique in French)
+### Stage 6a (the AI plugin and Critique in French)
 
 - **The AI plugin in French** (IA): home, weaveAI (Pipes and its blocks, inspector and connection panel, Muse, weaves, the NS tools, the ontology bench, practice: learning path, Prompt Gym, Spot the Slip) and temperAI (Check a prompt, the prompt log, Review, sector profiles, rule cards, the board briefing, AI tools, keys and the Claude proxy page). About 1,300 strings. A saved pipe is a *tissage*, a prompt a *requête*, the proxy the *relais*.
 - **Critique in French**: the Social Media Integrator (create, queue, calendar, posted, channels, insights, campaign kits), with the shared post kinds, statuses, network shapes and kit fields translated where they show. About 230 strings.
@@ -50,7 +62,7 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 - Stage 6 ships in three parts because it is large: 6a (AI and Critique), 6b (Rhizome and its Lab, EoViz, Place, Mobilize), 6c (Hub, dashboards and charts, Library, command box, Graph).
 - Known gaps: sector profile packs and ontology content (names, descriptions, “Example, written for Dashi”), the literacy course text and the Prompt Gym scenarios stay in English until stage 8; text sent to Claude as a system prompt stays English; the rule-card digest email and proxy messages from the server come in stage 7; the picture text on social cards (“Episode”, “ON THE BLOG”) is still English.
 
-## Unreleased: translation, stage 5 (learning in French)
+### Stage 5 (learning in French)
 
 - **Teach in French** (Enseigner): cartridges, the timeline and its tracks, packs, the block drawer and every block type, the course checks (alt text, transcripts, load, many ways in, presence, holidays), learners and sharing, learning records (LRS), LTI platforms, Common Cartridge import and export labels. A cartridge is a *cartouche*, a pack a *trousse*, UDL is *CUA*.
 - **Learn in French** (Apprendre): home, the catalogue, the course path, the player, quizzes, badges and the learner's record ("Vous avez terminé…").
@@ -60,7 +72,7 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 - Page titles for Teach, Learn, Lyceum, Convene, courseware, join, badge and LTI pages follow the language.
 - Known gaps: the sample courses (triage and seed courses) stay in English until stage 8; badge JSON (Open Badges 3 types) and Common Cartridge XML stay as the standards need them; LTI launch errors come from the server (stage 7); help content waits for the help refresh; the Weave block's AI messages come with the AI plugin (stage 6).
 
-## Unreleased: translation, stage 4 (Web and Listen in French)
+### Stage 4 (Web and Listen in French)
 
 - **Web in French**: the overview and its properties map, Look and feel (templates, banners, type, header styles, colour palettes and shapes), pages and news, the site page, Resources and toolboxes (types, levels, layouts, the one-pager, social packs). About 620 strings.
 - **Listen in French**: home, episodes, series and seasons, the episode drawer, station details, the public station designer, the studio (tracks, editing tools, sound pads, shortcuts, recording, mixdown), audio files and the slideshow editor with its checks. About 740 strings. "Listen" is **Écoute**, podcasts are *balados*.
@@ -69,7 +81,7 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 - Page titles for Web and Listen follow the language. The lint rule now skips plain web addresses.
 - Known gaps: sample content (the STEM Voices seed episodes, sample pages, slide examples and trial shows) stays in English; a toolbox's default title and its search-engine description are still English (public site text, stage 9); the public station preview is the public site, which comes in stage 9.
 
-## Unreleased: translation, stage 3 (Plan, the mapper and Assets in French)
+### Stage 3 (Plan, the mapper and Assets in French)
 
 - **Plan in French**: the Plan plugin, Planning Studio (SOAR board, Assemble, theory of change, results) and the plan designer, with plan levels, task statuses, quadrants, theory-of-change lanes and the people picker. About 950 strings.
 - **Ecosystem mapper in French**: the board, tools, inspector, layers, loops, power and interest, then and now, live facilitation and the file menu. About 360 strings. Lens and zone names (Micro / méso / macro, the iceberg, leverage points…) come from a small data dictionary keyed by the English text (src/i18n/fr/data.js, read through `dataText()`), so the lens files stay as they are.
@@ -79,7 +91,7 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 - New tests: every lens text has French and every French entry still matches a lens; no translated file hides `t()` behind a local `t` (that hid the mapper's Actor and Agent labels).
 - Known gaps: the asset manager's activity feed keeps the English it was written in (each entry is stored as a sentence); a plan's own content (titles, seed examples) stays as written; quarter ticks on the road (Q1, Q2) are still English.
 
-## Unreleased: translation, stage 2 (the frame in French)
+### Stage 2 (the frame in French)
 
 French can now be switched on and used for the parts of Dashi every page shares. Plugins follow in stages 3 to 6; until then their screens stay in English inside a French frame.
 
@@ -91,7 +103,7 @@ French can now be switched on and used for the parts of Dashi every page shares.
 - Page titles in HTML use `data-i18n`. Lint now guards 22 translated files; tests check `data-i18n` keys and the public-site rule.
 - Known gaps, for later stages: the Ask Dashi box and its examples (stage 6), plan names, limits and features from the pricing data (stage 7), role names, and the plugin screens themselves.
 
-## Unreleased: translation, stage 1 (groundwork)
+### Stage 1 (groundwork)
 
 Alpha 0.9 makes Dashi usable in Canadian French. This first stage lays the groundwork; nothing changes on screen yet, because French can't be picked until stage 2. Plan: docs/I18N.md.
 
@@ -102,7 +114,7 @@ Alpha 0.9 makes Dashi usable in Canadian French. This first stage lays the groun
 - **One session request per page**: platform/sessionFetch.js shares `/api/session` between storage.js and i18n.
 - **Guards**: tests that every key used in code exists in English, that every language has English's keys, slots and plural forms, and that no file hard-codes a locale; a lint rule (scripts/eslint-i18n.js) that refuses inline text in files listed as translated in src/i18n/done.js.
 
-## Unreleased: media in a bucket
+### Media in a bucket
 
 - **Uploaded files can live in a bucket** (Tigris on Fly, or any S3-compatible store) instead of the volume: `MEDIA_STORAGE=bucket`, using the bucket Litestream already has. The database stays on the volume. See DEPLOY.md, "Media in a bucket".
 - **Every file keeps its Dashi address** (`/media/<id>`) and its access checks. Players, downloads and podcast apps are then sent to a 15-minute signed link; the app's own requests are streamed through Dashi.
