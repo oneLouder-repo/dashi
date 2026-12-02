@@ -25,6 +25,8 @@ const STORE = 'dashi.lang';
 
 const readStored = () => { try { return localStorage.getItem(STORE); } catch { return null; } };
 const writeStored = (id) => { try { localStorage.setItem(STORE, id); } catch { /* private window */ } };
+/** The server reads the same pick (server/i18n.js), so its messages and emails match the page. */
+const writeCookie = (id) => { try { document.cookie = `dashi_lang=${id}; path=/; max-age=31536000; samesite=lax`; } catch { /* no cookies */ } };
 
 let session = null;
 let lang = SOURCE;
@@ -43,6 +45,7 @@ if (inBrowser) {
     try { catalogue = (await import(`./${lang}/index.js`)).default; } catch { lang = SOURCE; }
     if (catalogue) try { data = (await import(`./${lang}/data.js`)).default; } catch { /* no data text in this language yet */ }
   }
+  if (!publicSite) writeCookie(lang);
   document.documentElement.lang = lang;
   document.documentElement.dir = languageOf(lang)?.dir ?? 'ltr';
 }
@@ -82,6 +85,7 @@ export const orgLanguageSettings = (org) => orgLanguages(org, pickable(platform(
 export async function setLanguage(id, { reload = true } = {}) {
   if (!languageOf(id)) throw new Error(`Unknown language: ${id}`);
   writeStored(id);
+  writeCookie(id);
   if (session?.user) {
     const res = await fetch('/api/me/language', { method: 'PUT', headers: { 'content-type': 'application/json', 'x-toolbox': '1' }, body: JSON.stringify({ lang: id }) });
     if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? 'Could not save your language');

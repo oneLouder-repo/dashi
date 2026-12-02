@@ -166,6 +166,9 @@ const SCHEMA = [
   "ALTER TABLE media ADD COLUMN stored TEXT NOT NULL DEFAULT 'disk';",
   // Alpha 0.9 (i18n): each person's chosen interface language ('en', 'fr'), kept with their account. NULL = not chosen.
   'ALTER TABLE users ADD COLUMN lang TEXT;',
+  // Alpha 0.9 (stage 7): every account is activated from its email before a password sign-in. Accounts that
+  // already have a password were in use before this rule, so they count as activated.
+  'UPDATE users SET email_verified_at = COALESCE(last_sign_in, created_at) WHERE email_verified_at IS NULL AND password_hash IS NOT NULL;',
 ];
 
 export function openDb(dataDir) {

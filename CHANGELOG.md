@@ -4,6 +4,15 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 
 
+## Unreleased: translation, stage 7 (server text and email in French, account activation)
+
+- **The server answers in the reader’s language**: all 284 messages the server sends back (errors, refusals, sign-in pages such as “That link has expired”) come in French for a French reader. The language is the person’s own pick, else the language the page is showing (the page now tells the server through a small `dashi_lang` cookie), else the org’s default, the platform’s, then the browser’s. The messages stay English in the code and the logs; `src/i18n/server/fr.js` holds the French, with `{}` for parts that change.
+- **Emails in the recipient’s language**: invitations, password resets, activation, the monthly AI digest, payment notices, support replies and the org’s test email go out in the person’s own language (or their org’s default). English keeps the words the platform admin set in Platform admin → Email; French uses `src/i18n/fr/mail.js`.
+- **A new email design in Dashi’s look**: the colour-wheel band across the top, the Ripple mark and name (with the organisation’s name beside it), a clear heading, one black button and the address to paste. Built with tables and inline styles so it holds in Gmail, Outlook and Apple Mail, on a phone too, with the same words in the plain-text part.
+- **Account activation**: every account is activated from its email before it can sign in with a password. Someone an admin added to the staff list opens the org’s sign-in page, picks “First time here? Set up your account”, gives their name and a password, and gets an “Activate my account” email; the button activates the account and signs them in on the org’s own address, with a welcome note. Signing in before activating sends the link again (once a day) and says so. New sign-ups get the same email. Accounts that already had a password count as activated, platform admins are never held back, and Google sign-in counts as activated because Google checked the email. The first-sign-in form gives the same answer whether or not an email has an account waiting, so no one can test which emails are on a staff list.
+- Stage 8 (seeds and examples) is skipped: organisations work in one language, so English demo content in a French interface is fine. Starter content a new organisation copies in (rule cards, starter prompts, form and plan templates) moves to stage 10.
+- Known gaps: the AI digest’s summary lines are still English; the platform admin’s own test email and support’s internal emails stay English (platform admin is English-only); email wording the platform admin customises applies to English emails only.
+
 ## Unreleased: translation, stage 6c (Hub, dashboards, Library, Graph and the command box in French)
 
 - **Hub in French** (Carrefour): overview, offices, brand, plan framework, campaigns, billing and the about page. About 160 strings.
