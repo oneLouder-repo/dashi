@@ -279,4 +279,7 @@ export default {
   'org.network.endLink': 'Mettre fin au lien',
   'org.network.endConfirm': 'Mettre fin au lien avec {org}? Aucune des deux organisations ne verra plus ce que l’autre partage. Rien n’est supprimé.',
   'org.plugins.countOf': '{mine} sur {all}',
+  'org.starter.adminTitle': 'Administration',
+  'org.starter.publicSite': 'Site public',
+  'org.starter.framework': 'Cadre de {name}',
 };

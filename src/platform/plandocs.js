@@ -2,6 +2,7 @@ import { uid } from '../core/ops.js';
 import { childrenOf, rootOf, liveNodeId } from './strategy.js';
 import { measureFacts, seriesOf } from './data.js';
 import { orgLogoUrl } from './orgMark.js';
+import { t } from '../i18n/index.js';
 
 /**
  * Strategic plan documents: a designed, themable plan made from the org's
@@ -198,13 +199,13 @@ export const allMeasures = (snap) => (snap?.objectives ?? []).flatMap((o) => [..
  * `areas` are [kind, style] pairs, put before `before` (a section id).
  */
 export const STARTERS = [
-  { id: 'plan', kicker: 'Strategic plan', label: 'Strategic plan', blurb: 'Every section: the full plan, cover to contact', template: 'modern', cover: 'template', show: ['cover', 'letter', 'foundations', 'glance', 'objectives', 'numbers', 'closing'], areas: [] },
-  { id: 'onepager', kicker: 'Plan on a page', label: 'Plan on a page', blurb: 'The plan at a glance and the numbers, nothing else', template: 'brief', cover: 'template', show: ['glance', 'numbers'], areas: [] },
-  { id: 'annual', kicker: 'Annual report', label: 'Annual report', blurb: 'A letter, stories, pictures and the year in numbers', template: 'magazine', cover: 'full', photo: 'john-lee-omne', show: ['cover', 'letter', 'numbers', 'closing'], areas: [['story', 'feature', 'numbers'], ['image', 'caption', 'numbers'], ['data', 'bars', 'closing']] },
-  { id: 'funder', kicker: 'Funder brief', label: 'Funder brief', blurb: 'Foundations, objectives and measures, compact', template: 'brief', cover: 'stripe', show: ['cover', 'foundations', 'objectives', 'numbers', 'closing'], areas: [['data', 'big', 'closing']] },
-  { id: 'community', kicker: 'Community update', label: 'Community update', blurb: 'Stories and photos first, the plan in brief', template: 'nature', cover: 'frame', photo: 'nicole-gaffney-j9vx', show: ['cover', 'glance', 'closing'], areas: [['story', 'cards', 'glance'], ['image', 'pair', 'glance'], ['text', 'quote', 'closing']] },
-  { id: 'knowledge', kicker: 'Knowledge mobilization', label: 'Knowledge report', blurb: 'A quarter for funders: what went out, what came back, what changed', template: 'brief', cover: 'stripe', show: ['cover', 'numbers', 'closing'], areas: [['knowledge', 'report', 'numbers']], needs: 'mobilize' },
-  { id: 'board', kicker: 'Board pack', label: 'Board pack', blurb: 'Plain pages for directors: goals, measures, progress', template: 'minimal', cover: 'type', show: ['cover', 'glance', 'objectives', 'numbers'], areas: [['text', 'columns', 'glance']] },
+  { id: 'plan', kicker: t('plan.starter.plan.kicker'), label: t('plan.starter.plan.label'), blurb: t('plan.starter.plan.blurb'), template: 'modern', cover: 'template', show: ['cover', 'letter', 'foundations', 'glance', 'objectives', 'numbers', 'closing'], areas: [] },
+  { id: 'onepager', kicker: t('plan.starter.onepager.kicker'), label: t('plan.starter.onepager.label'), blurb: t('plan.starter.onepager.blurb'), template: 'brief', cover: 'template', show: ['glance', 'numbers'], areas: [] },
+  { id: 'annual', kicker: t('plan.starter.annual.kicker'), label: t('plan.starter.annual.label'), blurb: t('plan.starter.annual.blurb'), template: 'magazine', cover: 'full', photo: 'john-lee-omne', show: ['cover', 'letter', 'numbers', 'closing'], areas: [['story', 'feature', 'numbers'], ['image', 'caption', 'numbers'], ['data', 'bars', 'closing']] },
+  { id: 'funder', kicker: t('plan.starter.funder.kicker'), label: t('plan.starter.funder.label'), blurb: t('plan.starter.funder.blurb'), template: 'brief', cover: 'stripe', show: ['cover', 'foundations', 'objectives', 'numbers', 'closing'], areas: [['data', 'big', 'closing']] },
+  { id: 'community', kicker: t('plan.starter.community.kicker'), label: t('plan.starter.community.label'), blurb: t('plan.starter.community.blurb'), template: 'nature', cover: 'frame', photo: 'nicole-gaffney-j9vx', show: ['cover', 'glance', 'closing'], areas: [['story', 'cards', 'glance'], ['image', 'pair', 'glance'], ['text', 'quote', 'closing']] },
+  { id: 'knowledge', kicker: t('plan.starter.knowledge.kicker'), label: t('plan.starter.knowledge.label'), blurb: t('plan.starter.knowledge.blurb'), template: 'brief', cover: 'stripe', show: ['cover', 'numbers', 'closing'], areas: [['knowledge', 'report', 'numbers']], needs: 'mobilize' },
+  { id: 'board', kicker: t('plan.starter.board.kicker'), label: t('plan.starter.board.label'), blurb: t('plan.starter.board.blurb'), template: 'minimal', cover: 'type', show: ['cover', 'glance', 'objectives', 'numbers'], areas: [['text', 'columns', 'glance']] },
 ];
 export const starterById = Object.fromEntries(STARTERS.map((s) => [s.id, s]));
 
@@ -230,7 +231,7 @@ export function applyStarter(pd, starterId, { photo = null } = {}) {
   }
   // The cover's small heading follows the starter, unless someone wrote their own.
   if (!text.coverKicker || STARTERS.some((x) => x.kicker === text.coverKicker)) text.coverKicker = st.kicker;
-  if (text.coverKicker === 'Strategic plan') delete text.coverKicker;
+  if (text.coverKicker === STARTERS[0].kicker || text.coverKicker === 'Strategic plan') delete text.coverKicker;
   const images = { ...pd.images };
   if (photo) images.cover = photo;
   return { starter: st.id, template: st.template, cover: st.cover, hidden, areas, layout, text, images };

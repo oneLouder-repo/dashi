@@ -82,3 +82,12 @@ test('a French reader keeps the admin\'s contact address', () => {
   assert.equal(fr.contact.email, 'bonjour@example.ca');
   assert.notEqual(fr.hero.title, 'English words');
 });
+
+test('an organisation that signs up in French starts in French', async () => {
+  const res = await call('POST', '/api/signup', { cookie: 'dashi_lang=fr', body: { orgName: 'Les Amis du Port', slug: 'amis-du-port', name: 'Rémi', email: 'remi@example.ca', password: 'une longue phrase', accept: true } });
+  assert.equal(res.status, 201);
+  const doc = (name) => JSON.parse(srv.db.prepare('SELECT json FROM docs WHERE org_id = ? AND name = ?').get(res.json.org.id, name).json);
+  assert.equal(doc('org').languages.default, 'fr');
+  assert.equal(doc('org').sites['site-main'].name, 'Site public');
+  assert.ok(Object.values(doc('strategy').nodes).some((n) => n.title === 'Cadre de Les Amis du Port'));
+});

@@ -314,9 +314,19 @@ export function createApp(db, options = {}) {
     if (q('SELECT 1 FROM orgs WHERE slug = ?').get(slug)) throw new HttpError(409, 'That address is taken.');
     q('INSERT INTO orgs (id, slug, name, plan, status, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(id, slug, name, plan, 'active', now());
     if (!docs) {
+      // A new org starts in the language it signed up in: its words, and its default language.
+      const lang = currentLang();
+      const tx = mailText(lang);
       const org = blankOrg({ id, name, adminName: admin?.name || 'Admin' });
       org.staff['s-admin'].email = admin?.email?.toLowerCase() ?? '';
-      docs = { org, strategy: blankStrategy(name) };
+      const strategy = blankStrategy(name);
+      if (lang !== 'en') {
+        org.staff['s-admin'].title = tx('org.starter.adminTitle');
+        if (org.sites['site-main']) org.sites['site-main'].name = tx('org.starter.publicSite');
+        for (const n of Object.values(strategy.nodes)) if (n.type === 'framework') n.title = tx('org.starter.framework', { name });
+        org.languages = { default: lang };
+      }
+      docs = { org, strategy };
     }
     for (const [docName, doc] of Object.entries(docs)) writeDoc(id, docName, doc);
     syncStaff(id, docs.org);
