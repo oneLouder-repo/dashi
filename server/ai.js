@@ -36,6 +36,12 @@ import { scanPrompt, policyRules, decide, heldOf, engineFor, resolveKey, keyLook
  *   PUT  /api/ai/key  { key, provider? } an org admin adds their own key, where the platform admin allows it
  *                                        (provider 'anthropic' by default, or 'openai', 'google'; alpha 0.10)
  *   DELETE /api/ai/key[?provider=]
+ *   GET  /api/ai/compare                 which engines a Compare run would use, and its rough cost (alpha 0.10)
+ *   POST /api/ai/compare { prompt, purpose?, acceptTerms? }
+ *                                        one prompt, checked once, then sent to every engine the org has a key
+ *                                        for: Claude (its own key or Dashi's), Gemini and ChatGPT (own keys only).
+ *                                        Each answer is its own request (task cmp-<run>), with its own cost. A
+ *                                        prompt the checks hold or stop goes to no engine at all.
  *   GET  /api/ai/usage                   this month's AI use, for the Usage tab (alpha 0.10): org admins and the
  *                                        people who look after AI. Counts and money only, never what anyone wrote;
  *                                        spend by person for org admins only.
@@ -77,6 +83,9 @@ export const AI_ENGINES_SCHEMA = [
    ALTER TABLE ai_requests ADD COLUMN model TEXT;
    ALTER TABLE ai_requests ADD COLUMN cost_usd REAL;`,
 ];
+
+/** Compare runs a month that may use Dashi's platform key for the Claude lane (a plan can set limits.aiCompareRuns). */
+export const COMPARE_RUNS_DEFAULT = 30;
 
 const word = (v, n) => String(v ?? '').replace(/[^\w-]/g, '').slice(0, n);
 
@@ -236,6 +245,37 @@ export function aiRoutes({ q, now, newId, readDoc, mayAsk, mayReview, bump, audi
     };
   }
 
+  /**
+   * The engines a Compare run uses for this org, and why any can't. Claude uses the org's own
+   * Claude key, or Dashi's (inside the allowance, with a monthly run limit); Gemini and ChatGPT
+   * only ever use the org's own key. Each lane runs the org's chosen model where it is the org's
+   * engine, else the model of the same tier.
+   */
+  function compareLanes(org, prompt = '') {
+    const s = orgAi(org);
+    const p = platform();
+    const prices = pricesNow() ?? undefined;
+    const tier = Math.max(0, providerOf(s.provider).models.findIndex((m) => m.id === s.model));
+    const month = `${now().slice(0, 7)}-01`;
+    const runsUsed = q("SELECT COUNT(DISTINCT task) AS n FROM ai_requests WHERE org_id = ? AND plugin = 'compare' AND key_source = 'platform' AND at >= ?").get(org.id, month)?.n ?? 0;
+    const runLimit = Number(orgPlan(org).limits?.aiCompareRuns ?? COMPARE_RUNS_DEFAULT);
+    const inTok = Math.ceil(String(prompt).length / 4) + 120;
+    const lanes = PROVIDER_IDS.map((id) => {
+      const pr = providerOf(id);
+      const model = id === s.provider ? s.model : pr.models[Math.min(tier, pr.models.length - 1)].id;
+      const own = !!s.keys[id] && s.eligible;
+      let source = null, why = '';
+      if (s.mode === 'off') why = 'AI is switched off for your organisation.';
+      else if (own) source = 'own';
+      else if (id === DEFAULT_PROVIDER && s.mode === 'turnkey') source = 'turnkey';
+      else if (id === DEFAULT_PROVIDER) { source = p.enabled ? 'platform' : null; why = p.enabled ? '' : 'AI is paused across Dashi.'; }
+      else why = s.eligible ? `Add your ${pr.name} key to compare.` : `${pr.name} runs on your own key, on Organization plans and up.`;
+      return { provider: id, name: pr.name, label: pr.label, model, modelLabel: pr.models.find((m) => m.id === model)?.label ?? model, source, ready: !!source, why, current: id === s.provider,
+        estimate: costOf(inTok, 600, model, prices) };
+    });
+    return { lanes, runLimit, runsUsed, runsLeft: lanes.some((l) => l.source === 'platform') ? Math.max(0, runLimit - runsUsed) : null };
+  }
+
   function prune(orgId, keepDays) {
     q('DELETE FROM ai_requests WHERE org_id = ? AND at < ?').run(orgId, new Date(Date.now() - keepDays * 864e5).toISOString());
   }
@@ -367,6 +407,49 @@ export function aiRoutes({ q, now, newId, readDoc, mayAsk, mayReview, bump, audi
       // A Gemini or ChatGPT key alone changes nothing: the org switches engine in /api/ai/engine.
       audit(a, 'ai key added', `${orgId} ${provider}`);
       return json(res, 200, orgAi(a.org));
+    }
+    if (path === '/api/ai/compare' && method === 'GET') {
+      return json(res, 200, compareLanes(a.org, String(url?.searchParams.get('prompt') ?? '')));
+    }
+    if (path === '/api/ai/compare' && method === 'POST') {
+      bump(`ai:${a.user?.id ?? a.tag}`, 60);
+      const body = await readJson(req, 60_000);
+      const prompt = String(body?.prompt ?? '').trim();
+      if (!prompt) throw new HttpError(400, 'Write the prompt first');
+      if (prompt.length > MAX_PROMPT) throw new HttpError(400, `Keep a prompt under ${MAX_PROMPT.toLocaleString('en')} characters`);
+      const plan = compareLanes(a.org, prompt);
+      const lanes = plan.lanes.filter((l) => l.ready);
+      if (lanes.length < 2) throw new HttpError(400, 'Compare needs at least two engines. Add a Gemini or ChatGPT key in AI › Keys and engine.');
+      if (lanes.some((l) => l.provider !== DEFAULT_PROVIDER) && body?.acceptTerms !== true) throw new HttpError(400, 'Confirm that your organisation accepts each provider’s terms for this prompt.');
+      if (plan.runsLeft != null && plan.runsLeft <= 0) throw new HttpError(429, 'This month’s Compare runs on Dashi’s key are used up. Compare with your own keys, or wait for next month.');
+      for (const l of lanes) {
+        const u = usageNow(a.org, l.source);
+        if (u.level === 'stop') throw new HttpError(429, u.why);
+      }
+      const settings = settingsOf(orgId);
+      prune(orgId, settings.keepDays);
+      const purpose = String(body?.purpose ?? '').trim().slice(0, 200);
+      const scan = scanPrompt(prompt, { staffNames: staffNames(orgId), held: heldOf(readDoc(orgId, 'mobilize')), policy: policyRules(readDoc(orgId, 'plugin/ai-policy')), purpose });
+      const step = decide(scan, settings.review);
+      const run = newId('cmp').slice(-12);
+      const findings = JSON.stringify(scan.findings.map(({ id: fid, level, title, note }) => ({ id: fid, level, title, note })));
+      const insert = (l, status) => {
+        const id = newId('air');
+        q(`INSERT INTO ai_requests (id, org_id, user_id, by_name, at, plugin, task, purpose, text, level, findings, status, key_source, provider, model)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(id, orgId, a.user?.id ?? null, a.user ? (a.user.name || a.user.email) : null, now(), 'compare', word(`cmp-${run}`, 30),
+          purpose || null, scan.redacted, scan.level, findings, status, l.source, l.provider, l.model);
+        return id;
+      };
+      if (step !== 'send') {
+        // Held or stopped: one record, on the org's own engine, for the review queue. Nothing goes anywhere.
+        const own = plan.lanes.find((l) => l.current) ?? lanes[0];
+        const id = insert(own, step === 'hold' ? 'held' : 'blocked');
+        return json(res, 202, { run, requests: [view(get(orgId, id), a.user?.id)], held: true, review: settings.review });
+      }
+      const ids = lanes.map((l) => insert(l, 'sending'));
+      await Promise.all(ids.map((id) => answer(get(orgId, id))));
+      audit(a, 'ai compare', `${run} ${lanes.map((l) => l.provider).join(',')}`);
+      return json(res, 200, { run, requests: ids.map((id) => view(get(orgId, id), a.user?.id)), usage: usageNow(a.org, orgAi(a.org).key.source) });
     }
     if (path === '/api/ai/usage' && method === 'GET') {
       if (!(a.canAdmin || reviewer(a)) || outsider(a)) throw new HttpError(403, 'Usage is for your organisation’s admins and the people who look after AI here.');

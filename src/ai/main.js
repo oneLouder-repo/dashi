@@ -21,6 +21,7 @@ import { cardsOf, mayLead, newFlag, digestOf, digestLines, newNearMiss, CAUGHT, 
 import { ROLES, SELF_CHECK, ANSWERS, pathFor, withAiLiteracy, literacyOf, LITERACY_PACK } from './path.js';
 import { briefingOf, monthName } from './briefing.js';
 import { compileRules, contradictions, ruleText } from './rulecheck.js';
+import { agreement, linesOnlyIn } from './agree.js';
 import { SLIPS, SLIP_KINDS, scoreSlips, GYM, gymScore, whyOf } from './gym.js';
 import { locale, t, currentLanguage, fmt } from '../i18n/index.js';
 
@@ -95,6 +96,7 @@ const TABS = [
   { id: 'pipes', label: t('ai.main.pipes'), icon: 'flow', group: 'weave' },
   { id: 'muse', label: t('ai.main.muse'), icon: 'spark', group: 'weave' },
   { id: 'weaves', label: t('ai.main.weaves'), icon: 'seal', group: 'weave' },
+  { id: 'compare', label: t('ai.compare.tab'), icon: 'swap', group: 'weave' },
   { id: 'ns', label: t('ai.main.nsTools'), icon: 'sparkle', group: 'weave' },
   { id: 'bench', label: t('ai.main.ontologyBench'), icon: 'books', group: 'weave' },
   { id: 'practice', label: t('ai.main.practice'), icon: 'sec-learn', group: 'weave' },
@@ -132,7 +134,7 @@ function render() {
   drawSide(view);
   setCrumbs([]);
   if (proxy.list === null && !proxy.loading) loadProxy();
-  const pages = { home: Home, check: Check, log: Log, review: Review, tools: Tools, profiles: Profiles, rules: Rules, practice: Practice, briefing: Briefing, usage: UsageTab, keys: Keys, proxy: Proxy, pipes: Lab, muse: Lab, weaves: Weaves, ns: Lab, bench: Lab };
+  const pages = { home: Home, check: Check, log: Log, review: Review, tools: Tools, profiles: Profiles, rules: Rules, practice: Practice, briefing: Briefing, usage: UsageTab, keys: Keys, proxy: Proxy, pipes: Lab, muse: Lab, weaves: Weaves, compare: Compare, ns: Lab, bench: Lab };
   const group = TABS.find((tt) => tt.id === view)?.group;
   const g = GROUPS.find((x) => x.id === group);
   // The header's tabs: the open sub-tool's own, or (on Home) the two sub-tools.
@@ -144,7 +146,7 @@ function render() {
 }
 
 function drawSide(view) {
-  const subs = { home: t('ai.main.aiAsACollaboratorPeople'), check: t('ai.main.lookItOverBeforeIt'), log: n(Object.keys(doc.log).length + (proxy.list?.length ?? 0), 'prompt'), review: waiting().length + proxyHeld().length ? t('ai.auto.main.waiting', { x: n(waiting().length + proxyHeld().length, 'prompt') }) : t('ai.main.nothingWaiting'), tools: n(tools().length, 'tool'), profiles: Object.keys(doc.profiles ?? {}).length ? t('ai.auto.main.installed', { x: LOCAL_PACKS.filter((p) => doc.profiles?.[p.id]).map((p) => p.name).join(', ') || t('ai.main.aPack') }) : t('ai.main.packsForYourSector'), rules: openFlags() ? t('ai.auto.main.toLookAt', { x: n(openFlags(), 'flag') }) : t('ai.main.whoLooksAfterEachRule'), practice: t('ai.main.yourLearningPathPromptGym'), pipes: t('ai.main.blocksAndPipesThatCarry'), muse: t('ai.main.constraintsPossibilitiesAndRolesFor'), weaves: Object.keys(doc.weaves ?? {}).length ? t('ai.auto.main.signedOff', { x: n(Object.values(doc.weaves).filter(isSigned).length, 'weave') }) : t('ai.main.savedPipesThatTravel'), ns: t('ai.main.theNeuroSymbolicToolsOn'), bench: t('ai.main.ontologiesSectorGuardsScopeChecks'), briefing: t('ai.main.onePageForTheBoard2'), usage: t('ai.usage.sub'), keys: keyState ? keyState.label : t('ai.main.platformTurnkeyOrYourOwn'), proxy: t('ai.main.mockedUntilAKeyIs') };
+  const subs = { home: t('ai.main.aiAsACollaboratorPeople'), check: t('ai.main.lookItOverBeforeIt'), log: n(Object.keys(doc.log).length + (proxy.list?.length ?? 0), 'prompt'), review: waiting().length + proxyHeld().length ? t('ai.auto.main.waiting', { x: n(waiting().length + proxyHeld().length, 'prompt') }) : t('ai.main.nothingWaiting'), tools: n(tools().length, 'tool'), profiles: Object.keys(doc.profiles ?? {}).length ? t('ai.auto.main.installed', { x: LOCAL_PACKS.filter((p) => doc.profiles?.[p.id]).map((p) => p.name).join(', ') || t('ai.main.aPack') }) : t('ai.main.packsForYourSector'), rules: openFlags() ? t('ai.auto.main.toLookAt', { x: n(openFlags(), 'flag') }) : t('ai.main.whoLooksAfterEachRule'), practice: t('ai.main.yourLearningPathPromptGym'), pipes: t('ai.main.blocksAndPipesThatCarry'), muse: t('ai.main.constraintsPossibilitiesAndRolesFor'), weaves: Object.keys(doc.weaves ?? {}).length ? t('ai.auto.main.signedOff', { x: n(Object.values(doc.weaves).filter(isSigned).length, 'weave') }) : t('ai.main.savedPipesThatTravel'), ns: t('ai.main.theNeuroSymbolicToolsOn'), bench: t('ai.main.ontologiesSectorGuardsScopeChecks'), briefing: t('ai.main.onePageForTheBoard2'), usage: t('ai.usage.sub'), compare: t('ai.compare.sub'), keys: keyState ? keyState.label : t('ai.main.platformTurnkeyOrYourOwn'), proxy: t('ai.main.mockedUntilAKeyIs') };
   const item = (tt) => ({ label: tt.label, sub: subs[tt.id], icon: tt.icon, href: `#${tt.id}`, on: view === tt.id, badge: tt.id === 'review' && waiting().length + proxyHeld().length ? String(waiting().length + proxyHeld().length) : tt.id === 'rules' && openFlags() && leading() ? String(openFlags()) : null });
   side = swapSide(side, SideNav({ label: t('ai.main.ai'), sections: [
     { title: t('ai.main.aiExperimental'), items: [item(TABS[0])] },
@@ -1070,6 +1072,77 @@ function CapForm(st, call) {
     h('p', { class: 'muted small' }, t('ai.engine.capAbout')),
     h('div', { class: 'ai-actions' }, h('span', { class: 'ai-cap-unit' }, t('ai.engine.usd')), cap, h('button', { type: 'submit', class: 'btn btn-sm' }, t('ai.engine.saveCap'))));
 }
+/* --------------------------------------------------------------- compare */
+/**
+ * Compare (alpha 0.10, the final AI tool): one prompt, checked once by the proxy, then sent to every
+ * engine the org has a key for, answers side by side. Where they agree is steadier; a line only one
+ * engine says is where to check first. Each answer is its own request, with its own cost.
+ */
+const cmp = { prompt: '', purpose: '', result: null, busy: false, terms: false };
+function Compare() {
+  const box = h('div', { class: 'ai-plan ai-cmp' }, h('p', { class: 'muted' }, t('ai.main.loading')));
+  let plan = null;
+  const draw = () => {
+    const ready = plan.lanes.filter((l) => l.ready);
+    const others = ready.some((l) => l.provider !== 'anthropic');
+    const est = ready.reduce((sum, l) => sum + l.estimate, 0);
+    const terms = h('input', { type: 'checkbox', class: 'checkbox checkbox-sm', checked: cmp.terms, onchange: (e) => { cmp.terms = e.target.checked; } });
+    const area = h('textarea', { class: 'textarea ai-text', rows: 6, name: 'ai-compare-prompt', placeholder: t('ai.compare.placeholder'), oninput: (e) => { cmp.prompt = e.target.value; } }, cmp.prompt);
+    const purpose = h('input', { class: 'input input-sm', name: 'ai-compare-purpose', placeholder: t('ai.compare.purpose'), value: cmp.purpose, oninput: (e) => { cmp.purpose = e.target.value; } });
+    const run = async () => {
+      if (!cmp.prompt.trim()) { toast(t('ai.askUi.writeSomethingFirst')); return; }
+      if (others && !terms.checked) { toast(t('ai.compare.tickTerms')); return; }
+      cmp.busy = true; draw();
+      try { cmp.result = await askApi('POST', '/api/ai/compare', { prompt: cmp.prompt.trim(), purpose: cmp.purpose.trim(), acceptTerms: terms.checked }); } catch (e) { toast(e.message); }
+      cmp.busy = false; draw();
+    };
+    box.replaceChildren(
+      h('div', { class: 'ai-intro' }, h('h2', {}, t('ai.compare.title')), h('p', {}, t('ai.compare.intro'))),
+      h('div', { class: 'ai-cmp-lanes' }, plan.lanes.map((l) => h('div', { class: `ai-cmp-lane${l.ready ? '' : ' is-off'}${l.current ? ' is-current' : ''}` },
+        h('b', {}, l.name), h('span', {}, l.modelLabel),
+        h('small', { class: 'muted' }, l.ready ? (l.source === 'platform' ? t('ai.compare.onDashisKey') : l.source === 'turnkey' ? t('ai.proxy.turnkey') : t('ai.compare.onYourKey')) : l.why)))),
+      plan.runsLeft != null && h('p', { class: 'muted small' }, t('ai.compare.runsLeft', { left: String(plan.runsLeft), limit: String(plan.runLimit) })),
+      h('section', { class: 'panel' },
+        area,
+        h('div', { class: 'ai-actions' }, purpose),
+        others && h('label', { class: 'cr-check ai-terms' }, terms, h('span', {}, t('ai.compare.terms'))),
+        h('div', { class: 'ai-actions' },
+          h('button', { type: 'button', class: 'btn btn-sm btn-primary', disabled: cmp.busy || ready.length < 2, onclick: run }, icon('swap', 14),
+            cmp.busy ? t('ai.compare.asking') : t('ai.compare.run', { n: String(ready.length), cost: usdSmall(est) })),
+          ready.length < 2 && h('a', { class: 'btn btn-sm btn-ghost', href: '#keys' }, icon('key', 14), t('ai.compare.addKey'))),
+        h('p', { class: 'muted small' }, t('ai.compare.costNote'))),
+      cmp.result && CompareResult(cmp.result));
+  };
+  askApi('GET', '/api/ai/compare').then((p) => { plan = p; draw(); }, (e) => box.replaceChildren(h('p', { class: 'ai-err' }, e.message)));
+  return box;
+}
+function CompareResult(r) {
+  if (r.held) {
+    const q = r.requests[0];
+    return h('section', { class: 'panel' }, h('h3', {}, q.status === 'held' ? t('ai.askUi.waitingForReview') : t('ai.askUi.notSent')),
+      h('p', {}, q.status === 'held' ? t('ai.compare.heldNote') : (q.findings?.find((f) => f.level === 'block')?.note ?? t('ai.askUi.theChecksStoppedThis'))));
+  }
+  const answered = r.requests.filter((q) => q.status === 'answered');
+  const texts = r.requests.map((q) => (q.status === 'answered' ? q.reply ?? '' : ''));
+  const ag = answered.length >= 2 ? agreement(answered.map((q) => q.reply ?? '')) : null;
+  const only = linesOnlyIn(texts);
+  const nameOf = (q) => ({ anthropic: 'Claude', openai: 'ChatGPT', google: 'Gemini' })[q.provider] ?? q.engine;
+  const copy = async (text) => { try { await navigator.clipboard.writeText(text); toast(t('ai.compare.copied')); } catch { toast(t('ai.compare.couldntCopy')); } };
+  return h('section', { class: 'ai-cmp-result', 'aria-live': 'polite' },
+    ag && h('div', { class: `ai-cmp-agree lv-${ag.low ? 'care' : 'ok'}` },
+      h('strong', {}, `${Math.round(ag.score * 100)}%`), h('span', {}, ag.low ? t('ai.compare.agreeLow') : t('ai.compare.agreeOk'))),
+    h('div', { class: 'ai-cmp-cols' }, r.requests.map((q, i) => h('article', { class: 'ai-cmp-col' },
+      h('header', {}, h('b', {}, nameOf(q)), h('span', { class: 'muted small' }, q.engine ?? ''),
+        q.status === 'answered' && h('span', { class: 'ai-use-num small muted' }, `${(q.usage.inTok + q.usage.outTok).toLocaleString(locale())} ${t('ai.compare.tok')} · ${usdSmall(q.cost)}`)),
+      q.status === 'answered'
+        ? h('div', { class: 'ai-cmp-text' }, q.reply ?? '')
+        : h('p', { class: 'ai-err small' }, q.note ?? t('ai.proxy.theAiCouldntAnswer')),
+      only[i]?.length > 0 && h('div', { class: 'ai-cmp-only' }, h('span', { class: 'small' }, t('ai.compare.onlyThisOne', { name: nameOf(q) })),
+        h('ul', { class: 'small' }, only[i].slice(0, 4).map((l) => h('li', {}, l)))),
+      q.status === 'answered' && h('div', { class: 'ai-actions' }, h('button', { type: 'button', class: 'btn btn-xs btn-ghost', onclick: () => copy(q.reply ?? '') }, t('ai.compare.copy')))))),
+    h('p', { class: 'muted small' }, t('ai.askUi.readItCheckEveryName')));
+}
+
 /* ----------------------------------------------------------------- usage */
 /**
  * Usage (alpha 0.10): this month's AI spend for the people who look after AI here. Read like a

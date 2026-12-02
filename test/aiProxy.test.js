@@ -394,3 +394,41 @@ test('an Organization org switches to Gemini on its own key, and back (alpha 0.1
   assert.equal(gone.json.mode, 'platform');
   assert.equal(gone.json.keys.google, null);
 });
+
+test('Compare checks a prompt once, then asks every engine with a key (alpha 0.10)', async () => {
+  const admin = await signIn('admin@localhost', 'localhost');
+  const r = await call('localhost', 'POST', '/api/admin/orgs', { cookie: admin, body: { name: 'AI Cmp', slug: 'aicmp', plan: 'standard', adminEmail: 'lead@aicmp.example' } });
+  assert.ok(r.status < 300, r.json?.error);
+  const orgId = r.json.id ?? r.json.org?.id;
+  const H = 'aicmp.localhost';
+  const lead = await signIn('lead@aicmp.example', H);
+  const org = (await call(H, 'GET', '/api/docs/org', { cookie: lead })).json ?? {};
+  await call(H, 'PUT', '/api/docs/org', { cookie: lead, body: { ...org, plugins: { ...org.plugins, ai: true } } });
+  const prompt = 'Draft three bullet points for our members about the spring gathering and what to bring.';
+
+  const p0 = (await call(H, 'GET', '/api/ai/compare', { cookie: lead })).json;
+  assert.deepEqual(p0.lanes.map((l) => l.ready), [true, false, false], 'only Claude, on Dashi’s key');
+  assert.equal((await call(H, 'POST', '/api/ai/compare', { cookie: lead, body: { prompt } })).status, 400, 'needs two engines');
+
+  await call('localhost', 'PUT', `/api/admin/orgs/${orgId}/ai`, { cookie: admin, body: { allowOwn: true } });
+  await call(H, 'PUT', '/api/ai/key', { cookie: lead, body: { provider: 'openai', key: 'sk-proj-test0000000000000000000000oa11' } });
+  await call(H, 'PUT', '/api/ai/key', { cookie: lead, body: { provider: 'google', key: 'AIzaSyTest000000000000000000000000gm11' } });
+  const p1 = (await call(H, 'GET', '/api/ai/compare', { cookie: lead })).json;
+  assert.deepEqual(p1.lanes.map((l) => l.source), ['platform', 'own', 'own']);
+  assert.equal(p1.lanes[1].model, 'gpt-6.2-astra', 'the same tier as the org’s Claude Opus');
+  assert.equal(p1.runsLeft, 30);
+  assert.equal((await call(H, 'POST', '/api/ai/compare', { cookie: lead, body: { prompt } })).status, 400, 'needs the terms tick');
+
+  const run = await call(H, 'POST', '/api/ai/compare', { cookie: lead, body: { prompt, acceptTerms: true } });
+  assert.equal(run.status, 200, run.json?.error);
+  assert.deepEqual(run.json.requests.map((q) => q.provider), ['anthropic', 'openai', 'google']);
+  assert.deepEqual(run.json.requests.map((q) => q.engine), ['Claude (mocked)', 'ChatGPT (mocked)', 'Gemini (mocked)']);
+  assert.ok(run.json.requests.every((q) => q.status === 'answered' && q.cost > 0));
+  assert.equal(new Set(run.json.requests.map((q) => q.task)).size, 1, 'one run, one task');
+  assert.equal((await call(H, 'GET', '/api/ai/compare', { cookie: lead })).json.runsLeft, 29, 'a run on Dashi’s key counts once');
+
+  const held = await call(H, 'POST', '/api/ai/compare', { cookie: lead, body: { prompt: 'Write an email to jo@example.org for the board about the March meeting, in 100 words.', acceptTerms: true } });
+  assert.equal(held.status, 202);
+  assert.equal(held.json.requests.length, 1, 'a held prompt goes to no engine');
+  assert.equal(held.json.requests[0].status, 'held');
+});
