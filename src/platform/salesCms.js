@@ -63,7 +63,7 @@ const MAIN = '<main\\b[^>]*>';
 const NAV = '<nav\\b[^>]*class="[^"]*\\bnav__links\\b[^"]*"[^>]*>';
 const CTA = /<a class="btn btn--primary" href="([^"]*)">([^<]*)<\/a>(\s*<\/div>\s*<button class="nav__toggle")/;
 
-const decode = (s) => s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, ' ');
+const decode = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
 export const escText = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const escAttr = (s) => escText(s).replace(/"/g, '&quot;');
 const textOf = (html) => decode(html.replace(/<svg\b[\s\S]*?<\/svg>/gi, '').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
@@ -158,15 +158,29 @@ export function withGround(html, ground) {
  * same way every time: no scripts, frames, plug-ins or forms, no on* handlers, no javascript: links,
  * and none of the editor's own marks.
  */
-export function cleanHtml(html) {
-  return String(html ?? '')
-    .replace(/<(script|iframe|object|embed|form|base|meta|link|noscript|template)\b[\s\S]*?(<\/\1\s*>|$)/gi, '')
-    .replace(/<\/?(script|iframe|object|embed|form|base|meta|link|noscript|template)\b[^>]*>/gi, '')
-    .replace(/<[a-z][^>]*>/gi, (tag) => tag
-      .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
-      .replace(/\s(href|src|action|formaction|xlink:href)\s*=\s*("|')\s*(javascript|vbscript|data:text\/html)[^"']*\2/gi, '')
-      .replace(/\s(contenteditable|spellcheck|data-cms-[\w-]+)(="[^"]*")?(?=[\s/>])/gi, ''))
-    .slice(0, MAX_HTML);
+export function cleanHtml(html, { keep = [] } = {}) {
+  const BAD = ['script', 'iframe', 'object', 'embed', 'form', 'base', 'meta', 'link', 'noscript', 'template', 'style'].filter((x) => !keep.includes(x)).join('|');
+  const cleanTag = (tag) => {
+    let out = tag, was;
+    do {
+      was = out;
+      out = out
+        .replace(/[\s/]on[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, ' ')
+        .replace(/[\s/](href|src|action|formaction|xlink:href)\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, (m, attr, v) => (/^["']?\s*(javascript|vbscript|data):/i.test(v.replace(/[\s\p{Cc}]/gu, '')) ? ' ' : m))
+        .replace(/\s(contenteditable|spellcheck|data-cms-[\w-]+)(="[^"]*")?(?=[\s/>])/gi, '');
+    } while (out !== was);
+    return out;
+  };
+  let out = String(html ?? '').slice(0, MAX_HTML), was;
+  // Repeat until nothing changes, so a tag hidden inside another (<scr<script>ipt>) can't survive one pass.
+  do {
+    was = out;
+    out = out
+      .replace(new RegExp(`<(${BAD})\\b[\\s\\S]*?(<\\/\\1[^>]*>|$)`, 'gi'), '')
+      .replace(new RegExp(`<\\/?(${BAD})\\b[^>]*>?`, 'gi'), '')
+      .replace(/<[a-z][^>]*>/gi, cleanTag);
+  } while (out !== was);
+  return out;
 }
 
 const str = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);

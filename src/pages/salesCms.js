@@ -356,7 +356,8 @@ function RichEditor({ title, html, tag, shell, ground, onDone, onRemove = null, 
 
   function draw() {
     // The page's head without its scripts (they would rewrite the markup we save), motion off, the section alone.
-    const head = (/<head\b[^>]*>([\s\S]*?)<\/head>/i.exec(shell)?.[1] ?? '').replace(/<script\b[\s\S]*?<\/script>/gi, '');
+    // (the shell is the page file on this server, not anyone's input)
+    const head = cleanHtml(/<head\b[^>]*>([\s\S]*?)<\/head>/i.exec(shell)?.[1] ?? '', { keep: ['meta', 'link', 'style'] });
     const htmlAttrs = (/<html\b([^>]*)>/i.exec(shell)?.[1] ?? '').replace(/\sdata-motion(="[^"]*")?/, '');
     const css = `<style>
       html{scroll-behavior:auto} body{min-height:100vh}

@@ -72,7 +72,9 @@ test('moving, hiding, adding and copying sections, and changing the menu, land i
 
 test('saved HTML loses scripts, handlers, script links and the editor’s marks', () => {
   const dirty = '<section class="section" contenteditable="true" onclick="x()"><script>alert(1)</script><iframe src="//x"></iframe><a href="javascript:alert(1)">a</a><p spellcheck="true">on="fine" words stay</p></section>';
-  assert.equal(cleanHtml(dirty), '<section class="section"><a>a</a><p>on="fine" words stay</p></section>');
+  assert.equal(cleanHtml(dirty), '<section class="section" ><a >a</a><p>on="fine" words stay</p></section>');
+  assert.equal(cleanHtml('<p><scr<script>ipt>alert(1)</script ></p>'), '<p><scr</p>');
+  assert.doesNotMatch(cleanHtml('<a/onclick=x href=" javascript:y">z</a>'), /onclick|javascript/);
   assert.throws(() => cleanSaved({}));
   const s = cleanSaved({ sections: [{ key: 'a', html: '<div>not a section</div>' }, { key: 'a', html: '<section>ok</section>' }, { key: 'a', html: '<section>two</section>' }], nav: [{ label: 'X', href: 'javascript:alert(1)' }, { label: '' }] });
   assert.equal(s.sections.length, 2);
