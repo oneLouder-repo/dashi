@@ -2,7 +2,7 @@ import { h, options } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { initials } from '../platform/org.js';
 import { COST_SHARE_MODES, parseOffices, buildFederation, checkLevels } from '../platform/federation.js';
-import { locale } from '../i18n/index.js';
+import { locale, t } from '../i18n/index.js';
 
 /**
  * Federations (platform admin, alpha 0.6): every federation at a glance, and
@@ -171,5 +171,37 @@ export function Federations({ call, plans, open, done }) {
     h('h2', {}, 'Federations'),
     h('p', { class: 'muted small cc-lede' }, 'A hub and the offices under it, each its own organisation. The hub sends down a brand, a plan framework and campaigns; offices adopt them and share measures up. Each hub runs its own federation in the Hub plugin.'),
     list,
-    form);
+    form,
+    ExampleNetworks({ call, done }));
+}
+
+/**
+ * Example networks (2026-12-05): put the Tamarack pitch example on this platform, a live one included,
+ * so its public network map can be tried on a real address (a HubSpot page can't frame localhost).
+ */
+function ExampleNetworks({ call, done }) {
+  const status = h('span', { class: 'small muted', role: 'status' });
+  const members = h('input', { type: 'checkbox', class: 'checkbox checkbox-sm' });
+  const add = h('button', { type: 'button', class: 'btn btn-sm btn-primary' }, icon('plus', 14), t('plugins.examples.add'));
+  const link = h('a', { class: 'btn btn-sm btn-ghost', hidden: true, target: '_blank', rel: 'noopener' }, icon('export', 14), t('plugins.examples.open'));
+  const show = (r) => {
+    if (r.url) { link.href = r.url; link.hidden = false; }
+    if (r.exists) status.textContent = t('plugins.examples.there', { n: r.members, of: r.of });
+  };
+  call('GET', '/api/admin/examples/tamarack').then(show).catch(() => {});
+  add.onclick = async () => {
+    add.disabled = true;
+    status.textContent = t('plugins.examples.adding');
+    try {
+      const r = await call('POST', '/api/admin/examples/tamarack', { members: members.checked });
+      status.textContent = t('plugins.examples.added', { n: r.made });
+      show(r);
+      await done?.();
+    } catch (err) { status.textContent = err.message; } finally { add.disabled = false; }
+  };
+  return h('section', { class: 'fa-examples' },
+    h('h3', {}, t('plugins.examples.title')),
+    h('p', { class: 'small muted' }, t('plugins.examples.about')),
+    h('label', { class: 'fa-inline' }, members, h('span', { class: 'small' }, t('plugins.examples.withMembers'))),
+    h('div', { class: 'fa-actions' }, add, link, status));
 }

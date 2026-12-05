@@ -134,4 +134,12 @@ export default {
   'plugins.blurb.prompt-commons': 'Your team’s shared recipes for free and accessible AI tools: prompts that work, examples of good output, and the care each one needs.',
   'plugins.blurb.plain-words': 'An accessibility kit for everything you publish: reading-level checks, plain-language rewrites, alt text and captions, using tools that are free and work in the browser.',
   'plugins.blurb.critical-media': 'Critical reading and media skills: lessons in reading the media with a critical eye, after NALA’s Facts Matter, and short Stop, Think, Check prompts beside your public news and charts.',
+  'plugins.examples.title': "Example networks",
+  'plugins.examples.about': "Tamarack networks for change (Example): a hub org with its ecosystem map, its Place map of member orgs and a public network site, ready to embed on a HubSpot page. Orgs already here are left as they are.",
+  'plugins.examples.withMembers': "Also add its 40 member orgs as their own accounts, linked to the hub",
+  'plugins.examples.add': "Add the Tamarack example",
+  'plugins.examples.open': "Open it",
+  'plugins.examples.adding': "Adding…",
+  'plugins.examples.added': "Done: {n} orgs added.",
+  'plugins.examples.there': "It is here, with {n} of {of} member orgs.",
 };

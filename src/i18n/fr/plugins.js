@@ -134,4 +134,12 @@ export default {
   'plugins.blurb.prompt-commons': 'Les recettes communes de votre équipe pour des outils d’IA gratuits et accessibles : des requêtes qui fonctionnent, des exemples de bons résultats et les précautions que chacune demande.',
   'plugins.blurb.plain-words': 'Une trousse d’accessibilité pour tout ce que vous publiez : niveau de lecture, réécriture en langage clair, textes de remplacement et sous-titres, avec des outils gratuits qui fonctionnent dans le navigateur.',
   'plugins.blurb.critical-media': 'Lecture critique et éducation aux médias : des leçons pour lire les médias d’un œil critique, d’après Facts Matter de NALA, et de courtes invites Arrête, Réfléchis, Vérifie à côté de vos nouvelles et graphiques publics.',
+  'plugins.examples.title': "Réseaux d’exemple",
+  'plugins.examples.about': "Réseaux pour le changement de Tamarack (exemple) : un organisme pivot avec sa carte d’écosystème, sa carte Lieu des organismes membres et un site public du réseau, prêt à intégrer dans une page HubSpot. Les organismes déjà présents restent tels quels.",
+  'plugins.examples.withMembers': "Ajouter aussi ses 40 organismes membres comme comptes distincts, liés au pivot",
+  'plugins.examples.add': "Ajouter l’exemple Tamarack",
+  'plugins.examples.open': "L’ouvrir",
+  'plugins.examples.adding': "Ajout en cours…",
+  'plugins.examples.added': "Terminé : {n} organismes ajoutés.",
+  'plugins.examples.there': "Il est ici, avec {n} des {of} organismes membres.",
 };
