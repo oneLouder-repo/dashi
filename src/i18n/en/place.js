@@ -2,6 +2,8 @@
 export default {
   'place.basemaps.streetMap': 'Street map',
   'place.basemaps.openstreetmapNeedsTheInternet': 'OpenStreetMap, needs the internet',
+  'place.basemaps.satellite': 'Satellite',
+  'place.basemaps.satelliteSub': 'Satellite photos (Sentinel-2), needs the internet',
   'place.basemaps.drawnMap': 'Drawn map',
   'place.basemaps.yourOwnDrawnCoastAnd': 'Your own drawn coast and roads, works offline',
   'place.basemaps.noBaseMap': 'No base map',

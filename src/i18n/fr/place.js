@@ -2,6 +2,8 @@
 export default {
   'place.basemaps.streetMap': 'Carte routière',
   'place.basemaps.openstreetmapNeedsTheInternet': 'OpenStreetMap, nécessite Internet',
+  'place.basemaps.satellite': 'Satellite',
+  'place.basemaps.satelliteSub': 'Photos satellite (Sentinel-2), nécessite Internet',
   'place.basemaps.drawnMap': 'Carte dessinée',
   'place.basemaps.yourOwnDrawnCoastAnd': 'Votre propre côte et vos routes dessinées, fonctionne hors ligne',
   'place.basemaps.noBaseMap': 'Aucun fond de carte',

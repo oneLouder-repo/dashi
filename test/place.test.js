@@ -158,8 +158,10 @@ test('base maps: street tiles are allowed by the CSP, the worker is a file, draw
   assert.ok(baseStyle('street').sources.osm.attribution.includes('OpenStreetMap'));
   assert.equal(baseStyle('drawn', { drawn: kestrelDrawing() }).sources.drawn.type, 'geojson');
   assert.deepEqual(Object.keys(baseStyle('drawn').sources), [], 'no drawing: a blank ground');
-  assert.deepEqual(basemapsFor(blankPlace()).map((b) => b.id), ['street', 'blank']);
-  assert.deepEqual(basemapsFor(kestrel.place).map((b) => b.id), ['street', 'drawn', 'blank']);
+  assert.equal(baseStyle('satellite').sources.sat.type, 'raster');
+  assert.ok(baseStyle('satellite').sources.sat.attribution.includes('Sentinel-2'), 'the imagery is credited');
+  assert.deepEqual(basemapsFor(blankPlace()).map((b) => b.id), ['street', 'satellite', 'blank']);
+  assert.deepEqual(basemapsFor(kestrel.place).map((b) => b.id), ['street', 'satellite', 'drawn', 'blank']);
 });
 
 test('Place’s About tab and Help share one set of pages', () => {
