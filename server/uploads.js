@@ -69,6 +69,13 @@ export const DOC_TYPES = {
 const extOf = (name) => (String(name).match(/\.([a-z0-9]+)$/i)?.[1] ?? '').toLowerCase();
 export const isDocumentName = (name) => extOf(name) in DOC_TYPES;
 const isAudioName = (name) => /\.(mp3|wav)$/i.test(name);
+const isVideoName = (name) => /\.(mp4|webm)$/i.test(name);
+/** What a video's first bytes say it is: 'video/mp4', 'video/webm' or null. (Videos made in Dashi from slideshow podcasts.) */
+export function sniffVideo(buf) {
+  if (buf.length >= 12 && buf.toString('latin1', 4, 8) === 'ftyp') return 'video/mp4';
+  if (buf.length >= 4 && buf.readUInt32BE(0) === 0x1a45dfa3) return 'video/webm';
+  return null;
+}
 
 /** A document's type if its first bytes match its extension, or null. */
 export function sniffDocument(buf, filename) {
@@ -145,9 +152,9 @@ export function uploadRoutes({ q, newId, limitsOf = () => ({}), onMedia = () => 
       const audioOk = isAudioName(filename) || /^audio\/(mpeg|mp3|wav|x-wav|wave|vnd\.wave)$/.test(String(body?.type ?? ''));
       // The library takes documents; the Asset manager takes documents, audio and video; podcasts take audio.
       const kind = body?.kind;
-      const ok = kind === 'document' ? isDocumentName(filename) : kind === 'asset' ? isDocumentName(filename) || isAudioName(filename) : audioOk;
+      const ok = kind === 'video' ? isVideoName(filename) : kind === 'document' ? isDocumentName(filename) : kind === 'asset' ? isDocumentName(filename) || isAudioName(filename) : audioOk;
       if (!ok) {
-        throw new HttpError(415, kind === 'document' ? 'That kind of file can’t go in the library. PDF, Word, Excel, PowerPoint, OpenDocument, images, text and CSV files can.'
+        throw new HttpError(415, kind === 'video' ? 'Upload an .mp4 or .webm video' : kind === 'document' ? 'That kind of file can’t go in the library. PDF, Word, Excel, PowerPoint, OpenDocument, images, text and CSV files can.'
           : kind === 'asset' ? 'That kind of file can’t be kept here. Documents, spreadsheets, slides, images, audio and video can (no web pages or programs).'
             : 'Upload an .mp3 or .wav file');
       }
@@ -197,11 +204,12 @@ export function uploadRoutes({ q, newId, limitsOf = () => ({}), onMedia = () => 
       readSync(fd, head, 0, head.length, 0);
       closeSync(fd);
       const doc = isDocumentName(u.filename) && !isAudioName(u.filename);
-      const mimetype = doc ? sniffDocument(head, u.filename) : sniffAudio(head);
+      const video = isVideoName(u.filename);
+      const mimetype = video ? sniffVideo(head) : doc ? sniffDocument(head, u.filename) : sniffAudio(head);
       if (!mimetype) {
         rmSync(part, { force: true });
         q('DELETE FROM uploads WHERE id = ?').run(u.id);
-        throw new HttpError(415, doc ? `That doesn’t look like a real .${u.filename.split('.').pop()} file.` : 'That doesn’t look like an .mp3 or .wav file.');
+        throw new HttpError(415, doc || video ? `That doesn’t look like a real .${u.filename.split('.').pop()} file.` : 'That doesn’t look like an .mp3 or .wav file.');
       }
       const id = newId('media');
       const dir = join(config.dataDir, 'media', a.org.id);

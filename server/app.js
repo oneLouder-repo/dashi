@@ -479,7 +479,12 @@ export function createApp(db, options = {}) {
   const uploads = uploadRoutes({ q, newId, limitsOf: (org) => orgPlan(org).limits, onMedia: settleMedia });
   const support = supportRoutes({ q, newId, now, bump: (key, max) => bump(key, max) });
   // Real posting to Bluesky, Mastodon and webhooks (server/social.js); scheduled posts go out once a minute.
-  const social = socialRoutes({ q, now, dataDir: config.dataDir, mayPost: (a) => modeOf(a, 'social') === 'write', mayGoLive: (orgId) => !!orgPlan(orgById(orgId)).features.liveSocial, fetchImpl: options.fetch ?? fetch, allowLocal: options.socialAllowLocal ?? process.env.SOCIAL_ALLOW_LOCAL === 'true' });
+  const social = socialRoutes({ q, now, dataDir: config.dataDir, mayPost: (a) => modeOf(a, 'social') === 'write', mayGoLive: (orgId) => !!orgPlan(orgById(orgId)).features.liveSocial, fetchImpl: options.fetch ?? fetch, allowLocal: options.socialAllowLocal ?? process.env.SOCIAL_ALLOW_LOCAL === 'true',
+    // Facebook Pages, Instagram, Threads and LinkedIn connect with a button (server/socialApps.js); the network sends people back to the platform's own address.
+    media: { row: (orgId, id) => q('SELECT * FROM media WHERE id = ? AND org_id = ?').get(id, orgId), open: (row) => media.open(row), serve: (req, res, row, opts) => media.serve(req, res, row, opts) },
+    env: options.socialEnv ?? process.env, platformOrigin: () => urlFor(config.baseDomain, '').replace(/\/+$/, ''),
+    backTo: (host, path) => urlFor(host && knownHost(host) ? host : config.baseDomain, path),
+    audit: (who, action) => audit({ user: { id: null, email: who.who } }, action, who.orgId) });
   // Linked organisations (server/network.js): hub and member orgs, and what each lets its network see.
   const network = networkRoutes({
     q, now, newId, orgById, orgBySlug: (slug) => q('SELECT * FROM orgs WHERE slug = ?').get(slug), readDoc, writeDoc,
@@ -1417,6 +1422,7 @@ export function createApp(db, options = {}) {
       needSuper();
       // On a live server, platform admins switch on two-step sign-in before anything else.
       if (config.adminTwoStep && !a.user.totp_on && !['/api/admin/health'].includes(path)) throw new HttpError(403, 'Switch on two-step sign-in first: Platform admin → Security.');
+      if (path === '/api/admin/social-apps' && (await social.admin(req, res, a, path)) !== false) return;
       if (path.startsWith('/api/admin/ai/rates') && (await rates.admin(req, res, a, path)) !== false) return;
       if ((path === '/api/admin/ai' || /^\/api\/admin\/orgs\/[\w-]+\/ai$/.test(path)) && (await ai.admin(req, res, a, path)) !== false) return;
       if (path.startsWith('/api/admin/commons') && (await commons.handle(req, res, a, path)) !== false) return;
@@ -2110,6 +2116,12 @@ export function createApp(db, options = {}) {
       if (!a.user) return redirect(res, urlFor(config.baseDomain, '/login.html'));
       return handoff(res, a.user.id, config.baseDomain, '/', !!a.s?.two_step);
     }
+    // A social network sending someone back after "Connect" in the Social Media Integrator (server/social.js).
+    if ((m = path.match(/^\/auth\/social\/(\w+)\/callback$/))) {
+      const r = await social.callback(m[1], p, a);
+      if (r.location) return redirect(res, r.location);
+      return page(res, 400, 'The connection didn’t finish', r.error ?? 'Start again from Channels.', { href: '/social.html#channels', label: 'Back to Channels' });
+    }
     if ((m = path.match(/^\/auth\/(\w+)(\/callback)?$/)) && PROVIDERS[m[1]]) {
       const id = m[1];
       const provider = config.providers[id];
@@ -2325,6 +2337,8 @@ export function createApp(db, options = {}) {
         return;
       }
       if (path.startsWith('/auth/')) return await auth(req, res, a, path, url);
+      // A post's picture, public for 30 minutes under an unguessable name, for the networks that fetch it (Instagram, Threads).
+      if (path.startsWith('/social-media/') && (req.method === 'GET' || req.method === 'HEAD')) return social.image(req, res, path);
       // LTI 1.3: the LMS starts sign-in and posts launches here, inside its own frame (server/lti.js).
       if (path.startsWith('/lti/')) return await lti.pages(req, res, a, path, url);
       if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed');
