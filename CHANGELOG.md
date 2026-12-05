@@ -4,6 +4,11 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 
 
+## Unreleased: sales site page editor (2026-12-05)
+
+- **Platform admin → Sales site → Pages** (`src/pages/salesCms.js`, `src/platform/salesCms.js`, `salescms.css`): the home and AI pages as a menu, sections and a footer. Move sections (drag or arrows), hide them, add new ones from five kit-built templates or a copy, and edit the menu links and button. Sections and the footer open in a wide drawer with a visual editor that wears the page's own styles, a formatting toolbar (paragraph/headings/quote, bold, italic, link, lists, clear, undo) and an HTML view. Live preview, desktop and phone.
+- Saved per page and language in the platform doc `salesPages`; the server puts a saved version back into the file's shell for visitors (`composePage`), and Restore original drops it. Saved HTML is cleaned (no scripts, frames, handlers or javascript: links). French can start from the edited English through the French phrase list. The old words form moves to the "Other pages' words" tab.
+
 ## 0.10.0-alpha (2026-12-02): choose your AI engine
 
 The last alpha. Claude stays the default, on Dashi's key and inside the plan's AI allowance. On Organization plans and up, an organisation can switch to Gemini (Google) or ChatGPT (OpenAI) on its own key, and that provider bills it directly. Every prompt still goes through Dashi's checks first, and only the safer copy reaches any provider. There is no quiet fallback: if the chosen engine can't answer, Dashi says so. Help gets a "New in alpha 0.10" section.
