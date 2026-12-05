@@ -11,6 +11,9 @@ import { t } from '../i18n/index.js';
  *           so it has one, out at sea where it never sits on a real town.
  *           `drawn` can also be the address of a shared GeoJSON file served
  *           by Dashi, such as CANADA_MAP (provinces, neighbours, lakes).
+ *   satellite  Sentinel-2 cloudless imagery from EOX (the 2016 mosaic is CC BY 4.0;
+ *           later years are non-commercial). Good to about zoom 14. EOX asks heavy
+ *           users to subscribe, so go-live may point SATELLITE_TILES elsewhere.
  *   blank   no base at all, just the overlays on a plain ground.
  *
  * Text on the map is HTML (markers), never map glyphs, so nothing needs a
@@ -18,14 +21,17 @@ import { t } from '../i18n/index.js';
  */
 export const STREET_TILES = ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'];
 export const STREET_ATTRIBUTION = '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors';
-/** Where the street map's tiles come from, for the server's Content-Security-Policy (connect-src). */
-export const TILE_ORIGINS = [...new Set(STREET_TILES.map((u) => new URL(u.replace(/\{[a-z]\}/g, '0')).origin))];
+export const SATELLITE_TILES = ['https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg'];
+export const SATELLITE_ATTRIBUTION = '<a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless</a> by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016)';
+/** Where the tiles come from, for the server's Content-Security-Policy (connect-src). */
+export const TILE_ORIGINS = [...new Set([...STREET_TILES, ...SATELLITE_TILES].map((u) => new URL(u.replace(/\{[a-z]\}/g, '0')).origin))];
 
 /** Canada's provinces and territories, from Natural Earth (vendor/geo/README.md), for orgs that work across the country. */
 export const CANADA_MAP = 'vendor/geo/canada.json';
 
 export const BASEMAPS = [
   { id: 'street', label: t('place.basemaps.streetMap'), sub: t('place.basemaps.openstreetmapNeedsTheInternet'), icon: 'globe' },
+  { id: 'satellite', label: t('place.basemaps.satellite'), sub: t('place.basemaps.satelliteSub'), icon: 'globe' },
   { id: 'drawn', label: t('place.basemaps.drawnMap'), sub: t('place.basemaps.yourOwnDrawnCoastAnd'), icon: 'brush' },
   { id: 'blank', label: t('place.basemaps.noBaseMap'), sub: t('place.basemaps.justYourPlacesAndLinks'), icon: 'tiles' },
 ];
@@ -46,6 +52,16 @@ export function baseStyle(id, { drawn = null, dark = false } = {}) {
       layers: [
         { id: 'ground', type: 'background', paint: { 'background-color': g.blank } },
         { id: 'osm', type: 'raster', source: 'osm', paint: dark ? { 'raster-brightness-max': 0.72, 'raster-saturation': -0.35 } : { 'raster-saturation': -0.15 } },
+      ],
+    };
+  }
+  if (id === 'satellite') {
+    return {
+      version: 8,
+      sources: { sat: { type: 'raster', tiles: SATELLITE_TILES, tileSize: 256, maxzoom: 14, attribution: SATELLITE_ATTRIBUTION } },
+      layers: [
+        { id: 'ground', type: 'background', paint: { 'background-color': dark ? '#0d1a22' : '#1d3340' } },
+        { id: 'sat', type: 'raster', source: 'sat', paint: dark ? { 'raster-brightness-max': 0.75 } : {} },
       ],
     };
   }

@@ -101,6 +101,20 @@ export function PublicMap(pub, id, { link, focus = null, share = null }) {
 
   let map = null;
   let markers = [];
+  // Satellite photos by default; "Map" switches to the org's own base (its drawn map, say). If the photos
+  // don't load (offline, a blocked tile host), the org's base takes over once, quietly.
+  const ownBase = pub.basemap && pub.basemap !== 'satellite' ? pub.basemap : 'drawn';
+  let base = pub.publicBase ?? 'satellite';
+  const baseBtns = h('div', { class: 'pub-map-bases', role: 'group', 'aria-label': t('site.publicMap.baseChoice') });
+  const setBase = (b) => {
+    if (b === base) return;
+    base = b;
+    if (map) map.setStyle(baseStyle(base, { drawn: pub.drawn }));
+    drawBases();
+  };
+  const drawBases = () => baseBtns.replaceChildren(...[['satellite', t('site.publicMap.baseSatellite')], [ownBase, t('site.publicMap.baseMap')]]
+    .map(([b, label]) => h('button', { type: 'button', class: base === b ? 'on' : '', 'aria-pressed': String(base === b), onclick: () => setBase(b) }, label)));
+  drawBases();
   const dot = (m) => {
     const cols = m.layers.filter((x) => !off.has(x.layer.id)).map((x) => hex(x.layer.colour));
     const fill = cols.length > 1 ? `conic-gradient(${cols.map((c, i) => `${c} ${(i / cols.length) * 360}deg ${((i + 1) / cols.length) * 360}deg`).join(', ')})` : cols[0];
@@ -124,7 +138,7 @@ export function PublicMap(pub, id, { link, focus = null, share = null }) {
     markers = shown().map((m) => {
       const el = dot(m);
       const mk = new window.maplibregl.Marker({ element: el }).setLngLat([m.lng, m.lat])
-        .setPopup(new window.maplibregl.Popup({ offset: 10, closeButton: true, maxWidth: '260px' }).setDOMContent(popup(m)))
+        .setPopup(new window.maplibregl.Popup({ offset: 10, closeButton: true, maxWidth: '280px', className: 'pub-map-popup' }).setDOMContent(popup(m)))
         .addTo(map);
       return mk;
     });
@@ -136,11 +150,15 @@ export function PublicMap(pub, id, { link, focus = null, share = null }) {
       const v = pub.view;
       map = new gl.Map({
         container: mapEl,
-        style: baseStyle(pub.basemap, { drawn: pub.drawn }),
+        style: baseStyle(base, { drawn: pub.drawn }),
         center: v ? [v.lng, v.lat] : [-96, 56], zoom: v?.zoom ?? 3,
-        attributionControl: { compact: true }, dragRotate: false, cooperativeGestures: true,
+        attributionControl: { compact: true }, dragRotate: false, cooperativeGestures: true, renderWorldCopies: false,
       });
       map.addControl(new gl.NavigationControl({ showCompass: false }), 'bottom-right');
+      let fellBack = false;
+      map.on('error', (e) => {
+        if (base === 'satellite' && !fellBack && /tile|fetch|Failed|load|Forbidden|40\d|AJAX/i.test(String(e?.error?.message ?? ''))) { fellBack = true; setBase(ownBase); }
+      });
       const zoomClass = () => mapEl.classList.toggle('distant', map.getZoom() < (v?.labelZoom ?? 6));
       map.on('zoom', zoomClass);
       zoomClass();
@@ -166,5 +184,5 @@ export function PublicMap(pub, id, { link, focus = null, share = null }) {
   drawKey();
   drawList();
   const bar = share ? ShareBar({ url: share.url, title: t('site.publicMap.mapTitle'), embed: share.embed, height: 720, maxWidth: 0 }) : null;
-  return h('figure', { class: 'pub-map' }, key, mapEl, note, list, bar);
+  return h('figure', { class: 'pub-map' }, key, h('div', { class: 'pub-map-frame' }, mapEl, baseBtns), note, list, bar);
 }

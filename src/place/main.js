@@ -252,7 +252,17 @@ function fitAll(animate = true) {
   const pad = trayPad();
   // Keep clear of the data key in the bottom-left corner.
   if (!legendEl.hidden) { pad.bottom += legendEl.offsetHeight; pad.left += 20; }
-  if (b) map.fitBounds(b, { padding: pad, maxZoom: 15, duration: animate ? 600 : 0 });
+  if (!b) return;
+  // Too much padding for the box (a short window, a tall key) makes MapLibre give up or zoom right
+  // out to the whole world; shrink the padding until the points fit, and never go wider than a continent.
+  const w = mapEl.clientWidth, hgt = mapEl.clientHeight;
+  for (const k of ['left', 'right']) pad[k] = Math.min(pad[k], Math.max(10, (w - 160) / 2));
+  for (const k of ['top', 'bottom']) pad[k] = Math.min(pad[k], Math.max(10, (hgt - 160) / 2));
+  const cam = map.cameraForBounds(b, { padding: pad, maxZoom: 15 });
+  if (!cam) return;
+  const zoom = Math.max(cam.zoom ?? 2, 2);
+  if (animate) map.easeTo({ center: cam.center, zoom, bearing: 0, duration: 600 });
+  else map.jumpTo({ center: cam.center, zoom, bearing: 0 });
 }
 
 function startMap() {
@@ -268,6 +278,7 @@ function startMap() {
     center: v ? [v.lng, v.lat] : [-63.6, 44.6],
     zoom: v?.zoom ?? (Object.keys(doc.places).length ? 10 : 3),
     attributionControl: { compact: true },
+    renderWorldCopies: false,
     dragRotate: true,
   });
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
