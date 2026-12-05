@@ -24,7 +24,7 @@ test('orgs carry a profile, a theme from the offered list, and plugin switches',
   // Everything but the plugins that ship switched off (Rhizome), which an org switches on itself.
   // Sub-plugins of those (Graph, inside Rhizome since alpha 0.4) go with their parent.
   const offByDefault = (p) => p.defaultOff || PLUGINS.find((x) => x.id === p.parent)?.defaultOff;
-  assert.equal(enabledPlugins(seedOrg()).length, PLUGINS.filter((p) => !offByDefault(p)).length);
+  assert.equal(enabledPlugins(seedOrg()).length, PLUGINS.filter((p) => !offByDefault(p) && !p.superOnly).length); // superOnly: the platform admin's alone (Groove)
   assert.ok(!enabledPlugins(seedOrg()).some((p) => p.id === 'rhizome'));
 });
 

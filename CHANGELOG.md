@@ -11,6 +11,10 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 - **Web has a Social media section in its left nav** (Create a post, Queue and calendar, Posted, Channels), for people who may open the integrator.
 - **Getting started** on every network's card in Channels: a drawer that walks a new organisation from making the account to connecting it, in English and French.
 - A connection only finishes in the browser of the person who pressed Connect, on their organisation's address. Instagram and Threads tokens are renewed before they run out; the LinkedIn card shows when to connect again. Facebook lets you choose which Page. Pictures Instagram and Threads fetch are public for 30 minutes under an unguessable address (`/social-media/…`).
+## Unreleased: Groove, a personal experiment (2026-12-05)
+
+- **Groove (stage 1, platform admin only).** A groovebox laid out as a rack: drag sounds from the tray onto the rack, paint steps (accents and ghost notes), 12, 16, 24 or 32 steps, tempo, MPC-style swing, a dub echo, patterns A to H and a song strip to chain them. Eleven synthesised sounds, no samples. A prompt line speaks a small pattern language (`kick x...x...`, `hat euclid 7/16`, `snare on 2 4`, `kit boom-bap`, `fill`), with seven starting kits and each pattern readable back as text. English and French.
+- **`superOnly` plugins.** A plugin marked `superOnly` is listed, opened and served to the platform admin alone; the server refuses its documents to everyone else (platform/access.js).
 
 ## Unreleased: sales site page editor (2026-12-05)
 

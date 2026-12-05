@@ -173,6 +173,7 @@ export function createApp(db, options = {}) {
     return {
       id: m.id, core: !!m.core, defaultOff: !!m.defaultOff, platformOff: !m.core && m.status !== 'installed',
       parent: b ? b.parent ?? null : m.parent ?? null,
+      superOnly: !!b?.superOnly,
       owns: b ? b.owns ?? [] : (m.dataModel?.docs ?? []).map((d) => d.name).filter(Boolean),
       reads: b ? b.reads ?? [] : [],
     };
@@ -180,7 +181,7 @@ export function createApp(db, options = {}) {
   /** Whose plugins count: the member's role and staff record (or, viewing as someone, theirs). */
   const whoOf = (a, orgDoc) => {
     const viewing = a.isSuper && a.s?.viewAs?.[a.org.id];
-    return { role: viewing ? orgDoc?.staff?.[a.staffId]?.roleId ?? 'viewer' : a.role, staffId: a.staffId };
+    return { role: viewing ? orgDoc?.staff?.[a.staffId]?.roleId ?? 'viewer' : a.role, staffId: a.staffId, isSuper: !!a.isSuper };
   };
   /** 'write' | 'read' | 'public' for one document; visitors always get 'public'. */
   function modeOf(a, name, orgDoc = readDoc(a.org.id, 'org'), plugins = accessPlugins()) {
