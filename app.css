@@ -303,7 +303,7 @@ body.site-page { background: var(--color-base-100); color: var(--color-base-cont
 .site-head nav { flex-wrap: wrap; }
 .site-switch summary { list-style: none; }
 .site-switch .menu { width: 220px; z-index: 30; }
-.home-teasers { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 28px; margin: 28px 0 8px; }
+.home-teasers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 28px; margin: 28px 0 8px; }
 .home-teasers h2, .station h2 { font-size: 20px; margin: 0 0 12px; }
 .home-teasers .section-head a, .station .section-head a { font-size: 14px; color: var(--color-primary); }
 .news-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
@@ -375,7 +375,7 @@ body.site-page { background: var(--color-base-100); color: var(--color-base-cont
 .look-hero-banner .station-hero { grid-template-columns: 1fr; background: var(--color-primary); color: var(--color-primary-content); padding: 40px; border-radius: var(--radius-box); }
 .look-hero-banner .station-hero .eyebrow, .look-hero-banner .station-desc { color: inherit; opacity: 0.85; }
 .look-hero-banner .now-card { color: var(--color-base-content); max-width: 560px; }
-.show-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; }
+.show-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 18px; }
 .show-card { display: flex; gap: 16px; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius-box); background: var(--color-base-100); }
 .show-card-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .show-card-title { font-size: 19px; font-weight: 700; color: var(--ink); text-decoration: none; }
@@ -432,7 +432,8 @@ body.site-page { background: var(--color-base-100); color: var(--color-base-cont
 .station-player.player-minimal { left: 50%; bottom: 16px; transform: translateX(-50%); width: min(520px, calc(100vw - 32px)); border-radius: 999px; padding: 6px 14px 6px 6px; box-shadow: 0 6px 20px rgb(0 0 0 / 0.14); }
 .station-player.player-minimal .player-art, .station-player.player-minimal .player-sub { display: none; }
 .station-player.admin-player .player-progress { max-width: 520px; }
-body.site-page:has(.station-player:not([hidden])) { padding-bottom: 120px; }
+/* Room for the floating player goes inside the footer, so the footer's colour runs to the very bottom (2026-12-05). */
+body.site-page:has(.station-player:not([hidden])) .site-foot { padding-bottom: 120px; }
 @media (max-width: 760px) {
   .station-hero { grid-template-columns: 1fr; }
   .look-hero-banner .station-hero { padding: 24px; }
@@ -704,7 +705,7 @@ body.podcasts-page { height: 100vh; display: flex; flex-direction: column; overf
 .status-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--color-base-300); border: 1px solid var(--muted); }
 .status-dot.live { background: var(--color-success); border-color: var(--color-success); }
 .status-dot.published { background: var(--color-warning); border-color: var(--color-warning); }
-.site-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+.site-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 16px; }
 .site-card { padding: 16px; background: var(--panel); border: 1px solid var(--line); gap: 12px; }
 .site-card header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .site-card header small { flex-basis: 100%; }
@@ -2135,6 +2136,13 @@ body.site-page.look-type-serif { --site-serif: 'Iowan Old Style', 'Palatino Lino
 /* Footer: a band in the org's dark neutral */
 .site-foot { max-width: none; margin: 40px 0 0; padding: 36px max(24px, calc(50% - 536px)) 28px; background: linear-gradient(180deg, color-mix(in oklab, var(--color-primary) 26%, #141a26), color-mix(in oklab, var(--color-primary) 14%, #10141d)); color: rgb(255 255 255 / 0.78); border-top: 0; }
 .site-foot a, .site-foot strong { color: #fff; }
+/* The footer sits on the bottom edge of the window on a short page, never halfway up it
+   with the page colour showing underneath (2026-12-05). */
+/* Long titles and words break inside their box instead of running over the art beside them. */
+body.site-page :is(h1, h2, h3, h4) { overflow-wrap: break-word; min-width: 0; }
+body.site-page #site { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+body.site-page #site > .site-main { flex: 1 0 auto; width: 100%; box-sizing: border-box; }
+body.site-page #site > :is(.site-head, .site-foot, .preview-banner) { flex: none; }
 .site-foot .site-brand.foot { margin-bottom: 8px; }
 .foot-sites { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 12px !important; font-size: 13px; }
 .site-foot .site-small { border-top: 1px solid rgb(255 255 255 / 0.16); padding-top: 14px; margin-top: 8px; }
@@ -2969,6 +2977,14 @@ body.site-page.tpl-field { background: color-mix(in oklab, var(--color-primary) 
 .st-masthead-words .eyebrow { color: color-mix(in oklab, #fff 82%, transparent); }
 .st-masthead-words .station-tagline { font-size: 19px; margin: 0; max-width: 46ch; color: color-mix(in oklab, #fff 92%, transparent); }
 .st-masthead-words .station-desc { display: none; }
+/* The words stack over the art in one grid cell rather than floating on top of it, so a long
+   station name or tagline grows the masthead instead of running off its top edge (2026-12-05). */
+.st-masthead-media { display: grid; }
+.st-masthead-media > * { grid-area: 1 / 1; min-width: 0; }
+.st-masthead-media > .st-masthead-words { position: relative; align-self: end; }
+.st-masthead-media > .mh { height: auto; align-self: stretch; }
+.st-masthead-media > .mh-h-s { min-height: 220px; } .st-masthead-media > .mh-h-m { min-height: 300px; } .st-masthead-media > .mh-h-l { min-height: 440px; }
+.st-masthead-words h1 { overflow-wrap: break-word; hyphens: auto; }
 .st-masthead.no-media .st-masthead-media { min-height: 260px; background: radial-gradient(900px 300px at 85% -10%, color-mix(in oklab, var(--color-secondary, var(--color-primary)) 55%, transparent), transparent 70%), var(--color-primary); }
 .st-masthead > .now-card { position: relative; z-index: 3; margin: -48px 24px 0 auto; width: min(560px, calc(100% - 48px)); box-shadow: 0 18px 40px -18px rgb(10 20 40 / 0.35), 0 2px 6px rgb(10 20 40 / 0.08); }
 .st-masthead > .empty { margin: 16px 0 0; }
@@ -3024,7 +3040,8 @@ body.site-page.tpl-field { background: color-mix(in oklab, var(--color-primary) 
 .season-tabs { margin-top: -12px; }
 @media (max-width: 760px) {
   .st-masthead-words { padding: 20px 20px 64px; }
-  .st-masthead-media .mh-h-m, .st-masthead-media .mh-h-l { height: 280px; }
+  .st-masthead-media .mh-h-m, .st-masthead-media .mh-h-l { height: auto; min-height: 280px; }
+  .st-masthead-words h1 { font-size: clamp(28px, 8.4vw, 34px); }
   .st-masthead > .now-card { margin: -40px 12px 0; width: auto; }
   .now-card .cover { width: 72px !important; height: 72px !important; }
   .st-hero-banner .station-hero { grid-template-columns: minmax(0, 1fr); padding: 24px; }
@@ -3306,15 +3323,17 @@ body.site-page.tpl-field { background: color-mix(in oklab, var(--color-primary) 
 
 /* Featured episodes on the station's home (alpha 0.3). */
 .feat-ep-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 18px; }
-.feat-ep { display: grid; grid-template-columns: 132px 1fr; gap: 16px; padding: 14px; border-radius: var(--radius-box, 14px); background: var(--color-base-100, #fff); border: 1px solid color-mix(in oklab, currentColor 10%, transparent); }
-.feat-ep-art img, .feat-ep-art svg, .feat-ep-art > * { width: 132px; height: 132px; border-radius: 10px; object-fit: cover; display: block; }
+.feat-ep { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 16px; padding: 14px; border-radius: var(--radius-box, 14px); background: var(--color-base-100, #fff); border: 1px solid color-mix(in oklab, currentColor 10%, transparent); }
+.feat-ep-art img, .feat-ep-art svg, .feat-ep-art > * { width: 132px !important; height: 132px !important; border-radius: 10px; object-fit: cover; display: block; }
 .feat-ep-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .feat-ep-show { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--color-primary, #b23a5b); }
-.feat-ep-title { font-weight: 700; font-size: 17px; line-height: 1.25; color: inherit; text-decoration: none; }
+.feat-ep-title { font-weight: 700; font-size: 17px; line-height: 1.25; color: inherit; text-decoration: none; overflow-wrap: anywhere; text-wrap: balance; }
 .feat-ep-title:hover { text-decoration: underline; }
 .feat-ep-body p { margin: 2px 0 6px; font-size: 14px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .feat-ep-foot { margin-top: auto; display: flex; align-items: center; gap: 10px; font-size: 13px; }
-@media (max-width: 520px) { .feat-ep { grid-template-columns: 88px 1fr; } .feat-ep-art img, .feat-ep-art svg, .feat-ep-art > * { width: 88px; height: 88px; } }
+/* Phone: the art shrinks with its column. The art carries an inline 132px size, so the
+   sizes here need !important or the art spills over the title (seen on SJR, 2026-12-05). */
+@media (max-width: 520px) { .feat-ep { grid-template-columns: 88px minmax(0, 1fr); gap: 14px; } .feat-ep-art img, .feat-ep-art svg, .feat-ep-art > * { width: 88px !important; height: 88px !important; } }
 
 /* ---------------------------------------------------------------- Site nav that fits, alpha 0.4
    One line of links. What doesn't fit goes, last first, under More at the end of the bar
