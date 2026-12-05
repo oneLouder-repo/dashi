@@ -56,7 +56,7 @@ let hub = loadAssets();
 let docs = loadDocs();
 function loadDocs() {
   const maps = plugins.has('mapper') ? loadMaps() : null;
-  return { org, maps, mapContents: maps ? loadAllMaps(maps) : {}, library: plugins.has('library') ? loadLibrary() : null, podcasts: plugins.has('podcasts') ? loadPodcasts() : null, mobilize: plugins.has('mobilize') ? loadMobilize() : null, ai: plugins.has('ai') ? loadDoc('ai') : null };
+  return { org, maps, mapContents: maps ? loadAllMaps(maps) : {}, library: plugins.has('library') ? loadLibrary() : null, podcasts: plugins.has('podcasts') ? loadPodcasts() : null, mobilize: plugins.has('mobilize') ? loadMobilize() : null, ai: plugins.has('ai') ? loadDoc('ai') : null, place: plugins.has('place') ? loadDoc('place') : null };
 }
 
 /* ------------------------------------------------------------------ state */

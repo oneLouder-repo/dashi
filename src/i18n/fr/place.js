@@ -18,6 +18,8 @@ export default {
   'place.main.placeExperimental': 'Lieu · expérimental',
   'place.main.everyPlaceByKind': 'Chaque lieu, par type',
   'place.main.quickReferenceAndTutorials': 'Aide-mémoire et tutoriels',
+  'place.main.onOtherWebsites': 'Sur d’autres sites Web',
+  'place.main.onOtherWebsitesSub': 'Web → Carte : une page carte, ou le code pour HubSpot',
   'place.main.showOnPublicSites': 'Afficher sur les sites publics',
   'place.main.offAWebPageCan': 'Désactivé : une page Web peut l’intégrer une fois activé',
   'place.main.layers': 'Couches',

@@ -18,6 +18,8 @@ export default {
   'place.main.placeExperimental': 'Place · experimental',
   'place.main.everyPlaceByKind': 'Every place, by kind',
   'place.main.quickReferenceAndTutorials': 'Quick reference and tutorials',
+  'place.main.onOtherWebsites': 'On other websites',
+  'place.main.onOtherWebsitesSub': 'Web → Map: a map page, or the code for HubSpot',
   'place.main.showOnPublicSites': 'Show on public sites',
   'place.main.offAWebPageCan': 'Off: a Web page can embed it once on',
   'place.main.layers': 'Layers',

@@ -104,6 +104,12 @@ const firstSite = () => Object.values(docs.org.sites).find((s) => s.visibility =
 const siteId = () => params().site || firstSite();
 const staffView = !isHosted() || !!session()?.member;
 const link = (p) => `?${new URLSearchParams({ site: siteId(), ...p })}`;
+/** A public map's address on this site, and the address another site frames (see the map embed below). */
+const mapShare = (ref) => {
+  const here = new URL(location.href);
+  here.search = new URLSearchParams({ site: siteId(), map: ref, embed: '1' }).toString();
+  return { url: location.href, embed: here.href };
+};
 // Live edit: signed-in staff who can write pages edit a page where it stands (the Portal page editor has the rest).
 const canLiveEdit = () => staffView && params().frame !== '1' && canWriteDoc('pages') && pluginOn(docs.org, 'pages');
 let liveEdit = params().edit === '1' || (() => { try { return sessionStorage.getItem('dashi.liveEdit') === '1'; } catch { return false; } })();
@@ -169,7 +175,7 @@ function render() {
     if (kind === 'show') { const s = pod.podcasts[ref]; return s && pluginOn(org, 'podcasts') ? ShowCard(ctx, s) : null; }
     if (kind === 'calculator') { const c = docs.dashboards.calculators[ref]; return c?.visibility === 'public' ? CalculatorView(c, docs) : null; }
     if (kind === 'story') { const s = docs.dashboards.stories[ref]; return s?.visibility === 'public' ? StoryView(s, docs) : null; }
-    if (kind === 'map') return pluginOn(org, 'place') ? PublicMap(docs.place, ref, { link }) : null;
+    if (kind === 'map') return pluginOn(org, 'place') ? PublicMap(docs.place, ref, { link, share: mapShare(ref) }) : null;
     if (kind === 'form') { const f = docs.dashboards.forms?.[ref]; return f?.visibility === 'public' && f.siteId === id ? FeedbackCard(f) : null; }
     return null;
   };
@@ -185,6 +191,16 @@ function render() {
     document.body.classList.add('site-embed');
     root.replaceChildren(h('main', { class: 'site-embed-main' }, ResourcesEmbed({ doc: docs.resources, docs, site, link, params: p, preview: false })));
     for (const a of /** @type {NodeListOf<HTMLAnchorElement>} */ (root.querySelectorAll('a[href]'))) if (!a.target) { a.target = '_blank'; a.rel = 'noopener'; }
+    return;
+  }
+  // A map embed (&embed=1&map=…): the public map alone, for another site's frame (a HubSpot page, a partner's site).
+  if (p.embed === '1' && p.map && site && !portal) {
+    document.title = `${org.name} · ${t('site.publicMap.mapTitle')}`;
+    document.body.classList.add('site-embed');
+    const m = pluginOn(org, 'place') ? PublicMap(docs.place, p.map, { link }) : null;
+    root.replaceChildren(h('main', { class: 'site-embed-main' }, m ?? h('p', { class: 'empty' }, t('site.publicMap.noMapHere'))));
+    // Its links open on the org's own site, in a new tab.
+    root.addEventListener('click', (e) => { const a = /** @type {HTMLElement} */ (e.target).closest?.('a[href]'); if (a && !a.getAttribute('target')) { a.setAttribute('target', '_blank'); a.setAttribute('rel', 'noopener'); } }, true);
     return;
   }
   if (!site) body = h('p', { class: 'empty' }, t('site.site.thereIsNoSiteHere'));
@@ -406,6 +422,8 @@ function LiveArticle(pg, embed) {
     ...Object.values(docs.dashboards.dashboards).filter((d) => d.visibility === 'public').map((d) => ({ code: `[[dashboard:${d.id}]]`, label: t('site.embed.dashboard', { title: d.title }) })),
     ...Object.values(docs.dashboards.stories ?? {}).filter((d) => d.visibility === 'public').map((d) => ({ code: `[[story:${d.id}]]`, label: t('site.embed.story', { title: d.title }) })),
     ...Object.values(docs.podcasts.podcasts ?? {}).map((d) => ({ code: `[[show:${d.id}]]`, label: t('site.embed.podcast', { title: d.title }) })),
+    ...(pluginOn(docs.org, 'place') && docs.place ? [{ code: '[[map:place]]', label: t('site.embed.map', { title: t('site.publicMap.mapTitle') }) },
+      ...Object.values(docs.place.data ?? {}).map((l) => ({ code: `[[map:${l.id}]]`, label: t('site.embed.map', { title: l.name }) }))] : []),
   ];
   return h('article', { class: `site-article ${pg.kind} live` },
     pg.cover && h('img', { class: 'article-cover', src: pg.cover, alt: '' }),

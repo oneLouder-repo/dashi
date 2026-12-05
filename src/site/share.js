@@ -10,7 +10,7 @@ import { shareLinks, mastodonServer, mastodonShare, embedSnippet } from '../plat
  * that shows the card on another site. Nothing is sent from Dashi: each network's own page opens
  * and the visitor posts from their own account. The QR code is drawn here, in the page.
  *
- *   ShareBar({ url, title, text, embed })   embed: the address to frame, or null for no embed
+ *   ShareBar({ url, title, text, embed, height, maxWidth })   embed: the address to frame, or null for no embed; maxWidth 0 = full width
  */
 
 const MASTODON_KEY = 'dashi.share.mastodon';
@@ -84,8 +84,8 @@ function showQr(url, title) {
   });
 }
 
-function showEmbed(src, title, height) {
-  const code = embedSnippet(src, title, { height });
+function showEmbed(src, title, height, maxWidth) {
+  const code = embedSnippet(src, title, { height, maxWidth });
   return uiPanel({
     title: t('site.auto.share.showItOnAnotherSite'), message: t('site.auto.share.pasteThisWhereTheOther'),
     build: () => {
@@ -98,7 +98,7 @@ function showEmbed(src, title, height) {
 }
 
 /** The share bar: a row of small buttons, the same size whatever is pressed. */
-export function ShareBar({ url, title, text = '', embed = null, height = 480 }) {
+export function ShareBar({ url, title, text = '', embed = null, height = 480, maxWidth = 640 }) {
   const status = h('span', { class: 'share-status muted', role: 'status' });
   const words = text || title;
   const links = Object.fromEntries(shareLinks(url, words).map((l) => [l.id, l]));
@@ -114,6 +114,6 @@ export function ShareBar({ url, title, text = '', embed = null, height = 480 }) 
     out('facebook', 'users', 'Facebook'),
     h('a', { class: 'share-btn', href: links.email.href, title: t('site.auto.share.sendByEmail') }, icon('mail', 15), h('span', {}, t('site.auto.share.email'))),
     btn('tiles', t('site.auto.share.qrCode'), () => showQr(url, title)),
-    embed && btn('code', t('site.auto.share.embed'), () => showEmbed(embed, title, height), t('site.auto.share.showItOnAnotherSite')),
+    embed && btn('code', t('site.auto.share.embed'), () => showEmbed(embed, title, height, maxWidth), t('site.auto.share.showItOnAnotherSite')),
     status);
 }

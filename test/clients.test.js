@@ -14,6 +14,8 @@ test('the client orgs, each on its own subdomain', () => {
     assert.ok(docs.org.staff);
     // The coalition is a Place example: no plan is made up for it.
     if (o.id === 'org-coalition') { assert.ok(docs.place && !docs.strategy); continue; }
+    // Tamarack (Example) is a pitch sample: a map and Place, no plan.
+    if (o.id === 'org-tamarack') { assert.ok(docs.place && !docs.strategy); continue; }
     // The Halcyon member labs are small: people, a library and what they share.
     if (!docs.strategy && o.id.startsWith('org-') && docs.org.network) continue;
     assert.ok(docs.strategy);

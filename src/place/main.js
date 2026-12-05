@@ -163,6 +163,8 @@ function drawSide(view, arg) {
       canEdit && { label: t('place.main.showOnPublicSites'), sub: doc.publicMap ? `${n(Object.values(doc.data ?? {}).filter((l) => l.public).length, 'public layer')}; never pins` : t('place.main.offAWebPageCan'), icon: 'globe',
         badge: doc.publicMap ? t('place.auto.main.on') : t('place.auto.main.off'), badgeClass: doc.publicMap ? 'pl-badge-on' : 'badge-ghost',
         onclick: () => { doc.publicMap = !doc.publicMap; save(doc.publicMap ? t('place.auto.main.theMapCanShowOn') : t('place.auto.main.theMapIsOffPublic')); } },
+      // The code for another website (a HubSpot page) lives in Web → Map, beside the pages that show it.
+      canEdit && doc.publicMap && plugins.has('pages') && { label: t('place.main.onOtherWebsites'), sub: t('place.main.onOtherWebsitesSub'), icon: 'code', href: linkTo('pages', '#map') },
     ].filter(Boolean) },
     { title: t('place.main.layers'), items: LAYERS.map((l) => ({
       label: l.label, sub: counts[l.id] != null ? `${l.sub} · ${counts[l.id]}` : l.sub, icon: l.icon,

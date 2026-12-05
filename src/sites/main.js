@@ -37,6 +37,7 @@ import { PluginHeader } from '../ui/PluginHeader.js';
 import { uiAlert, uiConfirm, uiPrompt, uiPanel } from '../ui/dialog.js';
 import { linkTo } from '../plugins.js';
 import { resourcesAdmin } from './resources.js';
+import { MapAdmin, mapPages } from './mapAdmin.js';
 import { t } from '../i18n/index.js';
 
 /**
@@ -51,6 +52,7 @@ import { t } from '../i18n/index.js';
  *   #sites        the overview: the properties map, steps, then every site
  *   #look         the look of every public site: colour palette and shapes
  *   #site/<id>    one site: its preview, settings, hero and type
+ *   #map          the public Place map: where it shows, a map page, the code for another site (HubSpot)
  *   #<page id>    edit a page or article, with a live preview
  *
  * Bodies are light markdown with shortcodes for live embeds
@@ -109,6 +111,7 @@ function renderSide() {
     { title: t('web.main.web'), items: [
       { label: t('web.main.overview'), sub: t('web.main.everySiteAndWhatIs'), icon: 'home', href: '#sites', on: r === 'sites' },
       { label: t('web.main.lookAndFeel'), sub: org.theme?.palette ? t('web.main.coloursShape', { colours: themeLabel(org.theme), shape: shapeById[org.theme.shape]?.label?.toLowerCase() ?? t('web.main.rounded') }) : t('web.main.coloursAndShapes'), icon: 'palette', href: '#look', on: r === 'look' || r.startsWith('look/') },
+      pluginOn(org, 'place') && { label: t('web.map.title'), sub: placeDoc().publicMap ? t('web.map.navOn', { n: mapPages(doc().pages).length }) : t('web.map.isOff'), icon: 'mapTrifold', href: '#map', on: r === 'map' },
     ].filter(Boolean) },
     // The Social Media Integrator (a sub-plugin of Web) gets its own place here, for the people who may open it.
     socialHref('') && { title: t('web.main.socialMedia'), items: [
@@ -217,7 +220,19 @@ function render() {
   const p = doc().pages[r];
   const site = r.startsWith('site/') && org.sites[r.slice(5)];
   const rp = res.page(r);
+  if (r === 'map' && pluginOn(org, 'place')) { setCrumbs([]); main.replaceChildren(MapAdmin({ org, place: placeDoc(), pages: doc().pages, siteUrl, newMapPage })); return; }
   main.replaceChildren(rp ?? (p ? Editor(p) : site ? SitePage(site) : r === 'look' || r.startsWith('look/') ? Look(r.slice(5)) : r === 'cms/pages' ? CmsList('page') : r === 'cms/news' ? CmsList('article') : r === 'cms/sites' ? CmsSites() : Sites()));
+}
+
+/** A page on a site that shows the whole public map, in the site's menu (Web → Map). */
+function newMapPage(siteId) {
+  const title = t('web.map.pageTitle');
+  const op = store.apply(col.add('pages', {
+    kind: 'page', title, slug: uniqueSlug(doc(), title, siteId), summary: '', body: '[[map:place]]', cover: null, siteId,
+    status: 'draft', publishedAt: now, authorId: currentUser(org)?.id ?? null, inNav: true,
+    order: Object.values(doc().pages).filter((x) => x.kind === 'page' && x.siteId === siteId).length,
+  }));
+  location.hash = op.id;
 }
 
 function newPage(kind, forSite = null) {
