@@ -76,6 +76,7 @@ export const SOURCES = [
   { id: 'note', label: t('assets.assetHub.notes'), icon: 'note', sub: t('assets.assetHub.writtenHere') },
   { id: 'story', label: t('assets.assetHub.storyCards'), icon: 'story', sub: t('assets.assetHub.shortPiecesToReuse') },
   { id: 'map', label: t('assets.assetHub.ecosystemMaps'), icon: 'sec-mapper', plugin: 'mapper', sub: t('assets.assetHub.fromTheMapper') },
+  { id: 'placemap', label: t('assets.placeMap.title'), icon: 'mapTrifold', plugin: 'place', sub: t('assets.placeMap.fromPlace') },
   { id: 'actor', label: t('assets.assetHub.actorsAgents'), icon: 'actor', plugin: 'mapper', sub: t('assets.assetHub.whoIsOnYourMaps') },
   { id: 'staff', label: t('assets.assetHub.people'), icon: 'person', sub: t('assets.assetHub.yourStaffAndTheirGifts') },
   { id: 'library', label: t('assets.main.library'), icon: 'sec-library', plugin: 'library', sub: t('assets.assetHub.documentsAndReferences') },
@@ -205,6 +206,14 @@ export function gatherAssets(hub, docs = {}, { plugins = null } = {}) {
       for (const a of Object.values(content?.actors ?? {})) {
         add({ type: 'actor', id: a.id, mapId }, { source: 'actor', title: a.label || t('assets.assetHub.untitled'), description: a.meta?.description ?? '', href: linkTo('mapper', `#${mapId}/${a.id}`), kindLabel: a.kind === 'agent' ? t('assets.assets.agent') : t('assets.assets.actor'), icon: a.kind === 'agent' ? 'agent' : 'actor', sub: entry.title, abcd: actorAbcd(a) });
       }
+    }
+  }
+  // The org's Place map (2026-12-05): one card, so it can sit in collections, Teach and the asset graph.
+  if (on('place') && docs.place) {
+    const pl = docs.place;
+    const n = Object.keys(pl.places ?? {}).length + Object.keys(pl.pins ?? {}).length;
+    if (n || Object.keys(pl.data ?? {}).length) {
+      add({ type: 'placemap', id: 'place' }, { source: 'placemap', title: t('assets.placeMap.title'), description: pl.publicMap ? t('assets.placeMap.public') : t('assets.placeMap.private'), href: linkTo('place', '#map'), kindLabel: t('assets.placeMap.kind'), icon: 'mapTrifold', sub: t('assets.placeMap.sub', { places: Object.keys(pl.places ?? {}).length, pins: Object.keys(pl.pins ?? {}).length }), abcd: 'physical' });
     }
   }
   for (const s of Object.values(docs.org?.staff ?? {})) {

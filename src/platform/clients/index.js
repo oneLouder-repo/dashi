@@ -17,6 +17,8 @@
  *   fernhill-health.<base> Fernhill Community Health Clinic (made up): a nine-person clinic, for the health profile
  *   driftwood-rce.<base>   Driftwood Regional Centre for Education (made up): a small school board office, for the education profile
  *   saltbox-hardware.<base> Saltbox Hardware and Supply (made up): a small hardware store, for the small business (FIBO) profile
+ *   tamarack.<base>  Tamarack Institute (Example, 2026-12-05): a pitch sample, the hub of 40 member orgs (tam-*) in five
+ *                    networks for change and their communities of practice; see tamarack.js
  *
  * Each builder is a pure function of public sources, so the server seeds
  * the same documents every time. See docs/INTAKE.md for turning this into
@@ -31,6 +33,7 @@ import { actuaFigjamMap, FIGJAM_MAP_ENTRY } from './actuaFigjam.js';
 import { mapEntry, mapDocName } from '../maps.js';
 import { kestrelBundle } from './kestrel.js';
 import { coalitionDocs } from './coalition.js';
+import { TAMARACK_CLIENTS, TAMARACK_LINKS } from './tamarack.js';
 import { HALCYON_CLIENTS, HALCYON_LINKS } from './halcyon.js';
 import { SECTOR_CLIENTS } from './sectorOrgs.js';
 import { FEDERATION_CLIENTS, FEDERATION_LINKS, CONVENE_SEED } from './federations.js';
@@ -133,9 +136,10 @@ export const CLIENT_ORGS = [
   ...HALCYON_CLIENTS,
   ...FEDERATION_CLIENTS,
   ...SECTOR_CLIENTS,
+  ...TAMARACK_CLIENTS,
 ];
 
 /** Linked organisations among the client orgs: [hub, member], made active when either org is first seeded. */
-export const CLIENT_LINKS = [...HALCYON_LINKS, ...FEDERATION_LINKS];
+export const CLIENT_LINKS = [...HALCYON_LINKS, ...FEDERATION_LINKS, ...TAMARACK_LINKS];
 /** Convene sign-ups and board posts for the seeded events (they live on the server, not in a document). */
 export const CLIENT_CONVENE = CONVENE_SEED;
