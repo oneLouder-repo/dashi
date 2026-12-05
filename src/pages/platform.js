@@ -152,7 +152,7 @@ async function render() {
       { label: 'Data and backups', sub: 'Storage, exports, restores', icon: 'database', href: '#data', on: route === 'data' },
       { label: 'Email', sub: 'Sending, DNS, the words', icon: 'mail', href: '#email', on: route === 'email' },
       { label: 'Payments', sub: 'Stripe, prices with tax', icon: 'tag', href: '#payments', on: route === 'payments' },
-      { label: 'Social apps', sub: 'Facebook, Instagram, Threads, LinkedIn', icon: 'share', href: '#social-apps', on: route === 'social-apps' },
+      { label: 'Social apps', sub: 'Meta, LinkedIn, YouTube, TikTok', icon: 'share', href: '#social-apps', on: route === 'social-apps' },
       { label: 'Billing log', sub: 'Every plan and payment change', icon: 'history', href: '#billing', on: route === 'billing' },
       { label: 'AI and keys', sub: 'The platform key, each client’s key', icon: 'sparkle', href: '#ai', on: route === 'ai' },
       { label: 'Security', sub: 'Two-step, sessions, audit', icon: 'shield', href: '#security', on: route === 'security' },

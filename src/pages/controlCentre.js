@@ -322,14 +322,16 @@ const SOCIAL_APP_STEPS = {
   instagram: ['In a Meta app (it can be the same one), add the product Instagram → “API setup with Instagram login”.', 'Copy the Instagram app ID and Instagram app secret from that page (they differ from the Meta app’s).', 'Under “Set up Instagram business login”, add the redirect address below.', 'App roles → Roles → Instagram testers: add each Instagram account. Its owner accepts in Instagram: Settings → Apps and websites → Tester invites.'],
   threads: ['Create a Meta app with the use case “Access the Threads API” (Threads wants an app of its own).', 'Use cases → Customize → Settings: copy the Threads app ID and Threads app secret, and tick threads_content_publish under Permissions.', 'Add the redirect address below to Redirect Callback URLs. Put any https address in the Uninstall and Delete callback boxes.', 'App roles → Roles → Threads testers: add each Threads account. Its owner accepts in Threads: Settings → Account → Website permissions → Invites.'],
   linkedin: ['At linkedin.com/developers/apps → Create app. LinkedIn asks for a company Page to attach it to: make one for Dashi first if there is none.', 'Products: request “Share on LinkedIn” and “Sign In with LinkedIn using OpenID Connect”. Both are granted at once.', 'Auth: copy the Client ID and Primary Client Secret, and add the redirect address below to Authorized redirect URLs.', 'Nothing to approve: any LinkedIn member can then connect and post to their own profile. Company Pages need the Community Management API, which LinkedIn reviews separately.'],
+  youtube: ['At console.cloud.google.com make a project (“Dashi”), then APIs & Services → Library → enable “YouTube Data API v3”.', 'OAuth consent screen: External, app name Dashi, your email. Add the scopes youtube.upload and youtube.readonly. Leave it in Testing and add each Google account that will connect under Test users.', 'Credentials → Create credentials → OAuth client ID → Web application. Add the redirect address below to Authorised redirect URIs. Copy the Client ID and Client secret.', 'In Testing, a connection lasts 7 days and every upload stays private. Publishing the app and passing Google’s YouTube API audit lifts both.'],
+  tiktok: ['At developers.tiktok.com → Manage apps → Connect an app. Add the products Login Kit and Content Posting API, and switch on Direct Post.', 'Login Kit: add the redirect address below. Scopes: user.info.basic and video.publish.', 'Copy the Client key and Client secret. For trying it out, make a Sandbox for the app and add the TikTok account under Target users.', 'Until TikTok has audited the app, every post is visible only to the account itself (“Only me”). TikTok also asks you to verify the address of your site (a file or a DNS record) before review.'],
 };
 export function SocialApps({ call }) {
   const box = h('div', {}, loading());
   const load = async () => {
     const { apps } = await call('GET', '/api/admin/social-apps');
     const one = (app) => {
-      const idIn = h('input', { class: 'input input-sm cc-wide', autocomplete: 'off', spellcheck: 'false', placeholder: app.network === 'linkedin' ? 'Client ID' : 'App ID', 'aria-label': `${app.label} app ID` });
-      const secretIn = h('input', { class: 'input input-sm cc-wide', type: 'password', autocomplete: 'off', spellcheck: 'false', placeholder: app.network === 'linkedin' ? 'Client secret' : 'App secret', 'aria-label': `${app.label} app secret` });
+      const idIn = h('input', { class: 'input input-sm cc-wide', autocomplete: 'off', spellcheck: 'false', placeholder: app.network === 'tiktok' ? 'Client key' : ['linkedin', 'youtube'].includes(app.network) ? 'Client ID' : 'App ID', 'aria-label': `${app.label} app ID` });
+      const secretIn = h('input', { class: 'input input-sm cc-wide', type: 'password', autocomplete: 'off', spellcheck: 'false', placeholder: ['linkedin', 'youtube', 'tiktok'].includes(app.network) ? 'Client secret' : 'App secret', 'aria-label': `${app.label} app secret` });
       const said = h('div', { class: 'small', role: 'status' });
       const put = async (body) => { try { await call('PUT', '/api/admin/social-apps', { network: app.network, ...body }); await load(); } catch (err) { said.textContent = err.message; said.className = 'small text-error'; } };
       const save = (e) => {
@@ -349,7 +351,7 @@ export function SocialApps({ call }) {
         ]),
         h('details', {}, h('summary', { class: 'small' }, `How to make the ${app.label} app`),
           h('ol', { class: 'small cc-steps' }, SOCIAL_APP_STEPS[app.network].map((s) => h('li', {}, s))),
-          h('p', {}, h('a', { class: 'small', href: app.console, target: '_blank', rel: 'noopener noreferrer' }, `Open ${app.network === 'linkedin' ? 'LinkedIn' : 'Meta'}’s developer site`))),
+          h('p', {}, h('a', { class: 'small', href: app.console, target: '_blank', rel: 'noopener noreferrer' }, `Open ${{ linkedin: 'LinkedIn', youtube: 'Google Cloud', tiktok: 'TikTok' }[app.network] ?? 'Meta'}’s developer site`))),
         fromEnv
           ? h('p', { class: 'muted small' }, 'Set by the Fly secrets ', envName(app.env[0]), ' and ', envName(app.env[1]), '. Change them with fly secrets set.')
           : [h('label', { class: 'cr-field' }, h('span', { class: 'small' }, app.set ? 'Swap the app ID' : 'App ID'), idIn),
@@ -360,7 +362,7 @@ export function SocialApps({ call }) {
         said);
     };
     fill(box,
-      ...head('Social apps', 'Bluesky, Mastodon and webhooks need nothing here. Facebook, Instagram, Threads and LinkedIn each want a developer app, made once for the whole platform. Until Meta approves an app it works for the accounts you add as testers, which is enough to try it with your own. Secrets are sealed with SOCIAL_SECRET_KEY and never shown again.'),
+      ...head('Social apps', 'Bluesky, Mastodon and webhooks need nothing here. Facebook, Instagram, Threads, LinkedIn, YouTube and TikTok each want a developer app, made once for the whole platform. Until the network approves an app it works for the accounts you add as testers, which is enough to try it with your own. Secrets are sealed with SOCIAL_SECRET_KEY and never shown again.'),
       h('div', { class: 'cc-grid' }, apps.map(one)));
   };
   load().catch(fail(box));

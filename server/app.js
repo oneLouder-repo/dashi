@@ -481,6 +481,7 @@ export function createApp(db, options = {}) {
   // Real posting to Bluesky, Mastodon and webhooks (server/social.js); scheduled posts go out once a minute.
   const social = socialRoutes({ q, now, dataDir: config.dataDir, mayPost: (a) => modeOf(a, 'social') === 'write', mayGoLive: (orgId) => !!orgPlan(orgById(orgId)).features.liveSocial, fetchImpl: options.fetch ?? fetch, allowLocal: options.socialAllowLocal ?? process.env.SOCIAL_ALLOW_LOCAL === 'true',
     // Facebook Pages, Instagram, Threads and LinkedIn connect with a button (server/socialApps.js); the network sends people back to the platform's own address.
+    media: { row: (orgId, id) => q('SELECT * FROM media WHERE id = ? AND org_id = ?').get(id, orgId), open: (row) => media.open(row), serve: (req, res, row, opts) => media.serve(req, res, row, opts) },
     env: options.socialEnv ?? process.env, platformOrigin: () => urlFor(config.baseDomain, '').replace(/\/+$/, ''),
     backTo: (host, path) => urlFor(host && knownHost(host) ? host : config.baseDomain, path),
     audit: (who, action) => audit({ user: { id: null, email: who.who } }, action, who.orgId) });

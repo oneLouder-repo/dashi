@@ -11,6 +11,13 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 - **Web has a Social media section in its left nav** (Create a post, Queue and calendar, Posted, Channels), for people who may open the integrator.
 - **Getting started** on every network's card in Channels: a drawer that walks a new organisation from making the account to connecting it, in English and French.
 - A connection only finishes in the browser of the person who pressed Connect, on their organisation's address. Instagram and Threads tokens are renewed before they run out; the LinkedIn card shows when to connect again. Facebook lets you choose which Page. Pictures Instagram and Threads fetch are public for 30 minutes under an unguessable address (`/social-media/…`).
+## Unreleased: video from slideshow podcasts (2026-12-05)
+
+- **Make a video** in Social → Create a post, on any episode with a slideshow (`src/podcasts/show/video.js`): the slides timed to the sound, upright (9:16), wide (16:9) or square, the whole episode or a stretch of it. Made in the browser: the fast way with WebCodecs (H.264 and AAC in an MP4, `vendor/mp4-muxer`, MIT), or by recording the show as it plays where the browser can't. No video clips in the Studio; the slideshow format is unchanged.
+- **One upload**: the video stays on the person's computer until the post is saved, scheduled or pushed, then goes to the organisation's media once (`/api/uploads` takes `kind: 'video'`, .mp4 and .webm).
+- **Video posts for real**: Instagram (as a Reel), Threads and Facebook Pages fetch the video from a short-lived address; **YouTube** and **TikTok** are new Connect-button networks that are sent the file (`server/socialApps.js`). The scheduler sends a post's video on time, so scheduled Instagram, YouTube and TikTok posts no longer wait for the page. Networks that take no video get the video's still.
+- Platform admin → Social apps and the Getting started guides cover YouTube and TikTok. Until Google and TikTok audit the apps, YouTube keeps uploads private and TikTok posts are "Only me".
+
 ## Unreleased: Groove, a personal experiment (2026-12-05)
 
 - **Groove (stage 1, platform admin only).** A groovebox laid out as a rack: drag sounds from the tray onto the rack, paint steps (accents and ghost notes), 12, 16, 24 or 32 steps, tempo, MPC-style swing, a dub echo, patterns A to H and a song strip to chain them. Eleven synthesised sounds, no samples. A prompt line speaks a small pattern language (`kick x...x...`, `hat euclid 7/16`, `snare on 2 4`, `kit boom-bap`, `fill`), with seven starting kits and each pattern readable back as text. English and French.

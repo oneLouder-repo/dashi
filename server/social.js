@@ -252,10 +252,12 @@ export const NOT_ON_PLAN = 'Posting for real comes with the Organization plan an
  * practise, and its connected accounts stay but nothing is sent.
  * platformOrigin() is the platform's own address (where networks send people
  * back); backTo(host, path) is the address on the org's host to return to, or
- * null if the host isn't one of ours. fetchImpl, allowLocal and env are for tests.
+ * null if the host isn't one of ours. media is the org's stored files, for
+ * posts that carry a video: { row(orgId, id), open(row), serve(req, res, row, opts) }.
+ * fetchImpl, allowLocal and env are for tests.
  */
 export function socialRoutes({ q, now, dataDir, mayPost, mayGoLive = /** @type {(orgId: string) => boolean} */ (() => true), fetchImpl = fetch, allowLocal = false, envKey, env = process.env,
-  platformOrigin = () => '', backTo = /** @type {(host: string, path: string) => string} */ (() => null), audit = /** @type {(who: object, action: string) => void} */ (() => {}) }) {
+  platformOrigin = () => '', media = null, backTo = /** @type {(host: string, path: string) => string} */ (() => null), audit = /** @type {(who: object, action: string) => void} */ (() => {}) }) {
   const box = sealer(dataDir, envKey);
   const check = (raw) => safeUrl(raw, { allowLocal });
   const account = (orgId, network) => q('SELECT * FROM social_accounts WHERE org_id = ? AND network = ?').get(orgId, network);
@@ -287,10 +289,26 @@ export function socialRoutes({ q, now, dataDir, mayPost, mayGoLive = /** @type {
     images.set(t, { bytes: pic.bytes, type: pic.type, expires: Date.now() + 30 * 60_000 });
     return `${platformOrigin().replace(/\/+$/, '')}/social-media/${t}.${pic.type === 'image/png' ? 'png' : 'jpg'}`;
   }
+  /** A video kept in the org's media, lent to a network the same way for two hours (they take their time fetching). */
+  function publicVideo(row) {
+    const t = randomBytes(18).toString('base64url');
+    images.set(t, { row, type: row.mimetype, expires: Date.now() + 120 * 60_000 });
+    return `${platformOrigin().replace(/\/+$/, '')}/social-media/${t}.${row.mimetype === 'video/webm' ? 'webm' : 'mp4'}`;
+  }
+  /** The video a post carries, as the networks want it: an address to fetch, or the file itself. */
+  function videoOf(orgId, v) {
+    const id = clip(v?.mediaId, 80);
+    if (!id) return null;
+    const row = media?.row(orgId, id);
+    if (!row || !/^video\/(mp4|webm)$/.test(row.mimetype)) throw new HttpError(400, 'The post’s video isn’t in your media any more. Make it again.');
+    return { type: row.mimetype, size: row.size, name: row.filename, width: Number(v.width) || 0, height: Number(v.height) || 0, duration: Number(v.duration) || 0,
+      url: () => publicVideo(row), stream: () => media.open(row) };
+  }
   function image(req, res, path) {
-    const m = path.match(/^\/social-media\/([\w-]{20,40})\.(jpg|png)$/);
+    const m = path.match(/^\/social-media\/([\w-]{20,40})\.(jpg|png|mp4|webm)$/);
     const hit = m && images.get(m[1]);
     if (!hit || hit.expires < Date.now()) { res.writeHead(404, { 'content-type': 'text/plain' }); return res.end('Not found'); }
+    if (hit.row) return media.serve(req, res, hit.row, { type: hit.type, cache: 'no-store', disposition: 'inline' });
     res.writeHead(200, { 'content-type': hit.type, 'content-length': hit.bytes.length, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
     return res.end(req.method === 'HEAD' ? undefined : hit.bytes);
   }
@@ -300,7 +318,7 @@ export function socialRoutes({ q, now, dataDir, mayPost, mayGoLive = /** @type {
   /** Tokens that last 60 days (Instagram, Threads) are renewed when ten days are left; others say when to reconnect. */
   async function freshSecret(orgId, network, secret) {
     const c = clientOf(network);
-    if (!c?.refresh || !secret.expiresAt || new Date(secret.expiresAt).getTime() - Date.now() > 10 * 864e5) return secret;
+    if (!c?.refresh || !secret.expiresAt || new Date(secret.expiresAt).getTime() - Date.now() > (c.refreshWithin ?? 10 * 864e5)) return secret;
     try {
       const next = await c.refresh(secret, ctxFor(network));
       q('UPDATE social_accounts SET secret = ? WHERE org_id = ? AND network = ?').run(box.seal(next), orgId, network);
@@ -317,8 +335,10 @@ export function socialRoutes({ q, now, dataDir, mayPost, mayGoLive = /** @type {
     if (!mayGoLive(orgId)) throw new HttpError(402, NOT_ON_PLAN);
     if (OAUTH_NETWORKS[network] && !appCreds(network)) throw new HttpError(400, `${labelOf(network)} isn’t set up on this server any more. Ask the platform admin about Platform admin → Social apps.`);
     const text = clip(post.text, 10_000);
-    if (!text && !post.image) throw new HttpError(400, 'The post is empty');
-    const full = { ...post, text, link: post.link ?? firstLink(text), idempotencyKey: `${post.postId}:${network}` };
+    if (!text && !post.image && !post.video) throw new HttpError(400, 'The post is empty');
+    const video = videoOf(orgId, post.video);
+    if (clientOf(network).videoOnly && !video) throw new HttpError(400, `${labelOf(network)} takes video only. Make a video from a slideshow episode first.`);
+    const full = { ...post, video, text, link: post.link ?? firstLink(text), idempotencyKey: `${post.postId}:${network}` };
     try {
       const secret = await freshSecret(orgId, network, box.open(acc.secret));
       const r = await clientOf(network).push(secret, full, ctxFor(network));
@@ -382,7 +402,7 @@ export function socialRoutes({ q, now, dataDir, mayPost, mayGoLive = /** @type {
         const body = await readJson(req, 2_000);
         let handle = acc.handle;
         if (network === 'mastodon') secret.visibility = visibilityOf(body?.visibility);
-        else if (clientOf(network)?.options) ({ handle } = clientOf(network).options(secret, body));
+        else if (clientOf(network)?.options) handle = clientOf(network).options(secret, body).handle ?? acc.handle;
         else throw new HttpError(400, `${labelOf(network)} has no options here`);
         q('UPDATE social_accounts SET secret = ?, handle = ? WHERE org_id = ? AND network = ?').run(box.seal(secret), handle, a.org.id, network);
         return json(res, 200, { network, handle, ...viewOf({ network, secret: box.seal(secret) }) });
@@ -417,7 +437,7 @@ export function socialRoutes({ q, now, dataDir, mayPost, mayGoLive = /** @type {
       if (!ready.includes(network)) throw new HttpError(400, 'Not a network Dashi posts to yet');
       const postId = clip(body?.postId, 80);
       if (!postId) throw new HttpError(400, 'Which post?');
-      const r = await pushOne(a.org.id, network, { postId, text: body.text, title: clip(body.title, 300), link: body.link ? (await check(body.link)).href : null, image: body.image ?? null });
+      const r = await pushOne(a.org.id, network, { postId, text: body.text, title: clip(body.title, 300), link: body.link ? (await check(body.link)).href : null, image: body.image ?? null, video: body.video ?? null });
       return json(res, 200, r);
     }
     throw new HttpError(404, 'Not here');
@@ -500,25 +520,29 @@ export function socialRoutes({ q, now, dataDir, mayPost, mayGoLive = /** @type {
    * Scheduled posts go out on time even with nobody on the page: once a
    * minute, each org with a live account gets its due posts sent to its live
    * networks (text and link; pictures go when posted from the page).
-   * Instagram needs a picture, so a scheduled Instagram post waits for the page.
    */
   async function sweep({ readDoc, writeDoc, textFor, nowDate = new Date() }) {
     const orgs = q('SELECT DISTINCT org_id FROM social_accounts').all().map((r) => r.org_id).filter((id) => mayGoLive(id));
-    const ready = new Set(liveNetworks().filter((n) => n !== 'instagram'));
+    const ready = new Set(liveNetworks());
+    // Scheduled posts go as words and link, or with their video (it is in the org's media). Pictures are drawn on the page,
+    // so a network that must have one waits for the page.
+    const hasVideo = (p) => p.media?.kind === 'video' && !!p.media.mediaId;
+    const canGo = (p, n) => (n === 'instagram' || clientOf(n)?.videoOnly ? hasVideo(p) : true);
     for (const orgId of orgs) {
       const doc = readDoc(orgId, 'social');
       if (!doc?.posts) continue;
-      const live = new Set(q('SELECT network FROM social_accounts WHERE org_id = ?').all(orgId).map((r) => r.network).filter((n) => ready.has(n)));
+      const connected = new Set(q('SELECT network FROM social_accounts WHERE org_id = ?').all(orgId).map((r) => r.network).filter((n) => ready.has(n)));
       let changed = false;
       for (const p of Object.values(doc.posts)) {
         if (p.status !== 'scheduled' || !p.scheduledAt || new Date(p.scheduledAt) > nowDate) continue;
-        const nets = (p.networks ?? []).filter((n) => live.has(n) && !p.results?.[n]?.permalink);
+        const live = new Set([...connected].filter((n) => canGo(p, n)));
+        const nets = (p.networks ?? []).filter((n) => live.has(n) && !p.results?.[n]?.at);
         if (!nets.length) continue;
         p.results ??= {};
         const failed = [];
         for (const n of nets) {
           try {
-            const r = await pushOne(orgId, n, { postId: p.id, text: textFor(p, n, doc.settings ?? {}), title: p.title });
+            const r = await pushOne(orgId, n, { postId: p.id, text: textFor(p, n, doc.settings ?? {}), title: p.title, video: hasVideo(p) ? { mediaId: p.media.mediaId, width: p.media.width, height: p.media.height, duration: p.media.duration } : null });
             p.results[n] = { permalink: r.permalink, at: r.at, live: true };
           } catch (e) { failed.push(n); p.results[n] = { error: clip(e.message, 300), at: now(), live: true }; }
         }
