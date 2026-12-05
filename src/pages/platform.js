@@ -19,7 +19,8 @@ import { Federations } from './federationsAdmin.js';
 import { ClientDrawer, BillingLog } from './clientDrawer.js';
 import { PlatformAi } from './aiAdmin.js';
 import { CommonsAdmin } from './commonsAdmin.js';
-import { locale } from '../i18n/index.js';
+import { locale, t } from '../i18n/index.js';
+import { SalesPages } from './salesCms.js';
 
 /**
  * The platform's own site (the root domain): the organisations you can
@@ -126,7 +127,7 @@ async function render() {
 
   const hash = decodeURIComponent(location.hash.slice(1));
   const clientId = hash.startsWith('client/') ? hash.slice(7) : null;
-  const route = clientId ? 'orgs' : hash.startsWith('support') ? 'support' : hash.startsWith('plugins') ? 'plugins' : hash.startsWith('legal') ? 'legal' : hash.startsWith('health') ? 'health'
+  const route = clientId ? 'orgs' : hash.startsWith('support') ? 'support' : hash.startsWith('plugins') ? 'plugins' : hash.startsWith('legal') ? 'legal' : hash.startsWith('health') ? 'health' : hash.startsWith('site/') ? 'site'
     : ['orgs', 'add', 'federations', 'people', 'plans', 'requests', 'site', 'security', 'data', 'email', 'payments', 'activity', 'billing', 'ai', 'settings', 'commons', 'translate'].includes(hash) ? hash : 'orgs';
   const active = orgs.filter((o) => o.status === 'active').length;
   const stat = (label, value, hint) => h('div', { class: 'stat' }, h('div', { class: 'stat-title' }, label), h('div', { class: 'stat-value' }, value), hint && h('div', { class: 'stat-desc' }, hint));
@@ -143,7 +144,7 @@ async function render() {
       { label: 'Plans', sub: 'What each tier includes', icon: 'star', href: '#plans', on: route === 'plans' },
       { label: 'Requests', sub: 'Sign-ups, plan changes, messages', icon: 'news', href: '#requests', on: route === 'requests', badge: openRequests ? String(openRequests) : null, badgeClass: 'badge-primary' },
       { label: 'Support', sub: `${queue.tickets.length} open ticket${queue.tickets.length === 1 ? '' : 's'}`, icon: 'ticket', href: '#support', on: route === 'support', badge: waitingOnUs ? String(waitingOnUs) : null, badgeClass: 'badge-primary' },
-      { label: 'Sales site', sub: 'The words on Dashi’s own site', icon: 'globe', href: '#site', on: route === 'site' },
+      { label: 'Sales site', sub: 'Pages, menu and words on Dashi’s own site', icon: 'globe', href: '#site', on: route === 'site' },
       { label: 'Commons', sub: 'Toolboxes shared with everyone', icon: 'package', href: '#commons', on: route === 'commons' },
     ] },
     { title: 'Control centre', items: [
@@ -189,7 +190,7 @@ async function render() {
   sections.legal = () => Legal({ call, sub: hash.split('/')[1] ?? null });
   sections.plans = () => Plans();
   sections.requests = () => Requests(requests, act);
-  sections.site = () => SalesSite();
+  sections.site = () => SalesSite(hash.split('/')[1] ?? 'home');
   sections.commons = () => CommonsAdmin({ call });
   sections.support = () => Support(hash.split('/')[1] ?? null);
   sections.plugins = () => {
@@ -527,7 +528,22 @@ function Requests(requests, act) {
 }
 
 /* ----------------------------------------------------------- sales site */
-function SalesSite() {
+function SalesSite(sub) {
+  // Pages (the hand-built home and AI pages, as sections) or Words (the other pages' words).
+  const tabs = h('div', { class: 'segmented small cms-tabs', role: 'tablist' },
+    [['home', t('sales.cms.tabPages')], ['words', t('sales.cms.tabWords')]].map(([id, label]) => {
+      const on = id === 'words' ? sub === 'words' : sub !== 'words';
+      return h('button', { type: 'button', role: 'tab', class: on ? 'on' : '', 'aria-selected': String(on), onclick: () => { location.hash = `site/${id}`; } }, label);
+    }));
+  if (sub !== 'words') {
+    return h('div', { class: 'cms-page' },
+      h('div', { class: 'cms-title' }, h('div', {}, h('h2', {}, t('sales.cms.title')), h('p', { class: 'muted small' }, t('sales.cms.lede'))), tabs),
+      SalesPages({ call, page: sub, onPage: (p) => history.replaceState(null, '', `#site/${p}`) }));
+  }
+  return h('div', {}, h('div', { class: 'cms-title' }, h('div', {}, h('h2', {}, t('sales.cms.title'))), tabs), SalesWords());
+}
+
+function SalesWords() {
   const box = h('div', {}, h('p', { class: 'muted' }, 'Loading…'));
   const status = h('span', { class: 'muted small', role: 'status' });
   fetch('/api/platform').then((r) => r.json()).then(({ site }) => {
@@ -550,7 +566,7 @@ function SalesSite() {
         h('button', { class: 'btn btn-sm btn-primary', onclick: async () => { try { await call('PUT', '/api/admin/site', site); status.textContent = 'Saved. The public site shows it now.'; } catch (err) { status.textContent = err.message; } } }, 'Save'),
         h('a', { class: 'btn btn-sm', href: '/pricing.html', target: '_blank' }, 'View the site ↗'), status));
   });
-  return h('div', {}, h('h2', {}, 'Sales site'), h('p', { class: 'muted small' }, 'The words on Dashi’s own public site: the home page visitors see at this address, Plans and pricing, About, and Contact.'), box);
+  return h('div', {}, h('p', { class: 'muted small' }, 'The words on Dashi’s other public pages: Plans and pricing, About and Contact (the home and AI pages are under Pages).'), box);
 }
 
 /* ----------------------------------------------------------- support */

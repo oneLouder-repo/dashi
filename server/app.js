@@ -68,6 +68,8 @@ import { planFor, allPlans, overLimit, usageOf, PLAN_IDS, GRASSROOTS, ALPHA_SUPP
 /** Plans an org can pay for through Stripe. */
 const PAID_PLANS = ['basic', 'standard', 'network', 'custom'];
 import { siteContent } from '../src/platform/salesSite.js';
+import { CMS_PAGES, CMS_LANGS, pageFile, splitPage, composePage, cleanSaved } from '../src/platform/salesCms.js';
+import { frenchPage } from '../scripts/sales-fr.js';
 import { mergeRegistry, registryView, pausedByRegistry, manifestProblems, cleanManifest, compareVersions, bumpVersion, defaultManifest, manifestFromPackage, blankManifest, SCAFFOLDS } from '../src/platform/pluginRegistry.js';
 import { blankStrategy } from '../src/platform/strategySeed.js';
 import { BUILT_IN_PLUGINS } from '../src/plugins.js';
@@ -1540,6 +1542,38 @@ export function createApp(db, options = {}) {
         savePlatformDoc('site', body);
         return json(res, 200, siteContent(body));
       }
+      // The sales site's page editor (src/pages/salesCms.js): one page in one language, as parts.
+      if ((m = path.match(/^\/api\/admin\/sales-pages\/([\w-]+)$/)) && CMS_PAGES[m[1]]) {
+        const page = m[1];
+        const lang = CMS_LANGS.includes(url.searchParams.get('lang')) ? url.searchParams.get('lang') : 'en';
+        const all = platformDoc('salesPages') ?? {};
+        const shellOf = (l) => readFileSync(join(config.root, pageFile(page, l)), 'utf8');
+        if (method === 'GET') {
+          // ?from=en: the English page (as saved) put through the French phrase list, to start French from.
+          if (lang === 'fr' && url.searchParams.get('from') === 'en') {
+            const en = all[page]?.en;
+            const { html, missing } = frenchPage(en ? composePage(shellOf('en'), en) : shellOf('en'));
+            return json(res, 200, { page, lang, shell: shellOf('fr'), ...splitPage(html), custom: !!all[page]?.fr, savedAt: all[page]?.fr?.savedAt ?? null, missing });
+          }
+          const saved = all[page]?.[lang];
+          const original = splitPage(shellOf(lang));
+          return json(res, 200, { page, lang, shell: shellOf(lang), ...original, ...(saved && { sections: saved.sections, nav: saved.nav ?? original.nav, cta: saved.cta ?? original.cta, footer: saved.footer ?? original.footer }), custom: !!saved, savedAt: saved?.savedAt ?? null, otherCustom: !!all[page]?.[lang === 'en' ? 'fr' : 'en'] });
+        }
+        if (method === 'PUT') {
+          let clean;
+          try { clean = cleanSaved(await readJson(req, 1_500_000)); } catch (err) { throw new HttpError(400, err.message); }
+          if (!clean.sections.length) throw new HttpError(400, 'A page needs at least one section');
+          const savedAt = now();
+          savePlatformDoc('salesPages', { ...all, [page]: { ...all[page], [lang]: { ...clean, savedAt } } });
+          return json(res, 200, { ok: true, savedAt, ...clean });
+        }
+        if (method === 'DELETE') {
+          const next = { ...all, [page]: { ...all[page] } };
+          delete next[page][lang];
+          savePlatformDoc('salesPages', next);
+          return json(res, 200, { ok: true });
+        }
+      }
       if (path === '/api/admin/requests' && method === 'GET') {
         return json(res, 200, q('SELECT r.*, o.name AS org_name, o.plan AS org_plan FROM requests r LEFT JOIN orgs o ON o.id = r.org_id ORDER BY r.created_at DESC LIMIT 200').all()
           .map((r) => ({ ...r, data: JSON.parse(r.data) })));
@@ -2238,6 +2272,10 @@ export function createApp(db, options = {}) {
     const fr = currentLang() === 'fr';
     let html;
     try { html = readFileSync(join(config.root, fr ? name.replace(/\.html$/, '.fr.html') : name), 'utf8'); } catch { return send(res, 404, 'Not found'); }
+    // A version saved in the page editor (Platform admin → Sales site → Pages) goes into the file's shell.
+    const page = Object.keys(CMS_PAGES).find((k) => CMS_PAGES[k].file === name);
+    const saved = page && platformDocOf('salesPages')?.[page]?.[fr ? 'fr' : 'en'];
+    if (saved) try { html = composePage(html, saved); } catch (err) { console.error('Sales page:', err.message); }
     if (!pickable(platformLanguages()).includes('fr')) html = html.replace(/\s*<a class="nav__link nav__lang"[^>]*>[A-Z]{2}<\/a>/, '');
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', vary: 'Cookie, Accept-Language' });
     return res.end(req.method === 'HEAD' ? undefined : html);
