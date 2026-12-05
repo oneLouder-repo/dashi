@@ -163,6 +163,8 @@ function drawSide(view, arg) {
       canEdit && { label: t('place.main.showOnPublicSites'), sub: doc.publicMap ? `${n(Object.values(doc.data ?? {}).filter((l) => l.public).length, 'public layer')}; never pins` : t('place.main.offAWebPageCan'), icon: 'globe',
         badge: doc.publicMap ? t('place.auto.main.on') : t('place.auto.main.off'), badgeClass: doc.publicMap ? 'pl-badge-on' : 'badge-ghost',
         onclick: () => { doc.publicMap = !doc.publicMap; save(doc.publicMap ? t('place.auto.main.theMapCanShowOn') : t('place.auto.main.theMapIsOffPublic')); } },
+      // The code for another website (a HubSpot page) lives in Web → Map, beside the pages that show it.
+      canEdit && doc.publicMap && plugins.has('pages') && { label: t('place.main.onOtherWebsites'), sub: t('place.main.onOtherWebsitesSub'), icon: 'code', href: linkTo('pages', '#map') },
     ].filter(Boolean) },
     { title: t('place.main.layers'), items: LAYERS.map((l) => ({
       label: l.label, sub: counts[l.id] != null ? `${l.sub} · ${counts[l.id]}` : l.sub, icon: l.icon,
@@ -601,14 +603,16 @@ function flyToSelection() {
     const b = boundsOf(pts);
     // A country-wide map (doc.view.placeZoom, regionZoom) stops further out than a town map would.
     const cap = p.kind === 'region' ? doc.view?.regionZoom : doc.view?.placeZoom;
-    if (b) map.fitBounds(b, { padding: pad, maxZoom: cap ?? (p.kind === 'site' ? 15 : 14), duration: 600 });
+    if (b) map.fitBounds(b, { padding: pad, maxZoom: Math.min(cap ?? (p.kind === 'site' ? 15 : 14), Math.max(map.getZoom(), 4) + 4), duration: 900 });
   } else if (selected.pin) {
     const g = pointOf(selected.pin);
-    if (g) map.easeTo({ center: [g.lng, g.lat], zoom: Math.max(map.getZoom(), 13), padding: pad, duration: 600 });
+    // A step closer, not a dive: a country-wide map stops at its own place zoom, and never jumps more than a few levels.
+    const z = map.getZoom();
+    if (g) map.easeTo({ center: [g.lng, g.lat], zoom: Math.max(z, Math.min(doc.view?.placeZoom ?? 13, z + 3)), padding: pad, duration: 900 });
   } else if (selected.data) {
     const l = doc.data[selected.data.layer];
     const b = boundsOf(pointsOfFeatures(selected.data.i != null ? [l.features[selected.data.i]] : l.features));
-    if (b) map.fitBounds(b, { padding: pad, maxZoom: 15, duration: 600 });
+    if (b) map.fitBounds(b, { padding: pad, maxZoom: Math.min(15, doc.view?.placeZoom ?? 15, map.getZoom() + 3), duration: 900 });
   } else if (selected.show.length) {
     const b = boundsOf(selected.show.map((k) => (k.startsWith('place:') ? doc.places[k.slice(6)]?.geo : pointOf(k))));
     if (b) map.fitBounds(b, { padding: pad, maxZoom: 14, duration: 600 });

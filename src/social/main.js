@@ -6,6 +6,7 @@ import { SideNav, swapSide } from '../ui/SideNav.js';
 import { PluginHeader } from '../ui/PluginHeader.js';
 import { setCrumbs } from '../ui/crumbs.js';
 import { uiConfirm, uiPrompt, uiForm, uiAlert } from '../ui/dialog.js';
+import { Drawer } from '../ui/drawer.js';
 import { Store } from '../core/Store.js';
 import { applyCollectionOp, col } from '../core/collections.js';
 import { uid } from '../core/ops.js';
@@ -23,6 +24,9 @@ import {
 } from '../platform/social.js';
 import { KIT_FIELDS, kitPostsOf, fillLocal, missingLocal, kitWhen, addKit, kitState } from '../platform/campaignKit.js';
 import { fmt, locale, t } from '../i18n/index.js';
+import { showFor } from '../podcasts/show/resolve.js';
+import { makeVideo, videoSupport } from '../podcasts/show/video.js';
+import { putMedia, mediaUrl, maxUploadMb } from '../platform/media.js';
 
 // The shared lists (also read on the server) are English; this page shows them in its own language.
 for (const k of POST_KINDS) Object.assign(k, { label: t(`critique.kind.${k.id}`), sub: t(`critique.kindSub.${k.id}`) });
@@ -162,7 +166,7 @@ let editing = null;
  * Live accounts, from the server (never their secrets). Without a server
  * (the local demo) every network is practice.
  */
-const live = { networks: [], accounts: {} };
+const live = { networks: [], accounts: {}, oauth: {} };
 const api = async (method, path, body) => {
   const res = await fetch(path, { method, headers: { 'content-type': 'application/json', 'x-toolbox': '1' }, body: body ? JSON.stringify(body) : undefined });
   const data = await res.json().catch(() => ({}));
@@ -174,6 +178,7 @@ async function loadLive() {
   try {
     const r = await api('GET', '/api/social/accounts');
     live.networks = r.live ?? [];
+    live.oauth = r.oauth ?? {};
     live.accounts = Object.fromEntries((r.accounts ?? []).map((x) => [x.network, x]));
   } catch { /* no server: practice only */ }
 }
@@ -182,7 +187,24 @@ const isLive = (nw) => !!live.accounts[nw] && !!doc().channels[nw]?.live;
 // Scheduled posts whose time has come go out when anyone opens the page (the server sends the live ones on time).
 // Posts saved without their picture (seeded ones, say) draw it from their source, here only; it is saved if the post is edited.
 for (const p of Object.values(doc().posts)) if (!p.media && p.source) p.media = draftFrom(p.kind, p.source.id).media ?? null;
-loadLive().then(() => { for (const p of duePosts(doc())) push(p, { quiet: true }); if (route().view === 'channels') render(); });
+loadLive().then(() => { backFromNetwork(); for (const p of duePosts(doc())) push(p, { quiet: true }); if (route().view === 'channels') render(); });
+
+/**
+ * Back from a network's own sign-in page (Facebook, Instagram, Threads,
+ * LinkedIn): the address says which network connected, or what went wrong.
+ */
+function backFromNetwork() {
+  const q = new URLSearchParams(location.search);
+  const nw = q.get('connected') ?? q.get('network');
+  if (!q.has('connected') && !q.has('social_error')) return;
+  history.replaceState(null, '', `${location.pathname}${location.hash || '#channels'}`);
+  const n = networkById[nw];
+  if (q.has('social_error')) { uiAlert(q.get('social_error'), { title: t('critique.oauth.didntConnect', { label: n?.label ?? '' }) }); return; }
+  const acc = live.accounts[nw];
+  if (!n || !acc) return;
+  setChannel(nw, { network: nw, handle: acc.handle, connected: true, live: true, connectedAt: acc.connectedAt, auto: doc().channels[nw]?.auto ?? false });
+  toast(t('critique.auto.main.connectedAs', { label: n.label, handle: acc.handle }), 'ok');
+}
 
 /*
  * Campaign kits (alpha 0.6 Networks): a branch of a federation sees the timed
@@ -263,7 +285,9 @@ const num = (n) => (n >= 10000 ? `${(n / 1000).toFixed(1)}k` : Number(n).toLocal
 
 /** A post's picture as a JPEG data URL the networks take (ours are SVG), or null. */
 async function rasterise(media) {
-  if (!media?.src || media.kind === 'video') return null;
+  if (!media?.src) return null;
+  // A video's still (networks that take no video get it as the picture).
+  if (media.kind === 'video') return /^data:image\/jpeg;/.test(media.src) ? media.src : null;
   if (/^data:image\/(png|jpeg);/.test(media.src)) return media.src;
   try {
     const img = new Image();
@@ -305,11 +329,11 @@ async function push(post, { quiet = false, ask = !quiet } = {}) {
     const ch = doc().channels[nw];
     if (results[nw]?.permalink && results[nw].live) continue; // already out (the scheduler, say)
     if (!ch?.connected) { failed.push(networkById[nw]?.label); continue; }
-    if (problemsFor(post, nw, doc().settings).length) { failed.push(networkById[nw]?.label); continue; }
+    if (problemsFor(post, nw, doc().settings).length || liveProblems(post, nw).length) { failed.push(networkById[nw]?.label); continue; }
     if (isLive(nw)) {
       try {
         image ??= post.media ? { dataUrl: await rasterise(post.media), alt: post.media.alt ?? '' } : null;
-        const r = await api('POST', '/api/social/push', { network: nw, postId: post.id, title: post.title, text: textFor(post, nw, doc().settings), image: image?.dataUrl ? image : null });
+        const r = await api('POST', '/api/social/push', { network: nw, postId: post.id, title: post.title, text: textFor(post, nw, doc().settings), image: image?.dataUrl ? image : null, video: videoOf(post) });
         results[nw] = { permalink: r.permalink, at: r.at ?? at, live: true };
         sentLive.push(networkById[nw].label);
       } catch (e) { failed.push(`${networkById[nw]?.label} (${e.message})`); }
@@ -324,6 +348,127 @@ async function push(post, { quiet = false, ask = !quiet } = {}) {
     ? [sentLive.length && t('critique.main.postedTo', { list: sentLive.join(', ') }), practice.length && t('critique.auto.main.practicePushToNothingLeft', { join: practice.join(', ') }), failed.length && t('critique.auto.main.notSentTo', { join: failed.join(', ') })].filter(Boolean).join('; ').replace(/^./, (c) => c.toUpperCase())
     : t('critique.main.notSent', { list: failed.join(', ') }), ok && !failed.length ? 'ok' : 'error');
   return ok;
+}
+
+/* ----------------------------------------------------------- video from a slideshow episode */
+/*
+ * A slideshow podcast becomes a video here, in the browser (podcasts/show/video.js),
+ * for TikTok, YouTube, Reels and the rest. It is made and watched first; it
+ * goes up to the organisation's media once, when the post is saved, scheduled or pushed.
+ */
+const madeVideos = new Map();   // post id → { blob, url, ext } until it is uploaded
+const videoOf = (post) => (post.media?.kind === 'video' && post.media.mediaId ? { mediaId: post.media.mediaId, width: post.media.width, height: post.media.height, duration: post.media.duration } : null);
+const showOfPost = (post) => (post.kind === 'episode' && post.source?.id && src.podcasts ? showFor(src.podcasts, { type: 'episode', id: post.source.id }, { mediaUrl: /** @type {any} */ (mediaUrl) }) : null);
+/** A live network that takes video only needs the real video, not the drawn card. */
+const liveProblems = (post, nw) => (isLive(nw) && networkById[nw]?.media === 'video' && post.media?.kind !== 'video' ? [t('critique.video.needsVideo', { label: networkById[nw].label })] : []);
+const clockOf = (sec) => { sec = Math.max(0, Math.round(sec || 0)); return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; };
+const mb = (bytes) => (bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
+/** A small still of the video, kept with the post (the full one is too big to save with it). */
+async function smallPoster(dataUrl) {
+  try {
+    const img = new Image();
+    img.src = dataUrl;
+    await img.decode();
+    const w = Math.min(540, img.naturalWidth);
+    const c = Object.assign(document.createElement('canvas'), { width: w, height: Math.round(w * (img.naturalHeight / img.naturalWidth)) });
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.72);
+  } catch { return dataUrl; }
+}
+/** Send the post's video to the organisation's media, once. Returns false if it didn't go. */
+async function uploadVideo(post, onProgress = () => {}) {
+  if (post.media?.kind !== 'video' || post.media.mediaId) return true;
+  const made = madeVideos.get(post.id);
+  if (!made) { post.media = null; return true; }
+  if (made.blob.size > maxUploadMb() * 1048576) { toast(t('critique.video.tooBig', { size: mb(made.blob.size), max: maxUploadMb() }), 'error'); return false; }
+  try {
+    const name = `${(post.title || 'video').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 60) || 'video'}.${made.ext}`;
+    const id = await putMedia(new File([made.blob], name, { type: made.blob.type }), { kind: 'video', onProgress });
+    post.media = { ...post.media, mediaId: id };
+    delete post.media.pending;
+    URL.revokeObjectURL(made.url);
+    madeVideos.delete(post.id);
+    return true;
+  } catch (e) { toast(t('critique.video.didntUpload', { why: e.message }), 'error'); return false; }
+}
+
+const VIDEO_SHAPES = [['upright', '9:16'], ['landscape', '16:9'], ['square', '1:1']];
+const VIDEO_LENGTHS = [30, 60, 90, 180, 600];
+/** The video panel of an episode post: choose the shape and the stretch, make it, watch it. */
+function VideoPanel(post, redraw) {
+  const show = showOfPost(post);
+  if (!show?.slides?.length) return null;
+  const v = post.media?.kind === 'video' ? post.media : null;
+  const opts = post.videoOpts ??= { shape: v?.shape ?? 'upright', from: 0, length: 0 };
+  const box = h('section', { class: 'so-video-panel' });
+  let stop = null;
+  const total = show.duration || (show.slides.at(-1).at + 5);
+  const stretch = () => { const from = Math.min(opts.from, Math.max(0, total - 1)); return { from, to: opts.length ? Math.min(total, from + opts.length) : total }; };
+  const player = h('div', { class: 'so-video-player' });
+  if (v) {
+    const el = h('video', { controls: true, playsinline: true, preload: 'metadata', poster: v.src, 'aria-label': v.alt ?? post.title });
+    const made = madeVideos.get(post.id);
+    if (made) el.src = made.url; else if (v.mediaId) Promise.resolve(mediaUrl(v.mediaId)).then((u) => { if (u) el.src = u; });
+    player.append(el);
+  }
+  const make = async (how = 'auto') => {
+    const ctl = new AbortController();
+    stop = () => ctl.abort();
+    const bar = h('progress', { max: 1, value: 0, class: 'progress progress-primary so-video-bar' });
+    const said = h('span', { class: 'small' }, t('critique.video.step.slides'));
+    box.replaceChildren(h('h3', {}, icon('play', 15), t('critique.video.title')),
+      h('div', { class: 'so-video-making', role: 'status' }, said, bar, h('button', { type: 'button', class: 'btn btn-xs', onclick: () => stop?.() }, t('critique.video.stop'))),
+      h('p', { class: 'muted small' }, how === 'realtime' ? t('critique.video.keepOpenRealtime', { time: clockOf(stretch().to - stretch().from) }) : t('critique.video.keepOpen')));
+    try {
+      const { from, to } = stretch();
+      const out = await makeVideo(show, { shape: opts.shape, from, to, how, signal: ctl.signal, onProgress: ({ step, done }) => { said.textContent = t(`critique.video.step.${step}`); bar.value = step === 'slides' ? done * 0.1 : step === 'sound' ? 0.1 + done * 0.1 : step === 'video' ? 0.2 + done * 0.8 : done; } });
+      const old = madeVideos.get(post.id);
+      if (old) URL.revokeObjectURL(old.url);
+      madeVideos.set(post.id, { blob: out.blob, url: URL.createObjectURL(out.blob), ext: out.ext });
+      const ep = episodes.find((e) => e.id === post.source.id);
+      post.media = { kind: 'video', src: out.poster ? await smallPoster(out.poster) : audiogram(ep), alt: t('critique.video.alt', { title: show.title }), pending: true,
+        shape: out.shape, width: out.width, height: out.height, duration: Math.round(out.duration), size: out.blob.size, type: out.type, how: out.how,
+        // What every network takes: MP4 with H.264 pictures and AAC sound.
+        standard: out.type === 'video/mp4' && (out.audio === 'aac' || out.audio == null) && out.how === 'fast' };
+    } catch (e) {
+      if (e.name !== 'AbortError') toast(t('critique.video.didntMake', { why: e.message }), 'error');
+    }
+    stop = null;
+    redraw();
+  };
+  const fromPick = h('select', { class: 'select select-sm', 'aria-label': t('critique.video.startsAt'), onchange: (e) => { opts.from = Number(e.target.value); } },
+    show.slides.map((sl, i) => h('option', { value: sl.at, selected: opts.from === sl.at }, `${clockOf(sl.at)} · ${i + 1}. ${sl.title || t('critique.video.slide')}`)));
+  const lengthPick = h('select', { class: 'select select-sm', 'aria-label': t('critique.video.length'), onchange: (e) => { opts.length = Number(e.target.value); } },
+    h('option', { value: 0, selected: !opts.length }, t('critique.video.toTheEnd', { time: clockOf(total) })),
+    VIDEO_LENGTHS.filter((n) => n < total).map((n) => h('option', { value: n, selected: opts.length === n }, n < 60 ? t('critique.video.seconds', { n }) : t('critique.video.minutes', { n: n / 60 }))));
+  const support = h('p', { class: 'muted small' });
+  videoSupport().then((sup) => {
+    support.textContent = sup.fast ? (sup.aac ? t('critique.video.fastHere') : t('critique.video.fastNoAac')) : sup.realtime ? t('critique.video.realtimeHere') : t('critique.video.noneHere');
+    if (!sup.fast && !sup.realtime) for (const b of box.querySelectorAll('.so-video-make')) b.disabled = true;
+  });
+  const made = madeVideos.get(post.id);
+  box.replaceChildren(
+    h('h3', {}, icon('play', 15), t('critique.video.title')),
+    h('p', { class: 'muted small' }, t('critique.video.lead')),
+    v && h('div', { class: `so-video-made shape-${v.shape ?? 'upright'}` }, player,
+      h('div', { class: 'so-video-meta' },
+        h('strong', {}, `${v.type === 'video/webm' ? 'WebM' : 'MP4'} · ${v.width}×${v.height} · ${clockOf(v.duration)} · ${mb(v.size)}`),
+        h('span', { class: 'muted small' }, v.mediaId ? t('critique.video.inMedia') : t('critique.video.uploadsOnce')),
+        !v.standard && h('p', { class: 'so-note' }, icon('alert', 16), h('span', {}, v.type === 'video/webm' ? t('critique.video.webmNote') : t('critique.video.soundNote'))),
+        h('div', { class: 'so-video-acts' },
+          made && h('a', { class: 'btn btn-xs', href: made.url, download: `${post.title || 'video'}.${made.ext}` }, icon('download', 13), t('critique.video.download')),
+          !made && v.mediaId && h('a', { class: 'btn btn-xs', href: `/media/${encodeURIComponent(v.mediaId)}?download`, download: '' }, icon('download', 13), t('critique.video.download')),
+          h('button', { type: 'button', class: 'btn btn-xs btn-ghost', disabled: !canEdit, onclick: () => { const ep = episodes.find((e) => e.id === post.source.id); const o = madeVideos.get(post.id); if (o) { URL.revokeObjectURL(o.url); madeVideos.delete(post.id); } post.media = ep ? { kind: 'audiogram', src: audiogram(ep), alt: ep.title } : null; redraw(); } }, t('critique.video.remove'))))),
+    h('div', { class: 'so-video-opts' },
+      h('div', { class: 'so-field' }, h('span', {}, t('critique.video.shape')),
+        h('div', { class: 'so-video-shapes', role: 'radiogroup', 'aria-label': t('critique.video.shape') }, VIDEO_SHAPES.map(([id, ratio]) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(opts.shape === id), class: `so-video-shape${opts.shape === id ? ' on' : ''}`, onclick: () => { opts.shape = id; redraw(); } },
+          h('i', { class: `so-shape-ico s-${id}`, 'aria-hidden': 'true' }), h('strong', {}, t(`critique.video.shape.${id}`)), h('small', {}, `${ratio} · ${t(`critique.video.shapeFor.${id}`)}`))))),
+      h('label', { class: 'so-field' }, h('span', {}, t('critique.video.startsAt')), fromPick),
+      h('label', { class: 'so-field' }, h('span', {}, t('critique.video.length')), lengthPick)),
+    h('div', { class: 'so-video-go' },
+      h('button', { type: 'button', class: `btn btn-sm so-video-make ${v ? '' : 'btn-primary'}`, disabled: !canEdit, onclick: () => make('auto') }, icon('play', 14), v ? t('critique.video.makeAgain') : t('critique.video.make')),
+      support));
+  return box;
 }
 
 /* ----------------------------------------------------------- create */
@@ -365,11 +510,25 @@ function Compose(r) {
     const drawPreviews = () => previews.replaceChildren(...(tab !== 'all' ? [tab] : post.networks.length ? post.networks : ['instagram']).map((nw) => Preview(post, nw, settings)));
     drawPreviews();
     const at = h('input', { type: 'datetime-local', class: 'input input-sm', 'aria-label': t('critique.main.whenItGoesOut'), value: (post.scheduledAt ?? new Date(Date.now() + 864e5).toISOString()).slice(0, 16) });
-    const problems = post.networks.flatMap((nw) => problemsFor(post, nw, settings).map((x) => [nw, x]));
+    const problems = post.networks.flatMap((nw) => [...problemsFor(post, nw, settings), ...liveProblems(post, nw)].map((x) => [nw, x]));
+    // The video goes up once, as the post is saved, scheduled or pushed.
+    const withVideo = (fn) => async (e) => {
+      const btn = e.currentTarget;
+      if (post.media?.kind === 'video' && !post.media.mediaId) {
+        const label = btn.textContent;
+        btn.disabled = true;
+        const ok = await uploadVideo(post, (f) => { btn.textContent = t('critique.video.uploading', { pct: Math.round(f * 100) }); });
+        btn.disabled = false;
+        btn.textContent = label;
+        if (!ok) { draw(); return; }
+      }
+      fn();
+    };
     wrap.replaceChildren(
       h('div', { class: 'so-editor' },
         h('div', { class: 'so-kinds', role: 'radiogroup', 'aria-label': t('critique.main.whatItIs') }, POST_KINDS.map((k) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(post.kind === k.id), class: `so-kind${post.kind === k.id ? ' on' : ''}`, onclick: () => { const fresh = draftFrom(k.id); Object.assign(post, { kind: k.id, title: fresh.title, text: fresh.text, source: fresh.source, media: fresh.media }); draw(); } }, icon(k.icon, 18), h('strong', {}, k.label), h('small', {}, k.sub)))),
         pick && h('label', { class: 'so-field' }, h('span', {}, t('critique.main.madeFrom')), pick),
+        VideoPanel(post, draw),
         h('label', { class: 'so-field' }, h('span', {}, t('critique.main.nameForYourQueue')), h('input', { class: 'input input-sm w-full', value: post.title, oninput: (e) => { post.title = e.target.value; } })),
         h('div', { class: 'so-field' }, h('span', {}, t('critique.main.whereItGoes')),
           h('div', { class: 'so-nets' }, NETWORKS.map((n) => {
@@ -386,9 +545,9 @@ function Compose(r) {
           tab === 'all' && settings.hashtags.length > 0 && h('small', { class: 'muted' }, t(settings.signoff ? 'critique.tpl.addsTagsSignoff' : 'critique.tpl.addsTags', { tags: settings.hashtags.map((tt) => `#${tt}`).join(' ') })))),
         problems.length > 0 && h('ul', { class: 'so-problems' }, problems.map(([nw, x]) => h('li', {}, chip(nw, { small: true }), x))),
         h('div', { class: 'so-actions' },
-          h('button', { class: 'btn btn-sm', disabled: !canEdit, onclick: () => { save('draft'); toast(t('critique.main.savedAsADraft')); location.hash = '#queue'; } }, t('critique.main.saveDraft')),
-          h('span', { class: 'so-sched' }, at, h('button', { class: 'btn btn-sm btn-secondary', disabled: !canEdit || !post.networks.length, onclick: () => { save('scheduled', { scheduledAt: new Date(at.value).toISOString() }); toast(t('critique.main.scheduledFor', { date: when(new Date(at.value).toISOString()) })); location.hash = '#calendar'; } }, icon('clock', 14), t('critique.main.schedule'))),
-          h('button', { class: 'btn btn-sm btn-primary', disabled: !canEdit || !post.networks.length, onclick: async () => { if (!await confirmLive(post)) return; const p = save('draft'); location.hash = '#posted'; push(doc().posts[p.id], { ask: false }); } }, icon('share', 14), t('critique.main.pushNow'))),
+          h('button', { class: 'btn btn-sm', disabled: !canEdit, onclick: withVideo(() => { save('draft'); toast(t('critique.main.savedAsADraft')); location.hash = '#queue'; }) }, t('critique.main.saveDraft')),
+          h('span', { class: 'so-sched' }, at, h('button', { class: 'btn btn-sm btn-secondary', disabled: !canEdit || !post.networks.length, onclick: withVideo(() => { save('scheduled', { scheduledAt: new Date(at.value).toISOString() }); toast(t('critique.main.scheduledFor', { date: when(new Date(at.value).toISOString()) })); location.hash = '#calendar'; }) }, icon('clock', 14), t('critique.main.schedule'))),
+          h('button', { class: 'btn btn-sm btn-primary', disabled: !canEdit || !post.networks.length, onclick: withVideo(async () => { if (!await confirmLive(post)) return; const p = save('draft'); location.hash = '#posted'; push(doc().posts[p.id], { ask: false }); }) }, icon('share', 14), t('critique.main.pushNow'))),
         liveNote(post)),
       h('div', { class: 'so-side' }, h('h3', {}, t('critique.main.howItLooks')), previews));
   };
@@ -429,7 +588,9 @@ function Preview(post, nw, settings) {
   const res = post.results?.[nw];
   return h('article', { class: `so-preview net-${nw}${tall ? ' tall' : ''}`, style: `--net:${n.colour}` },
     h('header', {}, chip(nw, { small: true }), h('span', {}, h('strong', {}, org.name), h('small', {}, ch?.handle ?? `@${n.id}`))),
-    post.media && h('img', { src: post.media.src, alt: post.media.alt ?? '' }),
+    post.media && (post.media.kind === 'video'
+      ? h('span', { class: `so-preview-video shape-${post.media.shape ?? 'upright'}` }, h('img', { src: post.media.src, alt: post.media.alt ?? '' }), h('span', { class: 'so-play', 'aria-hidden': 'true' }, icon('play', 20)), h('small', {}, clockOf(post.media.duration)))
+      : h('img', { src: post.media.src, alt: post.media.alt ?? '' })),
     h('p', {}, shown),
     res && h('footer', {}, res.stats ? [h('span', {}, icon('eye', 13), num(res.stats.views)), h('span', {}, icon('heart', 13), num(res.stats.likes)), h('span', {}, icon('share', 13), num(res.stats.shares))] : h('span', { class: 'so-live-tag' }, res.error ? t('critique.main.didntGo') : t('critique.main.live')),
       res.permalink && h('a', { href: res.permalink, target: '_blank', rel: 'noopener', title: res.live ? t('critique.main.openThePost') : t('critique.main.pretendLink') }, t('critique.main.view'))));
@@ -512,7 +673,13 @@ const LIVE_FORMS = {
 };
 const setChannel = (nw, patch) => store.apply(col.set('channels', { ...doc().channels, [nw]: patch && { ...(doc().channels[nw] ?? {}), ...patch } }));
 
+/** Networks that connect on their own sign-in page: Dashi sends the person there and they come back connected. */
+const usesButton = (id) => id in live.oauth;
 async function connectLive(n) {
+  if (usesButton(n.id)) {
+    try { const r = await api('POST', `/api/social/oauth/${n.id}/start`); location.assign(r.url); } catch (e) { uiAlert(e.message, { title: t('critique.oauth.didntConnect', { label: n.label }) }); }
+    return;
+  }
   const form = LIVE_FORMS[n.id];
   let made = null;
   const v = await uiForm({ title: form.title, message: form.message, fields: form.fields, ok: t('critique.main.connect'), validate: async (values) => { made = await api('POST', `/api/social/accounts/${n.id}`, values); } });
@@ -541,6 +708,46 @@ async function setVisibility(v) {
     toast(t('critique.main.mastodonPostsWillBe', { value: VIS_LABEL[r.visibility] }));
   } catch (e) { toast(e.message, 'error'); }
 }
+async function setPrivacy(privacy) {
+  try {
+    const r = await api('POST', '/api/social/accounts/youtube/options', { privacy });
+    live.accounts.youtube = { ...live.accounts.youtube, privacy: r.privacy };
+    toast(t('critique.video.privacySet', { value: t(`critique.video.privacy.${r.privacy}`) }));
+  } catch (e) { toast(e.message, 'error'); }
+}
+async function setPage(pageId) {
+  try {
+    const r = await api('POST', '/api/social/accounts/facebook/options', { pageId });
+    live.accounts.facebook = { ...live.accounts.facebook, ...r };
+    setChannel('facebook', { handle: r.handle });
+    toast(t('critique.oauth.postsGoTo', { page: r.handle }));
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+/**
+ * Starting from nothing: how to make the organisation's account on a
+ * network and connect it, in a drawer beside the Channels list.
+ */
+const GUIDE_STEPS = { bluesky: 5, mastodon: 5, facebook: 5, instagram: 5, threads: 4, linkedin: 5, youtube: 5, tiktok: 5, webhook: 3 };
+const GUIDE_LINKS = {
+  bluesky: 'https://bsky.app', mastodon: 'https://joinmastodon.org/servers', facebook: 'https://www.facebook.com/pages/create',
+  instagram: 'https://www.instagram.com/accounts/emailsignup/', threads: 'https://www.threads.com', linkedin: 'https://www.linkedin.com/signup',
+  youtube: 'https://www.youtube.com', tiktok: 'https://www.tiktok.com/signup',
+};
+function openGuide(n) {
+  const ready = live.networks.includes(n.id);
+  const on = !!doc().channels[n.id]?.connected && isLive(n.id);
+  let d = null;
+  const body = h('div', { class: 'so-guide' },
+    h('p', { class: 'so-guide-lead' }, t(`critique.guide.${n.id}.lead`)),
+    h('ol', { class: 'so-guide-steps' }, Array.from({ length: GUIDE_STEPS[n.id] }, (_, i) => h('li', {}, h('strong', {}, t(`critique.guide.${n.id}.${i + 1}.title`)), h('span', {}, t(`critique.guide.${n.id}.${i + 1}.text`))))),
+    usesButton(n.id) && ['facebook', 'instagram', 'threads'].includes(n.id) && h('p', { class: 'so-note' }, icon('alert', 16), h('span', {}, t('critique.guide.testerNote', { label: n.label }))),
+    usesButton(n.id) && !ready && h('p', { class: 'so-note' }, icon('plug', 16), h('span', {}, t('critique.oauth.notSetUp', { label: n.label }))),
+    GUIDE_LINKS[n.id] && h('p', {}, h('a', { class: 'btn btn-sm', href: GUIDE_LINKS[n.id], target: '_blank', rel: 'noopener noreferrer' }, icon('globe', 14), t('critique.guide.open', { label: n.label }))));
+  d = Drawer({ title: t('critique.guide.title', { label: n.label }), sub: n.shape, lead: chip(n.id), body,
+    actions: [canEdit && ready && !on && h('button', { class: 'btn btn-sm btn-primary', onclick: () => { d.close(); connectLive(n); } }, icon('plug', 14), t('critique.main.connect'))].filter(Boolean) });
+}
+
 async function disconnect(n, ch) {
   if (!await uiConfirm(`${t('critique.tpl.disconnectQ', { label: n.label })}${ch.live ? ` ${t('critique.main.dashiForgetsTheCredentials')}` : ''}`, { ok: t('critique.main.disconnect') })) return;
   if (ch.live && live.accounts[n.id]) {
@@ -578,18 +785,25 @@ function Channels() {
       h('p', { class: 'muted small' }, `${t('critique.tpl.characters', { n: n.limit })} · ${n.media === 'required' ? t('critique.tpl.mediaRequired') : n.media === 'video' ? t('critique.tpl.videoOnly') : t('critique.tpl.picturesOptional')}`),
       real && acc?.lastError && h('p', { class: 'so-error small' }, icon('alert', 13), ` ${t('critique.main.lastTry', { lastError: acc.lastError })}`),
       real && acc?.lastUsedAt && h('p', { class: 'muted small' }, t('critique.main.lastPosted', { date: when(acc.lastUsedAt) })),
+      real && acc?.expiresAt && !['instagram', 'threads'].includes(n.id) && h('p', { class: 'muted small' }, t('critique.oauth.signInAgainBy', { date: new Date(acc.expiresAt).toLocaleDateString(locale(), { month: 'long', day: 'numeric' }) })),
+      real && n.id === 'facebook' && (acc?.pages?.length ?? 0) > 1 && h('label', { class: 'so-field so-vis' }, h('span', {}, t('critique.oauth.whichPage')),
+        h('select', { class: 'select select-sm', disabled: !canEdit, onchange: (e) => setPage(e.target.value) }, acc.pages.map((pg) => h('option', { value: pg.id, selected: acc.pageId === pg.id }, pg.name)))),
+      real && n.id === 'youtube' && h('label', { class: 'so-field so-vis' }, h('span', {}, t('critique.main.whoSeesPosts')),
+        h('select', { class: 'select select-sm', disabled: !canEdit, onchange: (e) => setPrivacy(e.target.value) }, (acc?.privacies ?? ['private', 'unlisted', 'public']).map((pv) => h('option', { value: pv, selected: (acc?.privacy ?? 'private') === pv }, t(`critique.video.privacy.${pv}`))))),
+      !canLive(n.id) && usesButton(n.id) && h('p', { class: 'muted small' }, t('critique.oauth.waitingForApp')),
       real && n.id === 'mastodon' && h('label', { class: 'so-field so-vis' }, h('span', {}, t('critique.main.whoSeesPosts')),
         h('select', { class: 'select select-sm', disabled: !canEdit, onchange: (e) => setVisibility(e.target.value) },
           Object.entries(VIS_LABEL).map(([v, label]) => h('option', { value: v, selected: (acc?.visibility ?? 'public') === v }, label.replace(/^./, (c) => c.toUpperCase()))))),
       on && h('label', { class: 'so-auto' }, h('input', { type: 'checkbox', class: 'toggle toggle-xs', checked: !!ch.auto, disabled: !canEdit, onchange: (e) => setChannel(n.id, { auto: e.target.checked }) }), t('critique.main.draftAPostForEach')),
       h('footer', {}, on
-        ? [h('button', { class: 'btn btn-xs btn-ghost', disabled: !canEdit, onclick: () => disconnect(n, ch) }, t('critique.main.disconnect')),
+        ? [GUIDE_STEPS[n.id] && !real && guideBtn(n), h('button', { class: 'btn btn-xs btn-ghost', disabled: !canEdit, onclick: () => disconnect(n, ch) }, t('critique.main.disconnect')),
           real && h('button', { class: 'btn btn-xs', disabled: !canEdit, title: n.id === 'webhook' ? t('critique.main.sendsAPingEventDashi') : t('critique.main.signsInToCheckPosts'), onclick: (e) => checkLive(n, e.currentTarget) }, t('critique.main.checkConnection')),
           !real && canLive(n.id) && h('button', { class: 'btn btn-xs btn-primary', disabled: !canEdit, onclick: () => connectLive(n) }, t('critique.main.connectForReal'))]
         : canLive(n.id)
-          ? h('button', { class: 'btn btn-xs btn-primary', disabled: !canEdit, onclick: () => connectLive(n) }, t('critique.main.connect'))
-          : h('button', { class: 'btn btn-xs', disabled: !canEdit, title: t('critique.main.aPracticeConnectionPostsGet'), onclick: async () => { const handle = await uiPrompt(t('critique.main.yourHandle', { label: n.label }), `@${org.name.toLowerCase().replace(/[^a-z]+/g, '')}`, { title: t('critique.main.practiseWith', { label: n.label }), ok: t('critique.main.connectForPractice'), help: t('critique.main.needsAnApprovedAppBefore', { label: n.label }) }); if (handle?.trim()) setChannel(n.id, { network: n.id, handle: handle.trim(), connected: true, live: false, connectedAt: new Date().toISOString(), auto: false }); } }, t('critique.main.practise'))));
+          ? [GUIDE_STEPS[n.id] && guideBtn(n), h('button', { class: 'btn btn-xs btn-primary', disabled: !canEdit, onclick: () => connectLive(n) }, t('critique.main.connect'))]
+          : [GUIDE_STEPS[n.id] && guideBtn(n), h('button', { class: 'btn btn-xs', disabled: !canEdit, title: t('critique.main.aPracticeConnectionPostsGet'), onclick: async () => { const handle = await uiPrompt(t('critique.main.yourHandle', { label: n.label }), `@${org.name.toLowerCase().replace(/[^a-z]+/g, '')}`, { title: t('critique.main.practiseWith', { label: n.label }), ok: t('critique.main.connectForPractice'), help: t('critique.main.needsAnApprovedAppBefore', { label: n.label }) }); if (handle?.trim()) setChannel(n.id, { network: n.id, handle: handle.trim(), connected: true, live: false, connectedAt: new Date().toISOString(), auto: false }); } }, t('critique.main.practise'))]));
   };
+  const guideBtn = (n) => h('button', { class: 'btn btn-xs btn-ghost so-guide-btn', onclick: () => openGuide(n) }, icon('help', 13), t('critique.guide.button'));
   const liveNets = NETWORKS.filter((n) => canLive(n.id));
   const practiceNets = NETWORKS.filter((n) => !canLive(n.id));
   return h('div', {},

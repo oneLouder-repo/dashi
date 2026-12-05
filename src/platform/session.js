@@ -2,7 +2,7 @@ import { REGISTRY_KEY, readKey, writeKey, setActiveOrg, saveDoc, clearOrg, sessi
 import { blankOrg } from './org.js';
 import { blankStrategy } from './strategySeed.js';
 import { uid } from '../core/ops.js';
-import { setWhoResolver } from '../plugins.js';
+import { setWhoResolver, hideSuperOnly } from '../plugins.js';
 
 /**
  * The session: which orgs this platform holds, which one is open, and who
@@ -126,11 +126,14 @@ export function currentUser(org) {
 }
 
 // The header and dashboard show each person their role's palette of plugins.
+// Hosted, only the platform admin has the personal experiments (superOnly plugins); a local copy is its owner's.
+const isSuper = !hosted || !!hosted.user?.isSuper;
 setWhoResolver((org) => {
-  if (hosted && !hosted.staffId) return { role: hosted.role ?? null, staffId: null };
+  if (hosted && !hosted.staffId) return { role: hosted.role ?? null, staffId: null, isSuper };
   const me = currentUser(org);
-  return { role: me?.roleId ?? null, staffId: me?.id ?? null };
+  return { role: me?.roleId ?? null, staffId: me?.id ?? null, isSuper };
 });
+hideSuperOnly(isSuper);
 
 /** See the platform as this staff member. Hosted, only the platform admin (or dev sign-in) can. */
 export async function signInAs(orgId, staffId) {

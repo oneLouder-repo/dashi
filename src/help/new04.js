@@ -41,8 +41,10 @@ Teach, Learn, Place, Rhizome, Social and AI are marked **experimental**. They wo
 
 # Connect a network
 Open **Channels**. Networks come in two groups:
-- **Post for real**: Bluesky, Mastodon and webhooks. Dashi posts with your own account.
-- **Practice for now**: Instagram, Facebook, TikTok, YouTube and LinkedIn. Each needs an approved app before Dashi can post, so for now you can practise the whole flow and nothing leaves Dashi.
+- **Post for real**: Bluesky, Mastodon and webhooks always. Facebook Pages, Instagram, Threads and LinkedIn too, once the platform admin has added that network's app; they connect with a **Connect** button that takes you to the network to sign in.
+- **Practice for now**: TikTok and YouTube (video only), and any network whose app isn't added yet. You can practise the whole flow and nothing leaves Dashi.
+
+Every card has **Getting started**: how to make the organisation's account on that network, step by step.
 
 To connect:
 - **Bluesky**: your handle and an **app password**, never your main password. Make one in Bluesky under Settings → Privacy and security → App passwords.

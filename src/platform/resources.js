@@ -500,9 +500,10 @@ export function packIntent(network, text, url = '') {
 }
 
 /** The snippet another site pastes to show a card or a toolbox: a small frame from the org's own address. */
-export function embedSnippet(src, title, { height = 420 } = {}) {
+export function embedSnippet(src, title, { height = 420, maxWidth = 640 } = {}) {
   const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-  return `<iframe src="${esc(src)}" title="${esc(title)}" width="100%" height="${height}" style="border:0;max-width:640px" loading="lazy"></iframe>`;
+  const max = maxWidth ? `;max-width:${Number(maxWidth)}px` : '';
+  return `<iframe src="${esc(src)}" title="${esc(title)}" width="100%" height="${Number(height)}" style="border:0${max}" loading="lazy"></iframe>`;
 }
 
 /**

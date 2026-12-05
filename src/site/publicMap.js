@@ -4,6 +4,7 @@ import { icon } from '../ui/icons.js';
 import { WHEEL } from '../ui/wheel.js';
 import { baseStyle } from '../place/basemaps.js';
 import { layersFor, featureName, boundsOf } from '../place/model.js';
+import { ShareBar } from './share.js';
 
 /**
  * The org's shared Place map on a public site (the example coalition's members
@@ -53,8 +54,9 @@ export function membersOf(pub, layers) {
  * @param id     'place', a layer id or a layer group
  * @param link   the site's link maker: link({ place: id }) opens a community page
  * @param focus  a place id to mark (its own community page)
+ * @param share  a share bar under the map ({ url, embed }), with the code to show it on another site (a HubSpot page)
  */
-export function PublicMap(pub, id, { link, focus = null }) {
+export function PublicMap(pub, id, { link, focus = null, share = null }) {
   const layers = layersFor(pub, id);
   if (!pub || !layers.length) return null;
   const off = new Set();
@@ -63,13 +65,25 @@ export function PublicMap(pub, id, { link, focus = null }) {
   const note = h('p', { class: 'pub-map-note', hidden: true });
   const shown = () => members.filter((m) => m.layers.some((x) => !off.has(x.layer.id)));
 
-  // The key: each layer, with how many communities are in it. Click one to hide or show it.
+  // The key: each layer, with how many communities are in it. Click one to show just that one; click it
+  // again, or "All", to show every layer again. One rule, so a click never empties the map by surprise.
   const key = h('div', { class: 'pub-map-key', role: 'group', 'aria-label': t('site.auto.publicMap.networksOnTheMap') });
-  const drawKey = () => key.replaceChildren(...layers.map((l) => h('button', {
-    type: 'button', class: `pub-map-chip${off.has(l.id) ? ' off' : ''}`, 'aria-pressed': String(!off.has(l.id)), style: `--c:${hex(l.colour)}`,
-    title: l.note ?? '',
-    onclick: () => { off.has(l.id) ? off.delete(l.id) : off.add(l.id); drawKey(); drawList(); drawMarkers(); },
-  }, h('span', { class: 'pub-map-swatch' }), l.name, h('small', {}, String(members.filter((m) => m.layers.some((x) => x.layer.id === l.id)).length)))));
+  const solo = () => (off.size === layers.length - 1 ? layers.find((l) => !off.has(l.id))?.id : null);
+  const pick = (id) => {
+    off.clear();
+    if (id && solo() !== id) for (const l of layers) if (l.id !== id) off.add(l.id);
+    drawKey(); drawList(); drawMarkers();
+  };
+  const drawKey = () => {
+    const only = off.size ? solo() : null;
+    key.replaceChildren(
+      layers.length > 1 && h('button', { type: 'button', class: `pub-map-chip pub-map-all${off.size ? ' off' : ''}`, 'aria-pressed': String(!off.size), onclick: () => { off.clear(); drawKey(); drawList(); drawMarkers(); } }, t('site.publicMap.all')),
+      ...layers.map((l) => h('button', {
+        type: 'button', class: `pub-map-chip${off.has(l.id) ? ' off' : ''}${only === l.id ? ' on' : ''}`, 'aria-pressed': String(only === l.id), style: `--c:${hex(l.colour)}`,
+        title: only === l.id ? t('site.publicMap.showAll') : t('site.publicMap.showOnly', { name: l.name }),
+        onclick: () => (layers.length > 1 ? pick(l.id) : null),
+      }, h('span', { class: 'pub-map-swatch' }), l.name, h('small', {}, String(members.filter((m) => m.layers.some((x) => x.layer.id === l.id)).length)))));
+  };
 
   // Every community, by province: the map's text twin.
   const list = h('div', { class: 'pub-map-list' });
@@ -93,10 +107,16 @@ export function PublicMap(pub, id, { link, focus = null }) {
     return h('button', { type: 'button', class: `pub-map-dot${focus && m.placeId === focus ? ' on' : ''}`, style: `--fill:${fill}`, 'aria-label': `${m.name}: ${m.layers.map((x) => x.layer.name).join(', ')}` },
       h('span', { class: 'pub-map-label' }, m.name));
   };
+  // A member org's own words and where its listing comes from (Place features may carry `about`, `cops` and `url`).
+  const first = (m, k) => m.layers.map((x) => x.props[k]).find((v) => typeof v === 'string' && v.trim());
+  const safeUrl = (u) => (typeof u === 'string' && /^https:\/\//.test(u) ? u : null);
   const popup = (m) => h('div', { class: 'pub-map-pop' },
     h('strong', {}, m.name), m.province && h('small', {}, m.province),
     h('ul', {}, m.layers.map((x) => h('li', {}, h('span', { class: 'pub-map-swatch', style: `--c:${hex(x.layer.colour)}` }), x.layer.name,
-      x.props.basis && h('em', {}, x.props.basis)))),
+      x.props.basis && h('em', {}, x.props.basis),
+      x.props.cops && h('span', { class: 'pub-map-cops' }, x.props.cops)))),
+    first(m, 'about') && h('p', { class: 'pub-map-about' }, first(m, 'about')),
+    safeUrl(first(m, 'url')) && h('a', { href: safeUrl(first(m, 'url')), target: '_blank', rel: 'noopener' }, t('site.publicMap.source')),
     m.placeId && h('a', { href: link({ place: m.placeId }) }, t('site.auto.publicMap.seeThisCommunity')));
   function drawMarkers() {
     if (!map) return;
@@ -145,5 +165,6 @@ export function PublicMap(pub, id, { link, focus = null }) {
 
   drawKey();
   drawList();
-  return h('figure', { class: 'pub-map' }, key, mapEl, note, list);
+  const bar = share ? ShareBar({ url: share.url, title: t('site.publicMap.mapTitle'), embed: share.embed, height: 720, maxWidth: 0 }) : null;
+  return h('figure', { class: 'pub-map' }, key, mapEl, note, list, bar);
 }

@@ -177,3 +177,41 @@
 .so-kit-current .so-kit-posts li { opacity: .8; }
 .so-panel { display: grid; gap: 10px; padding: 14px 16px; background: #fff; border: 1.5px solid var(--line, #e3e5ea); border-radius: 12px; }
 .so-panel h3 { margin: 0; font-size: 15px; }
+
+/* Getting started guides (2026-12-05): a drawer per network, from making the account to connecting it. */
+.so-guide { display: grid; gap: 14px; }
+.so-guide-lead { margin: 0; font-size: 15px; line-height: 1.5; }
+.so-guide-steps { margin: 0; padding: 0; list-style: none; counter-reset: so-step; display: grid; gap: 12px; }
+.so-guide-steps li { counter-increment: so-step; display: grid; grid-template-columns: 28px 1fr; column-gap: 12px; row-gap: 2px; font-size: 14px; line-height: 1.5; }
+.so-guide-steps li::before { content: counter(so-step); grid-row: span 2; width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; font-weight: 700; font-size: 13px; background: color-mix(in oklab, var(--so-accent, #c77deb) 14%, #fff); border: 1px solid color-mix(in oklab, var(--so-accent, #c77deb) 35%, transparent); }
+.so-guide-steps li span { grid-column: 2; color: color-mix(in oklab, currentColor 78%, transparent); }
+.so-guide .so-note { align-items: flex-start; margin: 0; font-size: 13.5px; line-height: 1.45; }
+.so-guide .so-note .icon { flex: none; margin-top: 2px; }
+.so-guide-btn { margin-right: auto; }
+
+/* Video from a slideshow episode (2026-12-05): the panel in Create a post, and the still with a play mark in previews. */
+.so-video-panel { display: grid; gap: 12px; padding: 14px 16px; border-radius: 12px; background: var(--panel, #fff); border: 1px solid var(--so-line, var(--line, #e3e5ea)); }
+.so-video-panel h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; }
+.so-video-panel > p { margin: 0; }
+.so-video-opts { display: grid; grid-template-columns: 1fr; gap: 12px; }
+@media (min-width: 720px) { .so-video-opts { grid-template-columns: 1fr 1fr; } .so-video-opts > :first-child { grid-column: 1 / -1; } }
+.so-video-shapes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.so-video-shape { display: grid; grid-template-columns: 28px 1fr; column-gap: 10px; align-items: center; text-align: left; padding: 9px 11px; border-radius: 10px; background: var(--panel, #fff); border: 1px solid var(--so-line, var(--line, #e3e5ea)); cursor: pointer; }
+.so-video-shape strong { font-size: 13.5px; } .so-video-shape small { grid-column: 2; font-size: 12px; opacity: .7; }
+.so-video-shape.on { border-color: var(--so-accent, #7b2fe8); box-shadow: 0 0 0 1px var(--so-accent, #7b2fe8); }
+.so-video-shape:focus-visible { outline: 2px solid var(--so-accent, #7b2fe8); outline-offset: 2px; }
+.so-shape-ico { grid-row: span 2; justify-self: center; display: block; border: 2px solid currentColor; border-radius: 3px; opacity: .75; }
+.so-shape-ico.s-upright { width: 13px; height: 23px; } .so-shape-ico.s-landscape { width: 26px; height: 15px; } .so-shape-ico.s-square { width: 19px; height: 19px; }
+.so-video-go { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; } .so-video-go p { margin: 0; flex: 1 1 240px; }
+.so-video-making { display: flex; align-items: center; gap: 10px; } .so-video-bar { flex: 1; }
+.so-video-made { display: grid; grid-template-columns: 132px 1fr; gap: 14px; align-items: start; }
+.so-video-made.shape-landscape { grid-template-columns: 220px 1fr; } .so-video-made.shape-square { grid-template-columns: 160px 1fr; }
+.so-video-player video { display: block; width: 100%; border-radius: 10px; background: #0d0f14; aspect-ratio: 9 / 16; }
+.shape-landscape .so-video-player video { aspect-ratio: 16 / 9; } .shape-square .so-video-player video { aspect-ratio: 1; }
+.so-video-meta { display: grid; gap: 6px; font-size: 13.5px; } .so-video-meta .so-note { margin: 2px 0; align-items: flex-start; font-size: 13px; line-height: 1.4; }
+.so-video-acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.so-preview-video { position: relative; display: block; background: #0d0f14; }
+.so-preview-video img { display: block; width: 100%; }
+.so-preview-video.shape-upright img { max-height: 420px; object-fit: contain; }
+.so-preview-video .so-play { position: absolute; inset: 0; margin: auto; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: rgb(10 12 18 / .6); color: #fff; }
+.so-preview-video small { position: absolute; right: 8px; bottom: 8px; padding: 1px 6px; border-radius: 5px; background: rgb(10 12 18 / .7); color: #fff; font-size: 11.5px; font-variant-numeric: tabular-nums; }

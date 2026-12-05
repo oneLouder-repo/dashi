@@ -30,4 +30,6 @@ export const I18N_DONE = [
   'src/site/share.js', 'src/site/feedbackForm.js', 'src/site/publicMap.js', 'src/site/resources.js', 'src/site/station.js', 'src/pages/sales.js',
   // The sales site's page editor (2026-12-05).
   'src/pages/salesCms.js',
+  // Groove, a personal experiment (2026-12-05).
+  'src/groove/**/*.js',
 ];

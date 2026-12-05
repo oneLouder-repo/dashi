@@ -43,6 +43,7 @@ import { PROVIDERS, authorizeUrl, finish } from './oauth.js';
 import { supportRoutes } from './support.js';
 import { socialRoutes } from './social.js';
 import { networkRoutes, liveLinks, linkOrgs } from './network.js';
+import { tamarackDocs, TAMARACK_MEMBERS, tamarackMemberDocs } from '../src/platform/clients/tamarack.js';
 import { conveneRoutes } from './convene.js';
 import { lyceumRoutes } from './lyceum.js';
 import { badgeRoutes } from './badges.js';
@@ -173,6 +174,7 @@ export function createApp(db, options = {}) {
     return {
       id: m.id, core: !!m.core, defaultOff: !!m.defaultOff, platformOff: !m.core && m.status !== 'installed',
       parent: b ? b.parent ?? null : m.parent ?? null,
+      superOnly: !!b?.superOnly,
       owns: b ? b.owns ?? [] : (m.dataModel?.docs ?? []).map((d) => d.name).filter(Boolean),
       reads: b ? b.reads ?? [] : [],
     };
@@ -180,7 +182,7 @@ export function createApp(db, options = {}) {
   /** Whose plugins count: the member's role and staff record (or, viewing as someone, theirs). */
   const whoOf = (a, orgDoc) => {
     const viewing = a.isSuper && a.s?.viewAs?.[a.org.id];
-    return { role: viewing ? orgDoc?.staff?.[a.staffId]?.roleId ?? 'viewer' : a.role, staffId: a.staffId };
+    return { role: viewing ? orgDoc?.staff?.[a.staffId]?.roleId ?? 'viewer' : a.role, staffId: a.staffId, isSuper: !!a.isSuper };
   };
   /** 'write' | 'read' | 'public' for one document; visitors always get 'public'. */
   function modeOf(a, name, orgDoc = readDoc(a.org.id, 'org'), plugins = accessPlugins()) {
@@ -478,7 +480,12 @@ export function createApp(db, options = {}) {
   const uploads = uploadRoutes({ q, newId, limitsOf: (org) => orgPlan(org).limits, onMedia: settleMedia });
   const support = supportRoutes({ q, newId, now, bump: (key, max) => bump(key, max) });
   // Real posting to Bluesky, Mastodon and webhooks (server/social.js); scheduled posts go out once a minute.
-  const social = socialRoutes({ q, now, dataDir: config.dataDir, mayPost: (a) => modeOf(a, 'social') === 'write', mayGoLive: (orgId) => !!orgPlan(orgById(orgId)).features.liveSocial, fetchImpl: options.fetch ?? fetch, allowLocal: options.socialAllowLocal ?? process.env.SOCIAL_ALLOW_LOCAL === 'true' });
+  const social = socialRoutes({ q, now, dataDir: config.dataDir, mayPost: (a) => modeOf(a, 'social') === 'write', mayGoLive: (orgId) => !!orgPlan(orgById(orgId)).features.liveSocial, fetchImpl: options.fetch ?? fetch, allowLocal: options.socialAllowLocal ?? process.env.SOCIAL_ALLOW_LOCAL === 'true',
+    // Facebook Pages, Instagram, Threads and LinkedIn connect with a button (server/socialApps.js); the network sends people back to the platform's own address.
+    media: { row: (orgId, id) => q('SELECT * FROM media WHERE id = ? AND org_id = ?').get(id, orgId), open: (row) => media.open(row), serve: (req, res, row, opts) => media.serve(req, res, row, opts) },
+    env: options.socialEnv ?? process.env, platformOrigin: () => urlFor(config.baseDomain, '').replace(/\/+$/, ''),
+    backTo: (host, path) => urlFor(host && knownHost(host) ? host : config.baseDomain, path),
+    audit: (who, action) => audit({ user: { id: null, email: who.who } }, action, who.orgId) });
   // Linked organisations (server/network.js): hub and member orgs, and what each lets its network see.
   const network = networkRoutes({
     q, now, newId, orgById, orgBySlug: (slug) => q('SELECT * FROM orgs WHERE slug = ?').get(slug), readDoc, writeDoc,
@@ -1416,6 +1423,7 @@ export function createApp(db, options = {}) {
       needSuper();
       // On a live server, platform admins switch on two-step sign-in before anything else.
       if (config.adminTwoStep && !a.user.totp_on && !['/api/admin/health'].includes(path)) throw new HttpError(403, 'Switch on two-step sign-in first: Platform admin → Security.');
+      if (path === '/api/admin/social-apps' && (await social.admin(req, res, a, path)) !== false) return;
       if (path.startsWith('/api/admin/ai/rates') && (await rates.admin(req, res, a, path)) !== false) return;
       if ((path === '/api/admin/ai' || /^\/api\/admin\/orgs\/[\w-]+\/ai$/.test(path)) && (await ai.admin(req, res, a, path)) !== false) return;
       if (path.startsWith('/api/admin/commons') && (await commons.handle(req, res, a, path)) !== false) return;
@@ -1432,6 +1440,33 @@ export function createApp(db, options = {}) {
         if (!body?.name?.trim()) throw new HttpError(400, 'Give the organisation a name');
         const org = createOrg({ slug: body.slug, name: body.name.trim(), plan: body.plan || 'free', admin: body.adminEmail ? { email: body.adminEmail, name: body.adminName } : null });
         return json(res, 201, { ...org, url: urlFor(hostOf(org), '/') });
+      }
+      if (path === '/api/admin/examples/tamarack' && method === 'GET') {
+        const hub = q('SELECT * FROM orgs WHERE id = ?').get('org-tamarack');
+        const members = TAMARACK_MEMBERS.filter((m) => q('SELECT 1 FROM orgs WHERE id = ?').get(m.id)).length;
+        return json(res, 200, { exists: !!hub, url: hub ? urlFor(hostOf(hub), '/') : null, members, of: TAMARACK_MEMBERS.length });
+      }
+      if (path === '/api/admin/examples/tamarack' && method === 'POST') {
+        // The Tamarack pitch example (Example, 2026-12-05) on any platform, a live one included: the hub org with its
+        // ecosystem map, Place map and public network site; with members: true, its member orgs too, linked to the hub.
+        // Nothing already there is changed: an org that exists is left as it is.
+        const body = await readJson(req, 2_000);
+        const made = [];
+        if (!q('SELECT 1 FROM orgs WHERE id = ?').get('org-tamarack')) {
+          if (q('SELECT 1 FROM orgs WHERE slug = ?').get('tamarack')) throw new HttpError(409, 'The address tamarack is taken by another org.');
+          createOrg({ id: 'org-tamarack', slug: 'tamarack', name: 'Tamarack Institute (Example)', plan: 'network', docs: tamarackDocs(), admin: null });
+          made.push('org-tamarack');
+        }
+        if (body?.members) {
+          for (const m of TAMARACK_MEMBERS) {
+            if (q('SELECT 1 FROM orgs WHERE id = ? OR slug = ?').get(m.id, m.slug)) continue;
+            createOrg({ id: m.id, slug: m.slug, name: m.name, plan: 'basic', docs: tamarackMemberDocs(m), admin: null });
+            linkOrgs(q, now, newId, 'org-tamarack', m.id);
+            made.push(m.id);
+          }
+        }
+        const hub = q('SELECT * FROM orgs WHERE id = ?').get('org-tamarack');
+        return json(res, 200, { made: made.length, url: urlFor(hostOf(hub), '/') });
       }
       if (path === '/api/admin/federations' && method === 'GET') {
         // Federations at a glance: every org whose Hub doc puts it at the top of its own tree.
@@ -2109,6 +2144,12 @@ export function createApp(db, options = {}) {
       if (!a.user) return redirect(res, urlFor(config.baseDomain, '/login.html'));
       return handoff(res, a.user.id, config.baseDomain, '/', !!a.s?.two_step);
     }
+    // A social network sending someone back after "Connect" in the Social Media Integrator (server/social.js).
+    if ((m = path.match(/^\/auth\/social\/(\w+)\/callback$/))) {
+      const r = await social.callback(m[1], p, a);
+      if (r.location) return redirect(res, r.location);
+      return page(res, 400, 'The connection didn’t finish', r.error ?? 'Start again from Channels.', { href: '/social.html#channels', label: 'Back to Channels' });
+    }
     if ((m = path.match(/^\/auth\/(\w+)(\/callback)?$/)) && PROVIDERS[m[1]]) {
       const id = m[1];
       const provider = config.providers[id];
@@ -2324,6 +2365,8 @@ export function createApp(db, options = {}) {
         return;
       }
       if (path.startsWith('/auth/')) return await auth(req, res, a, path, url);
+      // A post's picture, public for 30 minutes under an unguessable name, for the networks that fetch it (Instagram, Threads).
+      if (path.startsWith('/social-media/') && (req.method === 'GET' || req.method === 'HEAD')) return social.image(req, res, path);
       // LTI 1.3: the LMS starts sign-in and posts launches here, inside its own frame (server/lti.js).
       if (path.startsWith('/lti/')) return await lti.pages(req, res, a, path, url);
       if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed');

@@ -7,7 +7,7 @@ import { SideNav, swapSide, reachable } from '../ui/SideNav.js';
 import { Store } from '../core/Store.js';
 import { applyCollectionOp, col } from '../core/collections.js';
 import { autosaveDoc, loadDoc, saveDoc } from '../platform/storage.js';
-import { loadOrg, loadStrategy, loadData, loadDashboards, loadPodcasts, loadPages, loadPlanDocs, loadLibrary } from '../platform/docs.js';
+import { loadOrg, loadStrategy, loadData, loadDashboards, loadPodcasts, loadPages, loadPlanDocs, loadLibrary, loadSocial } from '../platform/docs.js';
 import { svg } from '../core/svg.js';
 import { criticalOn, onSiteFor, migrateCritical, DOC as CRITICAL_DOC } from '../platform/criticalMedia.js';
 import { siteDesign, TEMPLATES, COLLECTIONS, templateById, templateLook, MASTHEADS, MASTHEAD_HEIGHTS, SITE_FONTS, HEADERS } from '../platform/siteDesign.js';
@@ -37,6 +37,7 @@ import { PluginHeader } from '../ui/PluginHeader.js';
 import { uiAlert, uiConfirm, uiPrompt, uiPanel } from '../ui/dialog.js';
 import { linkTo } from '../plugins.js';
 import { resourcesAdmin } from './resources.js';
+import { MapAdmin, mapPages } from './mapAdmin.js';
 import { t } from '../i18n/index.js';
 
 /**
@@ -51,6 +52,7 @@ import { t } from '../i18n/index.js';
  *   #sites        the overview: the properties map, steps, then every site
  *   #look         the look of every public site: colour palette and shapes
  *   #site/<id>    one site: its preview, settings, hero and type
+ *   #map          the public Place map: where it shows, a map page, the code for another site (HubSpot)
  *   #<page id>    edit a page or article, with a live preview
  *
  * Bodies are light markdown with shortcodes for live embeds
@@ -94,6 +96,12 @@ const DATA_TOOLS = [
   { id: 'reports', name: t('web.main.funderReports'), sub: t('web.main.aFirstDraftFromYour'), icon: 'handshake' },
 ];
 
+const socialHref = (route) => linkTo('social', route);
+// Read only for people who may open the integrator.
+const socialDoc = socialHref('') ? loadSocial() : null;
+const socialCount = (status) => Object.values(socialDoc?.posts ?? {}).filter((p) => p.status === status).length;
+const socialChannels = () => Object.values(socialDoc?.channels ?? {}).filter((c) => c.connected).length;
+
 function renderSide() {
   const r = route();
   const list = (kind) => Object.values(doc().pages).filter((p) => p.kind === kind)
@@ -103,7 +111,15 @@ function renderSide() {
     { title: t('web.main.web'), items: [
       { label: t('web.main.overview'), sub: t('web.main.everySiteAndWhatIs'), icon: 'home', href: '#sites', on: r === 'sites' },
       { label: t('web.main.lookAndFeel'), sub: org.theme?.palette ? t('web.main.coloursShape', { colours: themeLabel(org.theme), shape: shapeById[org.theme.shape]?.label?.toLowerCase() ?? t('web.main.rounded') }) : t('web.main.coloursAndShapes'), icon: 'palette', href: '#look', on: r === 'look' || r.startsWith('look/') },
+      pluginOn(org, 'place') && { label: t('web.map.title'), sub: placeDoc().publicMap ? t('web.map.navOn', { n: mapPages(doc().pages).length }) : t('web.map.isOff'), icon: 'mapTrifold', href: '#map', on: r === 'map' },
     ].filter(Boolean) },
+    // The Social Media Integrator (a sub-plugin of Web) gets its own place here, for the people who may open it.
+    socialHref('') && { title: t('web.main.socialMedia'), items: [
+      { label: t('web.social.create'), sub: t('web.social.createSub'), icon: 'plus', href: socialHref('#compose') },
+      { label: t('web.social.queue'), sub: t('web.social.queueSub', { drafts: socialCount('draft'), scheduled: socialCount('scheduled') }), icon: 'calendar', href: socialHref('#queue') },
+      { label: t('web.social.posted'), sub: t('web.social.postedSub', { n: socialCount('posted') }), icon: 'share', href: socialHref('#posted') },
+      { label: t('web.social.channels'), sub: socialChannels() ? t('web.social.channelsSub', { n: socialChannels() }) : t('web.social.channelsNone'), icon: 'plug', href: socialHref('#channels') },
+    ] },
     // The Data Workbench lives here now (a sub-plugin of the Portal): every data tool, one click away.
     { title: t('web.main.data'), items: DATA_TOOLS.map((tt) => ({ label: tt.name, sub: tt.sub, icon: tt.icon, href: linkTo('palette', `#${tt.id}`) })) },
     // Alpha 0.3: one CMS section for everything written and published here.
@@ -204,7 +220,19 @@ function render() {
   const p = doc().pages[r];
   const site = r.startsWith('site/') && org.sites[r.slice(5)];
   const rp = res.page(r);
+  if (r === 'map' && pluginOn(org, 'place')) { setCrumbs([]); main.replaceChildren(MapAdmin({ org, place: placeDoc(), pages: doc().pages, siteUrl, newMapPage })); return; }
   main.replaceChildren(rp ?? (p ? Editor(p) : site ? SitePage(site) : r === 'look' || r.startsWith('look/') ? Look(r.slice(5)) : r === 'cms/pages' ? CmsList('page') : r === 'cms/news' ? CmsList('article') : r === 'cms/sites' ? CmsSites() : Sites()));
+}
+
+/** A page on a site that shows the whole public map, in the site's menu (Web → Map). */
+function newMapPage(siteId) {
+  const title = t('web.map.pageTitle');
+  const op = store.apply(col.add('pages', {
+    kind: 'page', title, slug: uniqueSlug(doc(), title, siteId), summary: '', body: '[[map:place]]', cover: null, siteId,
+    status: 'draft', publishedAt: now, authorId: currentUser(org)?.id ?? null, inNav: true,
+    order: Object.values(doc().pages).filter((x) => x.kind === 'page' && x.siteId === siteId).length,
+  }));
+  location.hash = op.id;
 }
 
 function newPage(kind, forSite = null) {

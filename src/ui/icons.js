@@ -117,6 +117,7 @@ export const SECTION_ICONS = {
   'sec-convene': `<rect x="3.5" y="5" width="17" height="15" rx="1"/><path d="M3.5 9.5 H20.5 M8 3 V6.5 M16 3 V6.5"/><circle cx="9" cy="14.5" r="1.6" ${ACF}/><circle cx="15" cy="14.5" r="1.6" ${ACF}/><path d="M12 13.2 V15.8"/>`,
   'sec-hub': `<circle cx="12" cy="5.5" r="2.4" ${ACF}/><circle cx="5" cy="18" r="2"/><circle cx="12" cy="18" r="2"/><circle cx="19" cy="18" r="2"/><path d="M12 8 V16 M12 11 L5.6 16.1 M12 11 L18.4 16.1"/>`,
   'sec-mobilize': `<path d="M5 12 A7 7 0 0 1 17.5 7.5"/><path d="M19 12 A7 7 0 0 1 6.5 16.5"/><path d="M15.5 4.8 L17.8 7.6 L14.6 8.6"/><path d="M8.5 19.2 L6.2 16.4 L9.4 15.4"/><circle cx="12" cy="12" r="2.6" ${ACF}/>`,
+  'sec-groove': `<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10 H21"/><rect x="5.6" y="12.6" width="2.6" height="3.8" rx="0.6" ${ACF}/><rect x="10.7" y="12.6" width="2.6" height="3.8" rx="0.6"/><rect x="15.8" y="12.6" width="2.6" height="3.8" rx="0.6" ${ACF}/><circle cx="6.5" cy="7.5" r="0.6"/>`,
   'sec-place': `<path d="M3 19.5 C6 17.5 8.5 20.5 12 18.8 S18 17 21 19"/><path d="M12 15.5 C9 12 7.5 9.8 7.5 8 A4.5 4.5 0 0 1 16.5 8 C16.5 9.8 15 12 12 15.5 Z"/><circle cx="12" cy="8" r="1.9" ${ACF}/>`,
   'sec-plugins': `<rect x="4" y="4" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/><path d="M4 13 H11 V20 H4 Z" stroke-dasharray="2 2"/><circle cx="16.5" cy="7.5" r="3.5" ${AC}/>`,
 };

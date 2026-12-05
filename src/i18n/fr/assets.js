@@ -345,4 +345,10 @@ export default {
   'assets.count.links': { one: '{n} lien', other: '{n} liens' },
   'assets.main.plusMore': '+ {n} autres',
   'assets.main.plusMoreInList': '+ {n} autres dans la liste',
+  'assets.placeMap.fromPlace': 'Depuis Lieu',
+  'assets.placeMap.title': "Carte Lieu",
+  'assets.placeMap.kind': "Carte Lieu",
+  'assets.placeMap.public': "La carte géographique de l’organisme. Elle s’affiche sur les sites publics.",
+  'assets.placeMap.private': "La carte géographique de l’organisme. Équipe seulement.",
+  'assets.placeMap.sub': "{places} lieux · {pins} épingles",
 };
