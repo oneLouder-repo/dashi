@@ -65,13 +65,25 @@ export function PublicMap(pub, id, { link, focus = null, share = null }) {
   const note = h('p', { class: 'pub-map-note', hidden: true });
   const shown = () => members.filter((m) => m.layers.some((x) => !off.has(x.layer.id)));
 
-  // The key: each layer, with how many communities are in it. Click one to hide or show it.
+  // The key: each layer, with how many communities are in it. Click one to show just that one; click it
+  // again, or "All", to show every layer again. One rule, so a click never empties the map by surprise.
   const key = h('div', { class: 'pub-map-key', role: 'group', 'aria-label': t('site.auto.publicMap.networksOnTheMap') });
-  const drawKey = () => key.replaceChildren(...layers.map((l) => h('button', {
-    type: 'button', class: `pub-map-chip${off.has(l.id) ? ' off' : ''}`, 'aria-pressed': String(!off.has(l.id)), style: `--c:${hex(l.colour)}`,
-    title: l.note ?? '',
-    onclick: () => { off.has(l.id) ? off.delete(l.id) : off.add(l.id); drawKey(); drawList(); drawMarkers(); },
-  }, h('span', { class: 'pub-map-swatch' }), l.name, h('small', {}, String(members.filter((m) => m.layers.some((x) => x.layer.id === l.id)).length)))));
+  const solo = () => (off.size === layers.length - 1 ? layers.find((l) => !off.has(l.id))?.id : null);
+  const pick = (id) => {
+    off.clear();
+    if (id && solo() !== id) for (const l of layers) if (l.id !== id) off.add(l.id);
+    drawKey(); drawList(); drawMarkers();
+  };
+  const drawKey = () => {
+    const only = off.size ? solo() : null;
+    key.replaceChildren(
+      layers.length > 1 && h('button', { type: 'button', class: `pub-map-chip pub-map-all${off.size ? ' off' : ''}`, 'aria-pressed': String(!off.size), onclick: () => { off.clear(); drawKey(); drawList(); drawMarkers(); } }, t('site.publicMap.all')),
+      ...layers.map((l) => h('button', {
+        type: 'button', class: `pub-map-chip${off.has(l.id) ? ' off' : ''}${only === l.id ? ' on' : ''}`, 'aria-pressed': String(only === l.id), style: `--c:${hex(l.colour)}`,
+        title: only === l.id ? t('site.publicMap.showAll') : t('site.publicMap.showOnly', { name: l.name }),
+        onclick: () => (layers.length > 1 ? pick(l.id) : null),
+      }, h('span', { class: 'pub-map-swatch' }), l.name, h('small', {}, String(members.filter((m) => m.layers.some((x) => x.layer.id === l.id)).length)))));
+  };
 
   // Every community, by province: the map's text twin.
   const list = h('div', { class: 'pub-map-list' });

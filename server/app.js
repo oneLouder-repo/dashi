@@ -43,6 +43,7 @@ import { PROVIDERS, authorizeUrl, finish } from './oauth.js';
 import { supportRoutes } from './support.js';
 import { socialRoutes } from './social.js';
 import { networkRoutes, liveLinks, linkOrgs } from './network.js';
+import { tamarackDocs, TAMARACK_MEMBERS, tamarackMemberDocs } from '../src/platform/clients/tamarack.js';
 import { conveneRoutes } from './convene.js';
 import { lyceumRoutes } from './lyceum.js';
 import { badgeRoutes } from './badges.js';
@@ -1433,6 +1434,33 @@ export function createApp(db, options = {}) {
         if (!body?.name?.trim()) throw new HttpError(400, 'Give the organisation a name');
         const org = createOrg({ slug: body.slug, name: body.name.trim(), plan: body.plan || 'free', admin: body.adminEmail ? { email: body.adminEmail, name: body.adminName } : null });
         return json(res, 201, { ...org, url: urlFor(hostOf(org), '/') });
+      }
+      if (path === '/api/admin/examples/tamarack' && method === 'GET') {
+        const hub = q('SELECT * FROM orgs WHERE id = ?').get('org-tamarack');
+        const members = TAMARACK_MEMBERS.filter((m) => q('SELECT 1 FROM orgs WHERE id = ?').get(m.id)).length;
+        return json(res, 200, { exists: !!hub, url: hub ? urlFor(hostOf(hub), '/') : null, members, of: TAMARACK_MEMBERS.length });
+      }
+      if (path === '/api/admin/examples/tamarack' && method === 'POST') {
+        // The Tamarack pitch example (Example, 2026-12-05) on any platform, a live one included: the hub org with its
+        // ecosystem map, Place map and public network site; with members: true, its member orgs too, linked to the hub.
+        // Nothing already there is changed: an org that exists is left as it is.
+        const body = await readJson(req, 2_000);
+        const made = [];
+        if (!q('SELECT 1 FROM orgs WHERE id = ?').get('org-tamarack')) {
+          if (q('SELECT 1 FROM orgs WHERE slug = ?').get('tamarack')) throw new HttpError(409, 'The address tamarack is taken by another org.');
+          createOrg({ id: 'org-tamarack', slug: 'tamarack', name: 'Tamarack Institute (Example)', plan: 'network', docs: tamarackDocs(), admin: null });
+          made.push('org-tamarack');
+        }
+        if (body?.members) {
+          for (const m of TAMARACK_MEMBERS) {
+            if (q('SELECT 1 FROM orgs WHERE id = ? OR slug = ?').get(m.id, m.slug)) continue;
+            createOrg({ id: m.id, slug: m.slug, name: m.name, plan: 'basic', docs: tamarackMemberDocs(m), admin: null });
+            linkOrgs(q, now, newId, 'org-tamarack', m.id);
+            made.push(m.id);
+          }
+        }
+        const hub = q('SELECT * FROM orgs WHERE id = ?').get('org-tamarack');
+        return json(res, 200, { made: made.length, url: urlFor(hostOf(hub), '/') });
       }
       if (path === '/api/admin/federations' && method === 'GET') {
         // Federations at a glance: every org whose Hub doc puts it at the top of its own tree.

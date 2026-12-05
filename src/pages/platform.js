@@ -138,7 +138,7 @@ async function render() {
     { title: 'Platform admin', items: [
       { label: 'Organisations', sub: `${orgs.length} on the platform`, icon: 'org', href: '#orgs', on: route === 'orgs' },
       { label: 'Add an organisation', icon: 'plus', href: '#add', on: route === 'add' },
-      { label: 'Federations', sub: 'Hubs and their offices, set up in one go', icon: 'sec-hub', href: '#federations', on: route === 'federations' },
+      { label: 'Federations', sub: 'Hubs and their offices, and example networks', icon: 'sec-hub', href: '#federations', on: route === 'federations' },
       { label: 'People who can sign in', sub: `${users.length} people`, icon: 'person', href: '#people', on: route === 'people' },
       { label: 'Plugins', sub: `${PLUGINS.length} on the platform`, icon: 'sec-plugins', href: '#plugins', on: route === 'plugins' },
       { label: 'Plans', sub: 'What each tier includes', icon: 'star', href: '#plans', on: route === 'plans' },

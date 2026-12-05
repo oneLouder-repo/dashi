@@ -148,12 +148,15 @@ export const TAMARACK_TIES = [
   ['gatineau', 'bb-sherbrooke', 'person', 'Shared person: a city planner on both tables (Example)'],
 ];
 
+// Read from tamarackcommunity.ca (2026-12-05): deep slate-blue header, buttons and
+// text (#273f4f), maroon links (#973041), warm gold highlight (#f0b151), plum and
+// soft greys behind cards. Body type there is Sora, headings a display face.
 export const TAMARACK_COLOURS = {
-  primary: '#2f5d3a', 'primary-content': '#ffffff',
-  secondary: '#a65a1f', 'secondary-content': '#ffffff',
-  accent: '#d9a441', 'accent-content': '#2b1a05',
-  neutral: '#1e2a22', 'neutral-content': '#eef4ef',
-  'base-100': '#ffffff', 'base-200': '#f4f5f0', 'base-300': '#e2e5db', 'base-content': '#1e2a22',
+  primary: '#273f4f', 'primary-content': '#ffffff',
+  secondary: '#973041', 'secondary-content': '#ffffff',
+  accent: '#f0b151', 'accent-content': '#273f4f',
+  neutral: '#6a555b', 'neutral-content': '#ffffff',
+  'base-100': '#ffffff', 'base-200': '#f5f5f5', 'base-300': '#eeeeee', 'base-content': '#273f4f',
 };
 
 /** Member entries, as objects. */
@@ -189,7 +192,7 @@ export function tamarackOrg() {
       'tam-lead': { id: 'tam-lead', name: 'Example Network Lead', title: 'Networks for change lead (Example)', roleId: 'admin', teamIds: ['t-tam'], interests: ['networks', 'communities of practice'] },
       'tam-learning': { id: 'tam-learning', name: 'Example Learning Lead', title: 'Learning and evaluation (Example)', roleId: 'lead', teamIds: ['t-tam'], interests: ['kitchen-table learning'] },
     },
-    teams: { 't-tam': { id: 't-tam', name: 'Networks team', color: '#2f5d3a' } },
+    teams: { 't-tam': { id: 't-tam', name: 'Networks team', color: '#273f4f' } },
     sites: { [TAMARACK_SITE.id]: TAMARACK_SITE },
   });
   org.network = { share: { people: false, eco: false, mobilize: false, library: [] } };

@@ -603,14 +603,16 @@ function flyToSelection() {
     const b = boundsOf(pts);
     // A country-wide map (doc.view.placeZoom, regionZoom) stops further out than a town map would.
     const cap = p.kind === 'region' ? doc.view?.regionZoom : doc.view?.placeZoom;
-    if (b) map.fitBounds(b, { padding: pad, maxZoom: cap ?? (p.kind === 'site' ? 15 : 14), duration: 600 });
+    if (b) map.fitBounds(b, { padding: pad, maxZoom: Math.min(cap ?? (p.kind === 'site' ? 15 : 14), Math.max(map.getZoom(), 4) + 4), duration: 900 });
   } else if (selected.pin) {
     const g = pointOf(selected.pin);
-    if (g) map.easeTo({ center: [g.lng, g.lat], zoom: Math.max(map.getZoom(), 13), padding: pad, duration: 600 });
+    // A step closer, not a dive: a country-wide map stops at its own place zoom, and never jumps more than a few levels.
+    const z = map.getZoom();
+    if (g) map.easeTo({ center: [g.lng, g.lat], zoom: Math.max(z, Math.min(doc.view?.placeZoom ?? 13, z + 3)), padding: pad, duration: 900 });
   } else if (selected.data) {
     const l = doc.data[selected.data.layer];
     const b = boundsOf(pointsOfFeatures(selected.data.i != null ? [l.features[selected.data.i]] : l.features));
-    if (b) map.fitBounds(b, { padding: pad, maxZoom: 15, duration: 600 });
+    if (b) map.fitBounds(b, { padding: pad, maxZoom: Math.min(15, doc.view?.placeZoom ?? 15, map.getZoom() + 3), duration: 900 });
   } else if (selected.show.length) {
     const b = boundsOf(selected.show.map((k) => (k.startsWith('place:') ? doc.places[k.slice(6)]?.geo : pointOf(k))));
     if (b) map.fitBounds(b, { padding: pad, maxZoom: 14, duration: 600 });
