@@ -11,7 +11,7 @@ import { salesPage } from './sales.js';
 import { PLAN_IDS, PLAN_PLUGINS, LIMITS, FEATURES, amount } from '../platform/plans.js';
 import { statusBadge, when, KIND_LABEL, TicketThread } from '../help/support.js';
 import { uiAlert, uiConfirm, uiPrompt } from '../ui/dialog.js';
-import { Health, Data, Email, Payments, TwoStep, Sessions, Activity, Legal, IdleSignOut, ServerSettings } from './controlCentre.js';
+import { Health, Data, Email, Payments, SocialApps, TwoStep, Sessions, Activity, Legal, IdleSignOut, ServerSettings } from './controlCentre.js';
 import { Translator } from './translator.js';
 import { OrgPicker, recentIds } from './orgPicker.js';
 import { orgMatches } from '../platform/orgGroups.js';
@@ -128,7 +128,7 @@ async function render() {
   const hash = decodeURIComponent(location.hash.slice(1));
   const clientId = hash.startsWith('client/') ? hash.slice(7) : null;
   const route = clientId ? 'orgs' : hash.startsWith('support') ? 'support' : hash.startsWith('plugins') ? 'plugins' : hash.startsWith('legal') ? 'legal' : hash.startsWith('health') ? 'health' : hash.startsWith('site/') ? 'site'
-    : ['orgs', 'add', 'federations', 'people', 'plans', 'requests', 'site', 'security', 'data', 'email', 'payments', 'activity', 'billing', 'ai', 'settings', 'commons', 'translate'].includes(hash) ? hash : 'orgs';
+    : ['orgs', 'add', 'federations', 'people', 'plans', 'requests', 'site', 'security', 'data', 'email', 'payments', 'social-apps', 'activity', 'billing', 'ai', 'settings', 'commons', 'translate'].includes(hash) ? hash : 'orgs';
   const active = orgs.filter((o) => o.status === 'active').length;
   const stat = (label, value, hint) => h('div', { class: 'stat' }, h('div', { class: 'stat-title' }, label), h('div', { class: 'stat-value' }, value), hint && h('div', { class: 'stat-desc' }, hint));
   const byIdAll = new Map(session.orgs.map((o) => [o.id, o]));
@@ -152,6 +152,7 @@ async function render() {
       { label: 'Data and backups', sub: 'Storage, exports, restores', icon: 'database', href: '#data', on: route === 'data' },
       { label: 'Email', sub: 'Sending, DNS, the words', icon: 'mail', href: '#email', on: route === 'email' },
       { label: 'Payments', sub: 'Stripe, prices with tax', icon: 'tag', href: '#payments', on: route === 'payments' },
+      { label: 'Social apps', sub: 'Meta, LinkedIn, YouTube, TikTok', icon: 'share', href: '#social-apps', on: route === 'social-apps' },
       { label: 'Billing log', sub: 'Every plan and payment change', icon: 'history', href: '#billing', on: route === 'billing' },
       { label: 'AI and keys', sub: 'The platform key, each client’s key', icon: 'sparkle', href: '#ai', on: route === 'ai' },
       { label: 'Security', sub: 'Two-step, sessions, audit', icon: 'shield', href: '#security', on: route === 'security' },
@@ -184,6 +185,7 @@ async function render() {
   sections.data = () => Data({ call, orgs });
   sections.email = () => Email({ call });
   sections.payments = () => Payments({ call });
+  sections['social-apps'] = () => SocialApps({ call });
   sections.billing = () => BillingLog({ call, orgs });
   sections.ai = () => PlatformAi({ call, openClient: (id) => openClient(id) });
   sections.activity = () => Activity({ call });

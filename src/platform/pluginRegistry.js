@@ -307,7 +307,7 @@ const BUILT_IN = {
     category: 'Publishing',
     features: [
       feat('compose', 'Create once', 'Posts from episodes, blog posts, data cards and dashboards, with pictures made for you.'),
-      feat('networks', 'Every network', 'Instagram, Facebook, TikTok, YouTube, LinkedIn, Bluesky and Mastodon, each with its own words and limits.'),
+      feat('networks', 'Every network', 'Bluesky, Mastodon, Threads, Facebook, Instagram, LinkedIn, TikTok and YouTube, each with its own words and limits.'),
       feat('schedule', 'Queue and calendar', 'Drafts, scheduled posts and a month view.'),
       feat('insights', 'Insights', 'Reach by network and kind of post (pretend numbers in this alpha).'),
     ],
