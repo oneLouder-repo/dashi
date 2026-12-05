@@ -335,6 +335,16 @@ body.site-page { background: var(--color-base-100); color: var(--color-base-cont
 .pub-map-chip.pub-map-all:not(.off) { border-color: var(--ink); }
 .pub-map-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1.5px var(--c); flex: none; }
 .pub-map-canvas { height: min(560px, 70vh); border: 1px solid var(--line); border-radius: var(--radius-box); overflow: hidden; }
+.pub-map-frame { position: relative; }
+.pub-map-bases { position: absolute; top: 10px; right: 10px; display: flex; background: #fff; border-radius: 6px; box-shadow: 0 1px 4px rgb(0 0 0 / .3); overflow: hidden; z-index: 2; }
+.pub-map-bases button { border: 0; background: none; padding: 6px 11px; font: 600 12.5px/1 var(--font-sans, system-ui); color: #1f2328; cursor: pointer; }
+.pub-map-bases button + button { border-left: 1px solid #d5d8de; }
+.pub-map-bases button.on { background: #1f2328; color: #fff; }
+/* Map pop-ups: a close button big enough to hit, kept clear of the corner. */
+body .maplibregl-popup-content { padding: 14px 40px 14px 14px; border-radius: 8px; }
+body .maplibregl-popup-close-button { top: 6px; right: 6px; width: 28px; height: 28px; font-size: 22px; line-height: 26px; border-radius: 50%; color: #3d4450; }
+body .maplibregl-popup-close-button:hover { background: #eef0f3; color: #1f2328; }
+body .maplibregl-popup-close-button:focus-visible { outline: 2px solid var(--color-primary, #1f2328); outline-offset: 1px; }
 .pub-map-dot { position: relative; width: 14px; height: 14px; border-radius: 50%; background: var(--fill); border: 2px solid #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / .45), 0 1px 3px rgb(0 0 0 / .3); cursor: pointer; padding: 0; }
 .pub-map-dot:hover, .pub-map-dot:focus-visible { transform: scale(1.35); z-index: 3; }
 .pub-map-dot.on { width: 20px; height: 20px; border-width: 3px; box-shadow: 0 0 0 2px #1f2328, 0 2px 6px rgb(0 0 0 / .35); z-index: 4; }
