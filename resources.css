@@ -339,3 +339,21 @@ body.site-embed { background: var(--color-base-100); }
 button.rs-pill { font: inherit; cursor: pointer; }
 button.rs-pill:not(.on) { background: var(--color-base-100); color: inherit; }
 .wr-commons-help { margin: 0 0 0 30px; line-height: 1.45; white-space: normal; } .wr-hidden, .wr-hidden span { white-space: normal; min-width: 0; }
+
+/* Web → Map (2026-12-05): the public Place map as a Web property */
+.wm { display: grid; gap: 16px; max-width: 980px; }
+.wm-head h2 { margin: 0 0 4px; font-size: 20px; }
+.wm-head p { margin: 0; max-width: 64ch; }
+.wm-card { background: var(--color-base-100); border: 1px solid var(--color-base-300); border-radius: 10px; padding: 16px; display: grid; gap: 10px; }
+.wm-card h3 { margin: 0; font-size: 15px; }
+.wm-status { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.wm-status .btn { margin-left: auto; }
+.wm-layers, .wm-pages { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.wm-layers li, .wm-pages li { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+.wm-pages li small { flex: 1; }
+/* Dashi chip style: the colour bar sits on the right */
+.wm-layers li { justify-content: space-between; border: 1px solid var(--color-base-300); border-radius: 6px; padding: 4px 10px; max-width: 360px; position: relative; padding-right: 16px; }
+.wm-swatch { position: absolute; right: 0; top: 0; bottom: 0; width: 6px; border-radius: 0 6px 6px 0; background: var(--c); }
+.wm-actions, .wm-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.wm-embed { display: grid; gap: 8px; }
+.wm-howto { margin: 4px 0 0; padding-left: 20px; font-size: 13.5px; color: var(--muted); display: grid; gap: 2px; }

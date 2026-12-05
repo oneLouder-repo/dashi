@@ -345,4 +345,10 @@ export default {
   'assets.count.links': { one: '{n} link', other: '{n} links' },
   'assets.main.plusMore': '+ {n} more',
   'assets.main.plusMoreInList': '+ {n} more in the list',
+  'assets.placeMap.fromPlace': 'From Place',
+  'assets.placeMap.title': "Place map",
+  'assets.placeMap.kind': "Place map",
+  'assets.placeMap.public': "The org’s geographic map. It shows on public sites.",
+  'assets.placeMap.private': "The org’s geographic map. Staff only.",
+  'assets.placeMap.sub': "{places} places · {pins} pins",
 };

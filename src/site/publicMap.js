@@ -4,6 +4,7 @@ import { icon } from '../ui/icons.js';
 import { WHEEL } from '../ui/wheel.js';
 import { baseStyle } from '../place/basemaps.js';
 import { layersFor, featureName, boundsOf } from '../place/model.js';
+import { ShareBar } from './share.js';
 
 /**
  * The org's shared Place map on a public site (the example coalition's members
@@ -53,8 +54,9 @@ export function membersOf(pub, layers) {
  * @param id     'place', a layer id or a layer group
  * @param link   the site's link maker: link({ place: id }) opens a community page
  * @param focus  a place id to mark (its own community page)
+ * @param share  a share bar under the map ({ url, embed }), with the code to show it on another site (a HubSpot page)
  */
-export function PublicMap(pub, id, { link, focus = null }) {
+export function PublicMap(pub, id, { link, focus = null, share = null }) {
   const layers = layersFor(pub, id);
   if (!pub || !layers.length) return null;
   const off = new Set();
@@ -93,10 +95,16 @@ export function PublicMap(pub, id, { link, focus = null }) {
     return h('button', { type: 'button', class: `pub-map-dot${focus && m.placeId === focus ? ' on' : ''}`, style: `--fill:${fill}`, 'aria-label': `${m.name}: ${m.layers.map((x) => x.layer.name).join(', ')}` },
       h('span', { class: 'pub-map-label' }, m.name));
   };
+  // A member org's own words and where its listing comes from (Place features may carry `about`, `cops` and `url`).
+  const first = (m, k) => m.layers.map((x) => x.props[k]).find((v) => typeof v === 'string' && v.trim());
+  const safeUrl = (u) => (typeof u === 'string' && /^https:\/\//.test(u) ? u : null);
   const popup = (m) => h('div', { class: 'pub-map-pop' },
     h('strong', {}, m.name), m.province && h('small', {}, m.province),
     h('ul', {}, m.layers.map((x) => h('li', {}, h('span', { class: 'pub-map-swatch', style: `--c:${hex(x.layer.colour)}` }), x.layer.name,
-      x.props.basis && h('em', {}, x.props.basis)))),
+      x.props.basis && h('em', {}, x.props.basis),
+      x.props.cops && h('span', { class: 'pub-map-cops' }, x.props.cops)))),
+    first(m, 'about') && h('p', { class: 'pub-map-about' }, first(m, 'about')),
+    safeUrl(first(m, 'url')) && h('a', { href: safeUrl(first(m, 'url')), target: '_blank', rel: 'noopener' }, t('site.publicMap.source')),
     m.placeId && h('a', { href: link({ place: m.placeId }) }, t('site.auto.publicMap.seeThisCommunity')));
   function drawMarkers() {
     if (!map) return;
@@ -145,5 +153,6 @@ export function PublicMap(pub, id, { link, focus = null }) {
 
   drawKey();
   drawList();
-  return h('figure', { class: 'pub-map' }, key, mapEl, note, list);
+  const bar = share ? ShareBar({ url: share.url, title: t('site.publicMap.mapTitle'), embed: share.embed, height: 720, maxWidth: 0 }) : null;
+  return h('figure', { class: 'pub-map' }, key, mapEl, note, list, bar);
 }

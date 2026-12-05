@@ -52,3 +52,25 @@ test('Place: one pin per org, each pin is the org’s actor on the map', () => {
   }
   assert.equal(Object.keys(p.data).length, TAMARACK_NETWORKS.length);
 });
+
+test('the network site shows the public map: network layers only, never pins', async () => {
+  const { tamarackDocs, TAMARACK_SITE } = await import('../src/platform/clients/tamarack.js');
+  const { publicPlace } = await import('../src/place/model.js');
+  const docs = tamarackDocs();
+  assert.ok(docs.org.sites[TAMARACK_SITE.id]);
+  const pub = publicPlace(docs.place);
+  assert.ok(pub);
+  assert.deepEqual(pub.pins, {});
+  assert.equal(Object.keys(pub.data).length, TAMARACK_NETWORKS.length);
+  const f = pub.data['data-tam-climate'].features[0];
+  assert.ok(f.properties.about && f.properties.cops && f.properties.province);
+  const bodies = Object.values(docs.pages.pages).map((p) => p.body).join('\n');
+  assert.match(bodies, /\[\[map:place\]\]/);
+});
+
+test('Web → Map: finds map pages and builds the embed address another site frames', async () => {
+  const { mapPages, mapEmbedUrl } = await import('../src/sites/mapAdmin.js');
+  const pages = { a: { id: 'a', body: 'Hi\n\n[[map:place]]\n' }, b: { id: 'b', body: 'no map' }, c: { id: 'c', body: '[[map:data-x]]' } };
+  assert.deepEqual(mapPages(pages).map((x) => [x.p.id, x.m]), [['a', 'place'], ['c', 'data-x']]);
+  assert.equal(mapEmbedUrl('https://tamarack.dashiapp.ca', 'site-network'), 'https://tamarack.dashiapp.ca/site.html?site=site-network&map=place&embed=1');
+});

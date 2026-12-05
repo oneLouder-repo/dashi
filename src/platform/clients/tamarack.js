@@ -29,6 +29,7 @@ import { CANADA_MAP } from '../../place/basemaps.js';
 import { createMap, ops, applyOp } from '../../core/ops.js';
 import { mapEntry, mapDocName } from '../maps.js';
 import { spreadNotes } from './actuaFigjam.js';
+import { migratePages } from '../pages.js';
 
 export const TAMARACK_MAP_ID = 'map-tamarack-national';
 const SRC = {
@@ -166,6 +167,15 @@ const about = (m) => `${m.name}, ${m.place}, ${m.prov}. In ${m.cops.map((c) => c
 
 /* ---------------------------------------------------------------- the hub org */
 
+/** The public network site (Web): the map, a page per network, and how to join. */
+export const TAMARACK_SITE = {
+  id: 'site-network', name: 'Networks for change', url: 'https://networks.example', visibility: 'public',
+  shows: 'Every member org on one map, by network and community of practice (Example)',
+  home: { kind: 'page', slug: 'home' },
+  look: { template: 'harbour', masthead: { preset: 'canopy', image: null, height: 's', focus: 50 }, type: 'sans', header: 'over' },
+};
+
+
 export function tamarackOrg() {
   const org = migrateOrg({
     id: 'org-tamarack',
@@ -174,12 +184,13 @@ export function tamarackOrg() {
     mission: 'Communities across Canada learning together to end poverty, build belonging, build wealth, grow youth futures and make an equitable climate transition.',
     contact: { email: '', phone: '', website: 'https://www.tamarackcommunity.ca', address: 'Waterloo, ON' },
     theme: { palette: 'custom', base: 'light', shape: 'rounded', colors: TAMARACK_COLOURS },
-    plugins: { place: true, mapper: true, rhizome: true, graph: true, hub: true, podcasts: false },
+    plugins: { place: true, mapper: true, rhizome: true, graph: true, hub: true, pages: true, podcasts: false },
     staff: {
       'tam-lead': { id: 'tam-lead', name: 'Example Network Lead', title: 'Networks for change lead (Example)', roleId: 'admin', teamIds: ['t-tam'], interests: ['networks', 'communities of practice'] },
       'tam-learning': { id: 'tam-learning', name: 'Example Learning Lead', title: 'Learning and evaluation (Example)', roleId: 'lead', teamIds: ['t-tam'], interests: ['kitchen-table learning'] },
     },
     teams: { 't-tam': { id: 't-tam', name: 'Networks team', color: '#2f5d3a' } },
+    sites: { [TAMARACK_SITE.id]: TAMARACK_SITE },
   });
   org.network = { share: { people: false, eco: false, mobilize: false, library: [] } };
   return org;
@@ -279,6 +290,7 @@ export const TAMARACK_MAP_ENTRY = {
 
 /* ---------------------------------------------------------------- the national Place map */
 
+const PROVINCES = { NL: 'Newfoundland and Labrador', PE: 'Prince Edward Island', NS: 'Nova Scotia', NB: 'New Brunswick', QC: 'Quebec', ON: 'Ontario', MB: 'Manitoba', SK: 'Saskatchewan', AB: 'Alberta', BC: 'British Columbia', YT: 'Yukon', NT: 'Northwest Territories', NU: 'Nunavut' };
 const slugOf = (s) => s.toLowerCase().normalize('NFKD').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '');
 
 /** One pin per org (its actor on the map), a place per town, and a data layer per network. */
@@ -300,11 +312,14 @@ export function tamarackPlace() {
   for (const n of TAMARACK_NETWORKS) {
     const members = TAMARACK_MEMBERS.filter((m) => m.nets.includes(n.id));
     data[`data-tam-${n.id}`] = {
-      id: `data-tam-${n.id}`, name: n.name, colour: n.colour, on: false, source: 'geojson', addedAt: '2026-12-05', public: false, group: n.id,
-      note: `${members.length} member orgs in ${n.name}. Switch on to see one network.`,
+      id: `data-tam-${n.id}`, name: n.name, colour: n.colour, on: false, source: 'geojson', addedAt: '2026-12-05', public: true, group: n.id,
+      note: `${members.length} member orgs in ${n.name}.`,
       features: members.map((m) => ({
         type: 'Feature', geometry: { type: 'Point', coordinates: [r2(m.lng), r2(m.lat)] },
-        properties: { name: m.name, place: `${m.place}, ${m.prov}`, cops: m.cops.filter((c) => copById[c].net === n.id).map((c) => copById[c].name).join('; '), since: String(m.year), basis: m.example ? 'Example' : 'Tamarack public page' },
+        properties: {
+          name: m.name, place: `${m.place}, ${m.prov}`, province: PROVINCES[m.prov], cops: m.cops.filter((c) => copById[c].net === n.id).map((c) => copById[c].name).join('; '),
+          since: String(m.year), basis: m.example ? 'Example' : `since ${m.year}`, about: about(m), ...(m.source ? { url: m.source } : {}),
+        },
       })),
     };
   }
@@ -313,9 +328,47 @@ export function tamarackPlace() {
     drawn: CANADA_MAP,
     view: { lat: 57, lng: -96, zoom: 2.8, labelZoom: 4.6, siteZoom: 7, placeZoom: 7, regionZoom: 4.5 },
     places, pins, data,
-    publicMap: false,
+    // The network site shows the map: the network layers, never pins.
+    publicMap: true,
     layers: { areas: { on: false }, links: { on: true }, serves: { on: false }, places: { on: false }, actors: { on: true }, assets: { on: false } },
   });
+}
+
+/* ---------------------------------------------------------------- the network site's pages */
+
+const SITE_AT = '2026-12-05';
+const sitePage = (id, title, summary, body, more = {}) => [id, {
+  id, kind: 'page', siteId: TAMARACK_SITE.id, title, slug: more.slug ?? id, summary, body, cover: null,
+  status: 'published', publishedAt: SITE_AT, authorId: null, inNav: true, order: 0, ...more,
+}];
+
+export function tamarackPages() {
+  const page = (slug) => `?site=${TAMARACK_SITE.id}&page=${slug}`;
+  const inNet = (id) => TAMARACK_MEMBERS.filter((m) => m.nets.includes(id));
+  const netPage = (n, i) => {
+    const cops = TAMARACK_COPS.filter((c) => c.net === n.id);
+    return sitePage(`pg-tam-${n.id}`, n.name, n.about, `${n.about}
+
+[[map:${n.id}]]
+
+## Communities of practice
+
+${cops.map((c) => `- **${c.name}**${c.example ? ' (Example)' : ''}: ${inNet(n.id).filter((m) => m.cops.includes(c.id)).length} member orgs`).join('\n')}
+
+[Tamarack’s page for ${n.name}](${n.source})`, { order: 1 + i, slug: n.id });
+  };
+  return migratePages({ id: 'pages', pages: Object.fromEntries([
+    sitePage('pg-tam-home', 'Networks for change', 'Every member org on one map (Example).', `## One map, five networks
+
+Each dot is a member org; its colours are the networks it’s in. Click a dot for its communities of practice and how long it has been a member. This is an Example for a pitch: orgs named on Tamarack’s public pages are real, and the rest are marked Example.
+
+[[map:place]]
+
+## The networks
+
+${TAMARACK_NETWORKS.map((n) => `- **[${n.name}](${page(n.id)})**: ${inNet(n.id).length} member orgs.`).join('\n')}`, { slug: 'home', inNav: false, order: -1 }),
+    ...TAMARACK_NETWORKS.map(netPage),
+  ]) });
 }
 
 /* ---------------------------------------------------------------- documents and client entries */
@@ -326,6 +379,7 @@ export function tamarackDocs() {
     maps: { maps: { [TAMARACK_MAP_ID]: mapEntry(TAMARACK_MAP_ENTRY) } },
     [mapDocName(TAMARACK_MAP_ID)]: tamarackMap(),
     place: tamarackPlace(),
+    pages: tamarackPages(),
   };
 }
 
