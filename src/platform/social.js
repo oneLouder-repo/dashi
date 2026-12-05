@@ -4,8 +4,10 @@
  * card, a dashboard), fit it to each network, schedule it, and push it out.
  *
  * Bluesky, Mastodon and webhooks post for real through the server
- * (server/social.js). The others are PRACTICE until their apps are approved:
- * a push writes a pretend permalink and pretend numbers (mockPush).
+ * (server/social.js). Facebook Pages, Instagram, Threads and LinkedIn do too
+ * once the platform admin has added each network's app (server/socialApps.js).
+ * Anything else is PRACTICE: a push writes a pretend permalink and pretend
+ * numbers (mockPush).
  *
  *   social doc {
  *     id: 'social',
@@ -22,6 +24,7 @@
 export const NETWORKS = [
   { id: 'instagram', label: 'Instagram', short: 'IG', limit: 2200, media: 'required', shape: 'Square or 4:5 picture, or a Reel', colour: '#c77deb' },
   { id: 'facebook', label: 'Facebook', short: 'FB', limit: 63206, media: 'optional', shape: 'Link preview or picture', colour: '#2c4fa3' },
+  { id: 'threads', label: 'Threads', short: 'TH', limit: 500, media: 'optional', shape: 'Words, a link or a picture', colour: '#3b3f4a' },
   { id: 'tiktok', label: 'TikTok', short: 'TT', limit: 2200, media: 'video', shape: 'Upright video, 9:16', colour: '#16181d' },
   { id: 'youtube', label: 'YouTube', short: 'YT', limit: 5000, media: 'video', shape: 'Video or a Short (9:16)', colour: '#c8432f' },
   { id: 'linkedin', label: 'LinkedIn', short: 'IN', limit: 3000, media: 'optional', shape: 'Link preview, picture or document', colour: '#3e8fa6' },
@@ -104,6 +107,7 @@ export function mockPush(post, network, channel, at = new Date().toISOString()) 
   const permalink = {
     instagram: `https://instagram.example/p/${slug}`,
     facebook: `https://facebook.example/${handle}/posts/${slug}`,
+    threads: `https://threads.example/@${handle}/post/${slug}`,
     tiktok: `https://tiktok.example/@${handle}/video/${slug}`,
     youtube: `https://youtube.example/shorts/${slug}`,
     linkedin: `https://linkedin.example/feed/update/${slug}`,
@@ -118,7 +122,7 @@ export function mockPush(post, network, channel, at = new Date().toISOString()) 
 export function statsFor(post, network, postedAt, now = new Date()) {
   const r = seeded(`${post.id}:${network}:stats`);
   const days = Math.max(0.2, Math.min(7, (now - new Date(postedAt)) / 864e5));
-  const reach = { tiktok: 2600, youtube: 1400, instagram: 900, facebook: 700, linkedin: 420, bluesky: 260, mastodon: 180 }[network] ?? 300;
+  const reach = { tiktok: 2600, youtube: 1400, instagram: 900, facebook: 700, linkedin: 420, threads: 380, bluesky: 260, mastodon: 180 }[network] ?? 300;
   const boost = { episode: 1.3, datacard: 1.4, dashboard: 0.8, article: 1, note: 0.7 }[post.kind] ?? 1;
   const views = Math.round(reach * boost * (0.5 + r()) * (0.35 + 0.65 * (days / 7)));
   return { views, likes: Math.round(views * (0.04 + r() * 0.05)), shares: Math.round(views * (0.005 + r() * 0.012)), comments: Math.round(views * (0.002 + r() * 0.008)) };

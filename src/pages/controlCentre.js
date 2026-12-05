@@ -309,6 +309,64 @@ export function Payments({ call }) {
   return box;
 }
 
+/* ---------------------------------------------------------------- social apps */
+/**
+ * Social apps: the developer app each network wants before Dashi can post
+ * for organisations (Facebook Pages, Instagram, Threads, LinkedIn). One app
+ * per network serves every organisation. IDs and secrets are pasted here and
+ * sealed, or set as Fly secrets, which win. Steps for making each app are
+ * in docs/SOCIAL-APPS.md.
+ */
+const SOCIAL_APP_STEPS = {
+  facebook: ['At developers.facebook.com → My Apps → Create app, choose the use case “Manage everything on your Page”.', 'App settings → Basic: copy the App ID and App secret.', 'Facebook Login for Business → Settings: add the redirect address below to Valid OAuth Redirect URIs.', 'Leave the app in Development mode. App roles → Roles: add each person who will connect a Page as a tester. They accept at developers.facebook.com.'],
+  instagram: ['In a Meta app (it can be the same one), add the product Instagram → “API setup with Instagram login”.', 'Copy the Instagram app ID and Instagram app secret from that page (they differ from the Meta app’s).', 'Under “Set up Instagram business login”, add the redirect address below.', 'App roles → Roles → Instagram testers: add each Instagram account. Its owner accepts in Instagram: Settings → Apps and websites → Tester invites.'],
+  threads: ['Create a Meta app with the use case “Access the Threads API” (Threads wants an app of its own).', 'Use cases → Customize → Settings: copy the Threads app ID and Threads app secret, and tick threads_content_publish under Permissions.', 'Add the redirect address below to Redirect Callback URLs. Put any https address in the Uninstall and Delete callback boxes.', 'App roles → Roles → Threads testers: add each Threads account. Its owner accepts in Threads: Settings → Account → Website permissions → Invites.'],
+  linkedin: ['At linkedin.com/developers/apps → Create app. LinkedIn asks for a company Page to attach it to: make one for Dashi first if there is none.', 'Products: request “Share on LinkedIn” and “Sign In with LinkedIn using OpenID Connect”. Both are granted at once.', 'Auth: copy the Client ID and Primary Client Secret, and add the redirect address below to Authorized redirect URLs.', 'Nothing to approve: any LinkedIn member can then connect and post to their own profile. Company Pages need the Community Management API, which LinkedIn reviews separately.'],
+};
+export function SocialApps({ call }) {
+  const box = h('div', {}, loading());
+  const load = async () => {
+    const { apps } = await call('GET', '/api/admin/social-apps');
+    const one = (app) => {
+      const idIn = h('input', { class: 'input input-sm cc-wide', autocomplete: 'off', spellcheck: 'false', placeholder: app.network === 'linkedin' ? 'Client ID' : 'App ID', 'aria-label': `${app.label} app ID` });
+      const secretIn = h('input', { class: 'input input-sm cc-wide', type: 'password', autocomplete: 'off', spellcheck: 'false', placeholder: app.network === 'linkedin' ? 'Client secret' : 'App secret', 'aria-label': `${app.label} app secret` });
+      const said = h('div', { class: 'small', role: 'status' });
+      const put = async (body) => { try { await call('PUT', '/api/admin/social-apps', { network: app.network, ...body }); await load(); } catch (err) { said.textContent = err.message; said.className = 'small text-error'; } };
+      const save = (e) => {
+        e.preventDefault();
+        if (!idIn.value.trim() || !secretIn.value.trim()) { said.textContent = 'Paste both the ID and the secret.'; return; }
+        put({ appId: idIn.value.trim(), appSecret: secretIn.value.trim() });
+      };
+      const copy = async (e) => { try { await navigator.clipboard.writeText(app.redirectUri); e.target.textContent = 'Copied'; } catch { /* select it by hand */ } };
+      const fromEnv = app.source === 'env';
+      return h('form', { class: 'cc-card', onsubmit: save },
+        h('h3', {}, app.label),
+        kv([
+          ['Status', app.set ? light('ok', `On · app ${app.appId} · ${fromEnv ? 'Fly secret' : `saved here${app.setBy ? ` by ${app.setBy}` : ''}`}`) : light('off', 'Not set: organisations can only practise')],
+          ['Needs', app.app],
+          ['Redirect address', h('span', {}, h('code', { class: 'cc-dns' }, app.redirectUri), ' ', h('button', { type: 'button', class: 'btn btn-xs btn-ghost', onclick: copy }, 'Copy'))],
+          ['Permissions', h('code', { class: 'cc-dns' }, app.scope)],
+        ]),
+        h('details', {}, h('summary', { class: 'small' }, `How to make the ${app.label} app`),
+          h('ol', { class: 'small cc-steps' }, SOCIAL_APP_STEPS[app.network].map((s) => h('li', {}, s))),
+          h('p', {}, h('a', { class: 'small', href: app.console, target: '_blank', rel: 'noopener noreferrer' }, `Open ${app.network === 'linkedin' ? 'LinkedIn' : 'Meta'}’s developer site`))),
+        fromEnv
+          ? h('p', { class: 'muted small' }, 'Set by the Fly secrets ', envName(app.env[0]), ' and ', envName(app.env[1]), '. Change them with fly secrets set.')
+          : [h('label', { class: 'cr-field' }, h('span', { class: 'small' }, app.set ? 'Swap the app ID' : 'App ID'), idIn),
+            h('label', { class: 'cr-field' }, h('span', { class: 'small' }, app.set ? 'and its secret' : 'App secret'), secretIn),
+            h('div', { class: 'inline-form' },
+              h('button', { type: 'submit', class: 'btn btn-sm btn-primary' }, icon('check', 14), 'Save'),
+              app.set && h('button', { type: 'button', class: 'btn btn-sm btn-ghost btn-error', onclick: async () => { if (await uiConfirm(`Remove the ${app.label} app? Organisations connected to ${app.label} stop posting until it is back.`, { ok: 'Remove' })) put({ clear: true }); } }, 'Remove'))],
+        said);
+    };
+    fill(box,
+      ...head('Social apps', 'Bluesky, Mastodon and webhooks need nothing here. Facebook, Instagram, Threads and LinkedIn each want a developer app, made once for the whole platform. Until Meta approves an app it works for the accounts you add as testers, which is enough to try it with your own. Secrets are sealed with SOCIAL_SECRET_KEY and never shown again.'),
+      h('div', { class: 'cc-grid' }, apps.map(one)));
+  };
+  load().catch(fail(box));
+  return box;
+}
+
 /**
  * The Stripe card: the secret key and the webhook signing secret, pasted here
  * and sealed on the server (only the last four come back), or set as Fly

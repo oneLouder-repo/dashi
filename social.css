@@ -177,3 +177,14 @@
 .so-kit-current .so-kit-posts li { opacity: .8; }
 .so-panel { display: grid; gap: 10px; padding: 14px 16px; background: #fff; border: 1.5px solid var(--line, #e3e5ea); border-radius: 12px; }
 .so-panel h3 { margin: 0; font-size: 15px; }
+
+/* Getting started guides (2026-12-05): a drawer per network, from making the account to connecting it. */
+.so-guide { display: grid; gap: 14px; }
+.so-guide-lead { margin: 0; font-size: 15px; line-height: 1.5; }
+.so-guide-steps { margin: 0; padding: 0; list-style: none; counter-reset: so-step; display: grid; gap: 12px; }
+.so-guide-steps li { counter-increment: so-step; display: grid; grid-template-columns: 28px 1fr; column-gap: 12px; row-gap: 2px; font-size: 14px; line-height: 1.5; }
+.so-guide-steps li::before { content: counter(so-step); grid-row: span 2; width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; font-weight: 700; font-size: 13px; background: color-mix(in oklab, var(--so-accent, #c77deb) 14%, #fff); border: 1px solid color-mix(in oklab, var(--so-accent, #c77deb) 35%, transparent); }
+.so-guide-steps li span { grid-column: 2; color: color-mix(in oklab, currentColor 78%, transparent); }
+.so-guide .so-note { align-items: flex-start; margin: 0; font-size: 13.5px; line-height: 1.45; }
+.so-guide .so-note .icon { flex: none; margin-top: 2px; }
+.so-guide-btn { margin-right: auto; }

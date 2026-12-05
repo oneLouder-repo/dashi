@@ -22,6 +22,15 @@
  *                                                  a webhook gets a { event: 'dashi.social.ping' })
  *   POST   /api/social/accounts/<network>/options  { visibility } for Mastodon: public, unlisted or private
  *   POST   /api/social/push                { network, postId, text, title?, link?, image?: { dataUrl, alt } }
+ *
+ * Since 2026-12-05 Facebook Pages, Instagram, Threads and LinkedIn connect
+ * with a button (OAuth, server/socialApps.js) once the platform admin has
+ * made the network's developer app:
+ *
+ *   POST   /api/social/oauth/<network>/start     → { url } to send the person to
+ *   GET    /auth/social/<network>/callback       ← the network sends them back here, on the platform's own address
+ *   GET    /social-media/<token>.jpg             a picture, public for 30 minutes, for networks that fetch it (Instagram, Threads)
+ *   GET|PUT /api/admin/social-apps               the platform admin's Social apps card (IDs shown, secrets never)
  */
 import { createCipheriv, createDecipheriv, randomBytes, createHash, createHmac } from 'node:crypto';
 import { readFileSync, writeFileSync, existsSync, chmodSync } from 'node:fs';
@@ -29,6 +38,7 @@ import { join } from 'node:path';
 import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
 import { HttpError, json, readJson } from './http.js';
+import { OAUTH_NETWORKS, OAUTH_IDS } from './socialApps.js';
 
 export const SOCIAL_SCHEMA = [
   `CREATE TABLE social_accounts (
@@ -229,6 +239,10 @@ export const NETWORK_CLIENTS = {
 
 /* ---------------------------------------------------------------- routes and the scheduler */
 
+/** Networks that connect with a username and secret pasted on the page, or with a button. */
+export const clientOf = (network) => NETWORK_CLIENTS[network] ?? OAUTH_NETWORKS[network] ?? null;
+export const labelOf = (network) => clientOf(network)?.label ?? network;
+
 export const NOT_ON_PLAN = 'Posting for real comes with the Organization plan and up. You can still practise every step here.';
 
 /**
@@ -236,26 +250,78 @@ export const NOT_ON_PLAN = 'Posting for real comes with the Organization plan an
  * social document). mayGoLive(orgId) says whether the org's plan includes
  * posting for real (the liveSocial feature); without it the org can still
  * practise, and its connected accounts stay but nothing is sent.
- * fetchImpl and allowLocal are for tests.
+ * platformOrigin() is the platform's own address (where networks send people
+ * back); backTo(host, path) is the address on the org's host to return to, or
+ * null if the host isn't one of ours. fetchImpl, allowLocal and env are for tests.
  */
-export function socialRoutes({ q, now, dataDir, mayPost, mayGoLive = () => true, fetchImpl = fetch, allowLocal = false, envKey }) {
+export function socialRoutes({ q, now, dataDir, mayPost, mayGoLive = /** @type {(orgId: string) => boolean} */ (() => true), fetchImpl = fetch, allowLocal = false, envKey, env = process.env,
+  platformOrigin = () => '', backTo = /** @type {(host: string, path: string) => string} */ (() => null), audit = /** @type {(who: object, action: string) => void} */ (() => {}) }) {
   const box = sealer(dataDir, envKey);
   const check = (raw) => safeUrl(raw, { allowLocal });
-  const ctx = { fetchImpl, check };
   const account = (orgId, network) => q('SELECT * FROM social_accounts WHERE org_id = ? AND network = ?').get(orgId, network);
+
+  /* ------------------------------------------------ the developer apps (OAuth networks) */
+  const appSecretName = (network) => `social_app_${network}`;
+  /** The app's ID and secret: a Fly secret wins, else the pair pasted into Platform admin → Social apps. */
+  function appCreds(network) {
+    const n = OAUTH_NETWORKS[network];
+    if (!n) return null;
+    for (const pair of [n.env, n.fallbackEnv].filter(Boolean)) {
+      const [id, secret] = pair.map((k) => env[k]);
+      if (id && secret) return { id, secret, source: 'env', envNames: pair };
+    }
+    const r = q('SELECT sealed, set_at, set_by FROM platform_secrets WHERE name = ?').get(appSecretName(network));
+    if (!r) return null;
+    try { const v = box.open(r.sealed); return v.id && v.secret ? { id: v.id, secret: v.secret, source: 'pasted', setAt: r.set_at, setBy: r.set_by } : null; } catch { return null; }
+  }
+  const redirectUri = (network) => `${platformOrigin().replace(/\/+$/, '')}/auth/social/${network}/callback`;
+  /** Every network that can post for real on this server right now. */
+  const liveNetworks = () => [...LIVE_NETWORKS, ...OAUTH_IDS.filter((n) => appCreds(n))];
+
+  /* ------------------------------------------------ pictures the networks fetch themselves */
+  const images = new Map();
+  /** Instagram and Threads fetch a picture from an address; it is public for 30 minutes, under an unguessable name. */
+  function publicImage(pic) {
+    const t = randomBytes(18).toString('base64url');
+    for (const [k, v] of images) if (v.expires < Date.now()) images.delete(k);
+    images.set(t, { bytes: pic.bytes, type: pic.type, expires: Date.now() + 30 * 60_000 });
+    return `${platformOrigin().replace(/\/+$/, '')}/social-media/${t}.${pic.type === 'image/png' ? 'png' : 'jpg'}`;
+  }
+  function image(req, res, path) {
+    const m = path.match(/^\/social-media\/([\w-]{20,40})\.(jpg|png)$/);
+    const hit = m && images.get(m[1]);
+    if (!hit || hit.expires < Date.now()) { res.writeHead(404, { 'content-type': 'text/plain' }); return res.end('Not found'); }
+    res.writeHead(200, { 'content-type': hit.type, 'content-length': hit.bytes.length, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
+    return res.end(req.method === 'HEAD' ? undefined : hit.bytes);
+  }
+
+  const ctxFor = (network) => ({ fetchImpl, check, creds: appCreds(network), picture: pictureOf, publicImage });
+
+  /** Tokens that last 60 days (Instagram, Threads) are renewed when ten days are left; others say when to reconnect. */
+  async function freshSecret(orgId, network, secret) {
+    const c = clientOf(network);
+    if (!c?.refresh || !secret.expiresAt || new Date(secret.expiresAt).getTime() - Date.now() > 10 * 864e5) return secret;
+    try {
+      const next = await c.refresh(secret, ctxFor(network));
+      q('UPDATE social_accounts SET secret = ? WHERE org_id = ? AND network = ?').run(box.seal(next), orgId, network);
+      return next;
+    } catch { return secret; }
+  }
 
   /** Post one thing to one network, once. */
   async function pushOne(orgId, network, post) {
     const done = q('SELECT permalink, remote_id, at FROM social_pushes WHERE org_id = ? AND post_id = ? AND network = ?').get(orgId, post.postId, network);
     if (done) return { permalink: done.permalink, remoteId: done.remote_id, at: done.at, already: true };
     const acc = account(orgId, network);
-    if (!acc) throw new HttpError(400, `${NETWORK_CLIENTS[network]?.label ?? network} isn’t connected`);
+    if (!acc) throw new HttpError(400, `${labelOf(network)} isn’t connected`);
     if (!mayGoLive(orgId)) throw new HttpError(402, NOT_ON_PLAN);
+    if (OAUTH_NETWORKS[network] && !appCreds(network)) throw new HttpError(400, `${labelOf(network)} isn’t set up on this server any more. Ask the platform admin about Platform admin → Social apps.`);
     const text = clip(post.text, 10_000);
     if (!text && !post.image) throw new HttpError(400, 'The post is empty');
     const full = { ...post, text, link: post.link ?? firstLink(text), idempotencyKey: `${post.postId}:${network}` };
     try {
-      const r = await NETWORK_CLIENTS[network].push(box.open(acc.secret), full, ctx);
+      const secret = await freshSecret(orgId, network, box.open(acc.secret));
+      const r = await clientOf(network).push(secret, full, ctxFor(network));
       const at = now();
       q('INSERT OR IGNORE INTO social_pushes (org_id, post_id, network, permalink, remote_id, at) VALUES (?, ?, ?, ?, ?, ?)').run(orgId, post.postId, network, r.permalink, r.remoteId ? String(r.remoteId) : null, at);
       q('UPDATE social_accounts SET last_used_at = ?, last_error = NULL WHERE org_id = ? AND network = ?').run(at, orgId, network);
@@ -266,35 +332,63 @@ export function socialRoutes({ q, now, dataDir, mayPost, mayGoLive = () => true,
     }
   }
 
+  /** What the page may know about an account's sealed part: options, the Page list, when it runs out. Never a token. */
+  function viewOf(r) {
+    let s;
+    try { s = box.open(r.secret); } catch { return {}; }
+    const out = {};
+    if (r.network === 'mastodon') out.visibility = visibilityOf(s.visibility);
+    if (s.expiresAt) out.expiresAt = s.expiresAt;
+    if (clientOf(r.network)?.view) Object.assign(out, clientOf(r.network).view(s));
+    if (OAUTH_NETWORKS[r.network]) out.oauth = true;
+    return out;
+  }
+
   async function handle(req, res, a, path) {
     if (!path.startsWith('/api/social/')) return false;
     if (!a.org || !a.member) throw new HttpError(401, 'Sign in to your organisation first');
     const method = req.method;
+    const ready = liveNetworks();
     let m;
     if (path === '/api/social/accounts' && method === 'GET') {
-      const rows = q('SELECT network, handle, created_at, last_used_at, last_error FROM social_accounts WHERE org_id = ?').all(a.org.id);
-      const optionsOf = (r) => { if (r.network !== 'mastodon') return {}; try { return { visibility: visibilityOf(box.open(r.secret).visibility) }; } catch { return {}; } };
-      const full = q('SELECT network, secret FROM social_accounts WHERE org_id = ?').all(a.org.id);
-      const opts = Object.fromEntries(full.map((r) => [r.network, optionsOf(r)]));
-      return json(res, 200, { live: LIVE_NETWORKS, allowed: !!mayGoLive(a.org.id), visibilities: VISIBILITIES, accounts: rows.map((r) => ({ network: r.network, handle: r.handle, connectedAt: r.created_at, lastUsedAt: r.last_used_at, lastError: r.last_error, ...opts[r.network] })) });
+      const rows = q('SELECT network, handle, secret, created_at, last_used_at, last_error FROM social_accounts WHERE org_id = ?').all(a.org.id);
+      return json(res, 200, {
+        live: ready, allowed: !!mayGoLive(a.org.id), visibilities: VISIBILITIES,
+        // Networks that connect with a button, and whether this server has their app yet.
+        oauth: Object.fromEntries(OAUTH_IDS.map((n) => [n, { ready: !!appCreds(n) }])),
+        accounts: rows.map((r) => ({ network: r.network, handle: r.handle, connectedAt: r.created_at, lastUsedAt: r.last_used_at, lastError: r.last_error, ...viewOf(r) })),
+      });
     }
     if (!mayPost(a)) throw new HttpError(403, 'You can look at the Social Media Integrator, but not post for your organisation');
     // Unplugging an account is always allowed; anything that reaches a network needs the plan.
     if (!mayGoLive(a.org.id) && !(method === 'DELETE' && /^\/api\/social\/accounts\/\w+$/.test(path))) throw new HttpError(402, NOT_ON_PLAN);
+    if ((m = path.match(/^\/api\/social\/oauth\/(\w+)\/start$/)) && method === 'POST') {
+      const network = m[1];
+      const n = OAUTH_NETWORKS[network];
+      if (!n) throw new HttpError(404, 'That network connects another way');
+      const creds = appCreds(network);
+      if (!creds) throw new HttpError(409, `${n.label} isn’t set up on this server yet. The platform admin adds its app in Platform admin → Social apps.`);
+      const state = randomBytes(24).toString('base64url');
+      q('DELETE FROM oauth_states WHERE expires_at < ?').run(Date.now());
+      q('INSERT INTO oauth_states (state, data, expires_at) VALUES (?, ?, ?)').run(state, JSON.stringify({ kind: 'social', network, orgId: a.org.id, userId: a.user?.id ?? null, who: a.user?.email ?? null, host: a.t?.host ?? null }), Date.now() + 15 * 60_000);
+      return json(res, 200, { url: n.authorize(creds, { redirectUri: redirectUri(network), state }) });
+    }
     if ((m = path.match(/^\/api\/social\/accounts\/(\w+)\/(check|options)$/)) && method === 'POST') {
       const [, network, what] = m;
-      const acc = LIVE_NETWORKS.includes(network) ? account(a.org.id, network) : null;
-      if (!acc) throw new HttpError(404, `${NETWORK_CLIENTS[network]?.label ?? 'That network'} isn’t connected`);
+      const acc = ready.includes(network) ? account(a.org.id, network) : null;
+      if (!acc) throw new HttpError(404, `${labelOf(network)} isn’t connected`);
       const secret = box.open(acc.secret);
       if (what === 'options') {
         const body = await readJson(req, 2_000);
-        if (network !== 'mastodon') throw new HttpError(400, 'Only Mastodon has options here');
-        secret.visibility = visibilityOf(body?.visibility);
-        q('UPDATE social_accounts SET secret = ? WHERE org_id = ? AND network = ?').run(box.seal(secret), a.org.id, network);
-        return json(res, 200, { network, visibility: secret.visibility });
+        let handle = acc.handle;
+        if (network === 'mastodon') secret.visibility = visibilityOf(body?.visibility);
+        else if (clientOf(network)?.options) ({ handle } = clientOf(network).options(secret, body));
+        else throw new HttpError(400, `${labelOf(network)} has no options here`);
+        q('UPDATE social_accounts SET secret = ?, handle = ? WHERE org_id = ? AND network = ?').run(box.seal(secret), handle, a.org.id, network);
+        return json(res, 200, { network, handle, ...viewOf({ network, secret: box.seal(secret) }) });
       }
       try {
-        const r = await NETWORK_CLIENTS[network].check(secret, ctx);
+        const r = await clientOf(network).check(await freshSecret(a.org.id, network, secret), ctxFor(network));
         q('UPDATE social_accounts SET handle = ?, last_error = NULL WHERE org_id = ? AND network = ?').run(r.handle ?? acc.handle, a.org.id, network);
         return json(res, 200, { network, ok: true, handle: r.handle ?? acc.handle, checkedAt: now() });
       } catch (e) {
@@ -304,24 +398,23 @@ export function socialRoutes({ q, now, dataDir, mayPost, mayGoLive = () => true,
     }
     if ((m = path.match(/^\/api\/social\/accounts\/(\w+)$/))) {
       const network = m[1];
-      if (!LIVE_NETWORKS.includes(network)) throw new HttpError(404, 'That network can’t be connected for real yet');
-      if (method === 'DELETE') {
+      if (method === 'DELETE' && clientOf(network)) {
         q('DELETE FROM social_accounts WHERE org_id = ? AND network = ?').run(a.org.id, network);
         return json(res, 200, { ok: true });
       }
+      if (!ready.includes(network)) throw new HttpError(404, 'That network can’t be connected for real yet');
       if (method === 'POST') {
+        if (OAUTH_NETWORKS[network]) throw new HttpError(400, `${labelOf(network)} connects with its Connect button`);
         const body = await readJson(req, 10_000);
-        const { handle, secret } = await NETWORK_CLIENTS[network].connect(body ?? {}, ctx);
-        q(`INSERT INTO social_accounts (org_id, network, handle, secret, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?)
-           ON CONFLICT (org_id, network) DO UPDATE SET handle = excluded.handle, secret = excluded.secret, created_at = excluded.created_at, created_by = excluded.created_by, last_error = NULL`)
-          .run(a.org.id, network, handle, box.seal(secret), now(), a.user?.email ?? null);
+        const { handle, secret } = await NETWORK_CLIENTS[network].connect(body ?? {}, ctxFor(network));
+        save(a.org.id, network, handle, secret, a.user?.email ?? null);
         return json(res, 201, { network, handle, connectedAt: now() });
       }
     }
     if (path === '/api/social/push' && method === 'POST') {
       const body = await readJson(req, 2_000_000);
       const network = String(body?.network ?? '');
-      if (!LIVE_NETWORKS.includes(network)) throw new HttpError(400, 'Not a network Dashi posts to yet');
+      if (!ready.includes(network)) throw new HttpError(400, 'Not a network Dashi posts to yet');
       const postId = clip(body?.postId, 80);
       if (!postId) throw new HttpError(400, 'Which post?');
       const r = await pushOne(a.org.id, network, { postId, text: body.text, title: clip(body.title, 300), link: body.link ? (await check(body.link)).href : null, image: body.image ?? null });
@@ -330,21 +423,96 @@ export function socialRoutes({ q, now, dataDir, mayPost, mayGoLive = () => true,
     throw new HttpError(404, 'Not here');
   }
 
+  function save(orgId, network, handle, secret, by) {
+    q(`INSERT INTO social_accounts (org_id, network, handle, secret, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT (org_id, network) DO UPDATE SET handle = excluded.handle, secret = excluded.secret, created_at = excluded.created_at, created_by = excluded.created_by, last_error = NULL`)
+      .run(orgId, network, handle, box.seal(secret), now(), by);
+  }
+
+  /**
+   * The network sends the person back here, on the platform's own address,
+   * with a code. Swap it for the account's token, keep it sealed for the org
+   * that started, and send the person back to that org's Channels.
+   * a is who is asking (their host, user and org).
+   * Returns { location } for the caller to redirect to, or { error, location? }.
+   */
+  async function callback(network, params, a = {}) {
+    const n = OAUTH_NETWORKS[network];
+    const st = q('SELECT * FROM oauth_states WHERE state = ?').get(params.get('state') ?? '');
+    let saved = null;
+    try { saved = st ? JSON.parse(st.data) : null; } catch { /* not ours */ }
+    if (!n || !saved || saved.kind !== 'social' || saved.network !== network || st.expires_at < Date.now()) {
+      if (st) q('DELETE FROM oauth_states WHERE state = ?').run(st.state);
+      return { error: 'That connection link has run out. Start again from Channels.' };
+    }
+    // Finish on the org's own address, where the person who pressed Connect is signed in:
+    // a link made in one org can't be finished by someone else's browser.
+    const home = backTo(saved.host, `/auth/social/${network}/callback?${params}`);
+    if (a.t?.host && saved.host && a.t.host !== saved.host && new URL(home).hostname !== a.t.host) return { location: home };
+    q('DELETE FROM oauth_states WHERE state = ?').run(st.state);
+    if (!a.user?.id || a.user.id !== saved.userId || a.org?.id !== saved.orgId) return { error: 'Finish connecting in the same browser, signed in as the person who pressed Connect.' };
+    const back = (query) => backTo(saved.host, `/social.html?${new URLSearchParams(query)}#channels`);
+    if (params.get('error') || !params.get('code')) return { location: back({ social_error: clip(params.get('error_description') || params.get('error') || 'cancelled', 200), network }) };
+    if (!mayGoLive(saved.orgId)) return { location: back({ social_error: NOT_ON_PLAN, network }) };
+    const creds = appCreds(network);
+    if (!creds) return { location: back({ social_error: `${n.label} isn’t set up on this server`, network }) };
+    try {
+      const { handle, secret } = await n.finish(creds, { code: params.get('code'), redirectUri: redirectUri(network) }, ctxFor(network));
+      save(saved.orgId, network, handle, secret, saved.who);
+      audit({ orgId: saved.orgId, who: saved.who }, `Social: ${n.label} connected as ${handle}`);
+      return { location: back({ connected: network }) };
+    } catch (e) {
+      return { location: back({ social_error: clip(e.message, 300), network }) };
+    }
+  }
+
+  /** Platform admin → Social apps: which apps are set, where from, and the redirect address to give each network. */
+  async function admin(req, res, a, path) {
+    if (path !== '/api/admin/social-apps') return false;
+    const view = () => OAUTH_IDS.map((network) => {
+      const n = OAUTH_NETWORKS[network];
+      const c = appCreds(network);
+      return { network, label: n.label, app: n.app, console: n.console, scope: n.scope, env: n.env, redirectUri: redirectUri(network),
+        set: !!c, source: c?.source ?? null, appId: c?.id ?? null, setAt: c?.setAt ?? null, setBy: c?.setBy ?? null };
+    });
+    if (req.method === 'GET') return json(res, 200, { apps: view() });
+    if (req.method === 'PUT') {
+      const body = await readJson(req, 4000);
+      const network = String(body?.network ?? '');
+      if (!OAUTH_NETWORKS[network]) throw new HttpError(400, 'Which network?');
+      if (body.clear) {
+        q('DELETE FROM platform_secrets WHERE name = ?').run(appSecretName(network));
+        return json(res, 200, { apps: view() });
+      }
+      const id = clip(body.appId, 200);
+      const secret = clip(body.appSecret, 400);
+      if (!/^[\w.-]{4,200}$/.test(id)) throw new HttpError(400, 'The app ID doesn’t look right');
+      if (secret.length < 8 || /\s/.test(secret)) throw new HttpError(400, 'The app secret doesn’t look right');
+      q(`INSERT INTO platform_secrets (name, sealed, hint, set_at, set_by) VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT (name) DO UPDATE SET sealed = excluded.sealed, hint = excluded.hint, set_at = excluded.set_at, set_by = excluded.set_by`)
+        .run(appSecretName(network), box.seal({ id, secret }), `…${secret.slice(-4)}`, now(), a.user?.name || a.user?.email || null);
+      return json(res, 200, { apps: view() });
+    }
+    throw new HttpError(405, 'Not here');
+  }
+
   /**
    * Scheduled posts go out on time even with nobody on the page: once a
    * minute, each org with a live account gets its due posts sent to its live
    * networks (text and link; pictures go when posted from the page).
+   * Instagram needs a picture, so a scheduled Instagram post waits for the page.
    */
   async function sweep({ readDoc, writeDoc, textFor, nowDate = new Date() }) {
     const orgs = q('SELECT DISTINCT org_id FROM social_accounts').all().map((r) => r.org_id).filter((id) => mayGoLive(id));
+    const ready = new Set(liveNetworks().filter((n) => n !== 'instagram'));
     for (const orgId of orgs) {
       const doc = readDoc(orgId, 'social');
       if (!doc?.posts) continue;
-      const live = new Set(q('SELECT network FROM social_accounts WHERE org_id = ?').all(orgId).map((r) => r.network));
+      const live = new Set(q('SELECT network FROM social_accounts WHERE org_id = ?').all(orgId).map((r) => r.network).filter((n) => ready.has(n)));
       let changed = false;
       for (const p of Object.values(doc.posts)) {
         if (p.status !== 'scheduled' || !p.scheduledAt || new Date(p.scheduledAt) > nowDate) continue;
-        const nets = (p.networks ?? []).filter((n) => live.has(n));
+        const nets = (p.networks ?? []).filter((n) => live.has(n) && !p.results?.[n]?.permalink);
         if (!nets.length) continue;
         p.results ??= {};
         const failed = [];
@@ -354,7 +522,7 @@ export function socialRoutes({ q, now, dataDir, mayPost, mayGoLive = () => true,
             p.results[n] = { permalink: r.permalink, at: r.at, live: true };
           } catch (e) { failed.push(n); p.results[n] = { error: clip(e.message, 300), at: now(), live: true }; }
         }
-        // The page sends any practice networks the next time someone opens it.
+        // The page sends any practice networks (and Instagram, which needs the picture) the next time someone opens it.
         const rest = (p.networks ?? []).filter((n) => !live.has(n));
         if (!rest.length) { p.status = failed.length === nets.length ? 'failed' : 'posted'; p.postedAt = now(); p.failed = failed; }
         changed = true;
@@ -363,5 +531,5 @@ export function socialRoutes({ q, now, dataDir, mayPost, mayGoLive = () => true,
     }
   }
 
-  return { handle, pushOne, sweep, sealer: box };
+  return { handle, admin, callback, image, pushOne, sweep, sealer: box, appCreds, liveNetworks };
 }

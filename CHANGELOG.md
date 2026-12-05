@@ -4,6 +4,14 @@ Dashi uses version numbers like `0.2.0-alpha` (before 0.2, `0.1.0-alpha.1` and s
 
 
 
+## Unreleased: social media for real (2026-12-05)
+
+- **Facebook Pages, Instagram, Threads and LinkedIn post for real** (`server/socialApps.js`, `server/social.js`): each connects with a Connect button (OAuth) once the platform admin has added the network's developer app. Until Meta approves an app it works for the accounts added to it as testers. Threads is a new network in the list. TikTok and YouTube stay practice.
+- **Platform admin → Social apps**: paste each app's ID and secret (sealed with `SOCIAL_SECRET_KEY`, never shown again) or set Fly secrets; the card gives the redirect address, the permissions and the steps. Full guide in `docs/SOCIAL-APPS.md`.
+- **Web has a Social media section in its left nav** (Create a post, Queue and calendar, Posted, Channels), for people who may open the integrator.
+- **Getting started** on every network's card in Channels: a drawer that walks a new organisation from making the account to connecting it, in English and French.
+- A connection only finishes in the browser of the person who pressed Connect, on their organisation's address. Instagram and Threads tokens are renewed before they run out; the LinkedIn card shows when to connect again. Facebook lets you choose which Page. Pictures Instagram and Threads fetch are public for 30 minutes under an unguessable address (`/social-media/…`).
+
 ## Unreleased: sales site page editor (2026-12-05)
 
 - **Platform admin → Sales site → Pages** (`src/pages/salesCms.js`, `src/platform/salesCms.js`, `salescms.css`): the home and AI pages as a menu, sections and a footer. Move sections (drag or arrows), hide them, add new ones from five kit-built templates or a copy, and edit the menu links and button. Sections and the footer open in a wide drawer with a visual editor that wears the page's own styles, a formatting toolbar (paragraph/headings/quote, bold, italic, link, lists, clear, undo) and an HTML view. Live preview, desktop and phone.

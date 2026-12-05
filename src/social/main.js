@@ -6,6 +6,7 @@ import { SideNav, swapSide } from '../ui/SideNav.js';
 import { PluginHeader } from '../ui/PluginHeader.js';
 import { setCrumbs } from '../ui/crumbs.js';
 import { uiConfirm, uiPrompt, uiForm, uiAlert } from '../ui/dialog.js';
+import { Drawer } from '../ui/drawer.js';
 import { Store } from '../core/Store.js';
 import { applyCollectionOp, col } from '../core/collections.js';
 import { uid } from '../core/ops.js';
@@ -162,7 +163,7 @@ let editing = null;
  * Live accounts, from the server (never their secrets). Without a server
  * (the local demo) every network is practice.
  */
-const live = { networks: [], accounts: {} };
+const live = { networks: [], accounts: {}, oauth: {} };
 const api = async (method, path, body) => {
   const res = await fetch(path, { method, headers: { 'content-type': 'application/json', 'x-toolbox': '1' }, body: body ? JSON.stringify(body) : undefined });
   const data = await res.json().catch(() => ({}));
@@ -174,6 +175,7 @@ async function loadLive() {
   try {
     const r = await api('GET', '/api/social/accounts');
     live.networks = r.live ?? [];
+    live.oauth = r.oauth ?? {};
     live.accounts = Object.fromEntries((r.accounts ?? []).map((x) => [x.network, x]));
   } catch { /* no server: practice only */ }
 }
@@ -182,7 +184,24 @@ const isLive = (nw) => !!live.accounts[nw] && !!doc().channels[nw]?.live;
 // Scheduled posts whose time has come go out when anyone opens the page (the server sends the live ones on time).
 // Posts saved without their picture (seeded ones, say) draw it from their source, here only; it is saved if the post is edited.
 for (const p of Object.values(doc().posts)) if (!p.media && p.source) p.media = draftFrom(p.kind, p.source.id).media ?? null;
-loadLive().then(() => { for (const p of duePosts(doc())) push(p, { quiet: true }); if (route().view === 'channels') render(); });
+loadLive().then(() => { backFromNetwork(); for (const p of duePosts(doc())) push(p, { quiet: true }); if (route().view === 'channels') render(); });
+
+/**
+ * Back from a network's own sign-in page (Facebook, Instagram, Threads,
+ * LinkedIn): the address says which network connected, or what went wrong.
+ */
+function backFromNetwork() {
+  const q = new URLSearchParams(location.search);
+  const nw = q.get('connected') ?? q.get('network');
+  if (!q.has('connected') && !q.has('social_error')) return;
+  history.replaceState(null, '', `${location.pathname}${location.hash || '#channels'}`);
+  const n = networkById[nw];
+  if (q.has('social_error')) { uiAlert(q.get('social_error'), { title: t('critique.oauth.didntConnect', { label: n?.label ?? '' }) }); return; }
+  const acc = live.accounts[nw];
+  if (!n || !acc) return;
+  setChannel(nw, { network: nw, handle: acc.handle, connected: true, live: true, connectedAt: acc.connectedAt, auto: doc().channels[nw]?.auto ?? false });
+  toast(t('critique.auto.main.connectedAs', { label: n.label, handle: acc.handle }), 'ok');
+}
 
 /*
  * Campaign kits (alpha 0.6 Networks): a branch of a federation sees the timed
@@ -512,7 +531,13 @@ const LIVE_FORMS = {
 };
 const setChannel = (nw, patch) => store.apply(col.set('channels', { ...doc().channels, [nw]: patch && { ...(doc().channels[nw] ?? {}), ...patch } }));
 
+/** Networks that connect on their own sign-in page: Dashi sends the person there and they come back connected. */
+const usesButton = (id) => id in live.oauth;
 async function connectLive(n) {
+  if (usesButton(n.id)) {
+    try { const r = await api('POST', `/api/social/oauth/${n.id}/start`); location.assign(r.url); } catch (e) { uiAlert(e.message, { title: t('critique.oauth.didntConnect', { label: n.label }) }); }
+    return;
+  }
   const form = LIVE_FORMS[n.id];
   let made = null;
   const v = await uiForm({ title: form.title, message: form.message, fields: form.fields, ok: t('critique.main.connect'), validate: async (values) => { made = await api('POST', `/api/social/accounts/${n.id}`, values); } });
@@ -541,6 +566,38 @@ async function setVisibility(v) {
     toast(t('critique.main.mastodonPostsWillBe', { value: VIS_LABEL[r.visibility] }));
   } catch (e) { toast(e.message, 'error'); }
 }
+async function setPage(pageId) {
+  try {
+    const r = await api('POST', '/api/social/accounts/facebook/options', { pageId });
+    live.accounts.facebook = { ...live.accounts.facebook, ...r };
+    setChannel('facebook', { handle: r.handle });
+    toast(t('critique.oauth.postsGoTo', { page: r.handle }));
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+/**
+ * Starting from nothing: how to make the organisation's account on a
+ * network and connect it, in a drawer beside the Channels list.
+ */
+const GUIDE_STEPS = { bluesky: 5, mastodon: 5, facebook: 5, instagram: 5, threads: 4, linkedin: 5, webhook: 3 };
+const GUIDE_LINKS = {
+  bluesky: 'https://bsky.app', mastodon: 'https://joinmastodon.org/servers', facebook: 'https://www.facebook.com/pages/create',
+  instagram: 'https://www.instagram.com/accounts/emailsignup/', threads: 'https://www.threads.com', linkedin: 'https://www.linkedin.com/signup',
+};
+function openGuide(n) {
+  const ready = live.networks.includes(n.id);
+  const on = !!doc().channels[n.id]?.connected && isLive(n.id);
+  let d = null;
+  const body = h('div', { class: 'so-guide' },
+    h('p', { class: 'so-guide-lead' }, t(`critique.guide.${n.id}.lead`)),
+    h('ol', { class: 'so-guide-steps' }, Array.from({ length: GUIDE_STEPS[n.id] }, (_, i) => h('li', {}, h('strong', {}, t(`critique.guide.${n.id}.${i + 1}.title`)), h('span', {}, t(`critique.guide.${n.id}.${i + 1}.text`))))),
+    usesButton(n.id) && n.id !== 'linkedin' && h('p', { class: 'so-note' }, icon('alert', 16), h('span', {}, t('critique.guide.testerNote', { label: n.label }))),
+    usesButton(n.id) && !ready && h('p', { class: 'so-note' }, icon('plug', 16), h('span', {}, t('critique.oauth.notSetUp', { label: n.label }))),
+    GUIDE_LINKS[n.id] && h('p', {}, h('a', { class: 'btn btn-sm', href: GUIDE_LINKS[n.id], target: '_blank', rel: 'noopener noreferrer' }, icon('globe', 14), t('critique.guide.open', { label: n.label }))));
+  d = Drawer({ title: t('critique.guide.title', { label: n.label }), sub: n.shape, lead: chip(n.id), body,
+    actions: [canEdit && ready && !on && h('button', { class: 'btn btn-sm btn-primary', onclick: () => { d.close(); connectLive(n); } }, icon('plug', 14), t('critique.main.connect'))].filter(Boolean) });
+}
+
 async function disconnect(n, ch) {
   if (!await uiConfirm(`${t('critique.tpl.disconnectQ', { label: n.label })}${ch.live ? ` ${t('critique.main.dashiForgetsTheCredentials')}` : ''}`, { ok: t('critique.main.disconnect') })) return;
   if (ch.live && live.accounts[n.id]) {
@@ -578,18 +635,23 @@ function Channels() {
       h('p', { class: 'muted small' }, `${t('critique.tpl.characters', { n: n.limit })} · ${n.media === 'required' ? t('critique.tpl.mediaRequired') : n.media === 'video' ? t('critique.tpl.videoOnly') : t('critique.tpl.picturesOptional')}`),
       real && acc?.lastError && h('p', { class: 'so-error small' }, icon('alert', 13), ` ${t('critique.main.lastTry', { lastError: acc.lastError })}`),
       real && acc?.lastUsedAt && h('p', { class: 'muted small' }, t('critique.main.lastPosted', { date: when(acc.lastUsedAt) })),
+      real && acc?.expiresAt && !['instagram', 'threads'].includes(n.id) && h('p', { class: 'muted small' }, t('critique.oauth.signInAgainBy', { date: new Date(acc.expiresAt).toLocaleDateString(locale(), { month: 'long', day: 'numeric' }) })),
+      real && n.id === 'facebook' && (acc?.pages?.length ?? 0) > 1 && h('label', { class: 'so-field so-vis' }, h('span', {}, t('critique.oauth.whichPage')),
+        h('select', { class: 'select select-sm', disabled: !canEdit, onchange: (e) => setPage(e.target.value) }, acc.pages.map((pg) => h('option', { value: pg.id, selected: acc.pageId === pg.id }, pg.name)))),
+      !canLive(n.id) && usesButton(n.id) && h('p', { class: 'muted small' }, t('critique.oauth.waitingForApp')),
       real && n.id === 'mastodon' && h('label', { class: 'so-field so-vis' }, h('span', {}, t('critique.main.whoSeesPosts')),
         h('select', { class: 'select select-sm', disabled: !canEdit, onchange: (e) => setVisibility(e.target.value) },
           Object.entries(VIS_LABEL).map(([v, label]) => h('option', { value: v, selected: (acc?.visibility ?? 'public') === v }, label.replace(/^./, (c) => c.toUpperCase()))))),
       on && h('label', { class: 'so-auto' }, h('input', { type: 'checkbox', class: 'toggle toggle-xs', checked: !!ch.auto, disabled: !canEdit, onchange: (e) => setChannel(n.id, { auto: e.target.checked }) }), t('critique.main.draftAPostForEach')),
       h('footer', {}, on
-        ? [h('button', { class: 'btn btn-xs btn-ghost', disabled: !canEdit, onclick: () => disconnect(n, ch) }, t('critique.main.disconnect')),
+        ? [GUIDE_STEPS[n.id] && !real && guideBtn(n), h('button', { class: 'btn btn-xs btn-ghost', disabled: !canEdit, onclick: () => disconnect(n, ch) }, t('critique.main.disconnect')),
           real && h('button', { class: 'btn btn-xs', disabled: !canEdit, title: n.id === 'webhook' ? t('critique.main.sendsAPingEventDashi') : t('critique.main.signsInToCheckPosts'), onclick: (e) => checkLive(n, e.currentTarget) }, t('critique.main.checkConnection')),
           !real && canLive(n.id) && h('button', { class: 'btn btn-xs btn-primary', disabled: !canEdit, onclick: () => connectLive(n) }, t('critique.main.connectForReal'))]
         : canLive(n.id)
-          ? h('button', { class: 'btn btn-xs btn-primary', disabled: !canEdit, onclick: () => connectLive(n) }, t('critique.main.connect'))
-          : h('button', { class: 'btn btn-xs', disabled: !canEdit, title: t('critique.main.aPracticeConnectionPostsGet'), onclick: async () => { const handle = await uiPrompt(t('critique.main.yourHandle', { label: n.label }), `@${org.name.toLowerCase().replace(/[^a-z]+/g, '')}`, { title: t('critique.main.practiseWith', { label: n.label }), ok: t('critique.main.connectForPractice'), help: t('critique.main.needsAnApprovedAppBefore', { label: n.label }) }); if (handle?.trim()) setChannel(n.id, { network: n.id, handle: handle.trim(), connected: true, live: false, connectedAt: new Date().toISOString(), auto: false }); } }, t('critique.main.practise'))));
+          ? [GUIDE_STEPS[n.id] && guideBtn(n), h('button', { class: 'btn btn-xs btn-primary', disabled: !canEdit, onclick: () => connectLive(n) }, t('critique.main.connect'))]
+          : [GUIDE_STEPS[n.id] && guideBtn(n), h('button', { class: 'btn btn-xs', disabled: !canEdit, title: t('critique.main.aPracticeConnectionPostsGet'), onclick: async () => { const handle = await uiPrompt(t('critique.main.yourHandle', { label: n.label }), `@${org.name.toLowerCase().replace(/[^a-z]+/g, '')}`, { title: t('critique.main.practiseWith', { label: n.label }), ok: t('critique.main.connectForPractice'), help: t('critique.main.needsAnApprovedAppBefore', { label: n.label }) }); if (handle?.trim()) setChannel(n.id, { network: n.id, handle: handle.trim(), connected: true, live: false, connectedAt: new Date().toISOString(), auto: false }); } }, t('critique.main.practise'))]));
   };
+  const guideBtn = (n) => h('button', { class: 'btn btn-xs btn-ghost so-guide-btn', onclick: () => openGuide(n) }, icon('help', 13), t('critique.guide.button'));
   const liveNets = NETWORKS.filter((n) => canLive(n.id));
   const practiceNets = NETWORKS.filter((n) => !canLive(n.id));
   return h('div', {},

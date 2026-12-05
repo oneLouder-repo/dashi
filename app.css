@@ -4009,3 +4009,4 @@ body.site-page.tpl-field { background: color-mix(in oklab, var(--color-primary) 
 .tr-table td:nth-child(4) { min-width: 200px; }
 .np-answer:has(.np-set) { max-height: 340px; }
 .np-answer .np-set-text { max-height: 84px; }
+.cc-steps { margin: 8px 0; padding-left: 20px; display: grid; gap: 6px; line-height: 1.45; }
