@@ -1,0 +1,140 @@
+/*
+ * Groove (a personal experiment, stage 1). A hardware panel in Dashi's hand:
+ * white cards, black hairlines, each sound a hue from the colour wheel.
+ * Step keys sit in beats of four (or three), every other beat a shade darker,
+ * the way a drum machine's row of keys is banded.
+ */
+.gv-app { display: block; }
+.gv-main { --gv-ink: #16181d; --gv-key: #eeeeec; --gv-key-alt: #e2e2df; padding: 18px 22px 22px; min-width: 0; }
+.gv-closed { padding: 40px; color: var(--ink-3); }
+.gv-label { font-size: 11.5px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink-3); margin: 0; }
+.gv-hint { font-size: 12.5px; color: var(--ink-3); margin: 0; line-height: 1.45; }
+
+/*
+ * A rack: every unit is a plate screwed to the rails at its four corners, stacked close.
+ * The screws are drawn, not images: four small slotted heads in the plate's side margins.
+ */
+.gv-unit {
+  --gv-screw: radial-gradient(circle, var(--color-base-100) 0 1px, #8d9097 1.2px 3.4px, var(--gv-ink) 3.6px 4.4px, transparent 4.8px);
+  border: 1px solid var(--gv-ink); border-radius: 6px; background-color: var(--color-base-100);
+  background-image: var(--gv-screw), var(--gv-screw), var(--gv-screw), var(--gv-screw);
+  background-repeat: no-repeat; background-size: 12px 12px;
+  background-position: 9px 9px, 9px calc(100% - 9px), calc(100% - 9px) 9px, calc(100% - 9px) calc(100% - 9px);
+  padding: 12px 34px; margin: 0 0 6px;
+}
+/* Transport: one row of controls that never changes height. */
+.gv-transport { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 20px; margin-top: 6px; }
+.gv-play { min-width: 104px; height: 40px; border: 1px solid var(--gv-ink); background: var(--color-base-100); font-weight: 700; gap: 8px; }
+.gv-play.on { background: var(--gv-ink); color: #fff; }
+.gv-field { display: grid; gap: 4px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
+.gv-field > span:first-child { line-height: 1; }
+.gv-field select, .gv-field input[type='number'] { font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--gv-ink); font-variant-numeric: tabular-nums; }
+.gv-num { width: 76px; }
+.gv-range { display: flex; align-items: center; gap: 8px; height: 32px; }
+.gv-range input { width: 110px; }
+.gv-range output { min-width: 34px; font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--gv-ink); font-variant-numeric: tabular-nums; text-transform: none; }
+.gv-pair { display: flex; gap: 6px; }
+.gv-pair select:first-child { width: 72px; }
+.gv-pair select:last-child { width: 190px; }
+
+/* Patterns A to H and the song strip. */
+.gv-patterns { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 26px; }
+.gv-slots, .gv-songrow { display: flex; align-items: center; gap: 6px; }
+.gv-songrow { flex: 1; min-width: 320px; }
+.gv-slots .gv-label, .gv-songrow > .gv-label { margin-right: 6px; }
+.gv-slot { width: 34px; height: 34px; border: 1px solid var(--gv-ink); border-radius: 6px; background: var(--color-base-100); font-weight: 700; font-size: 14px; cursor: grab; }
+.gv-slot.gv-blank { border-style: dashed; color: var(--ink-3); border-color: #a9abb1; }
+.gv-slot.on { background: var(--gv-ink); color: #fff; border-style: solid; border-color: var(--gv-ink); }
+.gv-slot.over { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.gv-song { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-height: 34px; padding: 3px 6px; border: 1px dashed #a9abb1; border-radius: 6px; }
+.gv-song.over { border-color: var(--color-primary); background: var(--tone-soft); }
+.gv-song-chip { display: inline-flex; align-items: center; gap: 2px; height: 26px; padding: 0 2px 0 9px; border: 1px solid var(--gv-ink); border-radius: 5px; font-weight: 700; font-size: 13px; background: var(--color-base-100); }
+.gv-song-chip.now { background: var(--gv-ink); color: #fff; }
+.gv-x { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 4px; color: inherit; opacity: 0.55; }
+.gv-x:hover, .gv-x:focus-visible { opacity: 1; background: rgb(22 24 29 / 0.1); }
+.gv-songmode { display: flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; margin-left: 6px; }
+
+/* Tray beside the rack. */
+.gv-body { display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: 6px; align-items: start; }
+.gv-body .gv-rack { margin: 0; }
+.gv-tray { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line-soft); border-radius: 6px; background: var(--color-base-200); }
+.gv-tray.over { outline: 2px dashed var(--color-error); outline-offset: 2px; }
+.gv-tray h2 { margin: 0; }
+.gv-tray-list { display: grid; gap: 5px; }
+/* Dashi's chip: a small rounded rectangle with its colour bar on the right. */
+.gv-sound { display: flex; align-items: stretch; height: 30px; background: var(--color-base-100); border: 1px solid var(--gv-ink); border-right: 6px solid var(--gv-tone); border-radius: 5px; cursor: grab; overflow: hidden; }
+.gv-sound:active { cursor: grabbing; }
+.gv-sound-name { flex: 1; text-align: left; padding: 0 8px; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gv-sound-add { width: 26px; display: grid; place-items: center; border-left: 1px solid var(--line-soft); color: var(--ink-3); }
+.gv-sound-add:hover, .gv-sound-add:focus-visible, .gv-sound-name:hover { background: var(--gv-tone-soft); color: var(--gv-ink); }
+
+.gv-rack { display: grid; gap: 5px; min-height: 220px; align-content: start; }
+.gv-rack.over { box-shadow: inset 0 0 0 2px var(--color-primary); }
+.gv-row { display: grid; grid-template-columns: 208px minmax(0, 1fr); gap: 10px; align-items: center; border-top: 2px solid transparent; }
+.gv-row.over { border-top-color: var(--color-primary); }
+.gv-row.muted .gv-steps { opacity: 0.38; }
+.gv-head { display: flex; align-items: center; gap: 5px; height: 34px; padding-right: 4px; border: 1px solid var(--gv-ink); border-right: 6px solid var(--gv-tone); border-radius: 5px; background: var(--color-base-100); min-width: 0; }
+.gv-ruler .gv-head { border: 0; height: 14px; background: none; }
+.gv-grip { width: 12px; align-self: stretch; cursor: grab; background-image: radial-gradient(circle, #a9abb1 1px, transparent 1.2px); background-size: 4px 5px; background-position: 4px 6px; flex: none; }
+.gv-name { flex: 1; min-width: 0; text-align: left; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gv-mute { width: 22px; height: 22px; border: 1px solid #a9abb1; border-radius: 4px; font-size: 11px; font-weight: 700; color: var(--ink-3); flex: none; }
+.gv-mute.on { background: var(--gv-ink); border-color: var(--gv-ink); color: #fff; }
+.gv-vol { width: 54px; flex: none; height: 4px; accent-color: var(--gv-ink); cursor: pointer; }
+
+.gv-steps { display: grid; grid-template-columns: repeat(var(--gv-n), minmax(0, 1fr)); gap: 3px; }
+.gv-tick { font-size: 10.5px; font-weight: 700; color: var(--ink-3); height: 14px; line-height: 14px; padding-left: 2px; font-variant-numeric: tabular-nums; }
+.gv-step { height: 34px; border-radius: 4px; background: var(--gv-key); border: 1px solid transparent; font-size: 9.5px; font-weight: 700; color: #fff; overflow: hidden; padding: 0; touch-action: none; user-select: none; position: relative; }
+.gv-step[data-beat='1'] { background: var(--gv-key-alt); }
+.gv-step:hover { border-color: var(--gv-tone); }
+.gv-step:focus-visible { outline: 2px solid var(--gv-ink); outline-offset: 1px; }
+.gv-step.v2 { background: var(--gv-tone); border-color: var(--gv-tone-deep); }
+/* An accent is the same key pressed harder: darker, with a black cap. */
+.gv-step.v3 { background: var(--gv-tone-deep); border-color: var(--gv-ink); box-shadow: inset 0 4px 0 var(--gv-ink); }
+/* A ghost note: the key's tint with a small mark, not a full press. */
+.gv-step.v1 { background: var(--gv-tone-soft); color: var(--gv-ink); }
+.gv-step.v1::after { content: ''; position: absolute; left: 50%; bottom: 5px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--gv-tone-deep); }
+.gv-step.now { outline: 2px solid var(--gv-ink); outline-offset: 0; }
+.gv-step.now.v0 { background: #cfcfcb; }
+.gv-empty { display: grid; gap: 4px; place-content: center; text-align: center; min-height: 190px; color: var(--ink-3); font-size: 14px; }
+.gv-empty strong { color: var(--gv-ink); font-size: 16px; }
+
+/* The prompt: a line of type under the machine. */
+.gv-prompt { margin-top: 6px; display: grid; gap: 8px; }
+.gv-prompt-row { display: flex; align-items: center; gap: 8px; }
+.gv-caret { font-size: 20px; font-weight: 700; line-height: 1; color: var(--color-primary); }
+.gv-line, .gv-code, .gv-log code, .gv-dl code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
+.gv-line { flex: 1; font-size: 14px; }
+.gv-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: 12.5px; }
+.gv-log li { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+.gv-log li + li { opacity: 0.6; }
+.gv-log code { color: var(--gv-ink); }
+.gv-ok { color: var(--ink-3); }
+.gv-bad { color: var(--color-error); }
+
+/* Drawers. */
+.gv-words { display: grid; gap: 8px; }
+.gv-words h3 { font-size: 11.5px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink-3); margin: 10px 0 0; }
+.gv-kits { display: flex; flex-wrap: wrap; gap: 6px; }
+.gv-kits .btn { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
+.gv-dl { display: grid; grid-template-columns: max-content 1fr; gap: 5px 14px; margin: 0; font-size: 13px; }
+.gv-dl dt, .gv-dl dd { margin: 0; }
+.gv-dl code { font-size: 12.5px; white-space: nowrap; }
+.gv-dl dd { color: var(--ink-3); }
+.gv-code { font-size: 12.5px; line-height: 1.5; white-space: pre; overflow-x: auto; }
+.gv-grooves ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.gv-grooves li { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border: 1px solid var(--line-soft); border-radius: 8px; }
+.gv-grooves li.on { border-color: var(--gv-ink, #16181d); }
+.gv-groove-open { flex: 1; min-width: 0; display: grid; text-align: left; }
+.gv-groove-open small { color: var(--ink-3); font-size: 12px; }
+.gv-del { color: var(--color-error); }
+
+@media (max-width: 900px) {
+  .gv-body { grid-template-columns: 1fr; }
+  .gv-tray-list { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+  .gv-row { grid-template-columns: 1fr; gap: 3px; }
+  .gv-ruler .gv-head { display: none; }
+  .gv-rack { overflow-x: auto; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gv-step { transition: background-color 60ms; }
+}
