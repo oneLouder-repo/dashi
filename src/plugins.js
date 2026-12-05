@@ -14,7 +14,8 @@
  * may read but never change. The server enforces both (platform/access.js):
  * someone who can't use a plugin never gets its documents beyond what the
  * public site shows. `parent` makes a sub-plugin: it lives inside its
- * parent and is only usable when the parent is.
+ * parent and is only usable when the parent is. `superOnly` keeps a plugin
+ * to the platform admin: a personal experiment nobody else sees or reads.
  */
 import { chosenBy, orgHas, canUse, usable } from './platform/access.js';
 import { t, currentLanguage } from './i18n/index.js';
@@ -368,6 +369,21 @@ export const PLUGINS = [
     stats: ({ ai }) => st(['promptsLogged', Object.keys(ai?.log ?? {}).length], X),
   },
   {
+    id: 'groove',
+    // A personal experiment (2026-12): the platform admin only. Grooves are its own; it reads nothing.
+    superOnly: true,
+    owns: ['groove'],
+    reads: [],
+    short: 'Groove',
+    tone: '#8a5fc2',
+    name: 'Groove',
+    href: 'groove.html',
+    icon: 'sec-groove',
+    experimental: true,
+    blurb: t('plugins.plugins.experimentalAGrooveboxWithA'),
+    stats: () => st(X),
+  },
+  {
     id: 'org',
     // In a federation (alpha 0.6): what this plugin can publish down from a hub and share up from a branch.
     network: { down: [], up: ['people'] },
@@ -466,6 +482,11 @@ export const roleHas = (org, pluginId, roleId) => {
 /** Who the page is for: set once by the session (platform/session.js), so this file needs no import of it. */
 let whoOf = () => ({ role: null, staffId: null });
 export const setWhoResolver = (fn) => { whoOf = fn; };
+/** Take the platform admin's personal experiments out of every list for anyone else (platform/session.js calls it once). */
+export const hideSuperOnly = (isSuper) => {
+  if (isSuper) return;
+  for (let i = PLUGINS.length - 1; i >= 0; i--) if (PLUGINS[i].superOnly) PLUGINS.splice(i, 1);
+};
 /** Older callers give only a role. */
 export const setRoleResolver = (fn) => { whoOf = (org) => ({ role: fn(org), staffId: null }); };
 export const currentWho = (org) => whoOf(org) ?? {};

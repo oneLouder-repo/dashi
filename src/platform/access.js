@@ -14,8 +14,9 @@
  *   5. the person's role has it (org.pluginRoles[pid][role] !== false),
  *   6. unless the person has their own override (org.pluginPeople[pid][staffId] = true | false).
  * Core plugins (Organisation, Help) are always usable.
+ * A `superOnly` plugin (a personal experiment) is usable by the platform admin alone: `who.isSuper`.
  *
- * Plugin shape here: { id, core, parent, defaultOff, platformOff, owns: [doc names], reads: [doc names] }.
+ * Plugin shape here: { id, core, parent, defaultOff, platformOff, superOnly, owns: [doc names], reads: [doc names] }.
  * A doc name in owns/reads may end in "/*" to cover a family (map/*).
  */
 
@@ -47,6 +48,7 @@ export function canUse(plugins, org, id, who = {}) {
   const p = plugins.find((x) => x.id === id);
   if (!p) return false;
   if (p.core) return true;
+  if (p.superOnly && !who.isSuper) return false;
   if (!orgHas(plugins, org, id)) return false;
   if (!personHas(org, id, who)) return false;
   return !p.parent || canUse(plugins, org, p.parent, who);
