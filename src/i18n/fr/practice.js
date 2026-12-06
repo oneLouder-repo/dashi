@@ -1,8 +1,8 @@
 /** practice : texte français (Communautés de pratique, étape 4 Tamarack, 2026-12). */
 export default {
-  'practice.title': 'Communautés de pratique',
-  'practice.sideTitle': 'Pratique',
-  'practice.closed': 'Communautés de pratique n’est pas activé pour votre rôle ici.',
+  'practice.title': 'Collaborer',
+  'practice.sideTitle': 'Collaborer',
+  'practice.closed': 'Collaborer n’est pas activé pour votre rôle ici.',
   'practice.networks': 'Réseaux',
   'practice.noNetwork': 'Aucun réseau',
   'practice.example': 'Exemple',
@@ -145,7 +145,7 @@ export default {
   'practice.col.tags.help': 'Des mots pour le retrouver, comme côtier ou précarité énergétique.',
 
   'practice.import.sideSub': 'Depuis un tableur',
-  'practice.import.readOnly': 'Seules les personnes qui peuvent modifier Communautés de pratique peuvent importer des membres.',
+  'practice.import.readOnly': 'Seules les personnes qui peuvent modifier Collaborer peuvent importer des membres.',
   'practice.import.lede': 'Importez une liste de membres depuis Excel ou un fichier CSV. L’outil vérifie d’abord chaque rangée et vous montre ce qu’il a trouvé; rien n’est enregistré sans votre accord, et la dernière importation peut être annulée.',
   'practice.import.step1': '1. Préparer le tableur',
   'practice.import.structureLede': 'Une rangée par organisme, avec ces colonnes dans la première rangée. L’ordre des colonnes n’importe pas, et les en-têtes peuvent être en français ou en anglais. Seul Organisme est obligatoire, plus une ville ou des coordonnées pour le placer sur une carte.',

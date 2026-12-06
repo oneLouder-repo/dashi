@@ -1,8 +1,8 @@
-/** practice: English source text (Communities of Practice, Tamarack stage 4, 2026-12). */
+/** practice: English source text (Collaborate: communities of practice, Tamarack stage 4, 2026-12). */
 export default {
-  'practice.title': 'Communities of Practice',
-  'practice.sideTitle': 'Practice',
-  'practice.closed': 'Communities of Practice isn’t switched on for your role here.',
+  'practice.title': 'Collaborate',
+  'practice.sideTitle': 'Collaborate',
+  'practice.closed': 'Collaborate isn’t switched on for your role here.',
   'practice.networks': 'Networks',
   'practice.noNetwork': 'No network',
   'practice.example': 'Example',
@@ -145,7 +145,7 @@ export default {
   'practice.col.tags.help': 'Words to find it by, such as coastal or energy poverty.',
 
   'practice.import.sideSub': 'From a spreadsheet',
-  'practice.import.readOnly': 'Only people who can edit Communities of Practice can import members.',
+  'practice.import.readOnly': 'Only people who can edit Collaborate can import members.',
   'practice.import.lede': 'Bring in a member list from Excel or a CSV file. The importer checks every row first and shows you what it found; nothing is saved until you say so, and the last import can be undone.',
   'practice.import.step1': '1. Set out the spreadsheet',
   'practice.import.structureLede': 'One row per organisation, with these columns in the first row. Column order doesn’t matter, and the headers can be in English or French. Only Organisation is required, plus a town or coordinates to put it on a map.',

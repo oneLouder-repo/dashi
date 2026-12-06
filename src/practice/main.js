@@ -20,7 +20,7 @@ import frText from '../i18n/fr/practice.js';
 import { rowsFromFile, sweep, applyImport, undoImport, templateRows, toCsv, MAX_ROWS } from './importer.js';
 
 /**
- * Communities of Practice (Tamarack stage 4): looser ties than a team.
+ * Collaborate: communities of practice (Tamarack stage 4): looser ties than a team.
  *
  *   #cops          every CoP, by network (the home view); a CoP opens in a drawer
  *   #members       the member orgs, filtered by network, CoP or province

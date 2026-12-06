@@ -370,13 +370,13 @@ export const PLUGINS = [
   },
   {
     id: 'practice',
-    // Communities of Practice (Tamarack stage 4): looser ties than a team. Its CoPs, members and kits are its own;
+    // Collaborate, the communities of practice plugin (Tamarack stage 4): looser ties than a team. Its CoPs, members and kits are its own;
     // it reads Teach's cartridges to attach one to a kitchen-table kit, and never changes them.
     owns: ['practice'],
     reads: ['teach'],
-    short: 'Practice',
+    short: 'Collaborate',
     tone: '#2e9e8f',
-    name: 'Communities of Practice',
+    name: 'Collaborate',
     href: 'practice.html',
     icon: 'sec-practice',
     experimental: true,
