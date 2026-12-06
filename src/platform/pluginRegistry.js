@@ -279,6 +279,20 @@ const BUILT_IN = {
       { id: 'published', label: 'Sent down', fields: [f('kind', 'Kind', 'text'), f('title', 'Title', 'text'), f('version', 'Version', 'number'), f('at', 'Sent', 'text')] }] }] },
     changelog: [{ version: '0.1.0', date: '2026-11-28', notes: 'First slice: the federation model, offices by level, what is sent down and who adopted it, the billing split and brand locks; two made-up federations on the client platform.', by: 'Dashi' }],
   },
+  practice: {
+    category: 'Network',
+    version: '0.1.0',
+    features: [
+      feat('cops', 'Communities of practice', 'Looser ties than a team: member orgs meeting around a theme, inside the networks they belong to.'),
+      feat('kits', 'Kitchen-table kits', 'A gathering plan with timed steps and prompts, which can carry a Teach cartridge.'),
+      feat('import', 'Member importer', 'A spreadsheet of member orgs in (CSV or Excel), after a safety sweep that mends, flags and previews every row.'),
+    ],
+    dataModel: { docs: [{ name: 'practice', label: 'Communities of practice', collections: [
+      { id: 'cops', label: 'Communities of practice', fields: [f('name', 'Name', 'text', { required: true }), f('networkId', 'Network', 'reference'), f('theme', 'Theme', 'text'), f('rhythm', 'Rhythm', 'select', { options: ['weekly', 'fortnightly', 'monthly', 'quarterly', 'asNeeded'] })] },
+      { id: 'members', label: 'Member orgs', fields: [f('name', 'Name', 'text', { required: true }), f('town', 'Town', 'text'), f('province', 'Province', 'text'), f('cops', 'CoPs', 'list'), f('networks', 'Networks', 'list')] },
+      { id: 'kits', label: 'Kitchen-table kits', fields: [f('title', 'Title', 'text', { required: true }), f('minutes', 'Minutes', 'number'), f('cartId', 'Cartridge', 'reference')] }] }] },
+    changelog: [{ version: '0.1.0', date: '2026-12-06', notes: 'Stage 4 of the Tamarack work: CoPs by network, member orgs, kitchen-table kits and the member importer with its safety sweep.', by: 'Dashi' }],
+  },
   mobilize: {
     category: 'Knowledge',
     version: '0.1.0',

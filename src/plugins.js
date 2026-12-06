@@ -369,6 +369,23 @@ export const PLUGINS = [
     stats: ({ ai }) => st(['promptsLogged', Object.keys(ai?.log ?? {}).length], X),
   },
   {
+    id: 'practice',
+    // Communities of Practice (Tamarack stage 4): looser ties than a team. Its CoPs, members and kits are its own;
+    // it reads Teach's cartridges to attach one to a kitchen-table kit, and never changes them.
+    owns: ['practice'],
+    reads: ['teach'],
+    short: 'Practice',
+    tone: '#2e9e8f',
+    name: 'Communities of Practice',
+    href: 'practice.html',
+    icon: 'sec-practice',
+    experimental: true,
+    // Off until an org switches it on, like Place.
+    defaultOff: true,
+    blurb: t('plugins.plugins.experimentalCommunitiesOfPractice'),
+    stats: ({ practice }) => (practice?.cops && Object.keys(practice.cops).length ? st(['cops', count(practice.cops)], ['memberOrgs', count(practice.members)], X) : st('noCops', X)),
+  },
+  {
     id: 'groove',
     // A personal experiment (2026-12): the platform admin only. Grooves are its own; it reads nothing.
     superOnly: true,

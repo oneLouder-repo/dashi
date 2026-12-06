@@ -50,14 +50,14 @@ export const FEATURES = [
 ];
 
 /** Plugins a plan can include. Organisation and Help are always there. */
-export const PLAN_PLUGINS = ['mapper', 'assets', 'strategy', 'studio', 'palette', 'podcasts', 'pages', 'library', 'social', 'rhizome', 'place', 'eoviz', 'mobilize', 'hub', 'convene', 'teach', 'learn', 'lyceum', 'ai'];
+export const PLAN_PLUGINS = ['mapper', 'assets', 'strategy', 'studio', 'palette', 'podcasts', 'pages', 'library', 'social', 'rhizome', 'place', 'practice', 'eoviz', 'mobilize', 'hub', 'convene', 'teach', 'learn', 'lyceum', 'ai'];
 
 const ALL = Object.fromEntries(PLAN_PLUGINS.map((id) => [id, true]));
 export const DEFAULT_PLANS = {
   free: {
     id: 'free', label: 'Seed', tagline: 'For volunteer groups trying Dashi: a plan, a map, your assets and a public site.',
     price: { monthly: 0, yearly: 0, usdMonthly: 0, usdYearly: 0, note: 'Free for good' },
-    plugins: { ...ALL, studio: false, podcasts: false, library: false, social: false, rhizome: false, place: false, eoviz: false, mobilize: false, hub: false, convene: false, teach: false, learn: false, ai: false },
+    plugins: { ...ALL, studio: false, podcasts: false, library: false, social: false, rhizome: false, place: false, practice: false, eoviz: false, mobilize: false, hub: false, convene: false, teach: false, learn: false, ai: false },
     limits: { users: 3, maps: 1, frameworks: 1, plans: 1, dashboards: 1, sites: 1, shows: 0, documents: 50, storageMb: 1024, uploadMb: 10, aiTokensK: 0 },
     features: { liveSocial: false, socialLogin: false, customDomain: false, bibliographies: false, branding: false, linkedOrgs: false, learningInterop: false },
   },

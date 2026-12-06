@@ -30,6 +30,7 @@ import { blankTeach } from '../learning/cartridge.js';
 import { withTriageTeach, withTriageLearn, withStreamDemo } from '../learning/triage.js';
 import { blankLearn } from '../learning/records.js';
 import { blankPlace, migratePlace } from '../place/model.js';
+import { blankPractice, migratePractice } from '../practice/model.js';
 import { blankEco, migrateEco } from '../eoviz/model.js';
 import { blankMobilize, migrateMobilize } from '../mobilize/model.js';
 import { blankHub, migrateHub } from './federation.js';
@@ -80,6 +81,8 @@ export const loadTeach = () => { const d = { ...blankTeach(), ...loadOrSeed('tea
 export const loadLearn = () => { const d = { ...blankLearn(), ...loadOrSeed('learn', blankLearn) }; const org = loadOrg(); return triageFor(org) ? withTriageLearn(d, loadTeach(), org) : d; };
 /** Place's places and pins for this org (Place stage 1). */
 export const loadPlace = () => migratePlace(loadOrSeed('place', blankPlace));
+/** Communities of Practice: CoPs, member orgs, kitchen-table kits and imports (Tamarack stage 4). */
+export const loadPractice = () => migratePractice(loadOrSeed('practice', blankPractice));
 /** EoViz's sites, readings and files (EoViz stage 1). */
 export const loadEco = () => migrateEco(loadOrSeed('eco', blankEco));
 /** Convene's events (alpha 0.6): what this org hosts. Sign-ups and boards live on the server. */
