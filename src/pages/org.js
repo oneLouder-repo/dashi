@@ -19,6 +19,7 @@ import { LIMITS, FEATURES, PLAN_IDS, PLAN_PLUGINS, amount } from '../platform/pl
 import { uiAlert, uiConfirm, uiPrompt } from '../ui/dialog.js';
 import { locale, t, fmt } from '../i18n/index.js';
 import { OrgLanguages } from '../ui/LanguageSwitch.js';
+import { NationalOptIn, NationalView } from './national.js';
 
 const api = async (method, url, body) => {
   const res = await fetch(url, { method, headers: { 'content-type': 'application/json', 'x-toolbox': '1' }, body: body && JSON.stringify(body) });
@@ -829,6 +830,9 @@ function NetworkPeople() {
     h('input', { class: 'input input-sm', type: 'search', name: 'net-q', placeholder: t('org.org.findSomeoneByNameTitle'), value: netQuery.q, oninput: (e) => { netQuery.q = e.target.value; fill(); } }),
     list);
 }
+/** Dashi National (Tamarack stage 5b): made once, so re-drawing the tab doesn't fetch it again. */
+let natPanel = null;
+const openNational = () => Drawer({ title: t('org.national.title'), sub: t('org.national.drawerSub'), body: NationalView({ call: api }), wide: true });
 const ROLE_WORD = { hub: t('org.network.hub'), member: t('org.network.member'), sibling: t('org.network.sibling') };
 
 function Network(org) {
@@ -888,5 +892,6 @@ function Network(org) {
             h('input', { type: 'checkbox', class: 'toggle toggle-sm', name: `share-${k.id}`, checked: share[k.id], disabled: !admin || !plugOn(k), onchange: (e) => setShare({ [k.id]: e.target.checked }) }),
             h('div', {}, h('strong', {}, k.label), h('p', { class: 'small muted' }, k.about), !plugOn(k) && h('p', { class: 'small muted' }, t('org.org.switchThePluginOnFirst'))))))),
       !admin && h('p', { class: 'small muted' }, t('org.org.onlyYourOrganisationsAdminsChange'))),
-    netState.orgs.length > 0 && NetworkPeople());
+    netState.orgs.length > 0 && NetworkPeople(),
+    natPanel ??= NationalOptIn({ call: api, admin, onOpen: openNational, toast }));
 }

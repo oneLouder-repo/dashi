@@ -4038,3 +4038,43 @@ body.site-page.tpl-field { background: color-mix(in oklab, var(--color-primary) 
 .np-answer:has(.np-set) { max-height: 340px; }
 .np-answer .np-set-text { max-height: 84px; }
 .cc-steps { margin: 8px 0; padding-left: 20px; display: grid; gap: 6px; line-height: 1.45; }
+
+/* Dashi National (src/pages/national.js, Tamarack stage 5b): opt-in org cards by hub. Chips keep their colour bar on the right. */
+.nat-chip { display: inline-flex; align-items: center; font-size: 11.5px; line-height: 1; padding: 4px 9px 4px 7px; margin: 0 4px 4px 0; background: #fff; border: 1px solid #d5d8de; border-radius: 3px; box-shadow: inset -4px 0 0 var(--bar, #2e9e8f); white-space: nowrap; }
+.nat-ex { display: inline-block; font-size: 10px; text-transform: uppercase; letter-spacing: .05em; padding: 1px 5px; border: 1px dashed #a3a9b3; border-radius: 3px; color: #5b616b; margin-left: 6px; vertical-align: 1px; }
+.nat-card { display: grid; gap: 6px; background: #fff; border: 1px solid #d5d8de; border-radius: 4px; padding: 12px 14px; box-shadow: inset -5px 0 0 #273f4f; max-width: 620px; }
+.nat-card-top b { font-size: 15px; }
+.nat-where { font-size: 12.5px; color: var(--muted); display: inline-flex; align-items: center; gap: 2px; }
+.nat-about { margin: 0; font-size: 13px; color: #4a505a; }
+.nat-web { font-size: 12.5px; }
+.nat-optin h2 { display: flex; align-items: center; gap: 8px; }
+.nat-on { background: #2e9e8f; color: #fff; border: 0; }
+.nat-choices { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 8px; }
+.nat-actions { display: flex; gap: 8px; margin-top: 10px; }
+.nat-open-btn { margin-top: 12px; }
+.nat-view { display: grid; gap: 12px; }
+.nat-lede { margin: 0; max-width: 72ch; }
+.nat-bar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.nat-find { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #d5d8de; border-radius: 4px; padding: 0 8px; background: #fff; height: 32px; min-width: 260px; }
+.nat-find input { border: 0; outline: 0; background: none; font: inherit; font-size: 13px; flex: 1; }
+.nat-cols { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(240px, 1fr); gap: 16px; align-items: start; }
+.nat-groups { display: grid; gap: 14px; }
+.nat-group h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 0 0 6px; display: flex; gap: 8px; align-items: baseline; }
+.nat-group h3 small { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.nat-group ul { list-style: none; margin: 0; padding: 0; border: 1px solid #d5d8de; border-radius: 4px; background: #fff; overflow: hidden; }
+.nat-group li + li { border-top: 1px solid #eceef1; }
+.nat-row { width: 100%; display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; text-align: left; background: none; border: 0; padding: 8px 12px; cursor: pointer; font: inherit; color: inherit; }
+.nat-row:hover, .nat-row:focus-visible, li.on > .nat-row { background: #f4f5f7; outline: none; }
+.nat-row small { color: var(--muted); font-size: 12px; }
+.nat-hub { font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 3px; border: 1px solid #273f4f; margin-left: 6px; }
+.nat-bridges-n { display: inline-flex; gap: 3px; align-items: center; font-size: 12px; color: #2e9e8f; }
+.nat-open { padding: 4px 12px 12px; display: grid; gap: 8px; }
+.nat-open h4 { font-size: 12px; margin: 4px 0; }
+.nat-shared-at { margin: 0; font-size: 12px; color: var(--muted); }
+.nat-side { background: #fff; border: 1px solid #d5d8de; border-radius: 4px; padding: 10px 14px 12px; position: sticky; top: 0; }
+.nat-side h3 { font-size: 13px; margin: 0 0 4px; }
+.nat-blist { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 13px; }
+.nat-blist li small { display: block; color: var(--muted); font-size: 12px; }
+.nat-group .nat-blist { border: 0; background: none; border-radius: 0; list-style: disc; }
+.nat-group .nat-blist li + li { border-top: 0; }
+@media (max-width: 900px) { .nat-cols { grid-template-columns: 1fr; } }

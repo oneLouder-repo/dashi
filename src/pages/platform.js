@@ -16,6 +16,7 @@ import { Translator } from './translator.js';
 import { OrgPicker, recentIds } from './orgPicker.js';
 import { orgMatches } from '../platform/orgGroups.js';
 import { Federations } from './federationsAdmin.js';
+import { NationalView } from './national.js';
 import { ClientDrawer, BillingLog } from './clientDrawer.js';
 import { PlatformAi } from './aiAdmin.js';
 import { CommonsAdmin } from './commonsAdmin.js';
@@ -128,7 +129,7 @@ async function render() {
   const hash = decodeURIComponent(location.hash.slice(1));
   const clientId = hash.startsWith('client/') ? hash.slice(7) : null;
   const route = clientId ? 'orgs' : hash.startsWith('support') ? 'support' : hash.startsWith('plugins') ? 'plugins' : hash.startsWith('legal') ? 'legal' : hash.startsWith('health') ? 'health' : hash.startsWith('site/') ? 'site'
-    : ['orgs', 'add', 'federations', 'people', 'plans', 'requests', 'site', 'security', 'data', 'email', 'payments', 'social-apps', 'activity', 'billing', 'ai', 'settings', 'commons', 'translate'].includes(hash) ? hash : 'orgs';
+    : ['orgs', 'add', 'federations', 'people', 'plans', 'requests', 'site', 'security', 'data', 'email', 'payments', 'social-apps', 'activity', 'billing', 'ai', 'settings', 'commons', 'translate', 'national'].includes(hash) ? hash : 'orgs';
   const active = orgs.filter((o) => o.status === 'active').length;
   const stat = (label, value, hint) => h('div', { class: 'stat' }, h('div', { class: 'stat-title' }, label), h('div', { class: 'stat-value' }, value), hint && h('div', { class: 'stat-desc' }, hint));
   const byIdAll = new Map(session.orgs.map((o) => [o.id, o]));
@@ -139,6 +140,7 @@ async function render() {
       { label: 'Organisations', sub: `${orgs.length} on the platform`, icon: 'org', href: '#orgs', on: route === 'orgs' },
       { label: 'Add an organisation', icon: 'plus', href: '#add', on: route === 'add' },
       { label: 'Federations', sub: 'Hubs and their offices, and example networks', icon: 'sec-hub', href: '#federations', on: route === 'federations' },
+      { label: 'Dashi National', sub: 'Orgs that opted in, by hub', icon: 'globe', href: '#national', on: route === 'national' },
       { label: 'People who can sign in', sub: `${users.length} people`, icon: 'person', href: '#people', on: route === 'people' },
       { label: 'Plugins', sub: `${PLUGINS.length} on the platform`, icon: 'sec-plugins', href: '#plugins', on: route === 'plugins' },
       { label: 'Plans', sub: 'What each tier includes', icon: 'star', href: '#plans', on: route === 'plans' },
@@ -177,6 +179,7 @@ async function render() {
     allOrgs);
   sections.add = () => addOrg;
   sections.federations = () => Federations({ call, plans: PLANS, open, done: reload });
+  sections.national = () => h('div', {}, h('h1', {}, 'Dashi National'), h('p', { class: 'lede' }, 'Orgs that opted in, grouped by hub. Each card is what the org chose to publish; nothing here reads an org’s own documents.'), NationalView({ call }));
   sections.people = () => people;
   sections.security = () => h('div', {}, h('h2', {}, 'Security'), h('p', { class: 'muted small cc-lede' }, 'Your two-step sign-in, everyone signed in now, and the security audit.'), h('div', { class: 'cc-grid cc-security' }, TwoStep({ call }), Sessions({ call }), IdleSignOut({ call })), Security());
   sections.health = () => Health({ call });

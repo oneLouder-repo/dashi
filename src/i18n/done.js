@@ -32,4 +32,6 @@ export const I18N_DONE = [
   'src/pages/salesCms.js',
   // Groove, a personal experiment (2026-12-05).
   'src/groove/**/*.js',
+  // Communities of Practice (Tamarack stage 4, 2026-12-06).
+  'src/practice/**/*.js', 'src/core/xlsxRead.js', 'src/pages/national.js', 'src/platform/national.js',
 ];

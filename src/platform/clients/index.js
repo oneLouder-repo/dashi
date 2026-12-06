@@ -141,5 +141,10 @@ export const CLIENT_ORGS = [
 
 /** Linked organisations among the client orgs: [hub, member], made active when either org is first seeded. */
 export const CLIENT_LINKS = [...HALCYON_LINKS, ...FEDERATION_LINKS, ...TAMARACK_LINKS];
+/**
+ * Example orgs opted in to Dashi National (Tamarack stage 5b), so its page has something to show: the Tamarack
+ * network, the Halcyon ocean network and Kestrel Bay on its own. Each opts in once, when it is new.
+ */
+export const CLIENT_NATIONAL = [...new Set([...TAMARACK_LINKS.flat(), ...HALCYON_LINKS.flat(), 'org-kestrel'])];
 /** Convene sign-ups and board posts for the seeded events (they live on the server, not in a document). */
 export const CLIENT_CONVENE = CONVENE_SEED;

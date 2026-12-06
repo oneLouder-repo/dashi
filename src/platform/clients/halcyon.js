@@ -219,7 +219,7 @@ function memberLibrary(spec) {
 export function memberDocs(spec) {
   const library = memberLibrary(spec);
   const org = migrateOrg({
-    id: spec.id, name: spec.name, description: spec.about, mission: spec.about,
+    id: spec.id, name: spec.name, description: spec.about, mission: spec.about, tags: ['ocean', 'coastal'],
     contact: { email: `hello@${spec.slug}.example`, phone: '', website: `https://${spec.slug}.example`, address: spec.city },
     theme: { palette: 'custom', base: 'light', shape: 'rounded', colors: HALCYON_COLOURS },
     plugins: { eoviz: true, place: true, mobilize: spec.plan !== 'basic' },
@@ -461,6 +461,8 @@ export function halcyonBundle(id) {
   const org = docs.org;
   Object.assign(org, {
     description: spec.about, mission: hub ? 'Watch the ocean around Canada closely and openly, and put what we learn in the hands of the people who need it.' : 'Follow carbon and oxygen into the deep Labrador Sea, and teach the next generation to see it.',
+    // Tags travel on a Dashi National card (Tamarack stage 5b): the hub's climate work bridges to Tamarack's network.
+    tags: hub ? ['ocean', 'coastal', 'Climate Transitions'] : ['ocean', 'coastal'],
     theme: { palette: 'custom', base: 'light', shape: 'rounded', colors: HALCYON_COLOURS },
     plugins: { ...(org.plugins ?? {}), podcasts: hub, graph: true, rhizome: true, place: true, eoviz: true, social: true, mobilize: true, teach: true, learn: true },
   });
