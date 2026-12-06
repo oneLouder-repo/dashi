@@ -115,6 +115,31 @@ export function PublicMap(pub, id, { link, focus = null, share = null }) {
   const drawBases = () => baseBtns.replaceChildren(...[['satellite', t('site.publicMap.baseSatellite')], [ownBase, t('site.publicMap.baseMap')]]
     .map(([b, label]) => h('button', { type: 'button', class: base === b ? 'on' : '', 'aria-pressed': String(base === b), onclick: () => setBase(b) }, label)));
   drawBases();
+
+  // Find a member: by name, town, province, network or community of practice. Picking one shows it.
+  const fold = (s) => String(s ?? '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+  const haystack = (m) => fold([m.name, m.province, ...m.layers.flatMap((x) => [x.layer.name, x.props.place, x.props.cops])].join(' '));
+  const findIn = h('input', { type: 'search', class: 'pub-map-find-input', placeholder: t('site.publicMap.find'), 'aria-label': t('site.publicMap.find'), autocomplete: 'off' });
+  const findList = h('ul', { class: 'pub-map-find-list', hidden: true });
+  const reveal = (m) => {
+    findList.hidden = true;
+    findIn.value = '';
+    if (!shown().includes(m)) { off.clear(); drawKey(); drawList(); drawMarkers(); }
+    if (!map) return;
+    // Open the pop-up once the map has stopped, so it picks the side with room (it can be tall).
+    map.once('moveend', () => { const mk = markerOf.get(m.key); if (mk && !mk.getPopup().isOpen()) mk.togglePopup(); });
+    map.easeTo({ center: [m.lng, m.lat], zoom: Math.max(map.getZoom(), 5.5), offset: [0, 140], duration: 700 });
+  };
+  findIn.addEventListener('input', () => {
+    const words = fold(findIn.value).split(/\s+/).filter(Boolean);
+    const hits = words.length ? members.filter((m) => words.every((w) => haystack(m).includes(w))).slice(0, 8) : [];
+    findList.hidden = !words.length;
+    findList.replaceChildren(...(hits.length
+      ? hits.map((m) => h('li', {}, h('button', { type: 'button', onclick: () => reveal(m) }, h('b', {}, m.name), h('small', {}, [m.layers[0]?.props.place, m.layers.map((x) => x.layer.name).join(', ')].filter(Boolean).join(' · ')))))
+      : [h('li', { class: 'pub-map-find-none' }, t('site.publicMap.noMatch'))]));
+  });
+  findIn.addEventListener('keydown', (e) => { if (e.key === 'Escape') { findList.hidden = true; findIn.blur(); } if (e.key === 'Enter') findList.querySelector('button')?.click(); });
+  const finder = h('div', { class: 'pub-map-find', role: 'search' }, icon('search', 14), findIn, findList);
   const dot = (m) => {
     const cols = m.layers.filter((x) => !off.has(x.layer.id)).map((x) => hex(x.layer.colour));
     const fill = cols.length > 1 ? `conic-gradient(${cols.map((c, i) => `${c} ${(i / cols.length) * 360}deg ${((i + 1) / cols.length) * 360}deg`).join(', ')})` : cols[0];
@@ -132,14 +157,17 @@ export function PublicMap(pub, id, { link, focus = null, share = null }) {
     first(m, 'about') && h('p', { class: 'pub-map-about' }, first(m, 'about')),
     safeUrl(first(m, 'url')) && h('a', { href: safeUrl(first(m, 'url')), target: '_blank', rel: 'noopener' }, t('site.publicMap.source')),
     m.placeId && h('a', { href: link({ place: m.placeId }) }, t('site.auto.publicMap.seeThisCommunity')));
+  const markerOf = new Map();
   function drawMarkers() {
     if (!map) return;
     markers.forEach((mk) => mk.remove());
+    markerOf.clear();
     markers = shown().map((m) => {
       const el = dot(m);
       const mk = new window.maplibregl.Marker({ element: el }).setLngLat([m.lng, m.lat])
         .setPopup(new window.maplibregl.Popup({ offset: 10, closeButton: true, maxWidth: '280px', className: 'pub-map-popup' }).setDOMContent(popup(m)))
         .addTo(map);
+      markerOf.set(m.key, mk);
       return mk;
     });
   }
@@ -184,5 +212,5 @@ export function PublicMap(pub, id, { link, focus = null, share = null }) {
   drawKey();
   drawList();
   const bar = share ? ShareBar({ url: share.url, title: t('site.publicMap.mapTitle'), embed: share.embed, height: 720, maxWidth: 0 }) : null;
-  return h('figure', { class: 'pub-map' }, key, h('div', { class: 'pub-map-frame' }, mapEl, baseBtns), note, list, bar);
+  return h('figure', { class: 'pub-map' }, key, h('div', { class: 'pub-map-frame' }, mapEl, finder, baseBtns), note, list, bar);
 }
