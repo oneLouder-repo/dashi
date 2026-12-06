@@ -133,3 +133,47 @@ test('orgs link by invitation, share only what they switch on, and either side c
   assert.deepEqual((await call(LAB, 'GET', '/api/network/shared?kind=people', { cookie: lab })).json.orgs, []);
   assert.equal((await call(HUB, 'GET', '/api/network', { cookie: hub })).json.links.length, 0);
 });
+
+test('Dashi National: opt in, a card of names only, seen by the platform admin and hubs, withdrawn for good', async () => {
+  const admin = await signIn('admin@localhost', 'localhost');
+  for (const [slug, plan] of [['nathub', 'network'], ['natmember', 'standard'], ['natsolo', 'standard']]) {
+    const r = await call('localhost', 'POST', '/api/admin/orgs', { cookie: admin, body: { name: `Nat ${slug}`, slug, plan, adminEmail: `lead@${slug}.example` } });
+    assert.ok(r.status < 300, `${slug}: ${r.json?.error}`);
+  }
+  const HUB = 'nathub.localhost', MEM = 'natmember.localhost', SOLO = 'natsolo.localhost';
+  const hub = await signIn('lead@nathub.example', HUB);
+  const mem = await signIn('lead@natmember.example', MEM);
+  const solo = await signIn('lead@natsolo.example', SOLO);
+  const inv = await call(HUB, 'POST', '/api/network/invite', { cookie: hub, body: { slug: 'natmember', as: 'member' } });
+  assert.equal((await call(MEM, 'POST', `/api/network/links/${inv.json.id}/accept`, { cookie: mem })).status, 200);
+
+  // Off until an admin opts in; the draft is there to look at.
+  const before = (await call(SOLO, 'GET', '/api/national/mine', { cookie: solo })).json;
+  assert.equal(before.optedIn, false);
+  assert.equal(before.card.name, 'Nat natsolo');
+  // Only hubs and the platform admin see National.
+  assert.equal((await call(SOLO, 'GET', '/api/national', { cookie: solo })).status, 403);
+  assert.equal((await call(MEM, 'GET', '/api/national', { cookie: mem })).status, 403);
+
+  for (const [host, cookie] of [[SOLO, solo], [MEM, mem]]) {
+    const r = await call(host, 'PUT', '/api/national/mine', { cookie, body: { choices: { about: true, tags: false, practice: true } } });
+    assert.equal(r.status, 200);
+    assert.equal(r.json.optedIn, true);
+    assert.deepEqual(r.json.card.tags, []);
+  }
+  const asHub = (await call(HUB, 'GET', '/api/national', { cookie: hub })).json;
+  assert.equal(asHub.viewer, 'hub');
+  const ids = asHub.cards.map((c) => c.card.slug);
+  assert.ok(ids.includes('natsolo') && ids.includes('natmember'));
+  assert.ok(!ids.includes('nathub'), 'a hub that hasn’t opted in has no card');
+  const memberId = asHub.cards.find((c) => c.card.slug === 'natmember').orgId;
+  assert.ok(asHub.hubOf[memberId], 'the member is grouped under its hub');
+  for (const c of asHub.cards) assert.ok(!('staff' in c.card) && !('people' in c.card), 'no people travel');
+  const asSuper = (await call('localhost', 'GET', '/api/national', { cookie: admin })).json;
+  assert.equal(asSuper.viewer, 'super');
+
+  // Withdrawing deletes the card.
+  assert.equal((await call(SOLO, 'DELETE', '/api/national/mine', { cookie: solo })).json.optedIn, false);
+  const after = (await call(HUB, 'GET', '/api/national', { cookie: hub })).json;
+  assert.ok(!after.cards.some((c) => c.card.slug === 'natsolo'));
+});

@@ -150,3 +150,26 @@ test('graph fit: Collaborate facts land on the map actors of the same name, and 
   assert.ok(f2.relations.some((r) => r.from === 'member:zz' && r.rel === 'funded by'));
   assert.ok(f2.relations.some((r) => r.from === 'member:zz' && r.rel === 'member of'));
 });
+
+test('Dashi National: cards carry names only, group by hub with independents last, and bridges cross groups', async () => {
+  const { buildCard, groupByHub, bridgesOf, searchCards } = await import('../src/platform/national.js');
+  const practice = migratePractice(tamarackPractice());
+  const card = buildCard({ name: 'Tamarack Institute (Example)', slug: 'tamarack' }, { description: 'Hub', contact: { address: 'Waterloo, ON', website: 'https://example.org' }, tags: ['climate', 'Example'], staff: { a: { name: 'Secret' } } }, practice);
+  assert.equal(card.example, true);
+  assert.deepEqual(card.tags, ['climate'], 'the Example tag stays home');
+  assert.ok(card.cops.length > 5 && card.networks.length === 5);
+  assert.ok(!JSON.stringify(card).includes('Secret'), 'no people');
+  assert.ok(!JSON.stringify(card).includes(Object.values(practice.members)[0].name), 'no members');
+  const off = buildCard({ name: 'X', slug: 'x' }, { description: 'Hidden', tags: ['a'] }, practice, { about: false, tags: false, practice: false });
+  assert.deepEqual([off.about, off.tags, off.cops], [undefined, [], []]);
+  const cards = [
+    { orgId: 'h', card: { name: 'Hub', tags: [], networks: [], cops: [] } },
+    { orgId: 'm', card: { name: 'Member', tags: ['coastal'], networks: [], cops: ['Adaptation'] } },
+    { orgId: 's', card: { name: 'Solo', where: 'Truro', tags: ['Coastal'], networks: [], cops: [] } },
+  ];
+  const groups = groupByHub(cards, { m: 'h' }, (id) => ({ h: 'Hub' })[id]);
+  assert.deepEqual(groups.map((g) => g.hubId), ['h', null]);
+  assert.deepEqual(groups[0].cards.map((c) => c.orgId), ['h', 'm'], 'the hub leads its group');
+  assert.deepEqual(bridgesOf(cards, { m: 'h' }), [{ a: 'm', b: 's', shared: ['coastal'] }]);
+  assert.deepEqual(searchCards(cards, 'truro').map((c) => c.orgId), ['s']);
+});
