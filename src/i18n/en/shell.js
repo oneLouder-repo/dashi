@@ -212,6 +212,7 @@ export default {
   'shell.title.mobilize': 'Mobilize · Dashi',
   'shell.title.palette': 'Data Workbench · Dashi',
   'shell.title.groove': 'Groove · Dashi',
+  'shell.title.practice': 'Communities of Practice · Dashi',
   'shell.title.place': 'Place · Dashi',
   'shell.title.plugin': 'Plugin · Dashi',
   'shell.title.rhizome': 'Rhizome · Dashi',

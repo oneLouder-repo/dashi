@@ -23,6 +23,7 @@
  *   - Every link by fund, project or person is made up for the pitch and
  *     tagged Example. People are roles, never real names.
  */
+import { tamarackPractice } from './tamarackPractice.js';
 import { migrateOrg } from '../org.js';
 import { migratePlace } from '../../place/model.js';
 import { CANADA_MAP } from '../../place/basemaps.js';
@@ -166,7 +167,7 @@ export const TAMARACK_MEMBERS = MEMBERS.map(([slug, name, place, prov, lat, lng,
 }));
 const memberByKey = Object.fromEntries(TAMARACK_MEMBERS.map((m) => [m.key, m]));
 
-const about = (m) => `${m.name}, ${m.place}, ${m.prov}. In ${m.cops.map((c) => copById[c].name).join(' and ')} (${m.nets.map((n) => netById[n].name).join(', ')}) since ${m.year}. ${m.example ? 'Example: this org is made up for the Tamarack pitch, at a real place.' : 'Named on Tamarack’s public pages.'}`;
+export const about = (m) => `${m.name}, ${m.place}, ${m.prov}. In ${m.cops.map((c) => copById[c].name).join(' and ')} (${m.nets.map((n) => netById[n].name).join(', ')}) since ${m.year}. ${m.example ? 'Example: this org is made up for the Tamarack pitch, at a real place.' : 'Named on Tamarack’s public pages.'}`;
 
 /* ---------------------------------------------------------------- the hub org */
 
@@ -187,7 +188,7 @@ export function tamarackOrg() {
     mission: 'Communities across Canada learning together to end poverty, build belonging, build wealth, grow youth futures and make an equitable climate transition.',
     contact: { email: '', phone: '', website: 'https://www.tamarackcommunity.ca', address: 'Waterloo, ON' },
     theme: { palette: 'custom', base: 'light', shape: 'rounded', colors: TAMARACK_COLOURS },
-    plugins: { place: true, mapper: true, rhizome: true, graph: true, hub: true, pages: true, podcasts: false },
+    plugins: { place: true, mapper: true, rhizome: true, graph: true, hub: true, pages: true, practice: true, podcasts: false },
     staff: {
       'tam-lead': { id: 'tam-lead', name: 'Example Network Lead', title: 'Networks for change lead (Example)', roleId: 'admin', teamIds: ['t-tam'], interests: ['networks', 'communities of practice'] },
       'tam-learning': { id: 'tam-learning', name: 'Example Learning Lead', title: 'Learning and evaluation (Example)', roleId: 'lead', teamIds: ['t-tam'], interests: ['kitchen-table learning'] },
@@ -383,6 +384,7 @@ export function tamarackDocs() {
     [mapDocName(TAMARACK_MAP_ID)]: tamarackMap(),
     place: tamarackPlace(),
     pages: tamarackPages(),
+    practice: tamarackPractice(),
   };
 }
 

@@ -31,5 +31,6 @@ import tools from './tools.js';
 import mail from './mail.js';
 import sales from './sales.js';
 import groove from './groove.js';
+import practice from './practice.js';
 
-export default merge(core, shell, home, me, auth, org, plugins, site, plan, mapper, assets, web, listen, learn, ai, critique, rhizome, eoviz, place, mobilize, hub, library, dashboards, graph, tools, mail, sales, groove);
+export default merge(core, shell, home, me, auth, org, plugins, site, plan, mapper, assets, web, listen, learn, ai, critique, rhizome, eoviz, place, mobilize, hub, library, dashboards, graph, tools, mail, sales, groove, practice);
