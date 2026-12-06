@@ -123,3 +123,30 @@ test('practice: the Tamarack example has CoPs in Climate Transitions and Wealth 
 test('practice: English and French catalogues have the same keys', () => {
   assert.deepEqual(Object.keys(fr).sort(), Object.keys(en).sort());
 });
+
+test('graph fit: Collaborate facts land on the map actors of the same name, and add only what no map holds', async () => {
+  const { tamarackDocs, TAMARACK_MAP_ID } = await import('../src/platform/clients/tamarack.js');
+  const { mapDocName } = await import('../src/platform/maps.js');
+  const { buildFacts } = await import('../src/rhizome/facts.js');
+  await import('../src/rhizome/adapters.js');
+  const { networkOf } = await import('../src/place/network.js');
+  const d = tamarackDocs();
+  const docs = { org: d.org, maps: d.maps, mapContents: { [TAMARACK_MAP_ID]: d[mapDocName(TAMARACK_MAP_ID)] }, place: d.place, practice: d.practice };
+  const without = buildFacts(docs, { plugins: new Set(['mapper', 'place']) });
+  const facts = buildFacts(docs, { plugins: new Set(['mapper', 'place', 'practice']) });
+  const fresh = Object.values(facts.entities).filter((e) => e.source === 'practice');
+  assert.ok(!fresh.some((e) => e.type === 'actor'), 'every Tamarack member is already a map actor');
+  assert.ok(facts.relations.some((r) => r.source === 'practice' && r.rel === 'member of'));
+  const a = networkOf(without, d.place);
+  const b = networkOf(facts, d.place);
+  assert.equal(b.orgs.size, a.orgs.size, 'no org counted twice');
+  assert.ok(b.groups.size >= a.groups.size);
+  // A member no map holds becomes its own org entity, with its spot.
+  const p = migratePractice(d.practice);
+  p.members.zz = { id: 'zz', name: 'Brand New Org', town: 'Truro', province: 'NS', lat: 45.36, lng: -63.28, networks: [], cops: ['cop-adaptation'], tags: [], links: [{ kind: 'fund', name: 'A New Fund' }] };
+  const f2 = buildFacts({ ...docs, practice: p }, { plugins: new Set(['mapper', 'place', 'practice']) });
+  assert.equal(f2.entities['member:zz'].type, 'actor');
+  assert.equal(f2.entities['member:zz'].attrs.geo.lat, 45.36);
+  assert.ok(f2.relations.some((r) => r.from === 'member:zz' && r.rel === 'funded by'));
+  assert.ok(f2.relations.some((r) => r.from === 'member:zz' && r.rel === 'member of'));
+});

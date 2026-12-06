@@ -37,6 +37,7 @@ export const FACT_SOURCES = [
   { id: 'studio', label: t('rhizome.facts.assemblerAndTheoryOfChange'), icon: 'sec-studio' },
   { id: 'org', label: t('rhizome.labView.people'), icon: 'person' },
   { id: 'place', label: t('rhizome.facts.place'), icon: 'globe' },
+  { id: 'practice', label: t('plugins.name.practice'), icon: 'sec-practice' },
 ];
 
 export const ENTITY_TYPES = {

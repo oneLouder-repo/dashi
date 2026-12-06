@@ -64,6 +64,7 @@ function loadDocs() {
     studio: plugins.has('studio') ? loadStudio() : null,
     // Place's own document, read as it is (Place makes it); its adapter turns it into facts.
     place: plugins.has('place') ? loadDoc('place') : null,
+    practice: plugins.has('practice') ? loadDoc('practice') : null,
     // Installed AI profiles show as assets (stage 8).
     ai: plugins.has('ai') ? loadDoc('ai') : null,
   };

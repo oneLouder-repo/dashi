@@ -192,7 +192,7 @@ async function askContext() {
   const safe = (fn) => { try { return fn(); } catch { return null; } };
   const [index, help] = await Promise.all([orgIndex(org), helpIndex()]);
   const place = reach('place', org) ? safe(D.loadPlace) : null;
-  const all = { ...docs, teach: has('teach') ? safe(D.loadTeach) : null, place };
+  const all = { ...docs, teach: has('teach') ? safe(D.loadTeach) : null, place, practice: reach('practice', org) ? safe(D.loadPractice) : null };
   // The network, for the graph answers: Rhizome's fact layer over what this person can see.
   let facts = null;
   if (graph) {
