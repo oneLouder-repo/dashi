@@ -67,9 +67,17 @@ function render() {
   const view = route();
   drawSide(view);
   if (!open) { main.replaceChildren(h('p', { class: 'cp-closed' }, t('practice.closed'))); return; }
-  const views = { cops: Cops, members: Members, kits: Kits, import: Importer };
-  main.replaceChildren(header(view), (views[view] ?? Cops)());
+  main.replaceChildren(header(view), viewFor(view)());
   setCrumbs([]);
+}
+/** The page for a route word (a switch, so the word from the address never indexes an object). */
+function viewFor(view) {
+  switch (view) {
+    case 'members': return Members;
+    case 'kits': return Kits;
+    case 'import': return Importer;
+    default: return Cops;
+  }
 }
 addEventListener('hashchange', () => { render(); main.scrollTop = 0; });
 
