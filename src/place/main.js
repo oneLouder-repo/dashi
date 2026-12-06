@@ -7,7 +7,8 @@ import { setCrumbs } from '../ui/crumbs.js';
 import { uiConfirm, uiPrompt, uiAlert } from '../ui/dialog.js';
 import { Markdown } from '../ui/markdown.js';
 import { saveDoc, canWriteDoc } from '../platform/storage.js';
-import { loadOrg, loadAssets, loadMaps, loadLibrary, loadPodcasts, loadStrategy, loadStudio, loadPlace } from '../platform/docs.js';
+import { loadOrg, loadAssets, loadMaps, loadLibrary, loadPodcasts, loadStrategy, loadStudio, loadPlace, loadPractice } from '../platform/docs.js';
+import '../practice/facts.js';
 import { loadAllMaps } from '../platform/maps.js';
 import { loadHelp } from '../platform/help.js';
 import { HELP_SHOTS } from '../help/library.js';
@@ -59,6 +60,7 @@ const docs = (() => {
     podcasts: plugins.has('podcasts') ? loadPodcasts() : null,
     strategy: plugins.has('strategy') ? loadStrategy() : null,
     studio: plugins.has('studio') ? loadStudio() : null,
+    practice: plugins.has('practice') ? loadPractice() : null,
     place: doc,
   };
 })();

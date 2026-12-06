@@ -11,7 +11,8 @@ import { createApp, hashPassword, newId } from './app.js';
 import { exampleDocs } from '../src/platform/seeds.js';
 import { MOCK_ORGS, mockDocs, mockFiles } from '../src/platform/mockOrgs.js';
 import { seedPlanDocs } from '../src/platform/plandocs.js';
-import { CLIENT_ORGS, CLIENT_RESET, CLIENT_TOPUPS, CLIENT_LINKS, CLIENT_CONVENE } from '../src/platform/clients/index.js';
+import { CLIENT_ORGS, CLIENT_RESET, CLIENT_TOPUPS, CLIENT_LINKS, CLIENT_CONVENE, CLIENT_NATIONAL } from '../src/platform/clients/index.js';
+import { optInNational } from './national.js';
 import { seedRegistration, seedPost } from './convene.js';
 import { shareCart } from './lyceum.js';
 import { LYCEUM_SEED, lyceumId } from '../src/platform/clients/lyceum.js';
@@ -124,8 +125,13 @@ async function seedClientPlatform(db, app) {
   for (const [hub, member] of CLIENT_LINKS) {
     if ((fresh.has(hub) || fresh.has(member)) && q('SELECT 1 FROM orgs WHERE id = ?').get(hub) && q('SELECT 1 FROM orgs WHERE id = ?').get(member)) linkOrgs(q, () => new Date().toISOString(), newId, hub, member);
   }
-  // Convene sign-ups and posts for the seeded events, once, when the host is new; people are found by their staff email.
   const doc = (orgId, name) => JSON.parse(q('SELECT json FROM docs WHERE org_id = ? AND name = ?').get(orgId, name)?.json ?? 'null');
+  // Dashi National: the example orgs opt in once, when new (an org that withdraws stays out).
+  for (const id of CLIENT_NATIONAL) {
+    const o = fresh.has(id) ? q('SELECT id, name, slug FROM orgs WHERE id = ?').get(id) : null;
+    if (o) optInNational(q, () => new Date().toISOString(), o, doc(id, 'org'), doc(id, 'practice'));
+  }
+  // Convene sign-ups and posts for the seeded events, once, when the host is new; people are found by their staff email.
   for (const s of CLIENT_CONVENE) {
     if (!fresh.has(s.hostOrgId)) continue;
     const who = (r) => {

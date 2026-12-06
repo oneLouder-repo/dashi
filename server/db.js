@@ -27,6 +27,7 @@ import { LYCEUM_SCHEMA, LYCEUM_OPEN_SCHEMA } from './lyceum.js';
 import { COMMONS_SCHEMA } from './commons.js';
 import { AI_SCHEMA, AI_ENGINES_SCHEMA } from './ai.js';
 import { RATES_SCHEMA } from './rates.js';
+import { NATIONAL_SCHEMA } from './national.js';
 import { CLIENTS_SCHEMA } from './clients.js';
 import { ORG_MAIL_SCHEMA } from './orgMail.js';
 import { DatabaseSync } from 'node:sqlite';
@@ -175,6 +176,8 @@ const SCHEMA = [
   ...AI_ENGINES_SCHEMA,
   // Alpha 0.10: the daily AI rates check (server/rates.js): a row per model per day, hand-set rates, each run.
   ...RATES_SCHEMA,
+  // Tamarack stage 5b: Dashi National, one opt-in card per org (server/national.js).
+  ...NATIONAL_SCHEMA,
 ];
 
 export function openDb(dataDir) {

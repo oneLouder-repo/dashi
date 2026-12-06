@@ -43,6 +43,7 @@ import { PROVIDERS, authorizeUrl, finish } from './oauth.js';
 import { supportRoutes } from './support.js';
 import { socialRoutes } from './social.js';
 import { networkRoutes, liveLinks, linkOrgs } from './network.js';
+import { nationalRoutes, optInNational } from './national.js';
 import { tamarackDocs, TAMARACK_MEMBERS, tamarackMemberDocs } from '../src/platform/clients/tamarack.js';
 import { conveneRoutes } from './convene.js';
 import { lyceumRoutes } from './lyceum.js';
@@ -492,6 +493,11 @@ export function createApp(db, options = {}) {
     mayLink: (org) => !!orgPlan(org).features.linkedOrgs, audit, announce,
     mayUse: (a, pluginId) => { const orgDoc = readDoc(a.org.id, 'org'); return canUse(accessPlugins(), orgDoc, pluginId, whoOf(a, orgDoc)); },
   });
+  // Dashi National (server/national.js): opt-in org cards, seen by the platform admin and hubs.
+  const national = nationalRoutes({
+    q, now, orgById, readDoc, liveLinks: () => liveLinks(q), audit,
+    mayUse: (a, pluginId) => { const orgDoc = readDoc(a.org.id, 'org'); return canUse(accessPlugins(), orgDoc, pluginId, whoOf(a, orgDoc)); },
+  });
   // Convene (server/convene.js): events many orgs see, sign-ups from other orgs and guests, each event's board.
   const convene = conveneRoutes({
     q, now, newId, orgById, readDoc, liveLinks: () => liveLinks(q), planOf: (org) => org.plan, bump: (key, max) => bump(key, max), audit,
@@ -812,6 +818,7 @@ export function createApp(db, options = {}) {
     if (path.startsWith('/api/tickets') && (await support.handle(req, res, a, path)) !== false) return;
     if (path.startsWith('/api/social/') && (await social.handle(req, res, a, path)) !== false) return;
     if (path.startsWith('/api/network') && (await network.handle(req, res, a, path)) !== false) return;
+    if (path.startsWith('/api/national') && (await national.handle(req, res, a, path)) !== false) return;
     if (path.startsWith('/api/convene') && (await convene.handle(req, res, a, path)) !== false) return;
     if (path.startsWith('/api/lyceum') && (await lyceum.handle(req, res, a, path)) !== false) return;
     if (path.startsWith('/api/commons') && (await commons.handle(req, res, a, path)) !== false) return;
@@ -1455,6 +1462,7 @@ export function createApp(db, options = {}) {
         if (!q('SELECT 1 FROM orgs WHERE id = ?').get('org-tamarack')) {
           if (q('SELECT 1 FROM orgs WHERE slug = ?').get('tamarack')) throw new HttpError(409, 'The address tamarack is taken by another org.');
           createOrg({ id: 'org-tamarack', slug: 'tamarack', name: 'Tamarack Institute (Example)', plan: 'network', docs: tamarackDocs(), admin: null });
+          optInNational(q, now, { id: 'org-tamarack', name: 'Tamarack Institute (Example)', slug: 'tamarack' }, readDoc('org-tamarack', 'org'), readDoc('org-tamarack', 'practice'));
           made.push('org-tamarack');
         }
         if (body?.members) {
@@ -1462,6 +1470,7 @@ export function createApp(db, options = {}) {
             if (q('SELECT 1 FROM orgs WHERE id = ? OR slug = ?').get(m.id, m.slug)) continue;
             createOrg({ id: m.id, slug: m.slug, name: m.name, plan: 'basic', docs: tamarackMemberDocs(m), admin: null });
             linkOrgs(q, now, newId, 'org-tamarack', m.id);
+            optInNational(q, now, { id: m.id, name: m.name, slug: m.slug }, readDoc(m.id, 'org'), null);
             made.push(m.id);
           }
         }

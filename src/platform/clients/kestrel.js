@@ -331,6 +331,8 @@ export function kestrelBundle() {
   const org = docs.org;
   Object.assign(org, {
     description: 'A community foundation for everyone who calls Kestrel Bay home: we pool gifts, grow local leadership and fund what the community asks for.',
+    // Tags travel on a Dashi National card (Tamarack stage 5b).
+    tags: ['Wealth Building', 'Youth Futures', 'coastal'],
     theme: { palette: 'custom', base: 'light', shape: 'rounded', colors: KESTREL_COLOURS },
     // A custom plan with every plugin switched on, including the newer, optional ones.
     plugins: { podcasts: true, graph: true, rhizome: true, place: true, eoviz: true, social: true, 'ai-policy': true, 'ai-register': true, 'prompt-commons': true, 'plain-words': true, 'critical-media': true, teach: true, learn: true },

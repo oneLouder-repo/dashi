@@ -66,7 +66,9 @@ export function networkOf(facts, doc) {
     const prov = (place?.tags ?? []).find((t) => regionOfProvince[t]);
     orgs.set(key, { key, name: e.name, geo, placeId: pin.placeId ?? null, region: prov ? regionOfProvince[prov] : regionOfPoint(geo), groups: new Set(), ties: [] });
   }
-  const links = facts.relations.filter((r) => r.kind === 'link' && facts.entities[r.from]?.type === 'actor' && facts.entities[r.to]?.type === 'actor');
+  // Map connectors join actors; Collaborate's facts also join actors to groups (a CoP, a network, a fund) held nowhere on a map.
+  const joinable = (k) => ['actor', 'group'].includes(facts.entities[k]?.type);
+  const links = facts.relations.filter((r) => r.kind === 'link' && joinable(r.from) && joinable(r.to));
   const isGroup = (k) => !orgs.has(k) && facts.entities[k]?.attrs.kind !== 'agent';
   const up = new Map();
   for (const r of links) if (isGroup(r.from) && isGroup(r.to)) (up.get(r.from) ?? up.set(r.from, []).get(r.from)).push(r.to);
