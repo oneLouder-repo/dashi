@@ -18,6 +18,7 @@ import { addPlaceFacts } from './facts.js';
 import { PLACE_KINDS, kindById, kindLabel, LAYERS, geoOfPin, onTheMap, pinsAt, placesWithin, placeTrail, newPlaceId, boundsOf, formatGeo, migratePlace, featuresFromCsv, featuresFromGeoJSON, featureName, pointsOfFeatures, newDataId, DATA_COLOURS, MAX_FEATURES } from './model.js';
 import { BASEMAPS, basemapsFor, baseStyle } from './basemaps.js';
 import { PLACE_HELP, PLACE_HELP_ID } from './help.js';
+import { networkOf, tiesFor, gapsOf, introductions, searchNetwork, REGIONS } from './network.js';
 import { locale, t } from '../i18n/index.js';
 
 /**
@@ -30,6 +31,8 @@ import { locale, t } from '../i18n/index.js';
  *   #pin/<entityKey>   the map, with that pin's tray open
  *   #show/<ids>        things sent from elsewhere (Rhizome's findings), picked out
  *   #data/<id>[/<n>]   a data layer (a file brought in, or your drawings), or one feature in it (stage 2)
+ *   #group/<key>       a network, community of practice or fund: its member orgs picked out
+ *   #gaps              connections and gaps across the network of orgs on the map
  *   #places            every place, by kind
  *   #about[/<page>]    the quick reference, and the same tutorials as Help
  *
@@ -60,10 +63,14 @@ const docs = (() => {
   };
 })();
 let facts = null;
+/** The network of orgs on the map, its groups and ties (src/place/network.js). */
+let net = null;
 function rebuild() {
   docs.place = doc;
   facts = addPlaceFacts(buildFacts(docs, { plugins: new Set([...plugins, 'place']) }), doc);
+  net = networkOf(facts, doc);
 }
+const hasNet = () => net.orgs.size >= 3 && net.groups.size > 0;
 rebuild();
 function save(note) {
   doc = migratePlace(doc);
@@ -117,7 +124,7 @@ const route = () => {
   const i = raw.indexOf('/');
   return i < 0 ? [raw, ''] : [raw.slice(0, i), decodeURIComponent(raw.slice(i + 1))];
 };
-const onMap = (view) => ['map', 'pin', 'show', 'data'].includes(view);
+const onMap = (view) => ['map', 'pin', 'show', 'data', 'group', 'gaps'].includes(view);
 const n = (count, word, _plural = null) => t(`place.count.${word.replace(/ (\w)/g, (_, c) => c.toUpperCase())}`, { n: count });
 
 function render() {
@@ -159,6 +166,7 @@ function drawSide(view, arg) {
     { title: t('place.main.placeExperimental'), items: [
       { label: t('place.main.map'), sub: `${n(Object.keys(doc.places).length, 'place')} · ${n(Object.keys(doc.pins).length, 'pin')}`, icon: 'mapTrifold', href: '#map', on: onMap(view) },
       { label: t('place.main.places'), sub: t('place.main.everyPlaceByKind'), icon: 'pin', href: '#places', on: view === 'places' },
+      hasNet() && { label: t('place.network.title'), sub: t('place.network.sideSub', { orgs: net.orgs.size, gaps: gapsOf(net).length }), icon: 'handshake', href: '#gaps', on: view === 'gaps' || view === 'group' },
       { label: t('place.main.about'), sub: t('place.main.quickReferenceAndTutorials'), icon: 'help', href: '#about', on: view === 'about' },
       canEdit && { label: t('place.main.showOnPublicSites'), sub: doc.publicMap ? `${n(Object.values(doc.data ?? {}).filter((l) => l.public).length, 'public layer')}; never pins` : t('place.main.offAWebPageCan'), icon: 'globe',
         badge: doc.publicMap ? t('place.auto.main.on') : t('place.auto.main.off'), badgeClass: doc.publicMap ? 'pl-badge-on' : 'badge-ghost',
@@ -217,7 +225,41 @@ const mapEl = h('div', { class: 'pl-map', role: 'region', 'aria-label': t('place
 const trayEl = h('aside', { class: 'pl-tray', hidden: true, 'aria-live': 'polite' });
 const hintEl = h('div', { class: 'pl-hint', hidden: true });
 const noteEl = h('div', { class: 'pl-banner', hidden: true });
+/* Search the map: orgs, their networks, CoPs and funds, and places. Arrow keys move, Enter opens. */
+const sortLabel = (sort) => t(`place.network.sort.${sort}`);
+const findBox = (() => {
+  const input = h('input', { type: 'search', class: 'pl-find-input', placeholder: t('place.network.search'), 'aria-label': t('place.network.search'), autocomplete: 'off', role: 'combobox', 'aria-expanded': 'false', 'aria-controls': 'pl-find-list' });
+  const list = h('ul', { class: 'pl-find-list', id: 'pl-find-list', role: 'listbox', hidden: true });
+  let hits = [];
+  let at = 0;
+  const href = (hit) => (hit.type === 'org' ? `#pin/${encodeURIComponent(hit.key)}` : hit.type === 'group' ? `#group/${encodeURIComponent(hit.key)}` : `#map/${encodeURIComponent(hit.key)}`);
+  const sub = (hit) => (hit.type === 'org' ? [t('place.network.org'), hit.sub].filter(Boolean).join(' · ') : hit.type === 'group' ? `${sortLabel(hit.sort)} · ${t('place.network.orgs', { n: hit.count })}` : t('place.network.place'));
+  const close = () => { list.hidden = true; input.setAttribute('aria-expanded', 'false'); };
+  const go = (hit) => { close(); input.value = ''; location.hash = href(hit); };
+  const mark = () => list.querySelectorAll('[role=option]').forEach((b, i) => { b.classList.toggle('on', i === at); b.setAttribute('aria-selected', String(i === at)); });
+  const draw = () => {
+    hits = searchNetwork(net, doc, input.value, 10);
+    at = 0;
+    const q = input.value.trim();
+    list.hidden = !q;
+    input.setAttribute('aria-expanded', String(!!q));
+    list.replaceChildren(...(hits.length
+      ? hits.map((hit) => h('li', { role: 'option', onmousedown: (e) => { e.preventDefault(); go(hit); } }, h('b', {}, hit.name), h('small', {}, sub(hit))))
+      : [h('li', { class: 'pl-find-none' }, t('place.network.noMatch', { q }))]));
+    mark();
+  };
+  input.addEventListener('input', draw);
+  input.addEventListener('focus', () => { if (input.value.trim()) draw(); });
+  input.addEventListener('blur', () => setTimeout(close, 120));
+  input.addEventListener('keydown', (e) => {
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && hits.length) { e.preventDefault(); at = (at + (e.key === 'ArrowDown' ? 1 : -1) + hits.length) % hits.length; mark(); }
+    else if (e.key === 'Enter' && hits[at]) { e.preventDefault(); go(hits[at]); }
+    else if (e.key === 'Escape') { close(); input.blur(); }
+  });
+  return h('div', { class: 'pl-find', role: 'search' }, icon('search', 14), input, list);
+})();
 const tools = h('div', { class: 'pl-tools' },
+  findBox,
   h('button', { class: 'btn btn-xs', title: t('place.main.fitEverything'), onclick: () => fitAll() }, icon('fit', 14), t('place.main.fitEverything')),
   canEdit && h('span', { class: 'pl-tools-group', role: 'group', 'aria-label': t('place.main.drawOnTheMap') },
     h('button', { class: 'btn btn-xs', title: t('place.main.drawAPoint'), onclick: () => startDraw('point') }, icon('pin', 14), t('place.main.point')),
@@ -252,17 +294,26 @@ function fitAll(animate = true) {
   const pad = trayPad();
   // Keep clear of the data key in the bottom-left corner.
   if (!legendEl.hidden) { pad.bottom += legendEl.offsetHeight; pad.left += 20; }
-  if (!b) return;
-  // Too much padding for the box (a short window, a tall key) makes MapLibre give up or zoom right
-  // out to the whole world; shrink the padding until the points fit, and never go wider than a continent.
+  fitPoints(b, pad, { maxZoom: 15, duration: animate ? 600 : 0 });
+}
+/**
+ * Frame some points, clear of the tray and the key. Too much padding for the box (a short window,
+ * a tall key, a wide tray over a narrow map) makes MapLibre give up or zoom out to the whole world:
+ * shrink the padding until at least 220 by 160 pixels are left, and never go wider than a continent.
+ */
+function fitPoints(b, pad, { maxZoom = 15, minZoom = 2.4, duration = 600 } = {}) {
+  if (!map || !b) return;
   const w = mapEl.clientWidth, hgt = mapEl.clientHeight;
-  for (const k of ['left', 'right']) pad[k] = Math.min(pad[k], Math.max(10, (w - 160) / 2));
-  for (const k of ['top', 'bottom']) pad[k] = Math.min(pad[k], Math.max(10, (hgt - 160) / 2));
-  const cam = map.cameraForBounds(b, { padding: pad, maxZoom: 15 });
+  const squeeze = (a, c, room) => { const over = pad[a] + pad[c] - room; if (over > 0) { const k = room / (pad[a] + pad[c]); pad[a] = Math.max(8, pad[a] * k); pad[c] = Math.max(8, pad[c] * k); } };
+  squeeze('left', 'right', Math.max(16, w - 220));
+  squeeze('top', 'bottom', Math.max(16, hgt - 160));
+  const cam = map.cameraForBounds(b, { padding: pad, maxZoom });
   if (!cam) return;
-  const zoom = Math.max(cam.zoom ?? 2, 2);
-  if (animate) map.easeTo({ center: cam.center, zoom, bearing: 0, duration: 600 });
-  else map.jumpTo({ center: cam.center, zoom, bearing: 0 });
+  // Centre the points in the box the padding leaves, so a raised zoom keeps them in the middle of it.
+  const zoom = Math.max(cam.zoom ?? minZoom, minZoom);
+  const center = [(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2];
+  const offset = [(pad.left - pad.right) / 2, (pad.top - pad.bottom) / 2];
+  map.easeTo({ center, zoom, offset, bearing: 0, duration });
 }
 
 function startMap() {
@@ -585,6 +636,13 @@ function openTray(view, arg) {
       body = selected.data.i != null ? FeatureTray(l, selected.data.i) : DataTray(l);
       setCrumbs([{ label: l.name, href: `#data/${encodeURIComponent(lid)}` }, ...(selected.data.i != null ? [{ label: featureName(l.features[selected.data.i], l.nameCol) }] : [])]);
     } else setCrumbs([]);
+  } else if (view === 'group' && net.groups.has(arg)) {
+    selected.show = [...net.groups.get(arg).members];
+    body = GroupTray(arg);
+    setCrumbs([{ label: t('place.network.title'), href: '#gaps' }, { label: net.groups.get(arg).name }]);
+  } else if (view === 'gaps' && hasNet()) {
+    body = GapsTray();
+    setCrumbs([{ label: t('place.network.title') }]);
   } else if (view === 'show') {
     selected.show = arg.split(',').map((s) => s.trim()).filter((k) => facts.entities[k]);
     body = ShowTray(selected.show);
@@ -626,7 +684,7 @@ function flyToSelection() {
     if (b) map.fitBounds(b, { padding: pad, maxZoom: Math.min(15, doc.view?.placeZoom ?? 15, map.getZoom() + 3), duration: 900 });
   } else if (selected.show.length) {
     const b = boundsOf(selected.show.map((k) => (k.startsWith('place:') ? doc.places[k.slice(6)]?.geo : pointOf(k))));
-    if (b) map.fitBounds(b, { padding: pad, maxZoom: 14, duration: 600 });
+    fitPoints(b, pad, { maxZoom: 14, minZoom: 2.2 });
   }
 }
 
@@ -771,7 +829,7 @@ function PinTray(key) {
     } }), h('span', {}, p.name))));
   const note = h('textarea', { class: 'textarea textarea-sm', rows: 2, disabled: !canEdit, placeholder: t('place.main.whyItsHereOrWhat') }, pin.note ?? '');
   note.addEventListener('change', () => { setAll((x) => { x.note = note.value.trim() || undefined; }); save('Note saved.'); });
-  return h('div', { class: 'pl-tray-in' }, head, desc, links,
+  return h('div', { class: 'pl-tray-in' }, head, desc, links, Connections(key),
     h('section', {}, h('h3', {}, t('place.main.where')),
       canEdit
         ? h('select', { class: 'select select-sm', onchange: (ev) => { setAll((x) => { x.placeId = ev.target.value; }); save(t('place.auto.main.moved')); } },
@@ -793,6 +851,85 @@ function PinTray(key) {
 }
 
 /** Things sent here to look at (Rhizome's "Show on Place"). */
+/* ------------------------------------------------------------ connections and gaps (Tamarack stage 3) */
+
+const orgLink = (k) => h('a', { href: `#pin/${encodeURIComponent(k)}` }, net.orgs.get(k)?.name ?? nameOf(k));
+const SortChip = (sort) => h('span', { class: `pl-net-sort ${sort}` }, sortLabel(sort));
+const regionName = (id) => t(`place.network.region.${id}`);
+const RegionName = (id) => { const s = regionName(id); return s.charAt(0).toLocaleUpperCase(locale()) + s.slice(1); };
+const exampleNote = (basis, label = '') => (basis === 'example' && !/example/i.test(label) ? h('em', { class: 'pl-net-ex' }, t('place.network.example')) : null);
+
+/** One org's ties, the groups it shares, and who it could meet (in its pin tray). */
+function Connections(key) {
+  if (!hasNet()) return null;
+  const tf = tiesFor(net, key);
+  if (!tf) return null;
+  return h('section', { class: 'pl-net' }, h('h3', {}, t('place.network.connections')),
+    h('h4', {}, t('place.network.directTies')),
+    tf.direct.length
+      ? h('ul', { class: 'pl-net-list' }, tf.direct.map((d) => h('li', {}, icon('link', 13), h('span', {}, orgLink(d.other), h('small', {}, d.label, exampleNote(d.basis, d.label))))))
+      : h('p', { class: 'pl-none' }, t('place.network.noDirectTies')),
+    h('h4', {}, t('place.network.sharedGroups')),
+    h('ul', { class: 'pl-net-list' }, tf.shared.map((s) => h('li', {}, SortChip(s.sort),
+      h('span', {}, h('a', { href: `#group/${encodeURIComponent(s.group)}` }, s.name), h('small', {}, s.others.length ? t('place.network.withOthers', { n: s.others.length }) : t('place.network.onlyThisOne')))))),
+    tf.suggest.length ? h('h4', {}, t('place.network.couldMeet')) : null,
+    tf.suggest.length ? h('ul', { class: 'pl-net-list' }, tf.suggest.map((sg) => h('li', {}, icon('handshake', 13),
+      h('span', {}, orgLink(sg.b), h('small', {}, t('place.network.bothIn', { what: sg.shared.map((g) => net.groups.get(g).name).join(', ') }), ' · ', t('place.network.km', { n: sg.km.toLocaleString(locale()) })))))) : null);
+}
+
+/** A network, community of practice or fund: its member orgs on the map, where they are and where they aren't. */
+function GroupTray(key) {
+  const g = net.groups.get(key);
+  const members = [...g.members];
+  const present = new Set([...net.orgs.values()].map((o) => o.region).filter(Boolean));
+  const here = new Set(members.map((k) => net.orgs.get(k).region));
+  const funders = [...new Set(members.flatMap((k) => [...net.orgs.get(k).groups].filter((x) => net.groups.get(x).sort === 'fund')))].filter((x) => x !== key);
+  const parts = [...g.parents].filter((p) => net.groups.has(p));
+  const inside = [...net.groups.values()].filter((x) => x.parents.has(key));
+  const pairs = introductions({ ...net, orgs: new Map(members.map((k) => [k, net.orgs.get(k)])) }, 3);
+  return h('div', { class: 'pl-tray-in' },
+    h('header', { class: 'pl-tray-head' }, h('div', {}, SortChip(g.sort), h('h2', {}, g.name), h('p', { class: 'pl-trail' }, t('place.network.orgsOnMap', { n: members.length }))), closeBtn()),
+    facts.entities[key]?.attrs.description ? h('p', { class: 'pl-desc' }, facts.entities[key].attrs.description) : null,
+    parts.length ? h('p', { class: 'pl-links' }, t('place.network.partOf'), ' ', ...parts.map((p) => h('a', { href: `#group/${encodeURIComponent(p)}` }, net.groups.get(p).name))) : null,
+    h('section', {}, h('h3', {}, t('place.network.regions')),
+      h('div', { class: 'pl-net-regions' }, REGIONS.filter((r) => present.has(r.id)).map((r) => h('span', { class: here.has(r.id) ? 'in' : 'out', title: here.has(r.id) ? '' : t('place.network.noMembersIn', { region: regionName(r.id) }) }, RegionName(r.id), h('small', {}, String(members.filter((k) => net.orgs.get(k).region === r.id).length)))))),
+    inside.length ? h('section', {}, h('h3', {}, t('place.network.inside')), h('ul', { class: 'pl-net-list' }, inside.map((x) => h('li', {}, SortChip(x.sort), h('span', {}, h('a', { href: `#group/${encodeURIComponent(x.key)}` }, x.name), h('small', {}, t('place.network.orgs', { n: x.members.size }))))))) : null,
+    g.sort !== 'fund' ? h('section', {}, h('h3', {}, t('place.network.funders')),
+      funders.length ? h('ul', { class: 'pl-net-list' }, funders.map((f) => h('li', {}, SortChip('fund'), h('span', {}, h('a', { href: `#group/${encodeURIComponent(f)}` }, net.groups.get(f).name), h('small', {}, t('place.network.fundsHere', { n: members.filter((k) => net.groups.get(f).members.has(k)).length })))))) : h('p', { class: 'pl-none' }, t('place.network.noFunders'))) : null,
+    pairs.length ? h('section', {}, h('h3', {}, t('place.network.couldMeet')), IntroList(pairs)) : null,
+    h('section', {}, h('h3', {}, t('place.network.members')), ThingList(members)));
+}
+
+function IntroList(pairs) {
+  return h('ul', { class: 'pl-net-list' }, pairs.map((s) => h('li', {}, icon('handshake', 13), h('span', {},
+    h('a', { href: `#show/${encodeURIComponent(s.a)},${encodeURIComponent(s.b)}` }, t('place.network.pair', { a: net.orgs.get(s.a).name, b: net.orgs.get(s.b).name })),
+    h('small', {}, t('place.network.bothIn', { what: s.shared.map((g) => net.groups.get(g).name).join(', ') }), ' · ', t('place.network.km', { n: s.km.toLocaleString(locale()) }))))));
+}
+
+const GroupList = (gs) => h('ul', { class: 'pl-net-list' }, gs.sort((a, b) => b.members.size - a.members.size).map((g) => h('li', {}, SortChip(g.sort),
+  h('span', {}, h('a', { href: `#group/${encodeURIComponent(g.key)}` }, g.name), h('small', {}, t('place.network.orgs', { n: g.members.size }))))));
+
+/** Every gap across the network, and the introductions most worth making. */
+function GapsTray() {
+  const gaps = gapsOf(net);
+  const name = (g) => net.groups.get(g.group)?.name;
+  const say = (g) => g.kind === 'region' ? t('place.network.gap.region', { group: name(g), regions: g.regions.map(regionName).join(', ') })
+    : g.kind === 'unfunded' ? t('place.network.gap.unfunded', { group: name(g), n: g.keys.length })
+    : g.kind === 'alone' ? t('place.network.gap.alone', { group: name(g), org: net.orgs.get(g.keys[0]).name })
+    : t('place.network.gap.loners', { n: g.keys.length });
+  const where = (g) => (g.group ? `#group/${encodeURIComponent(g.group)}` : `#show/${g.keys.map(encodeURIComponent).join(',')}`);
+  const groups = [...net.groups.values()];
+  return h('div', { class: 'pl-tray-in' },
+    h('header', { class: 'pl-tray-head' }, h('div', {}, h('small', { class: 'pl-eyebrow' }, t('place.network.eyebrow')), h('h2', {}, t('place.network.title'))), closeBtn()),
+    h('p', { class: 'pl-desc' }, t('place.network.summary', { orgs: net.orgs.size, networks: groups.filter((g) => g.sort === 'network').length, cops: groups.filter((g) => g.sort === 'community').length, funds: groups.filter((g) => g.sort === 'fund').length, ties: net.ties.length })),
+    h('section', {}, h('h3', {}, t('place.network.gaps')),
+      gaps.length ? h('ul', { class: 'pl-net-list pl-net-gaps' }, gaps.map((g) => h('li', {}, icon(g.kind === 'region' ? 'mapTrifold' : g.kind === 'loners' ? 'users' : 'warn', 13), h('span', {}, h('a', { href: where(g) }, say(g)))))) : h('p', { class: 'pl-none' }, t('place.network.noGaps'))),
+    h('section', {}, h('h3', {}, t('place.network.introductions')), h('p', { class: 'pl-why' }, t('place.network.introAbout')), IntroList(introductions(net, 8))),
+    h('section', {}, h('h3', {}, t('place.network.byGroup')),
+      ['network', 'community', 'fund', 'group'].map((sort) => groups.filter((g) => g.sort === sort)).filter((gs) => gs.length).map((gs) => GroupList(gs))),
+    h('p', { class: 'pl-why' }, t('place.network.howWorkedOut')));
+}
+
 function ShowTray(keys) {
   const places = keys.filter((k) => k.startsWith('place:') && doc.places[k.slice(6)]).map((k) => doc.places[k.slice(6)]);
   const things = keys.filter((k) => !k.startsWith('place:'));

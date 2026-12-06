@@ -336,6 +336,16 @@ body.site-page { background: var(--color-base-100); color: var(--color-base-cont
 .pub-map-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1.5px var(--c); flex: none; }
 .pub-map-canvas { height: min(560px, 70vh); border: 1px solid var(--line); border-radius: var(--radius-box); overflow: hidden; }
 .pub-map-frame { position: relative; }
+.pub-map-find { position: absolute; top: 10px; left: 10px; display: flex; align-items: center; gap: 6px; padding: 0 9px; height: 30px; background: #fff; border-radius: 6px; box-shadow: 0 1px 4px rgb(0 0 0 / .3); color: #5b6270; z-index: 2; }
+.pub-map-find-input { border: 0; outline: 0; background: none; font: 13px/1 var(--font-sans, system-ui); width: min(240px, 46vw); color: #1f2328; }
+.pub-map-find:focus-within { box-shadow: 0 0 0 2px var(--color-primary, #1f2328), 0 1px 4px rgb(0 0 0 / .3); }
+.pub-map-find-list { position: absolute; top: calc(100% + 4px); left: 0; width: min(320px, 80vw); margin: 0; padding: 4px; list-style: none; background: #fff; border-radius: 6px; box-shadow: 0 8px 24px rgb(0 0 0 / .2); max-height: 50vh; overflow: auto; }
+.pub-map-find-list[hidden] { display: none; }
+.pub-map-find-list button { display: grid; width: 100%; text-align: left; gap: 1px; padding: 6px 8px; border: 0; background: none; border-radius: 4px; cursor: pointer; }
+.pub-map-find-list button:hover, .pub-map-find-list button:focus-visible { background: #f1f3f6; }
+.pub-map-find-list b { font-size: 13px; color: #1f2328; }
+.pub-map-find-list small { font-size: 11.5px; color: #5b6270; }
+.pub-map-find-none { padding: 8px; font-size: 12.5px; color: #5b6270; }
 .pub-map-bases { position: absolute; top: 10px; right: 10px; display: flex; background: #fff; border-radius: 6px; box-shadow: 0 1px 4px rgb(0 0 0 / .3); overflow: hidden; z-index: 2; }
 .pub-map-bases button { border: 0; background: none; padding: 6px 11px; font: 600 12.5px/1 var(--font-sans, system-ui); color: #1f2328; cursor: pointer; }
 .pub-map-bases button + button { border-left: 1px solid #d5d8de; }

@@ -160,6 +160,8 @@ export default {
   'site.publicMap.baseMap': 'Carte',
   'site.publicMap.baseSatellite': 'Satellite',
   'site.publicMap.baseChoice': 'Fond de carte',
+  'site.publicMap.find': 'Trouver un membre, une ville ou un réseau',
+  'site.publicMap.noMatch': 'Aucun membre ne correspond.',
   'site.publicMap.showAll': 'Montrer tous les réseaux',
   'site.publicMap.showOnly': 'Montrer seulement {name}',
   'site.publicMap.mapTitle': 'Carte du réseau',

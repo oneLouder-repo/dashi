@@ -160,6 +160,8 @@ export default {
   'site.publicMap.baseMap': 'Map',
   'site.publicMap.baseSatellite': 'Satellite',
   'site.publicMap.baseChoice': 'Base map',
+  'site.publicMap.find': 'Find a member, town or network',
+  'site.publicMap.noMatch': 'No member matches.',
   'site.publicMap.showAll': 'Show every network',
   'site.publicMap.showOnly': 'Show only {name}',
   'site.publicMap.mapTitle': 'Network map',
