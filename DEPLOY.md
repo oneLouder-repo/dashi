@@ -126,6 +126,8 @@ A second copy of Dashi for people testing it: the test sign-in and the six examp
 
 On Fly, `fly.staging.toml` sets it up (its first lines have the commands). Give it its own domain, such as `staging.dashi.ca` with `*.staging.dashi.ca` for the example orgs, and set `STAGING_ACCESS_CODE` to something you can read out to testers. `/healthz` and `/version` stay open so health checks work.
 
+**Patches go to staging first.** Deploy `dev` there (`fly deploy --config fly.staging.toml`), try the change at its address, then merge `dev` into `master` and deploy the live server from `master` (`fly deploy`). Take a snapshot before each live deploy (`fly ssh console -C "npm run backup"`); to go back a release, `fly releases --image` lists the images and `fly deploy --image <the previous one>` puts it back. Database changes only ever add, so older code runs on a newer database; if a change went wrong in the data itself, restore the snapshot (Backups, below). Staging sleeps when nobody is using it and wakes on the next visit.
+
 To start it fresh, delete `toolbox.db` from its volume (`fly ssh console --config fly.staging.toml`, then `rm /data/toolbox.db*`) and restart it; the example orgs come back. [TESTING.md](TESTING.md) has the tester brief.
 
 ### Backups
@@ -133,7 +135,11 @@ To start it fresh, delete `toolbox.db` from its volume (`fly ssh console --confi
 - **Database.** The server takes a snapshot of the database every day and keeps two weeks of them in `data/backups/` (set `BACKUP_DAYS` to change that). The platform admin can also take one at any time from **Platform admin → Security audit → Back up now**, or with `npm run backup`.
 - **Audio and the disk.** On Fly, volume snapshots cover everything on the disk. On your own server, copy `data/` somewhere else every night, for example with `rclone` to an object store. With the media bucket on (below), uploaded files live in the bucket instead, and only the database stays on the disk.
 - **Off-site copies, to the second.** With `BUCKET_NAME` set (on Fly, `fly storage create` sets it and the keys), the Docker image runs [Litestream](https://litestream.io), which copies every change to the database to the bucket within a second. If the volume is lost, the next start restores the latest copy before Dashi opens. **Control centre → Data** shows whether it's running.
-- **Restore.** From a daily snapshot: stop the server, copy the snapshot over `data/toolbox.db`, and start it again. From Litestream, to a moment: `litestream restore -o /data/restored.db -timestamp <time> /data/toolbox.db`, move it over `toolbox.db`, delete `toolbox.db-wal` and `toolbox.db-shm`, and restart.
+- **Restore.** From a daily snapshot: stop the server, copy the snapshot over `data/toolbox.db`, and start it again. In the Docker image (so on Fly) you don't need to stop it: copy the snapshot to `/data/restore-on-start.db` (`fly ssh console -C "cp /data/backups/<snapshot> /data/restore-on-start.db"`) and restart (`fly apps restart`); it starts from that copy and keeps the database it replaced as `/data/before-restore-<time>-toolbox.db`. From Litestream, to a moment: `litestream restore -o /data/restored.db -timestamp <time> /data/toolbox.db`, move it over `toolbox.db`, delete `toolbox.db-wal` and `toolbox.db-shm`, and restart.
+
+### Cleaning out orgs
+
+`npm run orgs` lists every org with its people, documents, media and addresses. `npm run orgs -- prune --keep sjr,kestrel` shows what removing every other org would take; add `--yes` to do it (it takes a database snapshot first and names it), and `--users` to also remove the people left with no org (platform admins always stay). Keeping a hub keeps every org linked to it, so a national network stays whole. A name in `--keep` that matches no org stops it before anything changes. The removed orgs' media files stay until `npm run orgs -- orphans --delete`, so restoring the snapshot brings them back whole; wait until you're sure. On a server with example orgs switched on, removed example orgs come back at the next start. On Fly, run each through `fly ssh console -C "..."`.
 
 ### Media in a bucket
 
