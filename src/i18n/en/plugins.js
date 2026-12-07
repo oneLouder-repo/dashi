@@ -3,7 +3,7 @@ export default {
   'plugins.plugins.mapTheActorsAgentsRelationships': 'Map the actors, agents, relationships and feedback loops in your change ecosystem, through five systems lenses.',
   'plugins.plugins.everythingYourOrganisationHasTo': 'Everything your organisation has to work with, in one place: files, maps, people, stories and places, filed in collections, tagged, and seen through an asset-based (ABCD) lens.',
   'plugins.plugins.fromMissionAndVisionTo': 'From mission and vision to plans, objectives, goals, workplans and tasks, with Gantt charts and task timelines.',
-  'plugins.plugins.facilitateStrategicPlanningOnlineA': 'Facilitate strategic planning online: a shared SOAR whiteboard, a canvas for wiring ideas into objectives and goals, a theory of change with its assumptions and evidence, and a results framework.',
+  'plugins.plugins.facilitateStrategicPlanningOnlineA': 'Facilitate strategic planning online: a shared situational analysis board (SOAR, SWOT or SCOT), a canvas for wiring ideas into objectives and goals, a theory of change with its assumptions and evidence, and a results framework.',
   'plugins.plugins.miniToolsForBringingOthers': 'Mini-tools for bringing others into the data dialogue: design dashboards from your strategy, keep program data current, and publish to public sites.',
   'plugins.plugins.yourOwnPodcastStationShows': 'Your own podcast station: shows organised by season, uploaded .mp3 or .wav episodes, featured shows, RSS feeds, and a public station page skinned to your look.',
   'plugins.plugins.yourDocumentsInOnePlace': 'Your documents in one place: files with proper references, Dashi docs written and exported to Word or PDF, and annotated bibliographies with weekly briefs.',

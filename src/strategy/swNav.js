@@ -73,7 +73,7 @@ export function swSections({ page, tab = null, planId = null, strategy, studio =
       ...(onNewPlan ? { onclick: onNewPlan, title: t('plan.swNav.startAPlanToUse', { label: tt.label }) } : { href: toStudio('#framework') }),
     } : {
       label: tt.label, sub: tt.sub, icon: tt.icon, href: tabHref(tt.id),
-      on: !!pid && pid === planId && (studioTab === tt.id || (tt.id === 'soar' && ['s', 'o', 'a'].includes(studioTab))),
+      on: !!pid && pid === planId && (studioTab === tt.id || (tt.id === 'soar' && ['s', 'o', 'a', 'r'].includes(studioTab))),
       badge: studio && pid && tt.count ? String(ofPlan(studio, tt.count, pid).length || '') || null : null,
       className: 'side-tool',
     })),

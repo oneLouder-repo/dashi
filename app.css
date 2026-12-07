@@ -1188,7 +1188,14 @@ body.studio-page { height: 100vh; display: flex; flex-direction: column; overflo
 .team-list.long { max-height: 320px; overflow-y: auto; padding-right: 4px; }
 .team-name { flex: 1; display: flex; flex-direction: column; font-size: 14px; }
 
-.soar-help { margin: 0 0 10px; }
+.soar-help { margin: 0 0 10px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.soar-help p { margin: 0; flex: 1; min-width: 240px; }
+.soar-help .tb-menu { min-width: 340px; }
+.soar-axis-cap { position: absolute; transform: translate(-50%, -50%); z-index: 1; padding: 4px 12px; border-radius: 6px; background: var(--panel); color: var(--muted); font-size: 20px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+.soar-axis-cap.top { left: 0; top: -190px; }
+.soar-axis-cap.bottom { left: 0; top: 190px; }
+.soar-axis-cap.left { left: -240px; top: 0; }
+.soar-axis-cap.right { left: 240px; top: 0; }
 .soar-letter { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 8px; background: var(--q); color: #fff; font-weight: 800; font-size: 17px; }
 .soar-letter.big { width: 48px; height: 48px; font-size: 26px; border-radius: 12px; }
 .soar-card { position: absolute; width: 42%; background: color-mix(in oklab, var(--q, #888) 16%, #fffdf3); border: 1px solid color-mix(in oklab, var(--q, #888) 30%, transparent); border-radius: 4px; box-shadow: 0 2px 6px rgb(0 0 0 / 0.1); display: flex; flex-direction: column; color: #1d2230; z-index: 2; }
