@@ -1329,4 +1329,6 @@ export default {
   'rhizome.patchName.peopleOnTheEdge': 'Personnes en marge',
   'rhizome.patchName.onePersonHoldingItTogether': 'Une personne qui tient tout',
   'rhizome.main.yourRules': 'Vos règles',
+  'rhizome.facts.risk': 'Risque',
+  'rhizome.facts.risks': 'Risques',
 };

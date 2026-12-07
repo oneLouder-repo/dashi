@@ -5,6 +5,8 @@ import { assetTile } from '../strategy/Assets.js';
 import { frameworkOf, slotsOf, ofPlan, freeSpot } from '../platform/studio.js';
 import { uiConfirm } from '../ui/dialog.js';
 import { t } from '../i18n/index.js';
+import { riskFromCard } from '../platform/risks.js';
+import { openRisk } from './Risks.js';
 
 /**
  * One corner of the situational analysis as a list (Strengths,
@@ -24,6 +26,13 @@ export function SoarList(ctx, plan, tab) {
     if (!text.value.trim()) return;
     ctx.add('cards', { planId: plan.id, quadrant: tab, text: text.value.trim(), detail: '', ...freeSpot(ctx.doc, plan.id, tab), by: ctx.me?.id ?? null, votes: [], assets: [] });
   };
+  // Under SWOT or SCOT, a Threat card can go into the plan's risk register.
+  const registers = tab === 'r' && !fw.results;
+  const inRegister = new Map(Object.values(ctx.doc.risks ?? {}).filter((r) => r.cardId).map((r) => [r.cardId, r.id]));
+  const toRegister = (c) => {
+    const op = ctx.add('risks', riskFromCard(c));
+    if (op?.id) openRisk(ctx, plan, op.id);
+  };
   const toCanvas = (c) => {
     const n = ofPlan(ctx.doc, 'blocks', plan.id).length;
     ctx.add('blocks', { planId: plan.id, kind: 'card', ref: c.id, x: 40, y: 40 + (n % 8) * 100, title: null, strategyId: null });
@@ -42,6 +51,9 @@ export function SoarList(ctx, plan, tab) {
         h('select', { class: 'select select-xs', name: `q-${c.id}`, 'aria-label': t('plan.soarList.moveTo'), title: t('plan.soarList.moveToAnotherQuadrant'), onchange: (e) => ctx.put('cards', c.id, { quadrant: e.target.value, ...freeSpot(ctx.doc, plan.id, e.target.value) }) },
           options(slotsOf(fw).map((x) => ({ id: x.id, label: x.label })), c.quadrant)),
         h('button', { class: 'btn btn-ghost btn-xs', disabled: onCanvas.has(c.id), title: onCanvas.has(c.id) ? t('plan.soarList.alreadyOnTheAssembleCanvas') : t('plan.soarList.putItOnTheAssemble'), onclick: () => toCanvas(c) }, icon('connect', 13), onCanvas.has(c.id) ? t('plan.soarList.onCanvas') : t('plan.soarList.toCanvas')),
+        registers && (inRegister.has(c.id)
+          ? h('button', { class: 'btn btn-ghost btn-xs', title: t('plan.risk.openRiskInDrawer'), onclick: () => openRisk(ctx, plan, inRegister.get(c.id)) }, icon('alert', 13), t('plan.risk.inRegister'))
+          : h('button', { class: 'btn btn-ghost btn-xs', title: t('plan.risk.toRegisterTitle'), onclick: () => toRegister(c) }, icon('alert', 13), t('plan.risk.toRegister'))),
         h('button', { class: 'btn btn-ghost btn-xs btn-square', title: t('plan.detail.remove'), 'aria-label': t('plan.soarBoard.removeCard'), onclick: async () => { if (await uiConfirm(t('plan.soarBoard.removeThisCard'))) ctx.remove('cards', c.id); } }, '×')),
       h('textarea', { class: 'textarea textarea-sm', name: `d-${c.id}`, rows: 2, placeholder: t('plan.soarList.sayMoreEvidenceExamplesWho'), onchange: (e) => ctx.put('cards', c.id, { detail: e.target.value }) }, c.detail ?? ''),
       h('div', { class: 'soar-assets-row' },

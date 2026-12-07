@@ -32,7 +32,7 @@ import { col } from '../core/collections.js';
 import { strategyOps, childrenOf, descendants, liveNodeId, measureIndex } from './strategy.js';
 import { t } from '../i18n/index.js';
 
-export const COLLECTIONS = ['plans', 'context', 'cards', 'results', 'blocks', 'wires', 'toc', 'tocLinks'];
+export const COLLECTIONS = ['plans', 'context', 'cards', 'results', 'blocks', 'wires', 'toc', 'tocLinks', 'risks'];
 
 export const QUADRANTS = [
   { id: 's', label: t('plan.main.strengths'), ask: t('plan.soar.askS'), color: '#4da65c' },
@@ -95,7 +95,7 @@ export const TEAM_ROLES = [
   { id: 'advisor', label: t('plan.studio.advisor') },
 ];
 
-export const blankStudio = () => ({ id: 'studio', plans: {}, context: {}, cards: {}, results: {}, blocks: {}, wires: {}, toc: {}, tocLinks: {}, gone: {} });
+export const blankStudio = () => ({ id: 'studio', plans: {}, context: {}, cards: {}, results: {}, blocks: {}, wires: {}, toc: {}, tocLinks: {}, risks: {}, gone: {} });
 
 export function migrateStudio(doc, strategy = null) {
   for (const k of [...COLLECTIONS, 'gone']) doc[k] ??= {};
@@ -326,7 +326,24 @@ export function seedStudio(strategy, { staff = [] } = {}) {
   [['bl-1', 'bl-5'], ['bl-2', 'bl-5'], ['bl-3', 'bl-5'], ['bl-4', 'bl-5'], ['bl-5', 'bl-6'], ['bl-7', 'bl-8'], ['bl-8', 'bl-6']]
     .forEach(([from, to], i) => { doc.wires[`wi-${i + 1}`] = { id: `wi-${i + 1}`, planId, from, to, at }; });
   seedToc(doc, strategy, planId);
+  seedRisks(doc, plan, staff);
   return doc;
+}
+
+/** A few risks on the example plan, dated so they show on the roadmap. */
+function seedRisks(doc, plan, staff) {
+  const planId = plan.id;
+  const start = plan.start ?? '2026-04-01';
+  const year = Number(start.slice(0, 4));
+  const owner = (id) => (!staff.length || staff.includes(id) ? id : null);
+  const list = [
+    ['rk-1', 'Federal youth STEM funding is not renewed', 'external', 3, 5, 's-fin', 'reduce', 'Brief MPs and officials with member data by the fall; line up two provincial matches.', `${year + 1}-01-15`, `${year + 1}-06-30`, `${year}-10-01`],
+    ['rk-2', 'Sponsors pull back after a short campaign ends', 'financial', 4, 3, 's-ed', 'reduce', 'Move two sponsors to three-year agreements tied to shared outcomes.', `${year}-09-01`, `${year}-12-31`, `${year}-08-15`],
+    ['rk-3', 'Member data stays in five systems', 'operational', 4, 2, 's-eval', 'reduce', 'Pilot the shared MEL template with eight members first.', `${year}-06-01`, `${year}-11-30`, null],
+    ['rk-4', 'Key facilitators leave mid-season', 'people', 2, 4, 's-prog', 'share', 'Pair every lead facilitator with a co-lead.', null, null, `${year}-07-01`],
+  ];
+  for (const [id, title, category, likelihood, impact, who, response, mitigation, from, to, review] of list)
+    doc.risks[id] = { id, planId, title, detail: '', category, likelihood, impact, owner: owner(who), response, mitigation, status: 'open', from, to, review, cardId: null, assets: [], at: 1 };
 }
 
 /** The example's theory of change: the plan laid out, with a few outputs, assumptions, evidence and signposts filled in. */
