@@ -779,7 +779,7 @@ function PinPicker(placeId) {
   const input = h('input', { class: 'input input-sm', type: 'search', placeholder: t('place.main.searchActorsAssetsStories'), 'aria-label': t('place.main.searchForAThingTo') });
   const pinnable = () => {
     const pinnedTwins = new Set(Object.keys(doc.pins).filter((k) => facts.entities[k]).map(twinKey));
-    return Object.values(facts.entities).filter((e) => !['person', 'place', 'map', 'collection', 'framework', 'plan', 'block', 'outcome', 'soar', 'context', 'result', 'task', 'workplan', 'goal', 'objective'].includes(e.type) && !pinnedTwins.has(twinKey(e.id)));
+    return Object.values(facts.entities).filter((e) => !['person', 'place', 'map', 'collection', 'framework', 'plan', 'block', 'outcome', 'soar', 'risk', 'context', 'result', 'task', 'workplan', 'goal', 'objective'].includes(e.type) && !pinnedTwins.has(twinKey(e.id)));
   };
   const fill = () => {
     const q = input.value.trim().toLowerCase();

@@ -29,6 +29,8 @@
 import { gatherAssets, migrateAssets, blankAssets } from '../platform/assetHub.js';
 import { zoneOf, LENS_ZONES } from './zones.js';
 import { t } from '../i18n/index.js';
+import { frameworkOf } from '../platform/studio.js';
+import { riskScore, riskBand } from '../platform/risks.js';
 
 export const FACT_SOURCES = [
   { id: 'mapper', label: t('rhizome.facts.ecosystemMaps'), icon: 'sec-mapper' },
@@ -54,6 +56,7 @@ export const ENTITY_TYPES = {
   workplan: { label: t('rhizome.facts.workplan'), plural: t('rhizome.auto.facts.workplans') },
   task: { label: t('rhizome.facts.task'), plural: 'Tasks' },
   soar: { label: t('rhizome.facts.soarCard'), plural: t('rhizome.auto.facts.soarCards') },
+  risk: { label: t('rhizome.facts.risk'), plural: t('rhizome.facts.risks') },
   context: { label: t('rhizome.facts.contextFactor'), plural: t('rhizome.auto.facts.contextFactors') },
   result: { label: t('rhizome.ask.result'), plural: t('rhizome.auto.facts.results') },
   block: { label: t('rhizome.facts.assemblerBlock'), plural: t('rhizome.auto.facts.assemblerBlocks') },
@@ -188,13 +191,25 @@ export function buildFacts(docs = {}, { plugins = null } = {}) {
   if (on('studio') && docs.studio) {
     const st = docs.studio;
     for (const c of Object.values(st.cards ?? {})) {
-      ent(`card:${c.id}`, 'soar', c.text, 'studio', { quadrant: c.quadrant, quadrantLabel: SOAR[c.quadrant] ?? '', planId: c.planId, votes: (c.votes ?? []).length, centre: Math.hypot(c.wx ?? 0, c.wy ?? 0) });
+      ent(`card:${c.id}`, 'soar', c.text, 'studio', { quadrant: c.quadrant, quadrantLabel: (frameworkOf(st, c.planId).results ? SOAR[c.quadrant] : frameworkOf(st, c.planId).slots[c.quadrant]?.one) ?? '', planId: c.planId, votes: (c.votes ?? []).length, centre: Math.hypot(c.wx ?? 0, c.wy ?? 0) });
     }
     for (const x of Object.values(st.context ?? {})) ent(`context:${x.id}`, 'context', x.text, 'studio', { contextKind: x.kind, planId: x.planId });
     for (const r of Object.values(st.results ?? {})) ent(`result:${r.id}`, 'result', r.title, 'studio', { planId: r.planId, indicator: r.indicator ?? '', target: r.target ?? '' });
+    // The risk register: each risk hangs over its plan, may come from a Threat card, and involves the assets it names.
+    for (const r of Object.values(st.risks ?? {})) {
+      if (r.status === 'closed') continue;
+      ent(`risk:${r.id}`, 'risk', r.title, 'studio', { planId: r.planId, score: riskScore(r), band: riskBand(r).id, category: r.category, from: r.from ?? null, to: r.to ?? null, review: r.review ?? null, owner: r.owner ?? null });
+    }
     for (const c of Object.values(st.cards ?? {})) {
       for (const a of c.assets ?? []) rel(assetKey(a), 'evidence for', `card:${c.id}`, 'studio', 'support');
-      if (c.quadrant === 'r') for (const r of Object.values(st.results ?? {})) if (r.cardId === c.id) rel(`card:${c.id}`, 'measured by', `result:${r.id}`, 'studio', 'structure');
+      if (c.quadrant === 'r' && frameworkOf(st, c.planId).results) for (const r of Object.values(st.results ?? {})) if (r.cardId === c.id) rel(`card:${c.id}`, 'measured by', `result:${r.id}`, 'studio', 'structure');
+    }
+    for (const r of Object.values(st.risks ?? {})) {
+      if (!entities[`risk:${r.id}`]) continue;
+      rel(`risk:${r.id}`, 'threatens', `node:${r.planId}`, 'studio', 'risk');
+      if (r.cardId) rel(`card:${r.cardId}`, 'registered as', `risk:${r.id}`, 'studio', 'structure');
+      if (r.owner) rel(`staff:${r.owner}`, 'owns risk', `risk:${r.id}`, 'studio', 'support');
+      for (const a of r.assets ?? []) rel(assetKey(a), 'exposed to', `risk:${r.id}`, 'studio', 'risk');
     }
     // The assembler: each block stands for a card, a context factor, a result, an asset, a piece of the plan, or a new idea.
     const blockEntity = (b) => {

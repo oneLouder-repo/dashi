@@ -28,6 +28,7 @@ export const STUDIO_TOOLS = [
   { id: 'assemble', label: t('plan.swNav.assemble'), icon: 'connect', count: 'blocks', sub: t('plan.swNav.patchIdeasIntoThePlan') },
   { id: 'change', label: t('plan.swNav.theoryOfChange'), icon: 'flow', count: 'toc', sub: t('plan.swNav.whyItWorksAsLayers') },
   { id: 'results', label: t('plan.swNav.results'), icon: 'chart', count: 'results', sub: t('plan.swNav.outcomesAndIndicators') },
+  { id: 'risks', label: t('plan.risk.title'), icon: 'alert', count: 'risks', sub: t('plan.risk.sub') },
 ];
 
 const PLAN_KEY = 'dashi.sw.plan';
@@ -73,7 +74,7 @@ export function swSections({ page, tab = null, planId = null, strategy, studio =
       ...(onNewPlan ? { onclick: onNewPlan, title: t('plan.swNav.startAPlanToUse', { label: tt.label }) } : { href: toStudio('#framework') }),
     } : {
       label: tt.label, sub: tt.sub, icon: tt.icon, href: tabHref(tt.id),
-      on: !!pid && pid === planId && (studioTab === tt.id || (tt.id === 'soar' && ['s', 'o', 'a'].includes(studioTab))),
+      on: !!pid && pid === planId && (studioTab === tt.id || (tt.id === 'soar' && ['s', 'o', 'a', 'r'].includes(studioTab))),
       badge: studio && pid && tt.count ? String(ofPlan(studio, tt.count, pid).length || '') || null : null,
       className: 'side-tool',
     })),

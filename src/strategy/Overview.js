@@ -9,6 +9,7 @@ import { inkOn } from '../ui/wheel.js';
 import { LevelBadge, ProgressRing, AvatarStack, objectiveOrder, peopleOf, objectiveHue } from '../ui/strategyLook.js';
 import { RoadSvg, currentPlan, fitWindow } from './Road.js';
 import { keyDates } from '../mobilize/academic.js';
+import { roadRisks } from '../platform/risks.js';
 import { range, short, today, daysBetween } from './dates.js';
 import { t } from '../i18n/index.js';
 
@@ -36,7 +37,7 @@ export function Overview(ctx) {
 
   // Framed on the plan we are in, a little either side, with Mobilize's key dates as yellow diamonds.
   const nextKey = ctx.docs?.mobilize ? keyDates(ctx.docs.mobilize, { from: now })[0] : null;
-  const road = topPlan ? RoadSvg(doc, topPlan.id, { compact: true, crop: fitWindow(doc, topPlan.id, now) ?? undefined, knowledge: ctx.docs?.mobilize ? keyDates(ctx.docs.mobilize) : [] }) : null;
+  const road = topPlan ? RoadSvg(doc, topPlan.id, { compact: true, crop: fitWindow(doc, topPlan.id, now) ?? undefined, knowledge: ctx.docs?.mobilize ? keyDates(ctx.docs.mobilize) : [], risks: ctx.docs?.studio ? roadRisks(ctx.docs.studio) : [] }) : null;
 
   return h('div', { class: 'sw-landing' },
     h('div', { class: 'sw-now' },

@@ -32,7 +32,7 @@ import { col } from '../core/collections.js';
 import { strategyOps, childrenOf, descendants, liveNodeId, measureIndex } from './strategy.js';
 import { t } from '../i18n/index.js';
 
-export const COLLECTIONS = ['plans', 'context', 'cards', 'results', 'blocks', 'wires', 'toc', 'tocLinks'];
+export const COLLECTIONS = ['plans', 'context', 'cards', 'results', 'blocks', 'wires', 'toc', 'tocLinks', 'risks'];
 
 export const QUADRANTS = [
   { id: 's', label: t('plan.main.strengths'), ask: t('plan.soar.askS'), color: '#4da65c' },
@@ -40,7 +40,43 @@ export const QUADRANTS = [
   { id: 'a', label: t('plan.main.aspirations'), ask: t('plan.soar.askA'), color: '#7b2fe8' },
   { id: 'r', label: t('plan.swNav.results'), ask: t('plan.soar.askR'), color: '#c8432f' },
 ];
-export const quadrant = (id) => QUADRANTS.find((q) => q.id === id);
+export const quadrant = (id, list = QUADRANTS) => list.find((q) => q.id === id);
+
+/**
+ * Situational analysis frameworks: the canvas a plan's cards sit on can be
+ * swapped, the way an ecosystem map swaps its lens. Every framework uses the
+ * same four slots (s top left, o top right, a bottom left, r bottom right),
+ * so swapping never moves or loses a card: only the names, questions and
+ * colours change. SWOT reads its W in the A slot and its T in the R slot.
+ *
+ *   order   the slots in the framework's own reading order (S W O T)
+ *   axes    optional captions on the canvas's cross: { top, bottom, left, right }
+ *   results whether the R slot is the plan's results (SOAR), so R links to Results
+ */
+const slot = (id, key, color) => ({ id, label: t(`plan.fw.${key}`), one: t(`plan.fw.${key}.one`), ask: t(`plan.fw.${key}.ask`), prompt: t(`plan.fw.${key}.prompt`), color });
+export const FRAMEWORKS = [
+  { id: 'soar', short: t('plan.fw.soar.short'), name: t('plan.fw.soar.name'), blurb: t('plan.fw.soar.blurb'), results: true,
+    order: ['s', 'o', 'a', 'r'],
+    axes: { top: t('plan.fw.axis.inquiry'), bottom: t('plan.fw.axis.intent') },
+    slots: { s: slot('s', 'strengths', '#4da65c'), o: slot('o', 'opportunities', '#f4a93b'), a: slot('a', 'aspirations', '#7b2fe8'), r: slot('r', 'results', '#c8432f') } },
+  { id: 'swot', short: t('plan.fw.swot.short'), name: t('plan.fw.swot.name'), blurb: t('plan.fw.swot.blurb'),
+    order: ['s', 'a', 'o', 'r'],
+    axes: { top: t('plan.fw.axis.helpful'), bottom: t('plan.fw.axis.harmful'), left: t('plan.fw.axis.internal'), right: t('plan.fw.axis.external') },
+    slots: { s: slot('s', 'strengths', '#4da65c'), o: slot('o', 'opportunities', '#f4a93b'), a: slot('a', 'weaknesses', '#3f6fb5'), r: slot('r', 'threats', '#c8432f') } },
+  { id: 'scot', short: t('plan.fw.scot.short'), name: t('plan.fw.scot.name'), blurb: t('plan.fw.scot.blurb'),
+    order: ['s', 'a', 'o', 'r'],
+    axes: { top: t('plan.fw.axis.helpful'), bottom: t('plan.fw.axis.harmful'), left: t('plan.fw.axis.internal'), right: t('plan.fw.axis.external') },
+    slots: { s: slot('s', 'strengths', '#4da65c'), o: slot('o', 'opportunities', '#f4a93b'), a: slot('a', 'challenges', '#3f6fb5'), r: slot('r', 'threats', '#c8432f') } },
+];
+export const framework = (id) => FRAMEWORKS.find((f) => f.id === id) ?? FRAMEWORKS[0];
+/** The framework a plan's situational analysis uses (SOAR until someone swaps it). */
+export const frameworkOf = (doc, planId) => framework(doc?.plans?.[planId]?.framework);
+/** A framework's four slots, in its reading order, shaped like QUADRANTS. */
+export const slotsOf = (fw) => fw.order.map((id) => fw.slots[id]);
+/** The slots of the plan a card belongs to. */
+export const planSlots = (doc, planId) => slotsOf(frameworkOf(doc, planId));
+/** A card's slot, named the way its plan's framework names it. */
+export const cardSlot = (doc, card) => card && frameworkOf(doc, card.planId).slots[card.quadrant];
 
 export const CONTEXT_KINDS = [
   { id: 'political', label: t('plan.studio.political') },
@@ -59,7 +95,7 @@ export const TEAM_ROLES = [
   { id: 'advisor', label: t('plan.studio.advisor') },
 ];
 
-export const blankStudio = () => ({ id: 'studio', plans: {}, context: {}, cards: {}, results: {}, blocks: {}, wires: {}, toc: {}, tocLinks: {}, gone: {} });
+export const blankStudio = () => ({ id: 'studio', plans: {}, context: {}, cards: {}, results: {}, blocks: {}, wires: {}, toc: {}, tocLinks: {}, risks: {}, gone: {} });
 
 export function migrateStudio(doc, strategy = null) {
   for (const k of [...COLLECTIONS, 'gone']) doc[k] ??= {};
@@ -184,7 +220,7 @@ export function sendToPlan(doc, strategy, planId) {
   const notesFor = (b) => {
     const feeds = into(b.id).filter((x) => x.kind !== 'goal' && x.kind !== 'result');
     if (!feeds.length) return undefined;
-    return `From the Planning Studio, building on:\n${feeds.map((x) => `- ${x.kind === 'card' ? `${quadrant(doc.cards[x.ref]?.quadrant)?.label}: ` : x.kind === 'context' ? 'Context: ' : 'Asset: '}${blockLabel(doc, x)}`).join('\n')}`;
+    return `From the Planning Studio, building on:\n${feeds.map((x) => `- ${x.kind === 'card' ? `${cardSlot(doc, doc.cards[x.ref])?.label}: ` : x.kind === 'context' ? 'Context: ' : 'Asset: '}${blockLabel(doc, x)}`).join('\n')}`;
   };
   const measuresFor = (b, node) => {
     const have = node?.measures ?? [];
@@ -290,7 +326,24 @@ export function seedStudio(strategy, { staff = [] } = {}) {
   [['bl-1', 'bl-5'], ['bl-2', 'bl-5'], ['bl-3', 'bl-5'], ['bl-4', 'bl-5'], ['bl-5', 'bl-6'], ['bl-7', 'bl-8'], ['bl-8', 'bl-6']]
     .forEach(([from, to], i) => { doc.wires[`wi-${i + 1}`] = { id: `wi-${i + 1}`, planId, from, to, at }; });
   seedToc(doc, strategy, planId);
+  seedRisks(doc, plan, staff);
   return doc;
+}
+
+/** A few risks on the example plan, dated so they show on the roadmap. */
+function seedRisks(doc, plan, staff) {
+  const planId = plan.id;
+  const start = plan.start ?? '2026-04-01';
+  const year = Number(start.slice(0, 4));
+  const owner = (id) => (!staff.length || staff.includes(id) ? id : null);
+  const list = [
+    ['rk-1', 'Federal youth STEM funding is not renewed', 'external', 3, 5, 's-fin', 'reduce', 'Brief MPs and officials with member data by the fall; line up two provincial matches.', `${year + 1}-01-15`, `${year + 1}-06-30`, `${year}-10-01`],
+    ['rk-2', 'Sponsors pull back after a short campaign ends', 'financial', 4, 3, 's-ed', 'reduce', 'Move two sponsors to three-year agreements tied to shared outcomes.', `${year}-09-01`, `${year}-12-31`, `${year}-08-15`],
+    ['rk-3', 'Member data stays in five systems', 'operational', 4, 2, 's-eval', 'reduce', 'Pilot the shared MEL template with eight members first.', `${year}-06-01`, `${year}-11-30`, null],
+    ['rk-4', 'Key facilitators leave mid-season', 'people', 2, 4, 's-prog', 'share', 'Pair every lead facilitator with a co-lead.', null, null, `${year}-07-01`],
+  ];
+  for (const [id, title, category, likelihood, impact, who, response, mitigation, from, to, review] of list)
+    doc.risks[id] = { id, planId, title, detail: '', category, likelihood, impact, owner: owner(who), response, mitigation, status: 'open', from, to, review, cardId: null, assets: [], at: 1 };
 }
 
 /** The example's theory of change: the plan laid out, with a few outputs, assumptions, evidence and signposts filled in. */

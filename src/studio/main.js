@@ -11,12 +11,14 @@ import { loadOrg, loadStrategy, loadStudio, loadMaps, loadLibrary } from '../pla
 import { loadAllMaps } from '../platform/maps.js';
 import { migrateStrategy, strategyOps, rootOf } from '../platform/strategy.js';
 import { currentUser } from '../platform/session.js';
-import { mergeStudio, migrateStudio, plansOf, studioOps, ofPlan, QUADRANTS } from '../platform/studio.js';
+import { mergeStudio, migrateStudio, plansOf, studioOps, ofPlan, frameworkOf, slotsOf } from '../platform/studio.js';
 import { range, today, daysBetween } from '../strategy/dates.js';
 import { taskSummary } from '../platform/strategy.js';
 import { loadPlanDocs } from '../platform/docs.js';
 import { LevelBadge, ProgressRing, AvatarStack, objectiveOrder } from '../ui/strategyLook.js';
 import { PlanHome } from './PlanHome.js';
+import { SoarMini } from './SoarMini.js';
+import { Risks } from './Risks.js';
 import { SoarBoard } from './SoarBoard.js';
 import { SoarList } from './SoarList.js';
 import { Results } from './Results.js';
@@ -37,11 +39,12 @@ const planPhase = (p, now) => (!p.start || !p.end ? null : now < p.start ? 'ahea
  *
  *   #framework             the org's framework (mission, vision, values) and its plans
  *   #<planId>              a plan's home: context, team, what it serves
- *   #<planId>/soar         the shared SOAR whiteboard
- *   #<planId>/s|o|a        Strengths, Opportunities, Aspirations as lists, with assets
+ *   #<planId>/soar         the shared situational analysis board (SOAR, SWOT, SCOT…)
+ *   #<planId>/s|o|a|r      one corner of it as a list, with assets (r only when it is not SOAR's Results)
  *   #<planId>/results      the results framework, on a grid
  *   #<planId>/assemble     the canvas where ideas are wired into goals and objectives
  *   #<planId>/change       the theory of change: "so that" pathways, assumptions, evidence, signposts
+ *   #<planId>/risks        the risk register: likelihood × impact, owners, review dates (warning signs on the roadmap)
  *
  * The side list keeps you inside the Studio: every plan, and under the open
  * one its planning tools in the order a planning season runs. A plan opens
@@ -58,12 +61,15 @@ export const TABS = [
   { id: 's', label: t('plan.main.strengths'), icon: 'star', list: true },
   { id: 'o', label: t('plan.main.opportunities'), icon: 'globe', list: true },
   { id: 'a', label: t('plan.main.aspirations'), icon: 'eye', list: true },
+  { id: 'r', label: t('plan.fw.threats'), icon: 'alert', list: true },
   { id: 'assemble', label: t('plan.swNav.assemble'), icon: 'connect', blurb: t('plan.main.wireIdeasIntoObjectivesAnd') },
   { id: 'change', label: t('plan.swNav.theoryOfChange'), icon: 'flow', blurb: t('plan.main.whyItWorksAndWhat') },
   { id: 'results', label: t('plan.swNav.results'), icon: 'chart', blurb: t('plan.swNav.outcomesAndIndicators') },
+  { id: 'risks', label: t('plan.risk.title'), icon: 'alert', blurb: t('plan.risk.sub') },
 ];
 const TOOL_TABS = TABS.filter((tt) => !tt.list);
-const TAB_LABEL = { s: t('plan.main.strengths'), o: t('plan.main.opportunities'), a: t('plan.main.aspirations') };
+/** The corners of a plan's framework that open as lists: all four, except SOAR's R, which is the Results tab. */
+const listSlots = (fw) => slotsOf(fw).filter((q) => !(q.id === 'r' && fw.results));
 /** Where each plan was last left, so it opens there again. */
 const lastTab = (planId) => { try { return localStorage.getItem(`dashi.studio.last.${planId}`) || 'home'; } catch { return 'home'; } };
 const rememberTab = (planId, tab) => { try { localStorage.setItem(`dashi.studio.last.${planId}`, tab); } catch { /* private window */ } };
@@ -188,7 +194,7 @@ function Framework() {
         ProgressRing(tt.total ? tt.done / tt.total : 0, { size: 36, label: t('plan.tasksDone', { done: tt.done, n: tt.total }) })),
       total > 0 && h('div', { class: 'sw-plan-time', title: t('plan.overview.ofTheWayThroughIts', { percent: Math.round(gone * 100) }) }, h('i', { style: `width:${gone * 100}%` }), h('b', { style: `left:${gone * 100}%` })),
       objectives.length > 0 && h('div', { class: 'studio-plan-objs' }, objectives.map(({ node, hue }) => h('a', { class: 'studio-obj-chip', href: `strategy.html#${node.id}`, style: `--hue:${hue}` }, node.title))),
-      h('div', { class: 'soar-mini' }, QUADRANTS.map((q) => h('a', { href: `#${p.id}/${q.id === 'r' ? 'results' : ['s', 'o', 'a'].includes(q.id) ? q.id : 'soar'}`, style: `--q:${q.color}` }, h('strong', {}, String(q.id === 'r' ? results || cards.filter((c) => c.quadrant === 'r').length : cards.filter((c) => c.quadrant === q.id).length)), q.label))),
+      SoarMini(store.doc, p.id, cards, results),
       h('nav', { class: 'studio-plan-tools', 'aria-label': t('plan.main.planningToolsFor', { title: p.title }) },
         TOOL_TABS.filter((tt) => tt.id !== 'home').map((tt) => h('a', { class: `studio-tool${lastTab(p.id) === tt.id ? ' last' : ''}`, href: tabHref(p.id, tt.id), title: tt.blurb }, icon(tt.icon, 15), h('span', {}, tt.label), badgeFor(p.id, tt.id)))),
       h('footer', { class: 'studio-plan-foot' },
@@ -200,7 +206,7 @@ function Framework() {
         h('a', { class: 'btn btn-xs btn-primary', href: tabHref(p.id, lastTab(p.id)) }, lastTab(p.id) === 'home' ? t('plan.change.openThePlan') : `Continue: ${TABS.find((tt) => tt.id === lastTab(p.id))?.label ?? t('plan.swNav.planHome')}`, icon('chevronRight', 13))));
   };
   const badgeFor = (pid, tt) => {
-    const k = { soar: ofPlan(store.doc, 'cards', pid).length, change: ofPlan(store.doc, 'toc', pid).length, results: ofPlan(store.doc, 'results', pid).length, assemble: ofPlan(store.doc, 'blocks', pid).length }[tt];
+    const k = { soar: ofPlan(store.doc, 'cards', pid).length, change: ofPlan(store.doc, 'toc', pid).length, results: ofPlan(store.doc, 'results', pid).length, assemble: ofPlan(store.doc, 'blocks', pid).length, risks: ofPlan(store.doc, 'risks', pid).filter((r) => r.status !== 'closed').length }[tt];
     return k ? h('small', {}, String(k)) : null;
   };
   return h('div', { class: 'studio-page-body studio-front' },
@@ -236,7 +242,7 @@ function Framework() {
 }
 const ancestorsOf = (id) => { const out = []; let n = strategy.doc.nodes[id]; while (n?.parentId) { out.push(n.parentId); n = strategy.doc.nodes[n.parentId]; } return out; };
 
-const VIEWS = { home: PlanHome, soar: SoarBoard, s: SoarList, o: SoarList, a: SoarList, results: Results, assemble: Assemble, change: Change };
+const VIEWS = { home: PlanHome, soar: SoarBoard, s: SoarList, o: SoarList, a: SoarList, r: SoarList, results: Results, assemble: Assemble, change: Change, risks: Risks };
 
 function render() {
   if (ctx.dragging) { ctx.pending = true; return; }
@@ -257,8 +263,8 @@ function render() {
           live.el,
           AvatarStack(ctx.planRecord(plan.id).team.map((tt) => org.staff[tt.staffId]), { max: 8, size: 28 })),
         // The plan's tools are in the left panel (swNav.js), so there are no tabs here to repeat them.
-        (route.tab === 'soar' || TAB_LABEL[route.tab]) && h('div', { class: 'device-toggle xs studio-soar-views', role: 'radiogroup', 'aria-label': t('plan.main.soarView') },
-          [['soar', t('plan.detail.board')], ['s', t('plan.main.strengths')], ['o', t('plan.main.opportunities')], ['a', t('plan.main.aspirations')]].map(([id, label]) =>
+        (route.tab === 'soar' || listSlots(frameworkOf(store.doc, plan.id)).some((q) => q.id === route.tab)) && h('div', { class: 'device-toggle xs studio-soar-views', role: 'radiogroup', 'aria-label': t('plan.main.soarView') },
+          [['soar', t('plan.detail.board')], ...listSlots(frameworkOf(store.doc, plan.id)).map((q) => [q.id, q.label])].map(([id, label]) =>
             h('button', { type: 'button', role: 'radio', 'aria-checked': String(route.tab === id), class: route.tab === id ? 'on' : '', onclick: () => ctx.go(tabHref(plan.id, id).slice(1)) }, label)))),
       VIEWS[route.tab](ctx, plan, route.tab)));
     rememberTab(plan.id, route.tab);

@@ -63,7 +63,7 @@ const ctx = {
   get view() { return decodeURIComponent(location.hash.slice(1)).split('/')[1] ?? null; },
   // Other tools' documents, for assets that point into them.
   // Mobilize's knowledge objects too, when this person can open Mobilize, for signals on plan items (read only).
-  docs: (() => { const maps = loadMaps(); return { org, maps, mapContents: loadAllMaps(maps), library: loadLibrary(), mobilize: reach('mobilize', org) ? loadMobilize() : null }; })(),
+  docs: (() => { const maps = loadMaps(); return { org, maps, mapContents: loadAllMaps(maps), library: loadLibrary(), mobilize: reach('mobilize', org) ? loadMobilize() : null, studio: loadStudio() }; })(),
   collapsed: new Set(),
   get selectedId() {
     const id = decodeURIComponent(location.hash.slice(1)).split('/')[0];

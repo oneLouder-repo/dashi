@@ -34,7 +34,7 @@ export const LIST_SOURCE = {
   hollowObjectives: 'strategy', hollowGoals: 'strategy', unstaffed: 'strategy', blockedWork: 'strategy', overdue: 'strategy',
   unusedAssets: 'assets', abcdThin: 'assets', looseIdeas: 'studio', untestedLinks: 'studio', unsupportedOutcomes: 'studio', unplaced: 'place',
 };
-export const TYPE_SOURCE = { map: 'mapper', actor: 'mapper', group: 'mapper', person: 'org', asset: 'assets', collection: 'assets', framework: 'strategy', plan: 'strategy', objective: 'strategy', goal: 'strategy', workplan: 'strategy', task: 'strategy', soar: 'studio', context: 'studio', result: 'studio', block: 'studio', outcome: 'studio', place: 'place' };
+export const TYPE_SOURCE = { map: 'mapper', actor: 'mapper', group: 'mapper', person: 'org', asset: 'assets', collection: 'assets', framework: 'strategy', plan: 'strategy', objective: 'strategy', goal: 'strategy', workplan: 'strategy', task: 'strategy', soar: 'studio', risk: 'studio', context: 'studio', result: 'studio', block: 'studio', outcome: 'studio', place: 'place' };
 
 /** Fields a filter or weigh knob can look at. */
 export const FIELDS = {
