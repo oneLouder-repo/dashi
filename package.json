@@ -19,7 +19,8 @@
     "clients": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning clients.js",
     "audio:import": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning server/audio-import-cli.js",
     "media": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning server/media-cli.js",
-    "tips:refresh": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning server/tips-cli.js"
+    "tips:refresh": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning server/tips-cli.js",
+    "orgs": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning server/orgs-cli.js"
   },
   "engines": {
     "node": ">=22.13"
