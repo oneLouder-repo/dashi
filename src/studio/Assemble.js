@@ -4,7 +4,7 @@ import { svg } from '../core/svg.js';
 import { col } from '../core/collections.js';
 import { kindById } from '../platform/assets.js';
 import { strategyOps, taskSummary } from '../platform/strategy.js';
-import { QUADRANTS, quadrant, ofPlan, blockLabel, canWire, sendToPlan, bringInPlan, CONTEXT_KINDS, studioOps } from '../platform/studio.js';
+import { planSlots, cardSlot, frameworkOf, ofPlan, blockLabel, canWire, sendToPlan, bringInPlan, CONTEXT_KINDS, studioOps } from '../platform/studio.js';
 import { Viewport } from './Viewport.js';
 import { uiAlert, uiConfirm } from '../ui/dialog.js';
 import { t } from '../i18n/index.js';
@@ -152,8 +152,8 @@ export function Assemble(ctx, plan) {
       h('button', { class: 'btn btn-sm btn-outline bin-add-wp', title: t('plan.assemble.aWorkplanWireItInto'), onclick: () => addBlock({ kind: 'workplan', title: t('plan.assemble.newWorkplan') }) }, icon('plus', 14), t('plan.assemble.workplan')),
       h('button', { class: 'btn btn-sm btn-ghost bin-add-note', title: t('plan.assemble.aNoteOnTheCanvas'), onclick: () => addBlock({ kind: 'note', title: t('plan.assemble.aNote') }, { x: 40, y: Math.max(30, ...blocks.map((b) => b.y + 140)) }) }, icon('note', 14), t('plan.timeline.note')),
       h('button', { class: 'btn btn-sm btn-soft bin-add-plan', title: planOnCanvas ? t('plan.assemble.addAnythingFromPlanThat') : t('plan.assemble.layOutThePlanIts'), onclick: bringIn }, icon('strategy', 14), planOnCanvas ? t('plan.assemble.bringInTheRestOf') : t('plan.assemble.bringInThePlan'))),
-    QUADRANTS.map((q) => bin(q.label, cards.filter((c) => c.quadrant === q.id).sort((a, b) => b.votes.length - a.votes.length)
-      .map((c) => chip(c.text, { kind: 'card', ref: c.id }, c.votes.length ? `● ${c.votes.length}` : null, q.color)), q.id !== 'r')),
+    planSlots(doc, plan.id).map((q) => bin(q.label, cards.filter((c) => c.quadrant === q.id).sort((a, b) => b.votes.length - a.votes.length)
+      .map((c) => chip(c.text, { kind: 'card', ref: c.id }, c.votes.length ? `● ${c.votes.length}` : null, q.color)), q.id !== 'r' || !frameworkOf(doc, plan.id).results)),
     bin(t('plan.results.resultsFramework'), ofPlan(doc, 'results', plan.id).map((r) => chip(r.title, { kind: 'result', ref: r.id }, r.indicator, KIND.result.color))),
     bin(t('plan.assemble.context'), ofPlan(doc, 'context', plan.id).map((c) => chip(c.text, { kind: 'context', ref: c.id }, CONTEXT_KINDS.find((k) => k.id === c.kind)?.label, KIND.context.color))),
     bin(t('plan.assemble.assets'), assets.map((a) => chip(a.label, { kind: 'asset', asset: { id: a.id, kind: a.kind, ref: a.ref, mapId: a.mapId, label: a.label, url: a.url }, title: a.label }, kindById[a.kind]?.label, KIND.asset.color)), false));
@@ -220,7 +220,7 @@ export function Assemble(ctx, plan) {
       const b = port(w.to, 'in');
       if (!a || !b) continue;
       const from = byId[w.from];
-      const color = from.kind === 'card' ? quadrant(doc.cards[from.ref]?.quadrant)?.color : KIND[from.kind]?.color;
+      const color = from.kind === 'card' ? cardSlot(doc, doc.cards[from.ref])?.color : KIND[from.kind]?.color;
       const g = svg('g', { class: `patch-wire${ctx.selWire === w.id ? ' on' : ''}${focus ? (flowWires.has(w.id) ? ' flow' : ' off-chain') : ''}` }, wireLayer);
       svg('path', { d: curve(a, b), class: 'wire-hit' }, g).addEventListener('click', () => { ctx.selWire = ctx.selWire === w.id ? null : w.id; ctx.render(); });
       svg('path', { d: curve(a, b), class: 'wire-line', stroke: color ?? '#59607a' }, g);
@@ -288,13 +288,13 @@ export function Assemble(ctx, plan) {
   /* The story of the picked block: where it comes from and where it leads, in words. */
   const story = () => {
     if (!focus) return null;
-    const name = (b) => (b.kind === 'card' ? quadrant(doc.cards[b.ref]?.quadrant)?.label.replace(/s$/, '').replace(/ie$/, 'y') : KIND[b.kind].label);
+    const name = (b) => (b.kind === 'card' ? upFirst(cardSlot(doc, doc.cards[b.ref])?.one ?? '') : KIND[b.kind].label);
     const words = (b) => cutTo(b.strategyId && ctx.strategy.doc.nodes[b.strategyId]?.title || blockLabel(doc, b) || name(b), 38);
     const down = [];
     for (let b = byId[focus], seen = new Set(); b && !seen.has(b.id); ) { seen.add(b.id); down.push(b); b = wires.filter((w) => w.from === b.id).map((w) => byId[w.to])[0]; }
     const feeds = [...chain].filter((id) => id !== focus && !down.some((d) => d.id === id)).length;
     return h('div', { class: 'patch-story', role: 'status' },
-      down.map((b, i) => [i > 0 && h('span', { class: 'patch-story-arrow' }, '→'), h('span', { class: 'patch-story-step', style: `--c:${b.kind === 'card' ? quadrant(doc.cards[b.ref]?.quadrant)?.color : KIND[b.kind].color}` }, h('small', {}, name(b)), words(b))]),
+      down.map((b, i) => [i > 0 && h('span', { class: 'patch-story-arrow' }, '→'), h('span', { class: 'patch-story-step', style: `--c:${b.kind === 'card' ? cardSlot(doc, doc.cards[b.ref])?.color : KIND[b.kind].color}` }, h('small', {}, name(b)), words(b))]),
       down.length === 1 && h('span', { class: 'muted' }, ['workplan', 'goal', 'objective'].includes(down[0].kind) ? t('plan.assemble.leadsNowhereYetPatchIts') : ''),
       feeds > 0 && h('span', { class: 'muted' }, ` · ${t('plan.assemble.feeds', { n: feeds })}`),
       h('button', { class: 'btn btn-ghost btn-xs', onclick: () => { ctx.focusBlock = null; ctx.render(); } }, icon('close', 12), t('plan.assemble.clear')));
@@ -325,12 +325,13 @@ export function Assemble(ctx, plan) {
     h('div', { class: 'assemble-body' }, bins, vp.el));
 }
 
+const upFirst = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const cutTo = (s, n) => (String(s).length > n ? `${String(s).slice(0, n - 1)}…` : String(s));
 
 function Block(ctx, b, doc, wires, z) {
   const k = KIND[b.kind];
   const card = b.kind === 'card' ? doc.cards[b.ref] : null;
-  const q = card && quadrant(card.quadrant);
+  const q = card && cardSlot(doc, card);
   const color = q?.color ?? k.color;
   const inPlan = b.strategyId && ctx.strategy.doc.nodes[b.strategyId];
   const feeds = wires.filter((w) => w.to === b.id).length;

@@ -40,7 +40,43 @@ export const QUADRANTS = [
   { id: 'a', label: t('plan.main.aspirations'), ask: t('plan.soar.askA'), color: '#7b2fe8' },
   { id: 'r', label: t('plan.swNav.results'), ask: t('plan.soar.askR'), color: '#c8432f' },
 ];
-export const quadrant = (id) => QUADRANTS.find((q) => q.id === id);
+export const quadrant = (id, list = QUADRANTS) => list.find((q) => q.id === id);
+
+/**
+ * Situational analysis frameworks: the canvas a plan's cards sit on can be
+ * swapped, the way an ecosystem map swaps its lens. Every framework uses the
+ * same four slots (s top left, o top right, a bottom left, r bottom right),
+ * so swapping never moves or loses a card: only the names, questions and
+ * colours change. SWOT reads its W in the A slot and its T in the R slot.
+ *
+ *   order   the slots in the framework's own reading order (S W O T)
+ *   axes    optional captions on the canvas's cross: { top, bottom, left, right }
+ *   results whether the R slot is the plan's results (SOAR), so R links to Results
+ */
+const slot = (id, key, color) => ({ id, label: t(`plan.fw.${key}`), one: t(`plan.fw.${key}.one`), ask: t(`plan.fw.${key}.ask`), prompt: t(`plan.fw.${key}.prompt`), color });
+export const FRAMEWORKS = [
+  { id: 'soar', short: t('plan.fw.soar.short'), name: t('plan.fw.soar.name'), blurb: t('plan.fw.soar.blurb'), results: true,
+    order: ['s', 'o', 'a', 'r'],
+    axes: { top: t('plan.fw.axis.inquiry'), bottom: t('plan.fw.axis.intent') },
+    slots: { s: slot('s', 'strengths', '#4da65c'), o: slot('o', 'opportunities', '#f4a93b'), a: slot('a', 'aspirations', '#7b2fe8'), r: slot('r', 'results', '#c8432f') } },
+  { id: 'swot', short: t('plan.fw.swot.short'), name: t('plan.fw.swot.name'), blurb: t('plan.fw.swot.blurb'),
+    order: ['s', 'a', 'o', 'r'],
+    axes: { top: t('plan.fw.axis.helpful'), bottom: t('plan.fw.axis.harmful'), left: t('plan.fw.axis.internal'), right: t('plan.fw.axis.external') },
+    slots: { s: slot('s', 'strengths', '#4da65c'), o: slot('o', 'opportunities', '#f4a93b'), a: slot('a', 'weaknesses', '#3f6fb5'), r: slot('r', 'threats', '#c8432f') } },
+  { id: 'scot', short: t('plan.fw.scot.short'), name: t('plan.fw.scot.name'), blurb: t('plan.fw.scot.blurb'),
+    order: ['s', 'a', 'o', 'r'],
+    axes: { top: t('plan.fw.axis.helpful'), bottom: t('plan.fw.axis.harmful'), left: t('plan.fw.axis.internal'), right: t('plan.fw.axis.external') },
+    slots: { s: slot('s', 'strengths', '#4da65c'), o: slot('o', 'opportunities', '#f4a93b'), a: slot('a', 'challenges', '#3f6fb5'), r: slot('r', 'threats', '#c8432f') } },
+];
+export const framework = (id) => FRAMEWORKS.find((f) => f.id === id) ?? FRAMEWORKS[0];
+/** The framework a plan's situational analysis uses (SOAR until someone swaps it). */
+export const frameworkOf = (doc, planId) => framework(doc?.plans?.[planId]?.framework);
+/** A framework's four slots, in its reading order, shaped like QUADRANTS. */
+export const slotsOf = (fw) => fw.order.map((id) => fw.slots[id]);
+/** The slots of the plan a card belongs to. */
+export const planSlots = (doc, planId) => slotsOf(frameworkOf(doc, planId));
+/** A card's slot, named the way its plan's framework names it. */
+export const cardSlot = (doc, card) => card && frameworkOf(doc, card.planId).slots[card.quadrant];
 
 export const CONTEXT_KINDS = [
   { id: 'political', label: t('plan.studio.political') },
@@ -184,7 +220,7 @@ export function sendToPlan(doc, strategy, planId) {
   const notesFor = (b) => {
     const feeds = into(b.id).filter((x) => x.kind !== 'goal' && x.kind !== 'result');
     if (!feeds.length) return undefined;
-    return `From the Planning Studio, building on:\n${feeds.map((x) => `- ${x.kind === 'card' ? `${quadrant(doc.cards[x.ref]?.quadrant)?.label}: ` : x.kind === 'context' ? 'Context: ' : 'Asset: '}${blockLabel(doc, x)}`).join('\n')}`;
+    return `From the Planning Studio, building on:\n${feeds.map((x) => `- ${x.kind === 'card' ? `${cardSlot(doc, doc.cards[x.ref])?.label}: ` : x.kind === 'context' ? 'Context: ' : 'Asset: '}${blockLabel(doc, x)}`).join('\n')}`;
   };
   const measuresFor = (b, node) => {
     const have = node?.measures ?? [];

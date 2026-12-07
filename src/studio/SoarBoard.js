@@ -1,16 +1,20 @@
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { initials } from '../platform/org.js';
-import { QUADRANTS, quadrant, ofPlan, quadrantAt, borderFor, freeSpot, CARD_SIZE } from '../platform/studio.js';
+import { QUADRANTS, FRAMEWORKS, frameworkOf, ofPlan, quadrantAt, borderFor, freeSpot, CARD_SIZE } from '../platform/studio.js';
+import { Menu } from '../ui/Menu.js';
+import { toast } from '../ui/toast.js';
 import { Viewport } from './Viewport.js';
 import { uiConfirm } from '../ui/dialog.js';
 import { t } from '../i18n/index.js';
 
 /**
- * The SOAR board: one open, zoomable canvas with the four quadrants
- * meeting at its centre (S top left, O top right, A bottom left, R bottom
- * right), with room for as many cards as a session can make. The nearer a
- * card sits to the centre, the more it matters: its border goes from 5px
+ * The situational analysis board: one open, zoomable canvas with the four
+ * quadrants meeting at its centre (slots s top left, o top right, a bottom
+ * left, r bottom right). The framework drawn on it can be swapped (SOAR,
+ * SWOT, SCOT: see FRAMEWORKS) without moving a card; it is saved on the
+ * plan's studio record as `framework`. There is room for as many cards
+ * as a session can make. The nearer a card sits to the centre, the more it matters: its border goes from 5px
  * at the centre to 1px far out.
  *
  * Double-click anywhere to add a card there. Drag a card to move it (into
@@ -21,6 +25,7 @@ const RINGS = [300, 650, 1000];
 
 export function SoarBoard(ctx, plan) {
   const cards = ofPlan(ctx.doc, 'cards', plan.id);
+  const fw = frameworkOf(ctx.doc, plan.id);
   const me = ctx.me?.id ?? null;
   ctx.views ??= {};
   const add = (spot) => {
@@ -50,15 +55,16 @@ export function SoarBoard(ctx, plan) {
   });
   const S = 6000;
   vp.world.append(
-    ...QUADRANTS.map((q) => h('div', { class: `soar-zone q-${q.id}`, 'data-pan': '', style: `--q:${q.color};${q.id === 's' || q.id === 'a' ? `left:${-S}px` : 'left:0'};${q.id === 's' || q.id === 'o' ? `top:${-S}px` : 'top:0'};width:${S}px;height:${S}px` })),
+    ...QUADRANTS.map(({ id }) => fw.slots[id]).map((q) => h('div', { class: `soar-zone q-${q.id}`, 'data-pan': '', style: `--q:${q.color};${q.id === 's' || q.id === 'a' ? `left:${-S}px` : 'left:0'};${q.id === 's' || q.id === 'o' ? `top:${-S}px` : 'top:0'};width:${S}px;height:${S}px` })),
     ...RINGS.map((r, i) => h('div', { class: 'soar-ring', 'data-pan': '', style: `width:${r * 2}px;height:${r * 2}px;left:${-r}px;top:${-r}px;opacity:${1 - i * 0.25}` })),
     h('div', { class: 'soar-axis x', 'data-pan': '' }), h('div', { class: 'soar-axis y', 'data-pan': '' }),
+    ...Object.entries(fw.axes ?? {}).map(([side, text]) => h('div', { class: `soar-axis-cap ${side}`, 'data-pan': '' }, text)),
     h('div', { class: 'soar-centre', title: t('plan.soarBoard.theCentreCardsHereMatter') }, t('plan.soarBoard.moreImportant')),
-    ...QUADRANTS.map((q) => h('div', { class: `soar-label q-${q.id}`, 'data-pan': '', style: `--q:${q.color}` },
+    ...QUADRANTS.map(({ id }) => fw.slots[id]).map((q) => h('div', { class: `soar-label q-${q.id}`, 'data-pan': '', style: `--q:${q.color}` },
       h('span', { class: 'soar-letter big' }, q.label[0]),
       h('div', {}, h('strong', {}, q.label), h('small', {}, q.ask)),
       h('button', { class: 'btn btn-xs', title: t('plan.soarBoard.addACardTo', { label: q.label }), onpointerdown: (e) => e.stopPropagation(), onclick: () => add(freeSpot(ctx.doc, plan.id, q.id)) }, icon('plus', 12), t('plan.soarBoard.card')))),
-    ...cards.map((c) => Card(ctx, c, me, vp)));
+    ...cards.map((c) => Card(ctx, c, me, vp, fw)));
   vp.el.addEventListener('dblclick', (e) => {
     if (!e.target.closest('[data-pan]') && e.target !== vp.world && e.target !== vp.el) return;
     const p = vp.toWorld(e.clientX, e.clientY);
@@ -67,17 +73,32 @@ export function SoarBoard(ctx, plan) {
   vp.el.classList.add('soar-canvas');
 
   return h('div', { class: 'soar-wrap' },
-    h('p', { class: 'muted soar-help' }, t('plan.soarBoard.doubleClickToAddA')),
+    h('div', { class: 'soar-help' },
+      FrameworkMenu(ctx, plan, fw),
+      h('p', { class: 'muted' }, t('plan.soarBoard.doubleClickToAddA'))),
     vp.el);
 }
 
-function Card(ctx, c, me, vp) {
+/** Swap the framework drawn on the board: the cards stay, the names change. */
+function FrameworkMenu(ctx, plan, fw) {
+  return Menu({ label: t('plan.fw.canvas', { name: fw.short }), icon: 'workbench', title: t('plan.fw.swapTheCanvas'), className: 'btn-outline soar-fw-btn', items: () => [
+    { heading: t('plan.fw.frameworks') },
+    ...FRAMEWORKS.map((f) => ({
+      label: `${f.short}: ${f.name}`, hint: f.blurb, icon: f.id === fw.id ? 'check' : null,
+      onclick: () => { if (f.id === fw.id) return; ctx.savePlan(plan.id, { framework: f.id }); toast(t('plan.fw.swapped', { name: f.short })); },
+    })),
+    'sep',
+    { note: t('plan.fw.cardsStay') },
+  ] });
+}
+
+function Card(ctx, c, me, vp, fw) {
   const author = ctx.org.staff[c.by];
   const voted = me && c.votes.includes(me);
   const place = (wx, wy) => {
     el.style.left = `${wx - CARD_SIZE.w / 2}px`;
     el.style.top = `${wy - CARD_SIZE.h / 2}px`;
-    el.style.setProperty('--q', quadrant(quadrantAt(wx, wy)).color);
+    el.style.setProperty('--q', fw.slots[quadrantAt(wx, wy)].color);
     el.style.borderWidth = `${borderFor({ wx, wy })}px`;
   };
   const el = h('article', { class: `soar-card${c.text ? '' : ' empty'}`, 'data-id': c.id, style: `width:${CARD_SIZE.w}px;min-height:${CARD_SIZE.h}px`,

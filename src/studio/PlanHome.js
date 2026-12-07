@@ -4,8 +4,9 @@ import { Avatar } from '../ui/Shell.js';
 import { PeoplePicker } from '../ui/strategyLook.js';
 import { strategyOps, rootOf } from '../platform/strategy.js';
 
-import { CONTEXT_KINDS, TEAM_ROLES, QUADRANTS, ofPlan } from '../platform/studio.js';
+import { CONTEXT_KINDS, TEAM_ROLES, ofPlan } from '../platform/studio.js';
 import { t } from '../i18n/index.js';
+import { SoarMini } from './SoarMini.js';
 
 /**
  * A plan's home: what it serves (the framework's mission and vision), its
@@ -40,8 +41,7 @@ export function PlanHome(ctx, plan) {
         root.mission && h('blockquote', {}, h('strong', {}, t('plan.planHome.mission')), root.mission),
         root.vision && h('blockquote', {}, h('strong', {}, t('plan.planHome.vision')), root.vision),
         h('a', { class: 'link small', href: '#framework' }, t('plan.planHome.editTheFramework'))),
-      h('div', { class: 'soar-mini big' }, QUADRANTS.map((q) => h('a', { href: `#${plan.id}/${q.id === 'r' ? 'results' : q.id}`, style: `--q:${q.color}` },
-        h('strong', {}, cards.filter((c) => c.quadrant === q.id).length), q.label))),
+      SoarMini(ctx.doc, plan.id, cards, 0, 'soar-mini big'),
       h('div', { class: 'card-actions' },
         h('a', { class: 'btn btn-sm btn-primary', href: `#${plan.id}/soar` }, icon('workbench', 14), t('plan.planHome.openTheSoarBoard')),
         h('a', { class: 'btn btn-sm', href: `#${plan.id}/assemble` }, icon('connect', 14), t('plan.planHome.assembleObjectivesAndGoals'))))),

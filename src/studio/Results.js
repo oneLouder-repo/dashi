@@ -1,7 +1,7 @@
 import { h, options } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { measureIndex, descendants } from '../platform/strategy.js';
-import { ofPlan } from '../platform/studio.js';
+import { ofPlan, frameworkOf } from '../platform/studio.js';
 import { uiConfirm } from '../ui/dialog.js';
 import { Drawer } from '../ui/drawer.js';
 import { LevelBadge, LEVELS } from '../ui/strategyLook.js';
@@ -29,7 +29,8 @@ const sourceOf = (r, plan, nodes) => nodes[r.nodeId] ?? nodes[r.taskId] ?? plan;
 
 export function Results(ctx, plan) {
   const results = ofPlan(ctx.doc, 'results', plan.id);
-  const rCards = ofPlan(ctx.doc, 'cards', plan.id).filter((c) => c.quadrant === 'r');
+  // Only SOAR's R corner holds results; under SWOT or SCOT it holds threats.
+  const rCards = frameworkOf(ctx.doc, plan.id).results ? ofPlan(ctx.doc, 'cards', plan.id).filter((c) => c.quadrant === 'r') : [];
   const waiting = rCards.filter((c) => !results.some((r) => r.cardId === c.id));
   const measures = Object.values(measureIndex(ctx.strategy.doc));
   const nodes = ctx.strategy.doc.nodes;
