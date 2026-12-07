@@ -18,6 +18,7 @@ import { loadPlanDocs } from '../platform/docs.js';
 import { LevelBadge, ProgressRing, AvatarStack, objectiveOrder } from '../ui/strategyLook.js';
 import { PlanHome } from './PlanHome.js';
 import { SoarMini } from './SoarMini.js';
+import { Risks } from './Risks.js';
 import { SoarBoard } from './SoarBoard.js';
 import { SoarList } from './SoarList.js';
 import { Results } from './Results.js';
@@ -43,6 +44,7 @@ const planPhase = (p, now) => (!p.start || !p.end ? null : now < p.start ? 'ahea
  *   #<planId>/results      the results framework, on a grid
  *   #<planId>/assemble     the canvas where ideas are wired into goals and objectives
  *   #<planId>/change       the theory of change: "so that" pathways, assumptions, evidence, signposts
+ *   #<planId>/risks        the risk register: likelihood × impact, owners, review dates (warning signs on the roadmap)
  *
  * The side list keeps you inside the Studio: every plan, and under the open
  * one its planning tools in the order a planning season runs. A plan opens
@@ -63,6 +65,7 @@ export const TABS = [
   { id: 'assemble', label: t('plan.swNav.assemble'), icon: 'connect', blurb: t('plan.main.wireIdeasIntoObjectivesAnd') },
   { id: 'change', label: t('plan.swNav.theoryOfChange'), icon: 'flow', blurb: t('plan.main.whyItWorksAndWhat') },
   { id: 'results', label: t('plan.swNav.results'), icon: 'chart', blurb: t('plan.swNav.outcomesAndIndicators') },
+  { id: 'risks', label: t('plan.risk.title'), icon: 'alert', blurb: t('plan.risk.sub') },
 ];
 const TOOL_TABS = TABS.filter((tt) => !tt.list);
 /** The corners of a plan's framework that open as lists: all four, except SOAR's R, which is the Results tab. */
@@ -203,7 +206,7 @@ function Framework() {
         h('a', { class: 'btn btn-xs btn-primary', href: tabHref(p.id, lastTab(p.id)) }, lastTab(p.id) === 'home' ? t('plan.change.openThePlan') : `Continue: ${TABS.find((tt) => tt.id === lastTab(p.id))?.label ?? t('plan.swNav.planHome')}`, icon('chevronRight', 13))));
   };
   const badgeFor = (pid, tt) => {
-    const k = { soar: ofPlan(store.doc, 'cards', pid).length, change: ofPlan(store.doc, 'toc', pid).length, results: ofPlan(store.doc, 'results', pid).length, assemble: ofPlan(store.doc, 'blocks', pid).length }[tt];
+    const k = { soar: ofPlan(store.doc, 'cards', pid).length, change: ofPlan(store.doc, 'toc', pid).length, results: ofPlan(store.doc, 'results', pid).length, assemble: ofPlan(store.doc, 'blocks', pid).length, risks: ofPlan(store.doc, 'risks', pid).filter((r) => r.status !== 'closed').length }[tt];
     return k ? h('small', {}, String(k)) : null;
   };
   return h('div', { class: 'studio-page-body studio-front' },
@@ -239,7 +242,7 @@ function Framework() {
 }
 const ancestorsOf = (id) => { const out = []; let n = strategy.doc.nodes[id]; while (n?.parentId) { out.push(n.parentId); n = strategy.doc.nodes[n.parentId]; } return out; };
 
-const VIEWS = { home: PlanHome, soar: SoarBoard, s: SoarList, o: SoarList, a: SoarList, r: SoarList, results: Results, assemble: Assemble, change: Change };
+const VIEWS = { home: PlanHome, soar: SoarBoard, s: SoarList, o: SoarList, a: SoarList, r: SoarList, results: Results, assemble: Assemble, change: Change, risks: Risks };
 
 function render() {
   if (ctx.dragging) { ctx.pending = true; return; }

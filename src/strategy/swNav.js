@@ -28,6 +28,7 @@ export const STUDIO_TOOLS = [
   { id: 'assemble', label: t('plan.swNav.assemble'), icon: 'connect', count: 'blocks', sub: t('plan.swNav.patchIdeasIntoThePlan') },
   { id: 'change', label: t('plan.swNav.theoryOfChange'), icon: 'flow', count: 'toc', sub: t('plan.swNav.whyItWorksAsLayers') },
   { id: 'results', label: t('plan.swNav.results'), icon: 'chart', count: 'results', sub: t('plan.swNav.outcomesAndIndicators') },
+  { id: 'risks', label: t('plan.risk.title'), icon: 'alert', count: 'risks', sub: t('plan.risk.sub') },
 ];
 
 const PLAN_KEY = 'dashi.sw.plan';
