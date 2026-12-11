@@ -371,6 +371,7 @@ test('hosts can check health, and Caddy can ask which addresses are ours', async
   assert.equal(health.status, 200);
   assert.equal((await call('dashi', 'GET', '/tls-ask?domain=riverbend.localhost')).status, 200);
   assert.equal((await call('dashi', 'GET', '/tls-ask?domain=localhost')).status, 200);
+  assert.equal((await call('dashi', 'GET', '/tls-ask?domain=www.localhost')).status, 200);
   assert.equal((await call('dashi', 'GET', '/tls-ask?domain=nobody.localhost')).status, 404);
   assert.equal((await call('dashi', 'GET', '/tls-ask?domain=evil.com')).status, 404);
 });

@@ -457,7 +457,8 @@ export function createApp(db, options = {}) {
     q('INSERT INTO handoffs (token, user_id, host, expires_at, two_step) VALUES (?, ?, ?, ?, ?)').run(digest(t), userId, host, Date.now() + 60_000, twoStep ? 1 : 0);
     redirect(res, urlFor(host, `/auth/handoff?${new URLSearchParams({ token: t, next })}`));
   }
-  const knownHost = (host) => host === config.baseDomain || !!q("SELECT 1 FROM domains WHERE host = ? AND status = 'active'").get(host)
+  // www.<base> counts too: the platform answers there (see tenant), so Caddy may get it a certificate.
+  const knownHost = (host) => host === config.baseDomain || host === `www.${config.baseDomain}` || !!q("SELECT 1 FROM domains WHERE host = ? AND status = 'active'").get(host)
     || (host.endsWith(`.${config.baseDomain}`) && !!q('SELECT 1 FROM orgs WHERE slug = ?').get(host.slice(0, -config.baseDomain.length - 1)));
   const safeNext = (next) => (typeof next === 'string' && next.startsWith('/') && !next.startsWith('//') ? next : '/');
 
