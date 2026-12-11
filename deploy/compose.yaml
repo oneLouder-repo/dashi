@@ -6,6 +6,8 @@
 # visits it, after asking Dashi that the address is one of its orgs.
 # deploy/release.sh writes DASHI_TAG to deploy/.env, so a plain
 # `docker compose -f deploy/compose.yaml up -d` keeps running the current release.
+# Project name "dashi": volumes are dashi_dashi-data, dashi_caddy-data and dashi_caddy-config.
+name: dashi
 services:
   dashi:
     image: dashi:${DASHI_TAG:-latest}
