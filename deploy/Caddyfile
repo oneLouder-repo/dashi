@@ -1,5 +1,7 @@
 # HTTPS for the platform and every org's address, with no DNS set-up beyond
 # the wildcard record: Caddy asks Dashi before getting a certificate.
+# Certificates live in the caddy-data volume; keep it between releases, or
+# every address asks Let's Encrypt again (and may meet its weekly limits).
 {
   on_demand_tls {
     ask http://dashi:8080/tls-ask
@@ -10,5 +12,8 @@ https:// {
   tls {
     on_demand
   }
+  # The question above is for Caddy only, not for visitors.
+  @ask path /tls-ask*
+  respond @ask 404
   reverse_proxy dashi:8080
 }

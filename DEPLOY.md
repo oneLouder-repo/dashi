@@ -96,9 +96,11 @@ On any VPS with Docker installed (DigitalOcean Toronto, Koumbit and so on):
 
 1. Point `dashi.ca` and `*.dashi.ca` at the server's IP address (two `A` records).
 2. `cp .env.example .env`, then set `NODE_ENV=production`, `BASE_DOMAIN`, `SUPER_ADMIN_EMAIL` and `SUPER_ADMIN_PASSWORD`.
-3. `docker compose -f deploy/compose.yaml up -d`
+3. `deploy/release.sh`
 
-[Caddy](https://caddyserver.com) sits in front and gets a free certificate for each org's address the first time someone visits it. Before it does, it checks with Dashi that the address belongs to one of its orgs. So you don't need a wildcard certificate or a DNS plugin. To update, run `git pull`, then `docker compose -f deploy/compose.yaml up -d --build`.
+[Caddy](https://caddyserver.com) sits in front and gets a free certificate for each org's address (and `www.`) the first time someone visits it. Before it does, it checks with Dashi that the address belongs to one of its orgs. So you don't need a wildcard certificate or a DNS plugin. Keep the `caddy-data` volume: it holds the certificates.
+
+To update, run `deploy/release.sh` again. It pulls, takes a database snapshot, builds an image named after the commit (`dashi:<short sha>`), starts it and waits for `/healthz`. `deploy/release.sh rollback` goes back to the release before, `deploy/release.sh list` shows the five images it keeps. Litestream and the media bucket work as on Fly: set `BUCKET_NAME`, `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` in `.env` (for DigitalOcean Spaces in Toronto, the endpoint is `https://tor1.digitaloceanspaces.com` and the region `us-east-1`).
 
 Without Docker, the steps are the same as on your own computer:
 - run `npm start` with the settings in `.env`;
